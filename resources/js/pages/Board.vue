@@ -42,7 +42,7 @@ const label = (v: string) => v.replaceAll('_', ' ');
 const lanes = ref<Record<string, JobCardData[]>>({});
 watch(
     () => props.lanes,
-    (value) => (lanes.value = structuredClone(value ?? {})),
+    (value) => (lanes.value = JSON.parse(JSON.stringify(value ?? {}))),
     { immediate: true },
 );
 
