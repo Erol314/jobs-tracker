@@ -12,19 +12,20 @@ defineOptions({
 });
 
 const form = useForm({ url: '', text: '' });
+const submit = () => form.submit(store());
 </script>
 
 <template>
     <Head title="Add job" />
 
-    <form class="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4" @submit.prevent="form.submit(store())">
+    <form class="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4" @submit.prevent="submit">
         <Heading
             title="Add a job"
             description="Paste the job link. If the page needs a login (LinkedIn) or doesn't load, paste the description too."
         />
         <div class="grid gap-2">
             <Label for="url">Job link</Label>
-            <Input id="url" v-model="form.url" type="url" placeholder="https://..." />
+            <Input id="url" v-model="form.url" type="url" placeholder="Link to the job posting" />
             <InputError :message="form.errors.url" />
         </div>
         <div class="grid gap-2">
