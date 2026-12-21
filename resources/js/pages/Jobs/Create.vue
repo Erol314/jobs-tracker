@@ -18,18 +18,28 @@ const submit = () => form.submit(store());
 <template>
     <Head title="Add job" />
 
-    <form class="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4" @submit.prevent="submit">
+    <form
+        class="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4"
+        @submit.prevent="submit"
+    >
         <Heading
             title="Add a job"
             description="Paste the job link. If the page needs a login (LinkedIn) or doesn't load, paste the description too."
         />
         <div class="grid gap-2">
             <Label for="url">Job link</Label>
-            <Input id="url" v-model="form.url" type="url" placeholder="Link to the job posting" />
+            <Input
+                id="url"
+                v-model="form.url"
+                type="url"
+                placeholder="Link to the job posting"
+            />
             <InputError :message="form.errors.url" />
         </div>
         <div class="grid gap-2">
-            <Label for="text">Job description (optional when the link works)</Label>
+            <Label for="text"
+                >Job description (optional when the link works)</Label
+            >
             <textarea
                 id="text"
                 v-model="form.text"

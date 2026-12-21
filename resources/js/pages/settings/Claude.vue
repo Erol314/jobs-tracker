@@ -27,7 +27,8 @@ const form = useForm({
     max_assessments_per_day: props.settings.max_assessments_per_day,
 });
 
-const submit = () => form.submit(update(), { onSuccess: () => form.reset('claude_api_key') });
+const submit = () =>
+    form.submit(update(), { onSuccess: () => form.reset('claude_api_key') });
 </script>
 
 <template>
@@ -48,7 +49,11 @@ const submit = () => form.submit(update(), { onSuccess: () => form.reset('claude
                     v-model="form.claude_api_key"
                     type="password"
                     autocomplete="off"
-                    :placeholder="props.settings.has_api_key ? 'A key is saved. Leave empty to keep it.' : 'sk-ant-...'"
+                    :placeholder="
+                        props.settings.has_api_key
+                            ? 'A key is saved. Leave empty to keep it.'
+                            : 'sk-ant-...'
+                    "
                 />
                 <InputError :message="form.errors.claude_api_key" />
             </div>
@@ -63,8 +68,16 @@ const submit = () => form.submit(update(), { onSuccess: () => form.reset('claude
                 <InputError :message="form.errors.recheck_model" />
             </div>
             <div class="grid gap-2">
-                <Label for="max_assessments_per_day">Maximum assessments per day</Label>
-                <Input id="max_assessments_per_day" v-model="form.max_assessments_per_day" type="number" min="1" max="5000" />
+                <Label for="max_assessments_per_day"
+                    >Maximum assessments per day</Label
+                >
+                <Input
+                    id="max_assessments_per_day"
+                    v-model="form.max_assessments_per_day"
+                    type="number"
+                    min="1"
+                    max="5000"
+                />
                 <InputError :message="form.errors.max_assessments_per_day" />
             </div>
             <Button :disabled="form.processing">Save</Button>

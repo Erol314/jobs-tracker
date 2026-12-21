@@ -1,0 +1,73 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\ClosedReason;
+use App\Enums\Stage;
+use App\Models\JobPosting;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class BoardController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        $query = JobPosting::with(['company', 'latestAssessment']);
+
+        if ($request->query('view') === 'skipped') {
+            return Inertia::render('Board', [
+                'view' => 'skipped',
+                'skipped' => $query->whereNotNull('skip_reason')->latest()->get()->map($this->card(...)),
+                'closedReasons' => array_column(ClosedReason::cases(), 'value'),
+            ]);
+        }
+
+        $jobs = $query->whereNull('skip_reason')->latest('stage_changed_at')->get()->groupBy(fn (JobPosting $j) => $j->stage->value);
+        $lanes = [];
+        foreach (Stage::cases() as $stage) {
+            $lane = $jobs->get($stage->value, new Collection);
+            if ($stage === Stage::Inbox) {
+                $lane = $lane->sortBy([
+                    fn ($a, $b) => $this->rank($a) <=> $this->rank($b),
+                    fn ($a, $b) => ($b->latestAssessment?->fit_score ?? -1) <=> ($a->latestAssessment?->fit_score ?? -1),
+                ]);
+            }
+            $lanes[$stage->value] = $lane->values()->map($this->card(...));
+        }
+
+        return Inertia::render('Board', [
+            'view' => 'board',
+            'lanes' => $lanes,
+            'skipped_count' => JobPosting::whereNotNull('skip_reason')->count(),
+            'closedReasons' => array_column(ClosedReason::cases(), 'value'),
+        ]);
+    }
+
+    /** Assessed jobs by eligibility; not yet assessed ones last. */
+    private function rank(JobPosting $job): int
+    {
+        return $job->latestAssessment?->eligibility?->rank() ?? PHP_INT_MAX;
+    }
+
+    private function card(JobPosting $job): array
+    {
+        $a = $job->latestAssessment;
+
+        return [
+            'id' => $job->id,
+            'title' => $job->title,
+            'company' => $job->company?->name,
+            'eligibility' => $a?->eligibility?->value,
+            'fit_score' => $a?->fit_score,
+            'remote_policy_type' => $a?->data['remote_policy']['type'] ?? null,
+            'assessment_status' => $a?->status->value,
+            'days_in_stage' => (int) $job->stage_changed_at?->diffInDays(now()),
+            'posting_closed' => $job->posting_closed_at !== null,
+            'skip_reason' => $job->skip_reason?->value,
+            'eligibility_reason' => $a?->data['eligibility']['reason'] ?? null,
+            'quote' => $a?->data['eligibility']['quote'] ?? null,
+        ];
+    }
+}

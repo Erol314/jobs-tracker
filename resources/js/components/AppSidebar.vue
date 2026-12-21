@@ -14,15 +14,15 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { dashboard } from '@/routes';
+import { board, dashboard } from '@/routes';
 import { create as createJob } from '@/routes/jobs';
 import { edit as editJobProfile } from '@/routes/job-profile';
 import type { NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
     {
-        title: 'Dashboard',
-        href: dashboard(),
+        title: 'Board',
+        href: board(),
         icon: LayoutGrid,
     },
     {

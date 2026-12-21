@@ -37,7 +37,8 @@ defineOptions({
 
 const routeLabels: Record<string, string> = {
     local_employee: 'Employee of a company in my country',
-    contractor: 'Contractor / B2B through my own company or sole-trader registration',
+    contractor:
+        'Contractor / B2B through my own company or sole-trader registration',
     eor: 'Through an employer-of-record (Deel, Remote.com...)',
 };
 const workModes = ['remote', 'hybrid', 'onsite'];
@@ -91,7 +92,10 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
 <template>
     <Head title="Job profile" />
 
-    <form class="mx-auto flex max-w-3xl flex-col gap-8 p-4" @submit.prevent="submit">
+    <form
+        class="mx-auto flex max-w-3xl flex-col gap-8 p-4"
+        @submit.prevent="submit"
+    >
         <Heading
             title="Job profile"
             description="Your situation. Claude judges every job against it, so be precise about where you live and how you can be hired."
@@ -99,27 +103,55 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
 
         <section class="grid gap-4 sm:grid-cols-2">
             <div class="grid gap-2">
-                <Label for="residence_country">Country of residence (2-letter code)</Label>
-                <Input id="residence_country" v-model="form.residence_country" placeholder="RS" maxlength="2" />
+                <Label for="residence_country"
+                    >Country of residence (2-letter code)</Label
+                >
+                <Input
+                    id="residence_country"
+                    v-model="form.residence_country"
+                    placeholder="RS"
+                    maxlength="2"
+                />
                 <InputError :message="form.errors.residence_country" />
             </div>
             <div class="grid gap-2">
-                <Label for="citizenships">Citizenships (codes, comma-separated)</Label>
-                <Input id="citizenships" v-model="form.citizenships" placeholder="RS" />
-                <InputError :message="form.errors.citizenships || err('citizenships.0')" />
+                <Label for="citizenships"
+                    >Citizenships (codes, comma-separated)</Label
+                >
+                <Input
+                    id="citizenships"
+                    v-model="form.citizenships"
+                    placeholder="RS"
+                />
+                <InputError
+                    :message="form.errors.citizenships || err('citizenships.0')"
+                />
             </div>
             <div class="grid gap-2">
                 <Label for="timezone">Timezone</Label>
-                <Input id="timezone" v-model="form.timezone" placeholder="Europe/Belgrade" />
+                <Input
+                    id="timezone"
+                    v-model="form.timezone"
+                    placeholder="Europe/Belgrade"
+                />
                 <InputError :message="form.errors.timezone" />
             </div>
             <div class="grid gap-2">
-                <Label for="relocation_countries">Would relocate to (codes)</Label>
-                <Input id="relocation_countries" v-model="form.relocation_countries" placeholder="RO, PL" />
+                <Label for="relocation_countries"
+                    >Would relocate to (codes)</Label
+                >
+                <Input
+                    id="relocation_countries"
+                    v-model="form.relocation_countries"
+                    placeholder="RO, PL"
+                />
                 <InputError :message="err('relocation_countries.0')" />
             </div>
             <label class="flex items-center gap-2 text-sm">
-                <input v-model="form.has_eu_work_authorization" type="checkbox" />
+                <input
+                    v-model="form.has_eu_work_authorization"
+                    type="checkbox"
+                />
                 I am authorized to work in the EU
             </label>
             <label class="flex items-center gap-2 text-sm">
@@ -130,12 +162,20 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
 
         <section class="grid gap-3">
             <Label>How companies can hire me</Label>
-            <div v-for="(row, i) in form.routeRows" :key="row.route" class="grid gap-2 rounded-md border p-3">
+            <div
+                v-for="(row, i) in form.routeRows"
+                :key="row.route"
+                class="grid gap-2 rounded-md border p-3"
+            >
                 <label class="flex items-center gap-2 text-sm">
                     <input v-model="row.enabled" type="checkbox" />
                     {{ routeLabels[row.route] ?? row.route }}
                 </label>
-                <Input v-if="row.enabled" v-model="row.notes" placeholder="Notes (e.g. own company registered, freelancer tax status)" />
+                <Input
+                    v-if="row.enabled"
+                    v-model="row.notes"
+                    placeholder="Notes (e.g. own company registered, freelancer tax status)"
+                />
                 <InputError :message="err(`hiring_routes.${i}.route`)" />
             </div>
         </section>
@@ -144,8 +184,16 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
             <div class="grid gap-2">
                 <Label>Work mode</Label>
                 <div class="flex gap-4">
-                    <label v-for="mode in workModes" :key="mode" class="flex items-center gap-2 text-sm">
-                        <input v-model="form.work_modes" type="checkbox" :value="mode" />
+                    <label
+                        v-for="mode in workModes"
+                        :key="mode"
+                        class="flex items-center gap-2 text-sm"
+                    >
+                        <input
+                            v-model="form.work_modes"
+                            type="checkbox"
+                            :value="mode"
+                        />
                         {{ mode }}
                     </label>
                 </div>
@@ -153,46 +201,95 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
             </div>
             <div class="grid gap-2">
                 <Label for="onsite_cities">Cities for hybrid / on-site</Label>
-                <Input id="onsite_cities" v-model="form.onsite_cities" placeholder="Belgrade" />
+                <Input
+                    id="onsite_cities"
+                    v-model="form.onsite_cities"
+                    placeholder="Belgrade"
+                />
             </div>
             <div class="grid gap-2">
                 <Label for="languages">Languages and level</Label>
-                <Input id="languages" v-model="form.languages" placeholder="English C1, Romanian native" />
+                <Input
+                    id="languages"
+                    v-model="form.languages"
+                    placeholder="English C1, Romanian native"
+                />
             </div>
             <div class="grid gap-2">
                 <Label for="seniority">Seniority</Label>
-                <Input id="seniority" v-model="form.seniority" placeholder="senior" />
+                <Input
+                    id="seniority"
+                    v-model="form.seniority"
+                    placeholder="senior"
+                />
             </div>
             <div class="grid gap-2">
                 <Label for="min_salary">Minimum salary (per month)</Label>
                 <div class="flex gap-2">
-                    <Input id="min_salary" v-model="form.min_salary" type="number" min="0" />
-                    <Input v-model="form.salary_currency" class="w-24" placeholder="EUR" maxlength="3" />
+                    <Input
+                        id="min_salary"
+                        v-model="form.min_salary"
+                        type="number"
+                        min="0"
+                    />
+                    <Input
+                        v-model="form.salary_currency"
+                        class="w-24"
+                        placeholder="EUR"
+                        maxlength="3"
+                    />
                 </div>
-                <InputError :message="form.errors.min_salary || form.errors.salary_currency" />
+                <InputError
+                    :message="
+                        form.errors.min_salary || form.errors.salary_currency
+                    "
+                />
             </div>
             <div class="grid gap-2">
                 <Label for="target_roles">Target roles</Label>
-                <Input id="target_roles" v-model="form.target_roles" placeholder="Senior PHP / Laravel developer" />
+                <Input
+                    id="target_roles"
+                    v-model="form.target_roles"
+                    placeholder="Senior PHP / Laravel developer"
+                />
             </div>
             <div class="grid gap-2">
                 <Label for="must_have_keywords">Must-have keywords</Label>
-                <Input id="must_have_keywords" v-model="form.must_have_keywords" placeholder="php, laravel" />
+                <Input
+                    id="must_have_keywords"
+                    v-model="form.must_have_keywords"
+                    placeholder="php, laravel"
+                />
             </div>
             <div class="grid gap-2">
                 <Label for="must_not_keywords">Must-not keywords</Label>
-                <Input id="must_not_keywords" v-model="form.must_not_keywords" placeholder="wordpress" />
+                <Input
+                    id="must_not_keywords"
+                    v-model="form.must_not_keywords"
+                    placeholder="wordpress"
+                />
             </div>
         </section>
 
         <div class="grid gap-2">
             <Label for="dealbreakers">Dealbreakers</Label>
-            <textarea id="dealbreakers" v-model="form.dealbreakers" rows="2" :class="textarea" placeholder="No gambling or crypto, no agency reposts" />
+            <textarea
+                id="dealbreakers"
+                v-model="form.dealbreakers"
+                rows="2"
+                :class="textarea"
+                placeholder="No gambling or crypto, no agency reposts"
+            />
         </div>
 
         <div class="grid gap-2">
             <Label for="cv_text">CV (paste as text or Markdown)</Label>
-            <textarea id="cv_text" v-model="form.cv_text" rows="14" :class="textarea" />
+            <textarea
+                id="cv_text"
+                v-model="form.cv_text"
+                rows="14"
+                :class="textarea"
+            />
             <InputError :message="form.errors.cv_text" />
         </div>
 
