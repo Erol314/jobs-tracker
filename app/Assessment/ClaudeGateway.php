@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Assessment;
+
+use Anthropic\Client;
+use Anthropic\Core\Exceptions\AnthropicException;
+use GuzzleHttp\Client as GuzzleClient;
+
+/** The one place that talks to the Claude API. Swapped for a fake in tests. */
+class ClaudeGateway
+{
+    /**
+     * @return array{stop_reason: string, data: ?array}
+     *
+     * @throws AnthropicException
+     */
+    public function structured(string $apiKey, string $model, string $effort, string $system, string $user, array $schema): array
+    {
+        $client = new Client(apiKey: $apiKey, requestOptions: ['transporter' => new GuzzleClient(['timeout' => 120.0])]);
+
+        $params = [
+            'model' => $model,
+            'maxTokens' => 16000,
+            'system' => [['type' => 'text', 'text' => $system, 'cacheControl' => ['type' => 'ephemeral']]],
+            'messages' => [['role' => 'user', 'content' => $user]],
+            'outputConfig' => ['effort' => $effort, 'format' => ['type' => 'json_schema', 'schema' => $schema]],
+        ];
+        if (str_starts_with($model, 'claude-opus')) {
+            // Server-side fallback to another model when the safety classifier declines.
+            $params += ['betas' => ['server-side-fallback-2026-07-01'], 'fallbacks' => 'default'];
+        }
+
+        $message = $client->beta->messages->create(...$params);
+
+        $text = null;
+        foreach ($message->content as $block) {
+            if ($block->type === 'text') {
+                $text = $block->text;
+                break;
+            }
+        }
+
+        return [
+            'stop_reason' => (string) $message->stopReason,
+            'data' => $text === null ? null : json_decode($text, true),
+        ];
+    }
+}

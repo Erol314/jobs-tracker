@@ -1,0 +1,63 @@
+<?php
+
+namespace App\Assessment;
+
+use App\Enums\Eligibility;
+
+/** JSON schema for Claude's structured assessment of one job posting. */
+class AssessmentSchema
+{
+    public static function schema(): array
+    {
+        $str = ['type' => 'string'];
+        $nullableStr = ['type' => ['string', 'null']];
+        $strList = ['type' => 'array', 'items' => $str];
+        $yesNo = ['type' => 'string', 'enum' => ['yes', 'no', 'unknown']];
+
+        return self::object([
+            'company_name' => $nullableStr,
+            'job_title' => $nullableStr,
+            'location_text' => $nullableStr,
+            'eligibility' => self::object([
+                'verdict' => ['type' => 'string', 'enum' => array_column(Eligibility::cases(), 'value')],
+                'reason' => $str,
+                'quote' => $nullableStr,
+            ]),
+            'remote_policy' => self::object([
+                'type' => ['type' => 'string', 'enum' => ['remote_worldwide', 'remote_regions', 'hybrid', 'onsite', 'unknown']],
+                'allowed_regions' => $strList,
+            ]),
+            'contract_types' => ['type' => 'array', 'items' => ['type' => 'string', 'enum' => ['employment', 'contractor', 'eor', 'unknown']]],
+            'visa_sponsorship' => $yesNo,
+            'relocation' => $yesNo,
+            'languages_required' => $strList,
+            'salary' => self::object([
+                'min' => ['type' => ['integer', 'null']],
+                'max' => ['type' => ['integer', 'null']],
+                'currency' => $nullableStr,
+                'period' => $nullableStr,
+            ]),
+            'seniority' => $nullableStr,
+            'stack' => self::object(['matched' => $strList, 'missing' => $strList]),
+            'red_flags' => $strList,
+            'fit_score' => ['type' => 'integer', 'description' => '0-100'],
+            'summary' => $str,
+            'company_fact' => [
+                'anyOf' => [
+                    self::object(['can_hire' => ['type' => 'boolean'], 'routes' => $strList, 'evidence' => $str]),
+                    ['type' => 'null'],
+                ],
+            ],
+        ]);
+    }
+
+    private static function object(array $properties): array
+    {
+        return [
+            'type' => 'object',
+            'properties' => $properties,
+            'required' => array_keys($properties),
+            'additionalProperties' => false,
+        ];
+    }
+}
