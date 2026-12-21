@@ -1,11 +1,15 @@
 <?php
 
+use App\Http\Controllers\JobProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'Welcome')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');
+
+    Route::get('job-profile', [JobProfileController::class, 'edit'])->name('job-profile.edit');
+    Route::put('job-profile', [JobProfileController::class, 'update'])->name('job-profile.update');
 });
 
 require __DIR__.'/settings.php';

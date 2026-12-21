@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Settings\ClaudeSettingsController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 use Illuminate\Auth\Middleware\RequirePassword;
@@ -24,6 +25,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('user-password.update');
 
     Route::inertia('settings/appearance', 'settings/Appearance')->name('appearance.edit');
+
+    Route::get('settings/claude', [ClaudeSettingsController::class, 'edit'])->name('claude-settings.edit');
+    Route::put('settings/claude', [ClaudeSettingsController::class, 'update'])->name('claude-settings.update');
 });
 
 Route::get('.well-known/passkey-endpoints', function () {
