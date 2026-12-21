@@ -15,12 +15,20 @@ use App\Models\JobAssessment;
 use App\Models\Profile;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Throwable;
 
 class AssessJobPosting implements ShouldQueue
 {
     use Queueable;
 
-    public int $tries = 1;
+    /** Unlimited attempts so a job held back by the daily limit can be released and run later. */
+    public int $tries = 0;
+
+    /** ...but a crash is final: failed() records it, the user retries from the job page. */
+    public int $maxExceptions = 1;
+
+    /** Guzzle timeout 120 s x (2 SDK retries + 1). Keep DB_QUEUE_RETRY_AFTER above this. */
+    public int $timeout = 420;
 
     public function __construct(public int $assessmentId) {}
 
@@ -110,6 +118,14 @@ class AssessJobPosting implements ShouldQueue
                 'source' => 'claude',
                 'learned_at' => now(),
             ]);
+        }
+    }
+
+    public function failed(?Throwable $e): void
+    {
+        $assessment = JobAssessment::find($this->assessmentId);
+        if ($assessment && $assessment->status === AssessmentStatus::Queued) {
+            $this->markFailed($assessment, 'The check stopped unexpectedly: '.($e?->getMessage() ?: 'unknown error'));
         }
     }
 
