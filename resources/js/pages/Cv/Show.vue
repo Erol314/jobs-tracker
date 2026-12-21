@@ -1,0 +1,252 @@
+<script setup lang="ts">
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { diffWordsWithSpace } from 'diff';
+import { computed, ref } from 'vue';
+import InputError from '@/components/InputError.vue';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { show as showJob } from '@/routes/jobs';
+import { activate, destroy, file, index, show, update } from '@/routes/cv';
+
+type Ref = { id: number; number: number; label: string };
+const props = defineProps<{
+    version: Ref & {
+        notes: string | null;
+        text: string;
+        original_name: string | null;
+        created_at: string;
+        updated_at: string;
+        is_active: boolean;
+        has_file: boolean;
+    };
+    versions: Ref[];
+    compare: (Ref & { text: string }) | null;
+    sent: {
+        job_id: number;
+        title: string | null;
+        company: string | null;
+        occurred_at: string;
+    }[];
+}>();
+
+defineOptions({
+    layout: { breadcrumbs: [{ title: 'CV', href: index() }] },
+});
+
+const date = (v: string) => new Date(v).toLocaleDateString();
+const errors = computed(() => usePage().props.errors as Record<string, string>);
+
+const compareId = ref<number | ''>(props.compare?.id ?? '');
+const pickCompare = () =>
+    router.get(
+        show(props.version.id).url,
+        compareId.value ? { compare: compareId.value } : {},
+        { preserveScroll: true, preserveState: true },
+    );
+
+// Older version on the left of the diff, so green always means "added later".
+const diff = computed(() => {
+    const c = props.compare;
+    if (!c) return null;
+    const [older, newer] =
+        c.number < props.version.number
+            ? [c, props.version]
+            : [props.version, c];
+    return {
+        older,
+        newer,
+        parts: diffWordsWithSpace(older.text, newer.text),
+    };
+});
+
+const editing = ref(false);
+const form = useForm({
+    label: props.version.label,
+    notes: props.version.notes ?? '',
+    text: props.version.text,
+});
+const save = () =>
+    form.submit(update(props.version.id), {
+        preserveScroll: true,
+        onSuccess: () => (editing.value = false),
+    });
+
+const makeActive = () =>
+    router.post(activate(props.version.id).url, {}, { preserveScroll: true });
+const remove = () => {
+    if (confirm(`Delete CV v${props.version.number} and its file?`)) {
+        router.delete(destroy(props.version.id).url);
+    }
+};
+const field =
+    'w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none';
+</script>
+
+<template>
+    <Head :title="`CV v${version.number}`" />
+
+    <div class="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4">
+        <header class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+                <h1 class="text-xl font-semibold">
+                    v{{ version.number }} · {{ version.label }}
+                    <Badge v-if="version.is_active" class="ml-2 align-middle"
+                        >Active</Badge
+                    >
+                </h1>
+                <p class="text-sm text-muted-foreground">
+                    Added {{ date(version.created_at) }}
+                    <template v-if="version.updated_at !== version.created_at">
+                        · text edited {{ date(version.updated_at) }}</template
+                    >
+                    <template v-if="version.has_file">
+                        ·
+                        <a :href="file(version.id).url" class="underline">{{
+                            version.original_name
+                        }}</a>
+                    </template>
+                </p>
+                <p v-if="version.notes && !editing" class="mt-1 text-sm">
+                    {{ version.notes }}
+                </p>
+            </div>
+            <div class="flex gap-2">
+                <Button v-if="!version.is_active" size="sm" @click="makeActive"
+                    >Make active</Button
+                >
+                <Button
+                    v-if="!editing"
+                    size="sm"
+                    variant="outline"
+                    @click="editing = true"
+                    >Edit</Button
+                >
+                <Button
+                    v-if="!version.is_active"
+                    size="sm"
+                    variant="destructive"
+                    @click="remove"
+                    >Delete</Button
+                >
+            </div>
+        </header>
+        <InputError :message="errors.version" />
+
+        <form
+            v-if="editing"
+            class="grid gap-4 rounded-lg border p-4"
+            @submit.prevent="save"
+        >
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div class="grid gap-2">
+                    <Label for="label">Label</Label>
+                    <Input id="label" v-model="form.label" />
+                    <InputError :message="form.errors.label" />
+                </div>
+                <div class="grid gap-2">
+                    <Label for="notes">What changed</Label>
+                    <Input id="notes" v-model="form.notes" />
+                    <InputError :message="form.errors.notes" />
+                </div>
+            </div>
+            <div class="grid gap-2">
+                <Label for="text">Text Claude reads</Label>
+                <p class="text-xs text-muted-foreground">
+                    Fix extraction glitches here. For a new version of your CV,
+                    upload it as a new version instead, so the history stays
+                    true.
+                </p>
+                <textarea
+                    id="text"
+                    v-model="form.text"
+                    rows="24"
+                    :class="[field, 'font-mono']"
+                />
+                <InputError :message="form.errors.text" />
+            </div>
+            <div class="flex gap-2">
+                <Button :disabled="form.processing">Save</Button>
+                <Button
+                    type="button"
+                    variant="outline"
+                    @click="(form.reset(), (editing = false))"
+                    >Cancel</Button
+                >
+            </div>
+        </form>
+
+        <template v-else>
+            <div class="flex items-center gap-2 text-sm">
+                <Label for="compare">Compare with</Label>
+                <select
+                    id="compare"
+                    v-model="compareId"
+                    class="rounded-md border border-input bg-transparent px-2 py-1"
+                    @change="pickCompare"
+                >
+                    <option value="">—</option>
+                    <option
+                        v-for="v in versions.filter((v) => v.id !== version.id)"
+                        :key="v.id"
+                        :value="v.id"
+                    >
+                        v{{ v.number }} · {{ v.label }}
+                    </option>
+                </select>
+            </div>
+
+            <section v-if="diff" class="rounded-lg border p-4">
+                <h2 class="mb-3 text-sm text-muted-foreground">
+                    Changes from v{{ diff.older.number }} to v{{
+                        diff.newer.number
+                    }}:
+                    <span
+                        class="bg-green-100 px-1 text-green-900 dark:bg-green-900/40 dark:text-green-200"
+                        >added</span
+                    >
+                    <span
+                        class="bg-red-100 px-1 text-red-900 line-through dark:bg-red-900/40 dark:text-red-200"
+                        >removed</span
+                    >
+                </h2>
+                <pre class="font-sans text-sm whitespace-pre-wrap"><template
+                    v-for="(part, i) in diff.parts"
+                    :key="i"
+                ><ins
+                    v-if="part.added"
+                    class="bg-green-100 text-green-900 no-underline dark:bg-green-900/40 dark:text-green-200"
+                >{{ part.value }}</ins><del
+                    v-else-if="part.removed"
+                    class="bg-red-100 text-red-900 dark:bg-red-900/40 dark:text-red-200"
+                >{{ part.value }}</del><span v-else>{{ part.value }}</span></template></pre>
+            </section>
+
+            <section v-else class="rounded-lg border p-4">
+                <pre class="font-sans text-sm whitespace-pre-wrap">{{
+                    version.text
+                }}</pre>
+            </section>
+        </template>
+
+        <section class="rounded-lg border p-4">
+            <h2 class="font-medium">Sent with this version</h2>
+            <ul class="mt-2 space-y-1 text-sm">
+                <li v-for="s in sent" :key="`${s.job_id}-${s.occurred_at}`">
+                    <span class="text-muted-foreground">{{
+                        date(s.occurred_at)
+                    }}</span>
+                    ·
+                    <Link :href="showJob(s.job_id)" class="underline">{{
+                        s.title ?? 'Untitled job'
+                    }}</Link>
+                    <template v-if="s.company"> · {{ s.company }}</template>
+                </li>
+                <li v-if="!sent.length" class="text-muted-foreground">
+                    Not sent yet. Mark it in a job's timeline with "cv sent".
+                </li>
+            </ul>
+        </section>
+    </div>
+</template>

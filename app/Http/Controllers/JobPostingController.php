@@ -1,0 +1,78 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Assessment\Assessments;
+use App\Http\Requests\StoreJobPostingRequest;
+use App\Ingest\PageFetcher;
+use App\Models\CvVersion;
+use App\Models\JobPosting;
+use App\Models\Profile;
+use Illuminate\Http\RedirectResponse;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class JobPostingController extends Controller
+{
+    public function create(): Response
+    {
+        return Inertia::render('Jobs/Create');
+    }
+
+    public function store(StoreJobPostingRequest $request, PageFetcher $fetcher): RedirectResponse
+    {
+        $url = $request->validated('url');
+        if ($url && $existing = JobPosting::firstWhere('url', $url)) {
+            Inertia::flash('toast', ['type' => 'info', 'message' => 'Already on your board']);
+
+            return to_route('jobs.show', $existing);
+        }
+
+        $text = $request->validated('text');
+        if (blank($text)) {
+            $text = $fetcher->fetchText($url);
+            if ($text === null) {
+                return back()->withInput()->withErrors(['text' => "Couldn't read this page (login or JavaScript). Paste the job description."]);
+            }
+        }
+
+        $job = JobPosting::create(['url' => $url, 'description' => $text, 'source' => 'manual']);
+        Assessments::queue($job);
+
+        return to_route('jobs.show', $job);
+    }
+
+    public function show(JobPosting $jobPosting): Response
+    {
+        $jobPosting->load('company');
+        $country = Profile::current()->residence_country;
+
+        return Inertia::render('Jobs/Show', [
+            'job' => [
+                'id' => $jobPosting->id,
+                'title' => $jobPosting->title,
+                'company' => $jobPosting->company?->name,
+                'location_text' => $jobPosting->location_text,
+                'url' => $jobPosting->url,
+                'description' => $jobPosting->description,
+                'stage' => $jobPosting->stage->value,
+                'closed_reason' => $jobPosting->closed_reason?->value,
+                'skip_reason' => $jobPosting->skip_reason?->value,
+                'posting_closed' => $jobPosting->posting_closed_at !== null,
+            ],
+            'assessment' => $jobPosting->assessments()->where('status', 'done')->latest('id')->first()?->only(['model', 'eligibility', 'fit_score', 'data', 'created_at']),
+            'assessments' => $jobPosting->assessments()->latest('id')->get(['id', 'model', 'status', 'error', 'created_at']),
+            'events' => $jobPosting->events()->with('cvVersion:id,number,label')->latest('occurred_at')->latest('id')
+                ->get(['id', 'type', 'body', 'file_path', 'cv_version_id', 'occurred_at'])
+                ->map(fn ($e) => [
+                    ...$e->only(['id', 'type', 'body', 'occurred_at']),
+                    'has_file' => $e->file_path !== null,
+                    'cv_version' => $e->cvVersion?->only(['id', 'number', 'label']),
+                ]),
+            'cvVersions' => CvVersion::orderByDesc('number')->get(['id', 'number', 'label']),
+            'activeCvId' => Profile::current()->active_cv_version_id,
+            'facts' => $jobPosting->company?->hiringFacts()->when($country, fn ($q) => $q->where('country', $country))
+                ->latest('learned_at')->get(['id', 'country', 'can_hire', 'evidence', 'source', 'learned_at']) ?? [],
+        ]);
+    }
+}

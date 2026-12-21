@@ -1,0 +1,29 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
+
+class Company extends Model
+{
+    protected $guarded = ['id'];
+
+    public static function findOrCreateByName(string $name): self
+    {
+        $name = trim($name);
+
+        return self::firstOrCreate(['normalized_name' => Str::slug($name)], ['name' => $name]);
+    }
+
+    public function hiringFacts(): HasMany
+    {
+        return $this->hasMany(CompanyHiringFact::class);
+    }
+
+    public function jobPostings(): HasMany
+    {
+        return $this->hasMany(JobPosting::class);
+    }
+}

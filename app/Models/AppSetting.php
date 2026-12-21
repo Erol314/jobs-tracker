@@ -1,0 +1,21 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+/** The install's single settings row. */
+class AppSetting extends Model
+{
+    protected $guarded = ['id'];
+
+    protected function casts(): array
+    {
+        return ['claude_api_key' => 'encrypted', 'max_assessments_per_day' => 'integer'];
+    }
+
+    public static function current(): self
+    {
+        return self::first() ?? tap(self::create([]))->refresh();
+    }
+}

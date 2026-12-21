@@ -1,0 +1,68 @@
+<script setup lang="ts">
+import { Link } from '@inertiajs/vue3';
+import { Badge } from '@/components/ui/badge';
+import { show } from '@/routes/jobs';
+
+export type JobCardData = {
+    id: number;
+    title: string | null;
+    company: string | null;
+    eligibility: string | null;
+    fit_score: number | null;
+    remote_policy_type: string | null;
+    assessment_status: string | null;
+    days_in_stage: number;
+    posting_closed: boolean;
+    skip_reason: string | null;
+    eligibility_reason: string | null;
+    quote: string | null;
+};
+
+defineProps<{ card: JobCardData }>();
+
+const eligibilityClass: Record<string, string> = {
+    eligible: 'bg-green-600 text-white',
+    likely: 'bg-lime-500 text-white',
+    unclear: 'bg-amber-500 text-white',
+    not_eligible: 'bg-red-600 text-white',
+};
+const label = (v: string) => v.replaceAll('_', ' ');
+</script>
+
+<template>
+    <div class="rounded-md border bg-card p-3 text-sm shadow-xs">
+        <Link :href="show(card.id)" class="font-medium hover:underline">
+            {{ card.title ?? 'Untitled job' }}
+        </Link>
+        <div class="text-muted-foreground">{{ card.company ?? '—' }}</div>
+        <div class="mt-2 flex flex-wrap items-center gap-1">
+            <Badge
+                v-if="card.eligibility"
+                :class="eligibilityClass[card.eligibility]"
+                >{{ label(card.eligibility) }}</Badge
+            >
+            <Badge
+                v-else-if="card.assessment_status === 'failed'"
+                variant="destructive"
+                >check failed</Badge
+            >
+            <Badge
+                v-else-if="card.assessment_status === 'queued'"
+                variant="secondary"
+                >assessing…</Badge
+            >
+            <Badge v-if="card.fit_score !== null" variant="outline"
+                >fit {{ card.fit_score }}</Badge
+            >
+            <Badge v-if="card.remote_policy_type" variant="outline">{{
+                label(card.remote_policy_type)
+            }}</Badge>
+            <Badge v-if="card.posting_closed" variant="destructive"
+                >posting closed</Badge
+            >
+        </div>
+        <div class="mt-1 text-xs text-muted-foreground">
+            {{ card.days_in_stage }}d in stage
+        </div>
+    </div>
+</template>

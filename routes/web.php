@@ -1,11 +1,41 @@
 <?php
 
+use App\Http\Controllers\BoardController;
+use App\Http\Controllers\CvVersionController;
+use App\Http\Controllers\JobEventController;
+use App\Http\Controllers\JobEventFileController;
+use App\Http\Controllers\JobOverrideController;
+use App\Http\Controllers\JobPostingController;
+use App\Http\Controllers\JobProfileController;
+use App\Http\Controllers\JobRecheckController;
+use App\Http\Controllers\JobStageController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'Welcome')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'Dashboard')->name('dashboard');
+    Route::redirect('dashboard', '/board')->name('dashboard');
+    Route::get('board', [BoardController::class, 'index'])->name('board');
+    Route::patch('jobs/{jobPosting}/stage', [JobStageController::class, 'update'])->name('jobs.stage');
+    Route::post('jobs/{jobPosting}/override', [JobOverrideController::class, 'store'])->name('jobs.override');
+    Route::post('jobs/{jobPosting}/events', [JobEventController::class, 'store'])->name('jobs.events.store');
+    Route::post('jobs/{jobPosting}/recheck', [JobRecheckController::class, 'store'])->name('jobs.recheck');
+    Route::get('events/{jobEvent}/file', [JobEventFileController::class, 'show'])->name('jobs.events.file');
+
+    Route::get('job-profile', [JobProfileController::class, 'edit'])->name('job-profile.edit');
+    Route::put('job-profile', [JobProfileController::class, 'update'])->name('job-profile.update');
+
+    Route::get('cv', [CvVersionController::class, 'index'])->name('cv.index');
+    Route::post('cv', [CvVersionController::class, 'store'])->name('cv.store');
+    Route::get('cv/{cvVersion}', [CvVersionController::class, 'show'])->name('cv.show');
+    Route::put('cv/{cvVersion}', [CvVersionController::class, 'update'])->name('cv.update');
+    Route::post('cv/{cvVersion}/activate', [CvVersionController::class, 'activate'])->name('cv.activate');
+    Route::get('cv/{cvVersion}/file', [CvVersionController::class, 'file'])->name('cv.file');
+    Route::delete('cv/{cvVersion}', [CvVersionController::class, 'destroy'])->name('cv.destroy');
+
+    Route::get('jobs/create', [JobPostingController::class, 'create'])->name('jobs.create');
+    Route::post('jobs', [JobPostingController::class, 'store'])->name('jobs.store');
+    Route::get('jobs/{jobPosting}', [JobPostingController::class, 'show'])->name('jobs.show');
 });
 
 require __DIR__.'/settings.php';

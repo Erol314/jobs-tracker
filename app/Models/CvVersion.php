@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
+
+/**
+ * One saved version of the CV. Its text is what Claude reads; the uploaded file, if any, is kept as sent.
+ * The profile points at the active version and keeps a copy of its text in cv_text for the prompt.
+ */
+class CvVersion extends Model
+{
+    protected $guarded = ['id'];
+
+    /** @return HasMany<JobEvent, $this> */
+    public function events(): HasMany
+    {
+        return $this->hasMany(JobEvent::class);
+    }
+
+    public static function nextNumber(): int
+    {
+        return (int) self::max('number') + 1;
+    }
+
+    public function isActive(): bool
+    {
+        return Profile::current()->active_cv_version_id === $this->id;
+    }
+
+    public function activate(): void
+    {
+        Profile::current()->update(['active_cv_version_id' => $this->id, 'cv_text' => $this->text]);
+    }
+
+    /** Keeps the profile's copy of the text in step after the text of the active version was corrected. */
+    protected static function booted(): void
+    {
+        static::updated(function (self $v) {
+            if ($v->wasChanged('text') && $v->isActive()) {
+                Profile::current()->update(['cv_text' => $v->text]);
+            }
+        });
+
+        static::deleted(function (self $v) {
+            if ($v->file_path) {
+                Storage::disk('local')->delete($v->file_path);
+            }
+        });
+    }
+}

@@ -1,0 +1,67 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\ClosedReason;
+use App\Enums\EventType;
+use App\Enums\SkipReason;
+use App\Enums\Stage;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+
+class JobPosting extends Model
+{
+    protected $guarded = ['id'];
+
+    protected $attributes = ['stage' => 'inbox', 'source' => 'manual'];
+
+    protected function casts(): array
+    {
+        return [
+            'stage' => Stage::class,
+            'closed_reason' => ClosedReason::class,
+            'skip_reason' => SkipReason::class,
+            'posted_at' => 'datetime',
+            'overridden_at' => 'datetime',
+            'stage_changed_at' => 'datetime',
+            'posting_closed_at' => 'datetime',
+        ];
+    }
+
+    public function moveTo(Stage $stage, ?ClosedReason $reason = null): void
+    {
+        $from = $this->stage;
+        $this->update([
+            'stage' => $stage,
+            'closed_reason' => $stage === Stage::Closed ? $reason : null,
+            'stage_changed_at' => now(),
+        ]);
+        $this->events()->create([
+            'type' => EventType::StageChanged,
+            'body' => "{$from->value} → {$stage->value}",
+            'occurred_at' => now(),
+        ]);
+    }
+
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+
+    public function assessments(): HasMany
+    {
+        return $this->hasMany(JobAssessment::class);
+    }
+
+    public function latestAssessment(): HasOne
+    {
+        return $this->hasOne(JobAssessment::class)->latestOfMany();
+    }
+
+    public function events(): HasMany
+    {
+        return $this->hasMany(JobEvent::class);
+    }
+}

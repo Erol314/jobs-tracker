@@ -1,0 +1,33 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\EventType;
+use App\Models\JobPosting;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+class JobEventController extends Controller
+{
+    public function store(Request $request, JobPosting $jobPosting): RedirectResponse
+    {
+        $data = $request->validate([
+            'type' => ['required', Rule::enum(EventType::class)->except([EventType::StageChanged])],
+            'body' => ['nullable', 'string', 'max:5000'],
+            'occurred_at' => ['nullable', 'date'],
+            'cv_version_id' => ['nullable', 'prohibited_unless:type,cv_sent', 'exists:cv_versions,id'],
+            'file' => ['nullable', 'prohibited_unless:type,cv_sent', 'file', 'mimes:pdf,doc,docx', 'max:10240'],
+        ]);
+
+        $jobPosting->events()->create([
+            'type' => $data['type'],
+            'body' => $data['body'] ?? null,
+            'occurred_at' => $data['occurred_at'] ?? now(),
+            'cv_version_id' => $data['cv_version_id'] ?? null,
+            'file_path' => $request->file('file')?->store('cv', 'local'),
+        ]);
+
+        return back();
+    }
+}

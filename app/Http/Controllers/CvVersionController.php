@@ -1,0 +1,140 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Cv\CvExtractionFailed;
+use App\Cv\CvTextExtractor;
+use App\Models\CvVersion;
+use App\Models\Profile;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class CvVersionController extends Controller
+{
+    private const MAX_TEXT = 50000;
+
+    public function index(): Response
+    {
+        $activeId = Profile::current()->active_cv_version_id;
+
+        return Inertia::render('Cv/Index', [
+            'versions' => CvVersion::withCount('events')->orderByDesc('number')->get()
+                ->map(fn (CvVersion $v) => [
+                    ...$v->only(['id', 'number', 'label', 'notes', 'original_name', 'created_at']),
+                    'is_active' => $v->id === $activeId,
+                    'sent_count' => $v->events_count,
+                    'words' => str_word_count($v->text),
+                ]),
+            'extensions' => CvTextExtractor::EXTENSIONS,
+        ]);
+    }
+
+    public function store(Request $request, CvTextExtractor $extractor): RedirectResponse
+    {
+        $data = $request->validate([
+            'file' => ['nullable', 'required_without:text', 'file', 'extensions:'.implode(',', CvTextExtractor::EXTENSIONS), 'max:10240'],
+            'text' => ['nullable', 'required_without:file', 'string', 'max:'.self::MAX_TEXT],
+            'label' => ['nullable', 'string', 'max:100'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+            'activate' => ['boolean'],
+        ]);
+
+        $file = $request->file('file');
+        $text = $data['text'] ?? null;
+        if ($file) {
+            try {
+                $text = $extractor->extract($file->getRealPath(), $file->getClientOriginalExtension());
+            } catch (CvExtractionFailed $e) {
+                throw ValidationException::withMessages(['file' => $e->getMessage()]);
+            }
+            if (mb_strlen($text) > self::MAX_TEXT) {
+                throw ValidationException::withMessages(['file' => 'This file has more text than a CV should ('.self::MAX_TEXT.' characters max).']);
+            }
+        }
+
+        $version = CvVersion::create([
+            'number' => CvVersion::nextNumber(),
+            'label' => filled($data['label'] ?? null) ? $data['label']
+                : ($file ? pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME) : 'Pasted text'),
+            'notes' => $data['notes'] ?? null,
+            'text' => $text,
+            'file_path' => $file?->store('cv-versions', 'local'),
+            'original_name' => $file?->getClientOriginalName(),
+        ]);
+
+        if (($data['activate'] ?? true) || Profile::current()->active_cv_version_id === null) {
+            $version->activate();
+        }
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('CV v:n saved. Check the extracted text below.', ['n' => $version->number])]);
+
+        return to_route('cv.show', $version);
+    }
+
+    public function show(Request $request, CvVersion $cvVersion): Response
+    {
+        $compare = $request->integer('compare') ?: null;
+
+        return Inertia::render('Cv/Show', [
+            'version' => [
+                ...$cvVersion->only(['id', 'number', 'label', 'notes', 'text', 'original_name', 'created_at', 'updated_at']),
+                'is_active' => $cvVersion->isActive(),
+                'has_file' => $cvVersion->file_path !== null,
+            ],
+            'versions' => CvVersion::orderByDesc('number')->get(['id', 'number', 'label']),
+            'compare' => $compare && $compare !== $cvVersion->id
+                ? CvVersion::find($compare, ['id', 'number', 'label', 'text'])
+                : null,
+            'sent' => $cvVersion->events()->with('jobPosting.company')->latest('occurred_at')->get()
+                ->map(fn ($e) => [
+                    'job_id' => $e->job_posting_id,
+                    'title' => $e->jobPosting->title,
+                    'company' => $e->jobPosting->company?->name,
+                    'occurred_at' => $e->occurred_at,
+                ]),
+        ]);
+    }
+
+    /** Label, notes, and corrections to the extracted text. */
+    public function update(Request $request, CvVersion $cvVersion): RedirectResponse
+    {
+        $cvVersion->update($request->validate([
+            'label' => ['required', 'string', 'max:100'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+            'text' => ['required', 'string', 'max:'.self::MAX_TEXT],
+        ]));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('CV v:n updated.', ['n' => $cvVersion->number])]);
+
+        return to_route('cv.show', $cvVersion);
+    }
+
+    public function activate(CvVersion $cvVersion): RedirectResponse
+    {
+        $cvVersion->activate();
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Claude now judges jobs against CV v:n.', ['n' => $cvVersion->number])]);
+
+        return back();
+    }
+
+    public function file(CvVersion $cvVersion): StreamedResponse
+    {
+        abort_unless($cvVersion->file_path && Storage::disk('local')->exists($cvVersion->file_path), 404);
+
+        return Storage::disk('local')->download($cvVersion->file_path, $cvVersion->original_name);
+    }
+
+    public function destroy(CvVersion $cvVersion): RedirectResponse
+    {
+        if ($cvVersion->isActive()) {
+            throw ValidationException::withMessages(['version' => 'Make another version active before deleting this one.']);
+        }
+        $cvVersion->delete();
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('CV v:n deleted.', ['n' => $cvVersion->number])]);
+
+        return to_route('cv.index');
+    }
+}
