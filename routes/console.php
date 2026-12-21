@@ -2,7 +2,11 @@
 
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+// Job boards. Remotive asks for at most 4 requests a day; every 6 hours respects that.
+Schedule::command('jobs:discover')->everySixHours()->withoutOverlapping();

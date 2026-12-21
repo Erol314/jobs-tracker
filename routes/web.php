@@ -9,6 +9,7 @@ use App\Http\Controllers\JobPostingController;
 use App\Http\Controllers\JobProfileController;
 use App\Http\Controllers\JobRecheckController;
 use App\Http\Controllers\JobStageController;
+use App\Http\Controllers\SourceController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'Welcome')->name('home');
@@ -24,6 +25,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('job-profile', [JobProfileController::class, 'edit'])->name('job-profile.edit');
     Route::put('job-profile', [JobProfileController::class, 'update'])->name('job-profile.update');
+
+    Route::get('sources', [SourceController::class, 'index'])->name('sources.index');
+    Route::patch('sources/{board}', [SourceController::class, 'update'])->name('sources.update');
+    Route::post('sources/{board}/run', [SourceController::class, 'run'])->name('sources.run');
 
     Route::get('cv', [CvVersionController::class, 'index'])->name('cv.index');
     Route::post('cv', [CvVersionController::class, 'store'])->name('cv.store');

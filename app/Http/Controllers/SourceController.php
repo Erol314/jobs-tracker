@@ -1,0 +1,67 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Discovery\Boards;
+use App\Discovery\Discovery;
+use App\Jobs\DiscoverJobs;
+use App\Models\JobBoard;
+use App\Models\JobPosting;
+use App\Models\Profile;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class SourceController extends Controller
+{
+    public function index(): Response
+    {
+        $counts = JobPosting::query()->select('source', DB::raw('count(*) as total'),
+            DB::raw('sum(case when skip_reason is null then 1 else 0 end) as kept'))
+            ->groupBy('source')->get()->keyBy('source');
+        $count = fn (string $key, string $col) => (int) ($counts[$key]->{$col} ?? 0);
+
+        $boards = collect(Boards::all())->map(function ($board, string $key) use ($count) {
+            $state = JobBoard::for($key);
+
+            return [
+                'key' => $key,
+                'name' => $board->name(),
+                'homepage' => $board->homepage(),
+                'enabled' => $state->enabled,
+                'last_run_at' => $state->last_run_at,
+                'last_found' => $state->last_found,
+                'last_added' => $state->last_added,
+                'last_error' => $state->last_error,
+                'jobs' => $count($key, 'total'),
+                'kept' => $count($key, 'kept'),
+            ];
+        })->values();
+
+        return Inertia::render('Sources/Index', [
+            'boards' => $boards,
+            'manual' => ['jobs' => $count('manual', 'total'), 'kept' => $count('manual', 'kept')],
+            'keywords' => Profile::current()->must_have_keywords ?? [],
+            'maxNew' => Discovery::MAX_NEW,
+        ]);
+    }
+
+    public function update(Request $request, string $board): RedirectResponse
+    {
+        Boards::get($board);
+        JobBoard::for($board)->update($request->validate(['enabled' => ['required', 'boolean']]));
+
+        return back();
+    }
+
+    public function run(string $board): RedirectResponse
+    {
+        $name = Boards::get($board)->name();
+        DiscoverJobs::dispatch($board);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Fetching :name… refresh in a minute.', ['name' => $name])]);
+
+        return back();
+    }
+}

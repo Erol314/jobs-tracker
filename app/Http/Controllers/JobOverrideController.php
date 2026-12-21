@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Assessment\Assessments;
 use App\Models\JobPosting;
 use App\Models\Profile;
 use Illuminate\Http\RedirectResponse;
@@ -15,6 +16,9 @@ class JobOverrideController extends Controller
         $request->validate(['record_company_fact' => ['boolean']]);
 
         $jobPosting->update(['skip_reason' => null, 'overridden_at' => now()]);
+        if (! $jobPosting->assessments()->exists()) {
+            Assessments::queue($jobPosting); // skipped before any check (keyword, company fact)
+        }
 
         $country = Profile::current()->residence_country;
         if ($request->boolean('record_company_fact') && $jobPosting->company && $country) {

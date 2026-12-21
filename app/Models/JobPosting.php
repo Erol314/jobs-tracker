@@ -27,6 +27,7 @@ class JobPosting extends Model
             'overridden_at' => 'datetime',
             'stage_changed_at' => 'datetime',
             'posting_closed_at' => 'datetime',
+            'also_seen' => 'array',
         ];
     }
 

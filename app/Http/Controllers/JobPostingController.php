@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Assessment\Assessments;
+use App\Discovery\Boards;
 use App\Http\Requests\StoreJobPostingRequest;
 use App\Ingest\PageFetcher;
 use App\Models\AppSetting;
@@ -47,6 +48,8 @@ class JobPostingController extends Controller
     {
         $jobPosting->load('company');
         $country = Profile::current()->residence_country;
+        $boards = Boards::all();
+        $sourceName = fn (string $key) => isset($boards[$key]) ? $boards[$key]->name() : 'added by hand';
 
         return Inertia::render('Jobs/Show', [
             'job' => [
@@ -55,6 +58,8 @@ class JobPostingController extends Controller
                 'company' => $jobPosting->company?->name,
                 'location_text' => $jobPosting->location_text,
                 'url' => $jobPosting->url,
+                'source' => $sourceName($jobPosting->source),
+                'also_seen' => array_map(fn (array $s) => ['source' => $sourceName($s['source']), 'url' => $s['url']], $jobPosting->also_seen ?? []),
                 'description' => $jobPosting->description,
                 'stage' => $jobPosting->stage->value,
                 'closed_reason' => $jobPosting->closed_reason?->value,

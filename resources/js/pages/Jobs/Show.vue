@@ -38,6 +38,8 @@ const props = defineProps<{
         company: string | null;
         location_text: string | null;
         url: string | null;
+        source: string;
+        also_seen: { source: string; url: string }[];
         description: string;
         stage: string;
         closed_reason: string | null;
@@ -162,14 +164,29 @@ const field =
                     >
                 </div>
             </div>
-            <a
-                v-if="job.url"
-                :href="job.url"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="text-sm underline"
-                >Open posting</a
-            >
+            <div class="flex flex-col items-end gap-1 text-sm">
+                <a
+                    v-if="job.url"
+                    :href="job.url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="underline"
+                    >Open posting</a
+                >
+                <span class="text-muted-foreground"
+                    >{{ job.source === 'added by hand' ? '' : 'via '
+                    }}{{ job.source }}</span
+                >
+                <a
+                    v-for="s in job.also_seen"
+                    :key="s.url"
+                    :href="s.url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="text-muted-foreground underline"
+                    >also on {{ s.source }}</a
+                >
+            </div>
         </header>
 
         <section class="rounded-lg border p-4">

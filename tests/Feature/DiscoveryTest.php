@@ -1,0 +1,178 @@
+<?php
+
+use App\Discovery\Boards;
+use App\Discovery\Boards\Arbeitnow;
+use App\Discovery\Boards\Himalayas;
+use App\Discovery\Boards\RemoteOk;
+use App\Discovery\Boards\Remotive;
+use App\Discovery\Discovery;
+use App\Discovery\Html;
+use App\Enums\AssessmentStatus;
+use App\Enums\SkipReason;
+use App\Jobs\DiscoverJobs;
+use App\Models\Company;
+use App\Models\JobBoard;
+use App\Models\JobPosting;
+use App\Models\Profile;
+use App\Models\User;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Inertia\Testing\AssertableInertia as Assert;
+
+function remotiveJob(int $id, string $title, string $company = 'Acme', string $description = '<p>We use PHP and Laravel.</p>'): array
+{
+    return ['id' => $id, 'url' => "https://remotive.com/remote-jobs/{$id}", 'title' => $title, 'company_name' => $company,
+        'candidate_required_location' => 'Europe', 'description' => $description, 'publication_date' => '2026-12-20T10:00:00', 'tags' => []];
+}
+
+function fakeRemotive(array $jobs): void
+{
+    Http::fake(['remotive.com/*' => Http::response(['job-count' => count($jobs), 'jobs' => $jobs])]);
+}
+
+beforeEach(function () {
+    Queue::fake();
+    Profile::current()->update(['residence_country' => 'RS', 'must_have_keywords' => ['php', 'laravel'], 'must_not_keywords' => ['wordpress']]);
+});
+
+it('stores matching postings, drops other trades, and queues checks', function () {
+    fakeRemotive([
+        remotiveJob(1, 'Senior Laravel Developer'),
+        remotiveJob(2, 'Nurse', 'Clinic', '<p>Night shifts</p>'),
+        remotiveJob(3, 'PHPStorm evangelist', 'JetBrains', '<p>Talk about PHPStorm</p>'),
+    ]);
+
+    $r = app(Discovery::class)->run(new Remotive);
+
+    expect($r)->toBe(['found' => 3, 'matched' => 1, 'added' => 1]);
+    $job = JobPosting::sole();
+    expect($job->source)->toBe('remotive')
+        ->and($job->external_id)->toBe('1')
+        ->and($job->company->name)->toBe('Acme')
+        ->and($job->location_text)->toBe('Remote (Europe)')
+        ->and($job->description)->toBe('We use PHP and Laravel.')
+        ->and($job->assessments()->sole()->status)->toBe(AssessmentStatus::Waiting);
+    expect(JobBoard::for('remotive'))->last_found->toBe(3)->last_added->toBe(1)->last_error->toBeNull();
+});
+
+it('does not store a posting twice and links the same job from another board', function () {
+    fakeRemotive([remotiveJob(1, 'Senior Laravel Developer')]);
+    app(Discovery::class)->run(new Remotive);
+    $second = app(Discovery::class)->run(new Remotive);
+
+    Http::fake(['remoteok.com/*' => Http::response([
+        ['legal' => 'notice'],
+        ['id' => '77', 'url' => 'https://remoteOK.com/remote-jobs/77', 'position' => 'Senior Laravel Developer', 'company' => 'ACME',
+            'location' => '', 'description' => 'PHP', 'epoch' => 1797782429, 'tags' => ['php']],
+    ])]);
+    app(Discovery::class)->run(new RemoteOk);
+
+    expect($second['added'])->toBe(0)
+        ->and(JobPosting::count())->toBe(1)
+        ->and(JobPosting::sole()->also_seen)->toBe([['source' => 'remoteok', 'url' => 'https://remoteOK.com/remote-jobs/77']]);
+});
+
+it('files must-not keywords and companies known not to hire you as auto-skipped, without a check', function () {
+    $blocked = Company::findOrCreateByName('Germany Only GmbH');
+    $blocked->hiringFacts()->create(['country' => 'RS', 'can_hire' => false, 'source' => 'claude', 'learned_at' => now()->subDays(10)]);
+    $stale = Company::findOrCreateByName('Changed Mind Ltd');
+    $stale->hiringFacts()->create(['country' => 'RS', 'can_hire' => false, 'source' => 'claude', 'learned_at' => now()->subDays(200)]);
+    fakeRemotive([
+        remotiveJob(1, 'PHP developer for WordPress plugins', 'Agency'),
+        remotiveJob(2, 'Laravel developer', 'Germany Only GmbH'),
+        remotiveJob(3, 'Laravel developer', 'Changed Mind Ltd'),
+    ]);
+
+    app(Discovery::class)->run(new Remotive);
+
+    $byId = JobPosting::all()->keyBy('external_id');
+    expect($byId['1']->skip_reason)->toBe(SkipReason::Keyword)
+        ->and($byId['2']->skip_reason)->toBe(SkipReason::CompanyFact)
+        ->and($byId['3']->skip_reason)->toBeNull()
+        ->and($byId['1']->assessments()->exists())->toBeFalse()
+        ->and($byId['3']->assessments()->exists())->toBeTrue();
+});
+
+it('checks a skipped job once the owner moves it back to the inbox', function () {
+    fakeRemotive([remotiveJob(1, 'PHP developer for WordPress plugins')]);
+    app(Discovery::class)->run(new Remotive);
+    $job = JobPosting::sole();
+
+    $this->actingAs(User::factory()->create())->post("/jobs/{$job->id}/override");
+
+    expect($job->fresh()->skip_reason)->toBeNull()->and($job->assessments()->count())->toBe(1);
+});
+
+it('adds at most the per-run limit, newest first', function () {
+    fakeRemotive(collect(range(1, Discovery::MAX_NEW + 5))->map(fn ($i) => [...remotiveJob($i, "Laravel dev {$i}", "Co {$i}"),
+        'publication_date' => now()->subHours($i)->toIso8601String()])->all());
+
+    $r = app(Discovery::class)->run(new Remotive);
+
+    expect($r['added'])->toBe(Discovery::MAX_NEW)
+        ->and(JobPosting::where('external_id', '1')->exists())->toBeTrue()
+        ->and(JobPosting::where('external_id', (string) (Discovery::MAX_NEW + 5))->exists())->toBeFalse();
+});
+
+it('refuses to run without must-have keywords and records errors on the board', function () {
+    Profile::current()->update(['must_have_keywords' => []]);
+    expect(fn () => app(Discovery::class)->run(new Remotive))->toThrow(RuntimeException::class);
+    expect(JobBoard::for('remotive')->last_error)->toContain('must-have keywords');
+
+    Profile::current()->update(['must_have_keywords' => ['php']]);
+    Http::fake(['remotive.com/*' => Http::response('down', 503)]);
+    expect(fn () => app(Discovery::class)->run(new Remotive))->toThrow(Exception::class);
+    expect(JobBoard::for('remotive')->last_error)->not->toBeNull();
+});
+
+it('reads each board\'s API format', function () {
+    Http::fake([
+        'himalayas.app/*' => Http::response(['jobs' => [[
+            'guid' => 'https://himalayas.app/companies/x/jobs/1', 'applicationLink' => 'https://himalayas.app/companies/x/jobs/1',
+            'title' => 'Laravel Engineer', 'companyName' => 'X', 'locationRestrictions' => ['Romania', 'Serbia'],
+            'description' => '<ul><li>PHP</li><li>Vue</li></ul>', 'pubDate' => 1797858300, 'categories' => ['Backend'],
+        ]]]),
+        'www.arbeitnow.com/*' => Http::response(['data' => [[
+            'slug' => 'laravel-dev-berlin', 'url' => 'https://www.arbeitnow.com/jobs/companies/y/laravel-dev-berlin', 'title' => 'Laravel Dev',
+            'company_name' => 'Y', 'location' => 'Berlin', 'remote' => true, 'description' => '&lt;p&gt;PHP &amp;amp; Laravel&lt;/p&gt;',
+            'created_at' => 1797879329, 'tags' => ['PHP'], 'job_types' => ['full time'],
+        ]]]),
+    ]);
+
+    [$h] = (new Himalayas)->fetch(['laravel']);
+    [$a] = (new Arbeitnow)->fetch([]);
+
+    expect($h->location)->toBe('Remote (Romania, Serbia)')->and($h->description)->toBe("- PHP\n- Vue")
+        ->and($h->postedAt->timestamp)->toBe(1797858300)
+        ->and($a->location)->toBe('Berlin (remote)')->and($a->description)->toBe('PHP & Laravel')
+        ->and($a->tags)->toBe(['PHP', 'full time']);
+    Http::assertSent(fn ($req) => str_contains($req->url(), 'himalayas.app/jobs/api/search?q=laravel'));
+});
+
+it('turns HTML into readable text', function () {
+    expect(Html::toText('<h2>About</h2><p>We&nbsp;build <b>apps</b>.</p><ul><li>PHP</li></ul><script>x()</script>'))
+        ->toBe("About\nWe build apps.\n\n- PHP");
+});
+
+it('shows the sources page and lets the owner fetch now or turn a board off', function () {
+    $this->actingAs(User::factory()->create());
+
+    $this->get('/sources')->assertInertia(fn (Assert $page) => $page->component('Sources/Index')
+        ->has('boards', count(Boards::all()))->where('boards.0.key', 'himalayas')->where('keywords', ['php', 'laravel']));
+
+    $this->post('/sources/remotive/run')->assertRedirect();
+    Queue::assertPushed(DiscoverJobs::class, fn ($job) => $job->board === 'remotive');
+
+    $this->patch('/sources/remotive', ['enabled' => false]);
+    expect(JobBoard::for('remotive')->enabled)->toBeFalse();
+    $this->post('/sources/nope/run')->assertStatus(500);
+});
+
+it('queues every enabled board on schedule', function () {
+    JobBoard::for('arbeitnow')->update(['enabled' => false]);
+
+    $this->artisan('jobs:discover')->assertSuccessful();
+
+    Queue::assertPushed(DiscoverJobs::class, 3);
+    Queue::assertNotPushed(DiscoverJobs::class, fn ($job) => $job->board === 'arbeitnow');
+});

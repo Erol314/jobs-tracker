@@ -5,6 +5,7 @@ import {
     FileText,
     FolderGit2,
     LayoutGrid,
+    Radar,
     Plus,
     UserRound,
 } from '@lucide/vue';
@@ -24,6 +25,7 @@ import {
 import { board, dashboard } from '@/routes';
 import { index as cvIndex } from '@/routes/cv';
 import { create as createJob } from '@/routes/jobs';
+import { index as sourcesIndex } from '@/routes/sources';
 import { edit as editJobProfile } from '@/routes/job-profile';
 import type { NavItem } from '@/types';
 
@@ -37,6 +39,11 @@ const mainNavItems: NavItem[] = [
         title: 'Add job',
         href: createJob(),
         icon: Plus,
+    },
+    {
+        title: 'Sources',
+        href: sourcesIndex(),
+        icon: Radar,
     },
     {
         title: 'Job profile',

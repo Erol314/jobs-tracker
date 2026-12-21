@@ -1,0 +1,32 @@
+<?php
+
+namespace App\Discovery;
+
+use App\Discovery\Boards\Arbeitnow;
+use App\Discovery\Boards\Himalayas;
+use App\Discovery\Boards\RemoteOk;
+use App\Discovery\Boards\Remotive;
+use InvalidArgumentException;
+
+final class Boards
+{
+    /** @var list<class-string<Board>> */
+    private const CLASSES = [Himalayas::class, Remotive::class, RemoteOk::class, Arbeitnow::class];
+
+    /** @return array<string, Board> keyed by board key */
+    public static function all(): array
+    {
+        $boards = [];
+        foreach (self::CLASSES as $class) {
+            $board = app($class);
+            $boards[$board->key()] = $board;
+        }
+
+        return $boards;
+    }
+
+    public static function get(string $key): Board
+    {
+        return self::all()[$key] ?? throw new InvalidArgumentException("Unknown job board '{$key}'.");
+    }
+}

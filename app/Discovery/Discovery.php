@@ -1,0 +1,159 @@
+<?php
+
+namespace App\Discovery;
+
+use App\Assessment\Assessments;
+use App\Enums\SkipReason;
+use App\Models\Company;
+use App\Models\CompanyHiringFact;
+use App\Models\JobBoard;
+use App\Models\JobPosting;
+use App\Models\Profile;
+use Illuminate\Support\Str;
+use RuntimeException;
+use Throwable;
+
+/**
+ * Fetches one board and stores what is new, cheapest checks first, so Claude only sees postings that can matter:
+ *  1. keep postings with at least one must-have keyword (the rest is another trade: not stored at all);
+ *  2. drop ones already stored (same board id or URL); the same job from another board only adds its link;
+ *  3. a must-not keyword, or a company known not to hire people in the owner's country, files the job as
+ *     auto-skipped (visible and overridable) without a check;
+ *  4. everything else lands in the Inbox and is queued for a check.
+ */
+class Discovery
+{
+    /** New jobs stored per board per run; the rest are picked up by the next runs. */
+    public const MAX_NEW = 30;
+
+    private const FACT_FRESH_DAYS = 90;
+
+    private const DUPLICATE_WINDOW_DAYS = 30;
+
+    /** @return array{found: int, matched: int, added: int} */
+    public function run(Board $board): array
+    {
+        $state = JobBoard::for($board->key());
+        try {
+            $result = $this->discover($board);
+            $state->update(['last_run_at' => now(), 'last_found' => $result['found'], 'last_added' => $result['added'], 'last_error' => null]);
+
+            return $result;
+        } catch (Throwable $e) {
+            $state->update(['last_run_at' => now(), 'last_error' => Str::limit($e->getMessage(), 500)]);
+
+            throw $e;
+        }
+    }
+
+    /** @return array{found: int, matched: int, added: int} */
+    private function discover(Board $board): array
+    {
+        $profile = Profile::current();
+        $mustHave = $profile->must_have_keywords ?? [];
+        if ($mustHave === []) {
+            throw new RuntimeException('Add must-have keywords to your job profile first; without them every posting would be kept.');
+        }
+
+        $postings = $board->fetch($mustHave);
+        $matched = array_values(array_filter($postings, fn (FoundPosting $p) => $this->mentionsAny($p->searchText(), $mustHave)));
+        usort($matched, fn (FoundPosting $a, FoundPosting $b) => ($b->postedAt->timestamp ?? 0) <=> ($a->postedAt->timestamp ?? 0));
+
+        $added = 0;
+        foreach ($matched as $posting) {
+            if ($added >= self::MAX_NEW) {
+                break;
+            }
+            if ($this->store($board, $posting, $profile)) {
+                $added++;
+            }
+        }
+
+        return ['found' => count($postings), 'matched' => count($matched), 'added' => $added];
+    }
+
+    /** Returns false when the posting was already known. */
+    private function store(Board $board, FoundPosting $p, Profile $profile): bool
+    {
+        $known = JobPosting::where(fn ($q) => $q->where('source', $board->key())->where('external_id', $p->externalId))
+            ->orWhere('url', $p->url)->exists();
+        if ($known) {
+            return false;
+        }
+
+        $company = filled($p->company) ? Company::findOrCreateByName($p->company) : null;
+        if ($company && $this->recordDuplicate($company, $p, $board)) {
+            return false;
+        }
+
+        $job = JobPosting::create([
+            'source' => $board->key(),
+            'external_id' => $p->externalId,
+            'url' => $p->url,
+            'title' => Str::limit($p->title, 250, ''),
+            'company_id' => $company?->id,
+            'location_text' => $p->location ? Str::limit($p->location, 250, '') : null,
+            'description' => $p->description,
+            'posted_at' => $p->postedAt,
+            'skip_reason' => $this->skipReason($p, $company, $profile),
+        ]);
+        if ($job->skip_reason === null) {
+            Assessments::queue($job);
+        }
+
+        return true;
+    }
+
+    /** The same job (company and title) seen on another board recently: remember the extra link only. */
+    private function recordDuplicate(Company $company, FoundPosting $p, Board $board): bool
+    {
+        $existing = JobPosting::where('company_id', $company->id)
+            ->whereRaw('lower(title) = ?', [mb_strtolower(trim($p->title))])
+            ->where('created_at', '>=', now()->subDays(self::DUPLICATE_WINDOW_DAYS))
+            ->first();
+        if (! $existing) {
+            return false;
+        }
+
+        $seen = $existing->also_seen ?? [];
+        if (! in_array($p->url, array_column($seen, 'url'), true)) {
+            $existing->update(['also_seen' => [...$seen, ['source' => $board->key(), 'url' => $p->url]]]);
+        }
+
+        return true;
+    }
+
+    private function skipReason(FoundPosting $p, ?Company $company, Profile $profile): ?SkipReason
+    {
+        if ($this->mentionsAny($p->searchText(), $profile->must_not_keywords ?? [])) {
+            return SkipReason::Keyword;
+        }
+        if ($company && $profile->residence_country) {
+            $fact = CompanyHiringFact::where('company_id', $company->id)
+                ->where('country', $profile->residence_country)->latest('learned_at')->first();
+            $fresh = $fact && ($fact->source === 'user' || $fact->learned_at->gt(now()->subDays(self::FACT_FRESH_DAYS)));
+            if ($fresh && ! $fact->can_hire) {
+                return SkipReason::CompanyFact;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Whole-word, case-insensitive: "php" matches "PHP 8" and "php/laravel" but not "phpstorm".
+     *
+     * @param  array<int, string>  $keywords
+     */
+    private function mentionsAny(string $text, array $keywords): bool
+    {
+        foreach ($keywords as $keyword) {
+            $keyword = trim((string) $keyword);
+            if ($keyword !== '' && preg_match('/(?<![\pL\pN])'.preg_quote($keyword, '/').'(?![\pL])/iu', $text)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}
