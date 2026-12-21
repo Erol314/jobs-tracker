@@ -13,6 +13,7 @@ type Board = {
     enabled: boolean;
     last_run_at: string | null;
     last_found: number | null;
+    last_matched: number | null;
     last_added: number | null;
     last_error: string | null;
     jobs: number;
@@ -37,6 +38,9 @@ const ago = (v: string) => {
     const hours = Math.round(minutes / 60);
     return hours < 48 ? `${hours} h ago` : `${Math.round(hours / 24)} days ago`;
 };
+const saved = (s: { jobs: number; kept: number }) =>
+    `${s.jobs} jobs saved` +
+    (s.jobs > s.kept ? `, ${s.jobs - s.kept} of them auto-skipped` : '');
 const toggle = (b: Board) =>
     router.patch(
         update(b.key).url,
@@ -96,12 +100,17 @@ const fetchNow = (b: Board) =>
                         >
                     </div>
                     <p class="text-sm text-muted-foreground">
-                        {{ b.jobs }} jobs so far, {{ b.kept }} not skipped
+                        {{ saved(b) }}
                         <template v-if="b.last_run_at">
                             · last run {{ ago(b.last_run_at) }}
                             <template v-if="!b.last_error"
-                                >: {{ b.last_found }} fetched,
-                                {{ b.last_added }} new</template
+                                >: {{ b.last_found }} fetched<template
+                                    v-if="b.last_matched !== null"
+                                >
+                                    · {{ b.last_matched }} mention your
+                                    keywords</template
+                                >
+                                · {{ b.last_added }} new</template
                             >
                         </template>
                         <template v-else> · never run</template>
@@ -126,7 +135,7 @@ const fetchNow = (b: Board) =>
             <li class="p-4">
                 <span class="font-medium">Added by hand</span>
                 <p class="text-sm text-muted-foreground">
-                    {{ manual.jobs }} jobs so far, {{ manual.kept }} not skipped
+                    {{ saved(manual) }}
                 </p>
             </li>
         </ul>

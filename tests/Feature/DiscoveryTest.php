@@ -52,7 +52,7 @@ it('stores matching postings, drops other trades, and queues checks', function (
         ->and($job->location_text)->toBe('Remote (Europe)')
         ->and($job->description)->toBe('We use PHP and Laravel.')
         ->and($job->assessments()->sole()->status)->toBe(AssessmentStatus::Waiting);
-    expect(JobBoard::for('remotive'))->last_found->toBe(3)->last_added->toBe(1)->last_error->toBeNull();
+    expect(JobBoard::for('remotive'))->last_found->toBe(3)->last_matched->toBe(1)->last_added->toBe(1)->last_error->toBeNull();
 });
 
 it('does not store a posting twice and links the same job from another board', function () {

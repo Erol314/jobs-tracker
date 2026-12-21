@@ -36,7 +36,7 @@ class Discovery
         $state = JobBoard::for($board->key());
         try {
             $result = $this->discover($board);
-            $state->update(['last_run_at' => now(), 'last_found' => $result['found'], 'last_added' => $result['added'], 'last_error' => null]);
+            $state->update(['last_run_at' => now(), 'last_found' => $result['found'], 'last_matched' => $result['matched'], 'last_added' => $result['added'], 'last_error' => null]);
 
             return $result;
         } catch (Throwable $e) {

@@ -33,6 +33,7 @@ class SourceController extends Controller
                 'enabled' => $state->enabled,
                 'last_run_at' => $state->last_run_at,
                 'last_found' => $state->last_found,
+                'last_matched' => $state->last_matched,
                 'last_added' => $state->last_added,
                 'last_error' => $state->last_error,
                 'jobs' => $count($key, 'total'),

@@ -13,7 +13,7 @@ class JobBoard extends Model
 
     protected function casts(): array
     {
-        return ['enabled' => 'boolean', 'last_run_at' => 'datetime', 'last_found' => 'integer', 'last_added' => 'integer'];
+        return ['enabled' => 'boolean', 'last_run_at' => 'datetime', 'last_found' => 'integer', 'last_matched' => 'integer', 'last_added' => 'integer'];
     }
 
     public static function for(string $key): self
