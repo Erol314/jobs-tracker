@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** The install's single job-search profile (one user per install). */
 class Profile extends Model
@@ -24,6 +25,12 @@ class Profile extends Model
     public static function current(): self
     {
         return self::first() ?? self::create(array_fill_keys(self::LISTS, []));
+    }
+
+    /** @return BelongsTo<CvVersion, $this> */
+    public function activeCv(): BelongsTo
+    {
+        return $this->belongsTo(CvVersion::class, 'active_cv_version_id');
     }
 
     public function isComplete(): bool

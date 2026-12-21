@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Assessment\Assessments;
 use App\Http\Requests\StoreJobPostingRequest;
 use App\Ingest\PageFetcher;
+use App\Models\CvVersion;
 use App\Models\JobPosting;
 use App\Models\Profile;
 use Illuminate\Http\RedirectResponse;
@@ -61,8 +62,15 @@ class JobPostingController extends Controller
             ],
             'assessment' => $jobPosting->assessments()->where('status', 'done')->latest('id')->first()?->only(['model', 'eligibility', 'fit_score', 'data', 'created_at']),
             'assessments' => $jobPosting->assessments()->latest('id')->get(['id', 'model', 'status', 'error', 'created_at']),
-            'events' => $jobPosting->events()->latest('occurred_at')->latest('id')->get(['id', 'type', 'body', 'file_path', 'occurred_at'])
-                ->map(fn ($e) => [...$e->only(['id', 'type', 'body', 'occurred_at']), 'has_file' => $e->file_path !== null]),
+            'events' => $jobPosting->events()->with('cvVersion:id,number,label')->latest('occurred_at')->latest('id')
+                ->get(['id', 'type', 'body', 'file_path', 'cv_version_id', 'occurred_at'])
+                ->map(fn ($e) => [
+                    ...$e->only(['id', 'type', 'body', 'occurred_at']),
+                    'has_file' => $e->file_path !== null,
+                    'cv_version' => $e->cvVersion?->only(['id', 'number', 'label']),
+                ]),
+            'cvVersions' => CvVersion::orderByDesc('number')->get(['id', 'number', 'label']),
+            'activeCvId' => Profile::current()->active_cv_version_id,
             'facts' => $jobPosting->company?->hiringFacts()->when($country, fn ($q) => $q->where('country', $country))
                 ->latest('learned_at')->get(['id', 'country', 'can_hire', 'evidence', 'source', 'learned_at']) ?? [],
         ]);

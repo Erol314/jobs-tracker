@@ -15,6 +15,13 @@ class JobEvent extends Model
         return ['type' => EventType::class, 'occurred_at' => 'datetime'];
     }
 
+    /** @return BelongsTo<CvVersion, $this> */
+    public function cvVersion(): BelongsTo
+    {
+        return $this->belongsTo(CvVersion::class);
+    }
+
+    /** @return BelongsTo<JobPosting, $this> */
     public function jobPosting(): BelongsTo
     {
         return $this->belongsTo(JobPosting::class);

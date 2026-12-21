@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { board } from '@/routes';
+import { show as showCv } from '@/routes/cv';
 import { recheck } from '@/routes/jobs';
 import { file as eventFile, store as storeEvent } from '@/routes/jobs/events';
 
@@ -62,7 +63,10 @@ const props = defineProps<{
         body: string | null;
         occurred_at: string;
         has_file: boolean;
+        cv_version: { id: number; number: number; label: string } | null;
     }[];
+    cvVersions: { id: number; number: number; label: string }[];
+    activeCvId: number | null;
     facts: {
         id: number;
         country: string;
@@ -101,18 +105,25 @@ const eventForm = useForm<{
     type: string;
     body: string;
     occurred_at: string;
+    cv_version_id: number | null;
     file: File | null;
 }>({
     type: 'note',
     body: '',
     occurred_at: '',
+    cv_version_id: props.activeCvId,
     file: null,
 });
 const addEvent = () =>
-    eventForm.submit(storeEvent(props.job.id), {
-        preserveScroll: true,
-        onSuccess: () => eventForm.reset(),
-    });
+    eventForm
+        .transform((data) => ({
+            ...data,
+            cv_version_id: data.type === 'cv_sent' ? data.cv_version_id : null,
+        }))
+        .submit(storeEvent(props.job.id), {
+            preserveScroll: true,
+            onSuccess: () => eventForm.reset(),
+        });
 const pickFile = (e: Event) =>
     (eventForm.file = (e.target as HTMLInputElement).files?.[0] ?? null);
 const eventTypes = ['note', 'cv_sent', 'contact', 'interview'];
@@ -327,7 +338,7 @@ const field =
                         v-model="eventForm.body"
                         :placeholder="
                             eventForm.type === 'cv_sent'
-                                ? 'Which CV version'
+                                ? 'Where / to whom'
                                 : 'What happened'
                         "
                     />
@@ -346,7 +357,27 @@ const field =
                     />
                 </div>
                 <div v-if="eventForm.type === 'cv_sent'" class="grid gap-1">
-                    <Label for="event-file">CV file (pdf, doc, docx)</Label>
+                    <Label for="event-cv">CV version</Label>
+                    <select
+                        id="event-cv"
+                        v-model="eventForm.cv_version_id"
+                        :class="field"
+                    >
+                        <option :value="null">—</option>
+                        <option
+                            v-for="v in cvVersions"
+                            :key="v.id"
+                            :value="v.id"
+                        >
+                            v{{ v.number }} · {{ v.label }}
+                        </option>
+                    </select>
+                    <InputError :message="eventForm.errors.cv_version_id" />
+                </div>
+                <div v-if="eventForm.type === 'cv_sent'" class="grid gap-1">
+                    <Label for="event-file"
+                        >Or a one-off file (pdf, doc, docx)</Label
+                    >
                     <input
                         id="event-file"
                         type="file"
@@ -369,6 +400,13 @@ const field =
                         date(event.occurred_at)
                     }}</span>
                     <span class="font-medium">{{ label(event.type) }}</span>
+                    <Link
+                        v-if="event.cv_version"
+                        :href="showCv(event.cv_version.id)"
+                        class="underline"
+                        >v{{ event.cv_version.number }} ·
+                        {{ event.cv_version.label }}</Link
+                    >
                     <span>{{ event.body }}</span>
                     <a
                         v-if="event.has_file"

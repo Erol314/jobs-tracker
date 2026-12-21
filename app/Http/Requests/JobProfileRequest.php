@@ -54,7 +54,6 @@ class JobProfileRequest extends FormRequest
             'onsite_cities.*' => ['string', 'max:100'],
             'languages' => ['array'],
             'languages.*' => ['string', 'max:100'],
-            'cv_text' => ['nullable', 'string', 'max:50000'],
             'target_roles' => ['nullable', 'string', 'max:1000'],
             'must_have_keywords' => ['array'],
             'must_have_keywords.*' => ['string', 'max:100'],

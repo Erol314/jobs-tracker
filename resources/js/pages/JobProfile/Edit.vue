@@ -5,6 +5,8 @@ import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Link } from '@inertiajs/vue3';
+import { index as cvIndex, show as showCv } from '@/routes/cv';
 import { edit, update } from '@/routes/job-profile';
 
 type Route = { route: string; notes: string };
@@ -19,7 +21,7 @@ type Profile = {
     work_modes: string[];
     onsite_cities: string[];
     languages: string[];
-    cv_text: string | null;
+    active_cv: { id: number; number: number; label: string } | null;
     target_roles: string | null;
     must_have_keywords: string[];
     must_not_keywords: string[];
@@ -63,7 +65,6 @@ const form = useForm({
     work_modes: [...(p.work_modes ?? [])],
     onsite_cities: joined(p.onsite_cities),
     languages: joined(p.languages),
-    cv_text: p.cv_text ?? '',
     target_roles: p.target_roles ?? '',
     must_have_keywords: joined(p.must_have_keywords),
     must_not_keywords: joined(p.must_not_keywords),
@@ -283,14 +284,20 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
         </div>
 
         <div class="grid gap-2">
-            <Label for="cv_text">CV (paste as text or Markdown)</Label>
-            <textarea
-                id="cv_text"
-                v-model="form.cv_text"
-                rows="14"
-                :class="textarea"
-            />
-            <InputError :message="form.errors.cv_text" />
+            <Label>CV</Label>
+            <p class="text-sm">
+                <template v-if="p.active_cv">
+                    Claude reads
+                    <Link :href="showCv(p.active_cv.id)" class="underline"
+                        >v{{ p.active_cv.number }} ·
+                        {{ p.active_cv.label }}</Link
+                    >.
+                </template>
+                <template v-else>No CV yet.</template>
+                <Link :href="cvIndex()" class="ml-1 underline"
+                    >Upload or manage CV versions</Link
+                >
+            </p>
         </div>
 
         <div>

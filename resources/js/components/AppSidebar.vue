@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { BookOpen, FolderGit2, LayoutGrid, Plus, UserRound } from '@lucide/vue';
+import {
+    BookOpen,
+    FileText,
+    FolderGit2,
+    LayoutGrid,
+    Plus,
+    UserRound,
+} from '@lucide/vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavFooter from '@/components/NavFooter.vue';
 import NavMain from '@/components/NavMain.vue';
@@ -15,6 +22,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { board, dashboard } from '@/routes';
+import { index as cvIndex } from '@/routes/cv';
 import { create as createJob } from '@/routes/jobs';
 import { edit as editJobProfile } from '@/routes/job-profile';
 import type { NavItem } from '@/types';
@@ -34,6 +42,11 @@ const mainNavItems: NavItem[] = [
         title: 'Job profile',
         href: editJobProfile(),
         icon: UserRound,
+    },
+    {
+        title: 'CV',
+        href: cvIndex(),
+        icon: FileText,
     },
 ];
 

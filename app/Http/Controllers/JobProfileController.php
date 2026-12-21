@@ -13,8 +13,13 @@ class JobProfileController extends Controller
 {
     public function edit(): Response
     {
+        $profile = Profile::current();
+
         return Inertia::render('JobProfile/Edit', [
-            'profile' => Profile::current(),
+            'profile' => [
+                ...$profile->makeHidden('cv_text')->toArray(),
+                'active_cv' => $profile->activeCv?->only(['id', 'number', 'label']),
+            ],
             'routes' => array_map(fn (HiringRoute $r) => $r->value, HiringRoute::cases()),
         ]);
     }

@@ -17,7 +17,6 @@ function validProfile(array $overrides = []): array
         'work_modes' => ['remote', 'hybrid'],
         'onsite_cities' => 'Belgrade',
         'languages' => 'English C1, Romanian native, Russian native',
-        'cv_text' => 'Senior PHP developer, Laravel, Vue.',
         'target_roles' => 'Senior PHP / Laravel developer',
         'must_have_keywords' => 'php, laravel',
         'must_not_keywords' => 'wordpress',
@@ -39,6 +38,7 @@ it('shows the profile page', function () {
 });
 
 it('saves the profile', function () {
+    Profile::current()->update(['cv_text' => 'Senior PHP developer']); // managed on the CV page, left alone here
     $this->actingAs(User::factory()->create())->put('/job-profile', validProfile())
         ->assertRedirect('/job-profile')->assertSessionHasNoErrors();
 
