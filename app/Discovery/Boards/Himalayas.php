@@ -7,6 +7,7 @@ use App\Discovery\FoundPosting;
 use App\Discovery\Html;
 use App\Discovery\Http;
 use Carbon\CarbonImmutable;
+use Closure;
 
 /** himalayas.app: remote jobs. Searched once per keyword (20 newest matches each). */
 class Himalayas implements Board
@@ -28,10 +29,12 @@ class Himalayas implements Board
         return 'https://himalayas.app/jobs';
     }
 
-    public function fetch(array $keywords): array
+    public function fetch(array $keywords, ?Closure $progress = null): array
     {
         $found = [];
-        foreach (array_slice($keywords, 0, self::MAX_KEYWORDS) as $keyword) {
+        $keywords = array_slice($keywords, 0, self::MAX_KEYWORDS);
+        foreach ($keywords as $i => $keyword) {
+            $progress?->__invoke('Searching “'.$keyword.'” ('.($i + 1).' of '.count($keywords).') · '.count($found).' postings so far', $i / count($keywords));
             $jobs = Http::client()->get('https://himalayas.app/jobs/api/search', ['q' => $keyword])->throw()->json('jobs') ?? [];
             foreach ($jobs as $j) {
                 $regions = $j['locationRestrictions'] ?? [];

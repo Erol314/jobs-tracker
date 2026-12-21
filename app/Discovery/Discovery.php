@@ -9,6 +9,7 @@ use App\Models\CompanyHiringFact;
 use App\Models\JobBoard;
 use App\Models\JobPosting;
 use App\Models\Profile;
+use Closure;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
@@ -34,8 +35,9 @@ class Discovery
     public function run(Board $board): array
     {
         $state = JobBoard::for($board->key());
+        $state->setStatus(JobBoard::RUNNING, 'Starting', 0);
         try {
-            $result = $this->discover($board);
+            $result = $this->discover($board, fn (string $step, int $percent) => $state->setStatus(JobBoard::RUNNING, $step, $percent));
             $state->update(['last_run_at' => now(), 'last_found' => $result['found'], 'last_matched' => $result['matched'], 'last_added' => $result['added'], 'last_error' => null]);
 
             return $result;
@@ -43,11 +45,16 @@ class Discovery
             $state->update(['last_run_at' => now(), 'last_error' => Str::limit($e->getMessage(), 500)]);
 
             throw $e;
+        } finally {
+            $state->setStatus(JobBoard::IDLE);
         }
     }
 
-    /** @return array{found: int, matched: int, added: int} */
-    private function discover(Board $board): array
+    /**
+     * @param  Closure(string, int): void  $report  step text and overall percent: fetching 0-70, saving 75-100
+     * @return array{found: int, matched: int, added: int}
+     */
+    private function discover(Board $board, Closure $report): array
     {
         $profile = Profile::current();
         $mustHave = $profile->must_have_keywords ?? [];
@@ -55,15 +62,17 @@ class Discovery
             throw new RuntimeException('Add must-have keywords to your job profile first; without them every posting would be kept.');
         }
 
-        $postings = $board->fetch($mustHave);
+        $postings = $board->fetch($mustHave, fn (string $step, float $fraction) => $report($step, (int) round($fraction * 70)));
+        $report('Looking for your keywords in '.count($postings).' postings', 72);
         $matched = array_values(array_filter($postings, fn (FoundPosting $p) => $this->mentionsAny($p->searchText(), $mustHave)));
         usort($matched, fn (FoundPosting $a, FoundPosting $b) => ($b->postedAt->timestamp ?? 0) <=> ($a->postedAt->timestamp ?? 0));
 
         $added = 0;
-        foreach ($matched as $posting) {
+        foreach ($matched as $i => $posting) {
             if ($added >= self::MAX_NEW) {
                 break;
             }
+            $report('Saving new jobs: '.count($matched).' match, '.$added.' new so far', 75 + (int) (25 * $i / count($matched)));
             if ($this->store($board, $posting, $profile)) {
                 $added++;
             }

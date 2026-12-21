@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use App\Discovery\Boards;
 use App\Discovery\Discovery;
-use App\Jobs\DiscoverJobs;
 use App\Models\JobBoard;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -23,7 +22,7 @@ class DiscoverJobsCommand extends Command
 
         foreach ($keys as $key) {
             if (! $this->option('now')) {
-                DiscoverJobs::dispatch($key);
+                JobBoard::for($key)->queueFetch();
                 $this->line("Queued {$key}.");
 
                 continue;

@@ -7,6 +7,7 @@ use App\Discovery\FoundPosting;
 use App\Discovery\Html;
 use App\Discovery\Http;
 use Carbon\CarbonImmutable;
+use Closure;
 
 /** arbeitnow.com: the latest 300 jobs, mostly in Germany, remote and on-site. */
 class Arbeitnow implements Board
@@ -26,8 +27,9 @@ class Arbeitnow implements Board
         return 'https://www.arbeitnow.com';
     }
 
-    public function fetch(array $keywords): array
+    public function fetch(array $keywords, ?Closure $progress = null): array
     {
+        $progress?->__invoke('Downloading the latest Arbeitnow jobs', 0);
         $jobs = Http::client()->get('https://www.arbeitnow.com/api/job-board-api')->throw()->json('data') ?? [];
 
         return array_values(array_map(fn (array $j) => new FoundPosting(

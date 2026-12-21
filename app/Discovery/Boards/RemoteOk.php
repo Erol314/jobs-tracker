@@ -7,6 +7,7 @@ use App\Discovery\FoundPosting;
 use App\Discovery\Html;
 use App\Discovery\Http;
 use Carbon\CarbonImmutable;
+use Closure;
 
 /** remoteok.com: the latest ~100 remote jobs of every kind. The first array item is their legal notice. */
 class RemoteOk implements Board
@@ -26,8 +27,9 @@ class RemoteOk implements Board
         return 'https://remoteok.com';
     }
 
-    public function fetch(array $keywords): array
+    public function fetch(array $keywords, ?Closure $progress = null): array
     {
+        $progress?->__invoke('Downloading the latest Remote OK jobs', 0);
         $items = Http::client()->get('https://remoteok.com/api')->throw()->json() ?? [];
         $jobs = array_filter($items, fn ($j) => is_array($j) && isset($j['id'], $j['position']));
 

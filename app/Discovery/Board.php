@@ -2,6 +2,8 @@
 
 namespace App\Discovery;
 
+use Closure;
+
 /** A public job board API. Implementations only fetch and normalize; Discovery filters and stores. */
 interface Board
 {
@@ -15,7 +17,8 @@ interface Board
 
     /**
      * @param  list<string>  $keywords  the owner's must-have keywords, for boards with a server-side search
+     * @param  (Closure(string $step, float $fraction): void)|null  $progress  reports each request, 0..1
      * @return list<FoundPosting>
      */
-    public function fetch(array $keywords): array;
+    public function fetch(array $keywords, ?Closure $progress = null): array;
 }

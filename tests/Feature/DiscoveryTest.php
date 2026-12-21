@@ -176,3 +176,46 @@ it('queues every enabled board on schedule', function () {
     Queue::assertPushed(DiscoverJobs::class, 3);
     Queue::assertNotPushed(DiscoverJobs::class, fn ($job) => $job->board === 'arbeitnow');
 });
+
+it('shows a fetch as queued, then running with its steps, then idle', function () {
+    $this->actingAs(User::factory()->create());
+
+    $this->post('/sources/remotive/run');
+    $state = JobBoard::for('remotive');
+    expect($state->status)->toBe(JobBoard::QUEUED)->and($state->progress['step'])->toBe('Waiting for the queue worker');
+
+    $this->travel(30)->seconds();
+    $this->get('/sources')->assertInertia(fn (Assert $page) => $page
+        ->where('boards.1.status', 'queued')->where('boards.1.worker_missing', true));
+
+    $steps = [];
+    JobBoard::updated(function (JobBoard $b) use (&$steps) {
+        if ($b->wasChanged('progress') && $b->progress) {
+            $steps[] = $b->progress['step'];
+        }
+    });
+    fakeRemotive([remotiveJob(1, 'Laravel developer')]);
+    app(Discovery::class)->run(new Remotive);
+
+    expect($steps)->toContain('Downloading the Remotive feed', 'Looking for your keywords in 1 postings')
+        ->and(JobBoard::for('remotive')->status)->toBe(JobBoard::IDLE)
+        ->and(JobBoard::for('remotive')->progress)->toBeNull();
+});
+
+it('reports each Himalayas search as a step', function () {
+    Http::fake(['himalayas.app/*' => Http::response(['jobs' => []])]);
+    $steps = [];
+
+    (new Himalayas)->fetch(['php', 'laravel'], function (string $step, float $fraction) use (&$steps) {
+        $steps[] = [$step, $fraction];
+    });
+
+    expect($steps)->toBe([['Searching “php” (1 of 2) · 0 postings so far', 0.0], ['Searching “laravel” (2 of 2) · 0 postings so far', 0.5]]);
+});
+
+it('forgets a run that stopped reporting long ago', function () {
+    JobBoard::for('remotive')->setStatus(JobBoard::RUNNING, 'Saving', 80);
+    $this->travel(15)->minutes();
+
+    expect(JobBoard::for('remotive')->isActive())->toBeFalse();
+});

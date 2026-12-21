@@ -7,6 +7,7 @@ use App\Discovery\FoundPosting;
 use App\Discovery\Html;
 use App\Discovery\Http;
 use Carbon\CarbonImmutable;
+use Closure;
 
 /** remotive.com: a small remote-jobs feed, 24 h delayed. Its terms ask for at most 4 requests a day. */
 class Remotive implements Board
@@ -26,8 +27,9 @@ class Remotive implements Board
         return 'https://remotive.com';
     }
 
-    public function fetch(array $keywords): array
+    public function fetch(array $keywords, ?Closure $progress = null): array
     {
+        $progress?->__invoke('Downloading the Remotive feed', 0);
         $jobs = Http::client()->get('https://remotive.com/api/remote-jobs')->throw()->json('jobs') ?? [];
 
         return array_values(array_map(fn (array $j) => new FoundPosting(

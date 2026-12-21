@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Discovery\Boards;
 use App\Discovery\Discovery;
-use App\Jobs\DiscoverJobs;
 use App\Models\JobBoard;
 use App\Models\JobPosting;
 use App\Models\Profile;
@@ -36,6 +35,11 @@ class SourceController extends Controller
                 'last_matched' => $state->last_matched,
                 'last_added' => $state->last_added,
                 'last_error' => $state->last_error,
+                'status' => $state->isActive() ? $state->status : JobBoard::IDLE,
+                'progress' => $state->isActive() ? $state->progress : null,
+                // Queued for a while and never started: the queue worker is probably not running.
+                'worker_missing' => $state->isActive() && $state->status === JobBoard::QUEUED
+                    && $state->status_changed_at?->lt(now()->subSeconds(20)),
                 'jobs' => $count($key, 'total'),
                 'kept' => $count($key, 'kept'),
             ];
@@ -59,9 +63,8 @@ class SourceController extends Controller
 
     public function run(string $board): RedirectResponse
     {
-        $name = Boards::get($board)->name();
-        DiscoverJobs::dispatch($board);
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Fetching :name… refresh in a minute.', ['name' => $name])]);
+        Boards::get($board);
+        JobBoard::for($board)->queueFetch();
 
         return back();
     }
