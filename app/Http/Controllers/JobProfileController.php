@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Discovery\LocationRule;
 use App\Enums\HiringRoute;
 use App\Http\Requests\JobProfileRequest;
+use App\Models\AppSetting;
 use App\Models\Profile;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -19,8 +20,9 @@ class JobProfileController extends Controller
         return Inertia::render('JobProfile/Edit', [
             'profile' => [
                 ...$profile->makeHidden('cv_text')->toArray(),
-                'active_cv' => $profile->activeCv?->only(['id', 'number', 'label']),
+                'active_cv' => $profile->activeCv?->only(['id', 'number', 'label', 'skills']),
             ],
+            'assessmentMode' => AppSetting::current()->assessment_mode->value,
             'routes' => array_map(fn (HiringRoute $r) => $r->value, HiringRoute::cases()),
         ]);
     }

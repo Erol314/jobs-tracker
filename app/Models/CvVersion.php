@@ -14,6 +14,11 @@ class CvVersion extends Model
 {
     protected $guarded = ['id'];
 
+    protected function casts(): array
+    {
+        return ['skills' => 'array'];
+    }
+
     /** @return HasMany<JobEvent, $this> */
     public function events(): HasMany
     {

@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Cv\CvExtractionFailed;
 use App\Cv\CvTextExtractor;
+use App\Cv\SkillExtraction;
+use App\Jobs\ExtractCvSkills;
 use App\Models\CvVersion;
 use App\Models\Profile;
 use Illuminate\Http\RedirectResponse;
@@ -70,6 +72,7 @@ class CvVersionController extends Controller
         if (($data['activate'] ?? true) || Profile::current()->active_cv_version_id === null) {
             $version->activate();
         }
+        ExtractCvSkills::queueIfApi($version);
         Inertia::flash('toast', ['type' => 'success', 'message' => __('CV v:n saved. Check the extracted text below.', ['n' => $version->number])]);
 
         return to_route('cv.show', $version);
@@ -81,7 +84,7 @@ class CvVersionController extends Controller
 
         return Inertia::render('Cv/Show', [
             'version' => [
-                ...$cvVersion->only(['id', 'number', 'label', 'notes', 'text', 'original_name', 'created_at', 'updated_at']),
+                ...$cvVersion->only(['id', 'number', 'label', 'notes', 'text', 'skills', 'original_name', 'created_at', 'updated_at']),
                 'is_active' => $cvVersion->isActive(),
                 'has_file' => $cvVersion->file_path !== null,
             ],
@@ -102,11 +105,19 @@ class CvVersionController extends Controller
     /** Label, notes, and corrections to the extracted text. */
     public function update(Request $request, CvVersion $cvVersion): RedirectResponse
     {
-        $cvVersion->update($request->validate([
+        $data = $request->validate([
             'label' => ['required', 'string', 'max:100'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'text' => ['required', 'string', 'max:'.self::MAX_TEXT],
-        ]));
+            'skills' => ['nullable', 'string', 'max:3000'],
+        ]);
+        $data['skills'] = filled($data['skills'] ?? null)
+            ? SkillExtraction::clean(explode(',', $data['skills']))
+            : null;
+        $cvVersion->update($data);
+        if ($data['skills'] === null) {
+            ExtractCvSkills::queueIfApi($cvVersion);
+        }
         Inertia::flash('toast', ['type' => 'success', 'message' => __('CV v:n updated.', ['n' => $cvVersion->number])]);
 
         return to_route('cv.show', $cvVersion);

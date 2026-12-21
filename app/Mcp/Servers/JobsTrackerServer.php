@@ -3,8 +3,11 @@
 namespace App\Mcp\Servers;
 
 use App\Mcp\Prompts\CheckJobs;
+use App\Mcp\Prompts\ExtractCvSkills;
 use App\Mcp\Tools\GetAssessmentInstructions;
+use App\Mcp\Tools\GetCv;
 use App\Mcp\Tools\ListWaitingJobs;
+use App\Mcp\Tools\SaveCvSkills;
 use App\Mcp\Tools\SubmitAssessment;
 use Laravel\Mcp\Server;
 use Laravel\Mcp\Server\Attributes\Instructions;
@@ -24,9 +27,12 @@ class JobsTrackerServer extends Server
         GetAssessmentInstructions::class,
         ListWaitingJobs::class,
         SubmitAssessment::class,
+        GetCv::class,
+        SaveCvSkills::class,
     ];
 
     protected array $prompts = [
         CheckJobs::class,
+        ExtractCvSkills::class,
     ];
 }

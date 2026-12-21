@@ -15,6 +15,7 @@ const props = defineProps<{
     version: Ref & {
         notes: string | null;
         text: string;
+        skills: string[] | null;
         original_name: string | null;
         created_at: string;
         updated_at: string;
@@ -66,6 +67,7 @@ const form = useForm({
     label: props.version.label,
     notes: props.version.notes ?? '',
     text: props.version.text,
+    skills: (props.version.skills ?? []).join(', '),
 });
 const save = () =>
     form.submit(update(props.version.id), {
@@ -111,6 +113,17 @@ const field =
                 <p v-if="version.notes && !editing" class="mt-1 text-sm">
                     {{ version.notes }}
                 </p>
+                <div
+                    v-if="version.skills?.length && !editing"
+                    class="mt-2 flex flex-wrap gap-1"
+                >
+                    <Badge
+                        v-for="skill in version.skills"
+                        :key="skill"
+                        variant="outline"
+                        >{{ skill }}</Badge
+                    >
+                </div>
             </div>
             <div class="flex gap-2">
                 <Button v-if="!version.is_active" size="sm" @click="makeActive"
@@ -150,6 +163,14 @@ const field =
                     <Input id="notes" v-model="form.notes" />
                     <InputError :message="form.errors.notes" />
                 </div>
+            </div>
+            <div class="grid gap-2">
+                <Label for="skills">Skills (comma-separated)</Label>
+                <Input id="skills" v-model="form.skills" />
+                <p class="text-xs text-muted-foreground">
+                    Empty it to have Claude extract them again.
+                </p>
+                <InputError :message="form.errors.skills" />
             </div>
             <div class="grid gap-2">
                 <Label for="text">Text Claude reads</Label>

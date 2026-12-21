@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Check, Plus } from '@lucide/vue';
+import { computed } from 'vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Link } from '@inertiajs/vue3';
 import { index as cvIndex, show as showCv } from '@/routes/cv';
 import { edit, update } from '@/routes/job-profile';
 
@@ -21,7 +22,12 @@ type Profile = {
     work_modes: string[];
     onsite_cities: string[];
     languages: string[];
-    active_cv: { id: number; number: number; label: string } | null;
+    active_cv: {
+        id: number;
+        number: number;
+        label: string;
+        skills: string[] | null;
+    } | null;
     target_roles: string | null;
     must_have_keywords: string[];
     must_not_keywords: string[];
@@ -31,7 +37,11 @@ type Profile = {
     dealbreakers: string | null;
 };
 
-const props = defineProps<{ profile: Profile; routes: string[] }>();
+const props = defineProps<{
+    profile: Profile;
+    routes: string[];
+    assessmentMode: 'api' | 'claude_code';
+}>();
 
 defineOptions({
     layout: { breadcrumbs: [{ title: 'Job profile', href: edit() }] },
@@ -73,6 +83,21 @@ const form = useForm({
     seniority: p.seniority ?? '',
     dealbreakers: p.dealbreakers ?? '',
 });
+
+// Skills from the CV as chips: click to add one to the must-have keywords (saved with the form).
+const keywordList = computed(() =>
+    form.must_have_keywords
+        .split(',')
+        .map((k) => k.trim().toLowerCase())
+        .filter(Boolean),
+);
+const isKeyword = (skill: string) =>
+    keywordList.value.includes(skill.toLowerCase());
+const addKeyword = (skill: string) => {
+    if (isKeyword(skill)) return;
+    const current = form.must_have_keywords.trim().replace(/,$/, '');
+    form.must_have_keywords = current ? `${current}, ${skill}` : skill;
+};
 
 const submit = () =>
     form
@@ -261,6 +286,10 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                     v-model="form.must_have_keywords"
                     placeholder="php, laravel"
                 />
+                <p class="text-xs text-muted-foreground">
+                    Job boards are searched for these (Himalayas uses the first
+                    5). Keep them to your core stack.
+                </p>
             </div>
             <div class="grid gap-2">
                 <Label for="must_not_keywords">Must-not keywords</Label>
@@ -282,6 +311,57 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                 placeholder="No gambling or crypto, no agency reposts"
             />
         </div>
+
+        <section v-if="p.active_cv" class="grid gap-3 rounded-lg border p-4">
+            <div class="flex items-baseline justify-between gap-4">
+                <h2 class="text-sm font-medium">Skills from your CV</h2>
+                <Link
+                    :href="showCv(p.active_cv.id)"
+                    class="text-xs text-muted-foreground underline"
+                    >v{{ p.active_cv.number }} · edit</Link
+                >
+            </div>
+            <template v-if="p.active_cv.skills?.length">
+                <p class="text-xs text-muted-foreground">
+                    Click a skill to add it to your must-have keywords, then
+                    save.
+                </p>
+                <div class="flex flex-wrap gap-2">
+                    <button
+                        v-for="skill in p.active_cv.skills"
+                        :key="skill"
+                        type="button"
+                        class="inline-flex items-center gap-1 rounded-full border px-3 py-1 text-sm transition-colors"
+                        :class="
+                            isKeyword(skill)
+                                ? 'border-primary bg-primary/10 text-primary'
+                                : 'hover:bg-muted'
+                        "
+                        :title="
+                            isKeyword(skill)
+                                ? 'Already a must-have keyword'
+                                : 'Add to must-have keywords'
+                        "
+                        @click="addKeyword(skill)"
+                    >
+                        {{ skill }}
+                        <Check v-if="isKeyword(skill)" class="size-3.5" />
+                        <Plus v-else class="size-3.5" />
+                    </button>
+                </div>
+            </template>
+            <p v-else-if="assessmentMode === 'claude_code'" class="text-sm">
+                Not extracted yet. In Claude Code, run
+                <code class="font-mono"
+                    >/mcp__jobs-tracker__extract-cv-skills</code
+                >
+                (checking jobs does it too).
+            </p>
+            <p v-else class="text-sm text-muted-foreground">
+                Claude is extracting them; reload in a moment. (Needs an API key
+                in Settings → Claude.)
+            </p>
+        </section>
 
         <div class="grid gap-2">
             <Label>CV</Label>

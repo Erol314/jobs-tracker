@@ -5,9 +5,11 @@ namespace App\Assessment;
 use App\Enums\AssessmentMode;
 use App\Enums\AssessmentStatus;
 use App\Jobs\AssessJobPosting;
+use App\Jobs\ExtractCvSkills;
 use App\Models\AppSetting;
 use App\Models\JobAssessment;
 use App\Models\JobPosting;
+use App\Models\Profile;
 
 class Assessments
 {
@@ -34,6 +36,10 @@ class Assessments
     public static function sendWaitingToApi(): int
     {
         $settings = AppSetting::current();
+        $cv = Profile::current()->activeCv;
+        if ($cv && $cv->skills === null) {
+            ExtractCvSkills::queueIfApi($cv);
+        }
         $waiting = JobAssessment::where('status', AssessmentStatus::Waiting)->get();
         foreach ($waiting as $assessment) {
             $assessment->update(['status' => AssessmentStatus::Queued, 'model' => $settings->default_model]);
