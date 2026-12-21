@@ -6,6 +6,7 @@ use App\Assessment\Assessments;
 use App\Http\Requests\StoreJobPostingRequest;
 use App\Ingest\PageFetcher;
 use App\Models\JobPosting;
+use App\Models\Profile;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -42,6 +43,28 @@ class JobPostingController extends Controller
 
     public function show(JobPosting $jobPosting): Response
     {
-        return Inertia::render('Jobs/Show', ['job' => $jobPosting]);
+        $jobPosting->load('company');
+        $country = Profile::current()->residence_country;
+
+        return Inertia::render('Jobs/Show', [
+            'job' => [
+                'id' => $jobPosting->id,
+                'title' => $jobPosting->title,
+                'company' => $jobPosting->company?->name,
+                'location_text' => $jobPosting->location_text,
+                'url' => $jobPosting->url,
+                'description' => $jobPosting->description,
+                'stage' => $jobPosting->stage->value,
+                'closed_reason' => $jobPosting->closed_reason?->value,
+                'skip_reason' => $jobPosting->skip_reason?->value,
+                'posting_closed' => $jobPosting->posting_closed_at !== null,
+            ],
+            'assessment' => $jobPosting->assessments()->where('status', 'done')->latest('id')->first()?->only(['model', 'eligibility', 'fit_score', 'data', 'created_at']),
+            'assessments' => $jobPosting->assessments()->latest('id')->get(['id', 'model', 'status', 'error', 'created_at']),
+            'events' => $jobPosting->events()->latest('occurred_at')->latest('id')->get(['id', 'type', 'body', 'file_path', 'occurred_at'])
+                ->map(fn ($e) => [...$e->only(['id', 'type', 'body', 'occurred_at']), 'has_file' => $e->file_path !== null]),
+            'facts' => $jobPosting->company?->hiringFacts()->when($country, fn ($q) => $q->where('country', $country))
+                ->latest('learned_at')->get(['id', 'country', 'can_hire', 'evidence', 'source', 'learned_at']) ?? [],
+        ]);
     }
 }
