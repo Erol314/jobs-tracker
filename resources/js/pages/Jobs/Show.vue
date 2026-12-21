@@ -66,6 +66,7 @@ const props = defineProps<{
         cv_version: { id: number; number: number; label: string } | null;
     }[];
     cvVersions: { id: number; number: number; label: string }[];
+    assessmentMode: 'api' | 'claude_code';
     activeCvId: number | null;
     facts: {
         id: number;
@@ -201,9 +202,16 @@ const field =
                     <Button
                         size="sm"
                         variant="outline"
-                        :disabled="latest?.status === 'queued'"
+                        :disabled="
+                            latest?.status === 'queued' ||
+                            latest?.status === 'waiting'
+                        "
                         @click="runCheck('recheck')"
-                        >Re-check with Opus</Button
+                        >{{
+                            assessmentMode === 'api'
+                                ? 'Re-check with Opus'
+                                : 'Check again in Claude Code'
+                        }}</Button
                     >
                 </div>
             </div>
@@ -213,6 +221,14 @@ const field =
                 class="mt-2 text-sm text-muted-foreground"
             >
                 Assessing… {{ latest.error ?? '' }}
+            </p>
+            <p
+                v-if="latest?.status === 'waiting'"
+                class="mt-2 text-sm text-muted-foreground"
+            >
+                Waiting for Claude Code: run
+                <code class="font-mono">/mcp__jobs-tracker__check-jobs</code>
+                in Claude Code.
             </p>
             <p
                 v-if="latest?.status === 'failed'"

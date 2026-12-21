@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Assessment\Assessments;
 use App\Http\Requests\StoreJobPostingRequest;
 use App\Ingest\PageFetcher;
+use App\Models\AppSetting;
 use App\Models\CvVersion;
 use App\Models\JobPosting;
 use App\Models\Profile;
@@ -71,6 +72,7 @@ class JobPostingController extends Controller
                 ]),
             'cvVersions' => CvVersion::orderByDesc('number')->get(['id', 'number', 'label']),
             'activeCvId' => Profile::current()->active_cv_version_id,
+            'assessmentMode' => AppSetting::current()->assessment_mode->value,
             'facts' => $jobPosting->company?->hiringFacts()->when($country, fn ($q) => $q->where('country', $country))
                 ->latest('learned_at')->get(['id', 'country', 'can_hire', 'evidence', 'source', 'learned_at']) ?? [],
         ]);

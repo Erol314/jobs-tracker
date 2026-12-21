@@ -79,6 +79,7 @@ it('does not accept stage changes or executables as events', function () {
 
 it('re-checks with the re-check model', function () {
     Queue::fake();
+    AppSetting::current()->update(['assessment_mode' => 'api']);
 
     $this->post("/jobs/{$this->job->id}/recheck", ['model' => 'recheck'])->assertRedirect();
 
@@ -88,7 +89,7 @@ it('re-checks with the re-check model', function () {
 
 it('retries with the default model', function () {
     Queue::fake();
-    AppSetting::current()->update(['default_model' => 'claude-haiku-5-5']);
+    AppSetting::current()->update(['default_model' => 'claude-haiku-5-5', 'assessment_mode' => 'api']);
 
     $this->post("/jobs/{$this->job->id}/recheck", ['model' => 'default']);
 

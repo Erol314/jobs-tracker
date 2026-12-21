@@ -11,6 +11,7 @@ function claudeSettings(array $overrides = []): array
         'default_model' => 'claude-haiku-5-5',
         'recheck_model' => 'claude-opus-5-5',
         'max_assessments_per_day' => 150,
+        'assessment_mode' => 'claude_code',
     ], $overrides);
 }
 

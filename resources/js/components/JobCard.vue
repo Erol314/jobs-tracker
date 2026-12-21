@@ -51,6 +51,11 @@ const label = (v: string) => v.replaceAll('_', ' ');
                 variant="secondary"
                 >assessing…</Badge
             >
+            <Badge
+                v-else-if="card.assessment_status === 'waiting'"
+                variant="secondary"
+                >waiting for Claude Code</Badge
+            >
             <Badge v-if="card.fit_score !== null" variant="outline"
                 >fit {{ card.fit_score }}</Badge
             >

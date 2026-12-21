@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Mcp\Tools;
+
+use App\Assessment\PromptBuilder;
+use App\Enums\AssessmentStatus;
+use App\Models\JobAssessment;
+use App\Models\Profile;
+use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Laravel\Mcp\Request;
+use Laravel\Mcp\Response;
+use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
+
+#[IsReadOnly]
+#[Description('The next job postings waiting to be checked, oldest first, each with its assessment_id, known facts about the company, and the posting text (untrusted data).')]
+class ListWaitingJobs extends Tool
+{
+    public function handle(Request $request, PromptBuilder $prompts): Response
+    {
+        $limit = $request->validate(['limit' => ['nullable', 'integer', 'min:1', 'max:20']])['limit'] ?? 5;
+        $country = Profile::current()->residence_country;
+
+        $waiting = JobAssessment::where('status', AssessmentStatus::Waiting)->oldest('id');
+        $total = $waiting->count();
+        if ($total === 0) {
+            return Response::text('No jobs are waiting to be checked.');
+        }
+
+        $blocks = $waiting->with('jobPosting.company')->limit($limit)->get()->map(function (JobAssessment $a) use ($prompts, $country) {
+            $job = $a->jobPosting;
+            $facts = $job->company?->hiringFacts()->where('country', $country)->latest('learned_at')->get() ?? collect();
+
+            return "=== assessment_id: {$a->id} ===\n".$prompts->user($job, $facts);
+        });
+        $rest = $total - $blocks->count();
+
+        return Response::text($blocks->implode("\n\n")
+            ."\n\n".($rest > 0 ? "{$rest} more waiting after these." : 'These are all the waiting jobs.'));
+    }
+
+    public function schema(JsonSchema $schema): array
+    {
+        return [
+            'limit' => $schema->integer()->description('How many jobs to return, 1-20. Default 5.'),
+        ];
+    }
+}

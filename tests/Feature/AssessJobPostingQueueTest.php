@@ -11,7 +11,7 @@ use App\Models\Profile;
 beforeEach(function () {
     config(['queue.default' => 'database']);
     Profile::current()->update(['residence_country' => 'RS', 'citizenships' => ['RS'], 'cv_text' => 'PHP developer']);
-    AppSetting::current()->update(['claude_api_key' => 'sk-ant-test']);
+    AppSetting::current()->update(['claude_api_key' => 'sk-ant-test', 'assessment_mode' => 'api']);
     $this->job = JobPosting::create(['description' => 'Senior PHP']);
 });
 

@@ -47,7 +47,7 @@ beforeEach(function () {
         'residence_country' => 'RS', 'citizenships' => ['RS'], 'cv_text' => 'Senior PHP developer',
         'hiring_routes' => [['route' => 'contractor', 'notes' => 'via own company']],
     ]);
-    AppSetting::current()->update(['claude_api_key' => 'sk-ant-test']);
+    AppSetting::current()->update(['claude_api_key' => 'sk-ant-test', 'assessment_mode' => 'api']);
     $this->job = JobPosting::create(['description' => 'Senior PHP Fullstack Engineer at Xebia...']);
 });
 
