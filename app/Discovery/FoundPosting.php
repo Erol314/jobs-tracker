@@ -7,7 +7,10 @@ use Carbon\CarbonImmutable;
 /** One posting as a board returned it, normalized. */
 final readonly class FoundPosting
 {
-    /** @param list<string> $tags */
+    /**
+     * @param  list<string>  $tags
+     * @param  list<string>|null  $allowedCountries  country names the job is limited to; null when the board doesn't say
+     */
     public function __construct(
         public string $externalId,
         public string $url,
@@ -17,6 +20,7 @@ final readonly class FoundPosting
         public string $description,
         public ?CarbonImmutable $postedAt,
         public array $tags = [],
+        public ?array $allowedCountries = null,
     ) {}
 
     /** The text the keyword filter looks at. */

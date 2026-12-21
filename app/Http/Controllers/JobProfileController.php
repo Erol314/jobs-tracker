@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Discovery\LocationRule;
 use App\Enums\HiringRoute;
 use App\Http\Requests\JobProfileRequest;
 use App\Models\Profile;
@@ -24,10 +25,15 @@ class JobProfileController extends Controller
         ]);
     }
 
-    public function update(JobProfileRequest $request): RedirectResponse
+    public function update(JobProfileRequest $request, LocationRule $locationRule): RedirectResponse
     {
         Profile::current()->update($request->profileData());
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Job profile saved.')]);
+        $moved = $locationRule->apply();
+        $message = __('Job profile saved.');
+        if ($moved['skipped'] || $moved['restored']) {
+            $message .= ' '.__(':s job(s) auto-skipped and :r brought back by their location requirements.', ['s' => $moved['skipped'], 'r' => $moved['restored']]);
+        }
+        Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
 
         return to_route('job-profile.edit');
     }

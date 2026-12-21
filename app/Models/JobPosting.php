@@ -28,6 +28,7 @@ class JobPosting extends Model
             'stage_changed_at' => 'datetime',
             'posting_closed_at' => 'datetime',
             'also_seen' => 'array',
+            'allowed_countries' => 'array',
         ];
     }
 

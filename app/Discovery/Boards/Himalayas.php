@@ -47,6 +47,7 @@ class Himalayas implements Board
                     description: Html::toText($j['description'] ?? $j['excerpt'] ?? ''),
                     postedAt: isset($j['pubDate']) ? CarbonImmutable::createFromTimestamp((int) $j['pubDate']) : null,
                     tags: $j['categories'] ?? [],
+                    allowedCountries: $regions,
                 );
             }
         }

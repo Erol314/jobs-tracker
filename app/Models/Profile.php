@@ -33,6 +33,12 @@ class Profile extends Model
         return $this->belongsTo(CvVersion::class, 'active_cv_version_id');
     }
 
+    /** @return list<string> ISO codes the owner can work from: where they live, and where they would relocate. */
+    public function workCountries(): array
+    {
+        return array_values(array_unique(array_filter([$this->residence_country, ...($this->relocation_countries ?? [])])));
+    }
+
     public function isComplete(): bool
     {
         return filled($this->residence_country) && filled($this->cv_text);

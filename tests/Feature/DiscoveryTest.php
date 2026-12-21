@@ -5,6 +5,7 @@ use App\Discovery\Boards\Arbeitnow;
 use App\Discovery\Boards\Himalayas;
 use App\Discovery\Boards\RemoteOk;
 use App\Discovery\Boards\Remotive;
+use App\Discovery\Countries;
 use App\Discovery\Discovery;
 use App\Discovery\Html;
 use App\Enums\AssessmentStatus;
@@ -218,4 +219,56 @@ it('forgets a run that stopped reporting long ago', function () {
     $this->travel(15)->minutes();
 
     expect(JobBoard::for('remotive')->isActive())->toBeFalse();
+});
+
+function himalayasJob(string $id, string $title, array $countries): array
+{
+    return ['guid' => "https://himalayas.app/companies/c{$id}/jobs/{$id}", 'applicationLink' => "https://himalayas.app/companies/c{$id}/jobs/{$id}",
+        'title' => $title, 'companyName' => "Company {$id}", 'locationRestrictions' => $countries,
+        'description' => '<p>PHP and Laravel</p>', 'pubDate' => 1797858300, 'categories' => []];
+}
+
+it('matches country names as boards write them', function (array $allowed, array $codes, ?bool $expected) {
+    expect(Countries::allows($allowed, $codes))->toBe($expected);
+})->with([
+    'own country' => [['Romania', 'Serbia'], ['RS'], true],
+    'other countries only' => [['France'], ['RS'], false],
+    'ISO long name' => [['Holy See (Vatican City State)', 'France'], ['VA'], true],
+    'a region, not a country' => [['Europe'], ['RS'], null],
+    'no limit' => [[], ['RS'], null],
+    'owner without countries' => [['France'], [], null],
+]);
+
+it('auto-skips remote jobs limited to countries the owner cannot work from', function () {
+    Profile::current()->update(['residence_country' => 'RS', 'relocation_countries' => ['DE']]);
+    Http::fake(['himalayas.app/*' => Http::response(['jobs' => [
+        himalayasJob('1', 'Laravel dev, France only', ['France']),
+        himalayasJob('2', 'Laravel dev, Eastern Europe', ['Romania', 'Serbia']),
+        himalayasJob('3', 'Laravel dev, Germany', ['Germany']),
+        himalayasJob('4', 'Laravel dev, EMEA', ['EMEA']),
+    ]])]);
+
+    app(Discovery::class)->run(new Himalayas);
+
+    $skips = JobPosting::orderBy('id')->get()->mapWithKeys(fn ($j) => [$j->title => $j->skip_reason?->value])->all();
+    expect($skips)->toBe([
+        'Laravel dev, France only' => 'location',
+        'Laravel dev, Eastern Europe' => null,
+        'Laravel dev, Germany' => null, // they would relocate to Germany
+        'Laravel dev, EMEA' => null,    // not a country list: Claude decides
+    ])->and(JobPosting::firstWhere('external_id', 'like', '%/1')->allowed_countries)->toBe(['France']);
+});
+
+it('re-applies the location rule to saved jobs when the owner changes their countries', function () {
+    Profile::current()->update(['residence_country' => null]);
+    Http::fake(['himalayas.app/*' => Http::response(['jobs' => [himalayasJob('1', 'Laravel dev, France only', ['France'])]])]);
+    app(Discovery::class)->run(new Himalayas);
+    $job = JobPosting::sole();
+    expect($job->skip_reason)->toBeNull()->and($job->assessments()->sole()->status)->toBe(AssessmentStatus::Waiting);
+
+    $this->actingAs(User::factory()->create())->put('/job-profile', ['residence_country' => 'RS'])->assertSessionHasNoErrors();
+    expect($job->fresh()->skip_reason)->toBe(SkipReason::Location)->and($job->assessments()->count())->toBe(0);
+
+    $this->put('/job-profile', ['residence_country' => 'RS', 'relocation_countries' => 'FR']);
+    expect($job->fresh()->skip_reason)->toBeNull()->and($job->assessments()->sole()->status)->toBe(AssessmentStatus::Waiting);
 });

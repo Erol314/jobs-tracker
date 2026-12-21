@@ -102,6 +102,7 @@ class Discovery
             'title' => Str::limit($p->title, 250, ''),
             'company_id' => $company?->id,
             'location_text' => $p->location ? Str::limit($p->location, 250, '') : null,
+            'allowed_countries' => $p->allowedCountries,
             'description' => $p->description,
             'posted_at' => $p->postedAt,
             'skip_reason' => $this->skipReason($p, $company, $profile),
@@ -136,6 +137,9 @@ class Discovery
     {
         if ($this->mentionsAny($p->searchText(), $profile->must_not_keywords ?? [])) {
             return SkipReason::Keyword;
+        }
+        if (Countries::allows($p->allowedCountries ?? [], $profile->workCountries()) === false) {
+            return SkipReason::Location;
         }
         if ($company && $profile->residence_country) {
             $fact = CompanyHiringFact::where('company_id', $company->id)
