@@ -14,6 +14,7 @@ class CompanyHiringFact extends Model
         return ['can_hire' => 'boolean', 'routes' => 'array', 'learned_at' => 'datetime'];
     }
 
+    /** @return BelongsTo<Company, $this> */
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);

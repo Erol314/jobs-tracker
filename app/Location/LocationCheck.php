@@ -42,7 +42,10 @@ final class LocationCheck
         ];
     }
 
-    /** @return array{0: SkipReason|null, 1: string|null, 2: int|null} */
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{0: SkipReason|null, 1: string|null, 2: int|null}
+     */
     private static function place(Profile $profile, array $data): array
     {
         $mode = $data['remote_policy']['type'] ?? null;
@@ -81,6 +84,7 @@ final class LocationCheck
         return [null, null, null]; // somewhere in the home country, or not said: Claude's verdict stands
     }
 
+    /** @param  array<string, mixed>  $data */
     private static function timezoneMismatch(Profile $profile, array $data): bool
     {
         $window = $profile->timezoneWindow();
@@ -93,6 +97,7 @@ final class LocationCheck
         return max((float) $from, (float) $to) < $window[0] || min((float) $from, (float) $to) > $window[1];
     }
 
+    /** @param  array<string, mixed>  $data */
     private static function priority(Profile $profile, array $data, ?JobPosting $job): bool
     {
         $wanted = $profile->priority_countries ?? [];
@@ -100,7 +105,7 @@ final class LocationCheck
             return false;
         }
         // A short country list ties the job to those countries; "anywhere in the EU" names every one of them.
-        $allowed = array_filter([...(array) ($data['remote_policy']['allowed_regions'] ?? []), ...($job?->allowed_countries ?? [])], 'is_string');
+        $allowed = array_filter([...(array) ($data['remote_policy']['allowed_regions'] ?? []), ...($job->allowed_countries ?? [])], 'is_string');
         $allowed = count($allowed) <= 3 ? array_map(Countries::code(...), $allowed) : [];
         $countries = [$data['company_country'] ?? null, $data['work_location']['country'] ?? null, ...$allowed];
         $countries = array_map(fn ($c) => is_string($c) ? strtoupper($c) : null, $countries);

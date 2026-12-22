@@ -27,7 +27,7 @@ class JobProfileRequest extends FormRequest
         $data = [];
         foreach (self::COMMA_LISTS as $field) {
             $value = $this->input($field, []);
-            $list = is_array($value) ? $value : array_values(array_filter(array_map('trim', explode(',', (string) $value)), 'strlen'));
+            $list = is_array($value) ? $value : array_values(array_filter(array_map('trim', explode(',', (string) $value)), fn (string $item) => $item !== ''));
             $data[$field] = in_array($field, self::COUNTRY_LISTS, true) ? array_map('strtoupper', $list) : $list;
         }
         foreach (['residence_country', 'salary_currency'] as $field) {
@@ -40,6 +40,7 @@ class JobProfileRequest extends FormRequest
         $this->merge($data);
     }
 
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         $country = ['string', 'regex:/^[A-Z]{2}$/'];
@@ -85,6 +86,7 @@ class JobProfileRequest extends FormRequest
     }
 
     /** The home city must be a known city in the country of residence, so its distance to a job can be measured. */
+    /** @return list<callable> */
     public function after(): array
     {
         return [function (Validator $validator) {
@@ -105,6 +107,7 @@ class JobProfileRequest extends FormRequest
     }
 
     /** Validated data with empty route notes normalized to '', and the home city stored as the first place. */
+    /** @return array<string, mixed> */
     public function profileData(): array
     {
         $data = $this->validated();

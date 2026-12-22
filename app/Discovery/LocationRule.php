@@ -60,7 +60,7 @@ class LocationRule
                 if ($skip && $job->skip_reason === null) {
                     $job->update(['skip_reason' => $skip]);
                     $result['skipped']++;
-                } elseif ($skip && $job->skip_reason?->fromCheck()) {
+                } elseif ($skip && $job->skip_reason->fromCheck()) {
                     $job->update(['skip_reason' => $skip]);
                 } elseif (! $skip && $job->skip_reason?->fromCheck()) {
                     $job->update(['skip_reason' => null]);

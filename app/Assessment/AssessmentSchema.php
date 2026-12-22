@@ -7,6 +7,7 @@ use App\Enums\Eligibility;
 /** JSON schema for Claude's structured assessment of one job posting. */
 class AssessmentSchema
 {
+    /** @return array<string, mixed> */
     public static function schema(): array
     {
         $str = ['type' => 'string'];
@@ -65,6 +66,10 @@ class AssessmentSchema
         ]);
     }
 
+    /**
+     * @param  array<string, mixed>  $properties
+     * @return array<string, mixed>
+     */
     private static function object(array $properties): array
     {
         return [

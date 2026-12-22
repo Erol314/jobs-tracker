@@ -67,6 +67,7 @@ final class CvExtraction
     }
 
     /** Stores an answer on the version: the cleaned details, and the skill names as its editable skill list. */
+    /** @param  array<string, mixed>  $answer */
     public static function save(CvVersion $version, array $answer): CvVersion
     {
         $details = self::normalize($answer);
@@ -173,6 +174,10 @@ final class CvExtraction
         return array_slice(array_values($seen), 0, $max);
     }
 
+    /**
+     * @param  array<string, mixed>  $properties
+     * @return array<string, mixed>
+     */
     private static function object(array $properties): array
     {
         return [

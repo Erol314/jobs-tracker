@@ -7,7 +7,20 @@ use DateTimeZone;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** The install's single job-search profile (one user per install). */
+/**
+ * The install's single job-search profile (one user per install).
+ *
+ * @property list<string>|null $citizenships
+ * @property list<array{route: string, notes?: string|null}>|null $hiring_routes
+ * @property list<string>|null $relocation_countries
+ * @property list<string>|null $work_modes
+ * @property list<array{name: string, country: string, lat: float, lng: float, radius_km: int|null}>|null $places
+ * @property list<string>|null $target_regions
+ * @property list<string>|null $priority_countries
+ * @property list<string>|null $languages
+ * @property list<string>|null $must_have_keywords
+ * @property list<string>|null $must_not_keywords
+ */
 class Profile extends Model
 {
     protected $guarded = ['id'];
@@ -19,7 +32,17 @@ class Profile extends Model
 
     protected function casts(): array
     {
-        return array_fill_keys(self::LISTS, 'array') + [
+        return [
+            'citizenships' => 'array',
+            'hiring_routes' => 'array',
+            'relocation_countries' => 'array',
+            'work_modes' => 'array',
+            'places' => 'array',
+            'target_regions' => 'array',
+            'priority_countries' => 'array',
+            'languages' => 'array',
+            'must_have_keywords' => 'array',
+            'must_not_keywords' => 'array',
             'has_eu_work_authorization' => 'boolean',
             'needs_visa_sponsorship' => 'boolean',
             'min_salary' => 'integer',

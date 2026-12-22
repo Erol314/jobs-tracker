@@ -29,7 +29,7 @@ class GetCv extends Tool
             'how_to_extract' => CvExtraction::INSTRUCTIONS."\nSave the result with save-cv-details; its `cv` argument has this JSON schema:\n"
                 .json_encode(CvExtraction::schema(), JSON_UNESCAPED_SLASHES),
             'text' => $cv->text,
-        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
     }
 
     public function schema(JsonSchema $schema): array

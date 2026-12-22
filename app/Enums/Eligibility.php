@@ -12,6 +12,11 @@ enum Eligibility: string
     /** Sort order on the board: most hireable first. */
     public function rank(): int
     {
-        return array_search($this, self::cases(), true);
+        return match ($this) {
+            self::Eligible => 0,
+            self::Likely => 1,
+            self::Unclear => 2,
+            self::NotEligible => 3,
+        };
     }
 }

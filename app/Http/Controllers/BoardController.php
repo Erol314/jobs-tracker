@@ -30,9 +30,9 @@ class BoardController extends Controller
             $lane = $jobs->get($stage->value, new Collection);
             if ($stage === Stage::Inbox) {
                 $lane = $lane->sortBy([
-                    fn ($a, $b) => $this->outsideHours($a) <=> $this->outsideHours($b),
-                    fn ($a, $b) => $this->rank($a) <=> $this->rank($b),
-                    fn ($a, $b) => $this->sortScore($b) <=> $this->sortScore($a),
+                    fn (JobPosting $a, JobPosting $b) => $this->outsideHours($a) <=> $this->outsideHours($b),
+                    fn (JobPosting $a, JobPosting $b) => $this->rank($a) <=> $this->rank($b),
+                    fn (JobPosting $a, JobPosting $b) => $this->sortScore($b) <=> $this->sortScore($a),
                 ]);
             }
             $lanes[$stage->value] = $lane->values()->map($this->card(...));
@@ -59,7 +59,7 @@ class BoardController extends Controller
     {
         $a = $job->latestAssessment;
 
-        return ($a?->fit_score ?? -1) + (($a?->data['location']['priority'] ?? false) ? self::PRIORITY_POINTS : 0);
+        return ($a->fit_score ?? -1) + (($a?->data['location']['priority'] ?? false) ? self::PRIORITY_POINTS : 0);
     }
 
     /** Assessed jobs by eligibility; not yet assessed ones last. */
@@ -68,6 +68,7 @@ class BoardController extends Controller
         return $job->latestAssessment?->eligibility?->rank() ?? PHP_INT_MAX;
     }
 
+    /** @return array<string, mixed> */
     private function card(JobPosting $job): array
     {
         $a = $job->latestAssessment;
@@ -80,7 +81,7 @@ class BoardController extends Controller
             'fit_score' => $a?->fit_score,
             'remote_policy_type' => $a?->data['remote_policy']['type'] ?? null,
             'assessment_status' => $a?->status->value,
-            'days_in_stage' => (int) $job->stage_changed_at?->diffInDays(now()),
+            'days_in_stage' => (int) $job->stage_changed_at->diffInDays(now()),
             'posting_closed' => $job->posting_closed_at !== null,
             'skip_reason' => $job->skip_reason?->value,
             'eligibility_reason' => $a?->data['location']['reason'] ?? $a?->data['eligibility']['reason'] ?? null,

@@ -39,7 +39,7 @@ class SubmitAssessment extends Tool
             'assessment.company_fact.can_hire' => ['required_with:assessment.company_fact', 'boolean'],
         ]);
 
-        $assessment = JobAssessment::with('jobPosting')->find($input['assessment_id']);
+        $assessment = JobAssessment::with('jobPosting')->whereKey($input['assessment_id'])->first();
         if (! $assessment || $assessment->status !== AssessmentStatus::Waiting) {
             return Response::error("Assessment {$input['assessment_id']} is not waiting for a check. Call list-waiting-jobs for the current ones.");
         }

@@ -2,6 +2,8 @@
 
 namespace App\Assessment;
 
+use Anthropic\Beta\Messages\BetaOutputConfig\Effort;
+use Anthropic\Beta\Messages\BetaTextBlock;
 use Anthropic\Client;
 use Anthropic\Core\Exceptions\AnthropicException;
 use GuzzleHttp\Client as GuzzleClient;
@@ -10,7 +12,8 @@ use GuzzleHttp\Client as GuzzleClient;
 class ClaudeGateway
 {
     /**
-     * @return array{stop_reason: string, data: ?array}
+     * @param  array<string, mixed>  $schema
+     * @return array{stop_reason: string, data: array<string, mixed>|null}
      *
      * @throws AnthropicException
      */
@@ -23,7 +26,7 @@ class ClaudeGateway
             'maxTokens' => 16000,
             'system' => [['type' => 'text', 'text' => $system, 'cacheControl' => ['type' => 'ephemeral']]],
             'messages' => [['role' => 'user', 'content' => $user]],
-            'outputConfig' => ['effort' => $effort, 'format' => ['type' => 'json_schema', 'schema' => $schema]],
+            'outputConfig' => ['effort' => Effort::from($effort), 'format' => ['type' => 'json_schema', 'schema' => $schema]],
         ];
         if (str_starts_with($model, 'claude-opus')) {
             // Server-side fallback to another model when the safety classifier declines.
@@ -34,7 +37,7 @@ class ClaudeGateway
 
         $text = null;
         foreach ($message->content as $block) {
-            if ($block->type === 'text') {
+            if ($block instanceof BetaTextBlock) {
                 $text = $block->text;
                 break;
             }

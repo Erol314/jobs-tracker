@@ -17,11 +17,13 @@ class Company extends Model
         return self::firstOrCreate(['normalized_name' => Str::slug($name)], ['name' => $name]);
     }
 
+    /** @return HasMany<CompanyHiringFact, $this> */
     public function hiringFacts(): HasMany
     {
         return $this->hasMany(CompanyHiringFact::class);
     }
 
+    /** @return HasMany<JobPosting, $this> */
     public function jobPostings(): HasMany
     {
         return $this->hasMany(JobPosting::class);

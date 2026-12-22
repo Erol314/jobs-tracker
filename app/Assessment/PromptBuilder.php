@@ -15,7 +15,7 @@ class PromptBuilder
         $list = fn (?array $items) => $items ? implode(', ', $items) : 'none';
         $yesNo = fn (bool $v) => $v ? 'yes' : 'no';
         $routes = collect($p->hiring_routes ?? [])
-            ->map(fn (array $r) => $r['route'].($r['notes'] !== '' ? " ({$r['notes']})" : ''))
+            ->map(fn (array $r) => $r['route'].(($r['notes'] ?? '') !== '' ? " ({$r['notes']})" : ''))
             ->all();
         $salary = $p->min_salary ? "{$p->min_salary} {$p->salary_currency} per month" : 'not set';
 

@@ -21,6 +21,7 @@ class JobAssessment extends Model
         ];
     }
 
+    /** @return BelongsTo<JobPosting, $this> */
     public function jobPosting(): BelongsTo
     {
         return $this->belongsTo(JobPosting::class);

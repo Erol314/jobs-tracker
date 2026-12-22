@@ -11,6 +11,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
+/**
+ * @property list<string>|null $allowed_countries
+ */
 class JobPosting extends Model
 {
     protected $guarded = ['id'];
@@ -47,21 +50,25 @@ class JobPosting extends Model
         ]);
     }
 
+    /** @return BelongsTo<Company, $this> */
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);
     }
 
+    /** @return HasMany<JobAssessment, $this> */
     public function assessments(): HasMany
     {
         return $this->hasMany(JobAssessment::class);
     }
 
+    /** @return HasOne<JobAssessment, $this> */
     public function latestAssessment(): HasOne
     {
         return $this->hasOne(JobAssessment::class)->latestOfMany();
     }
 
+    /** @return HasMany<JobEvent, $this> */
     public function events(): HasMany
     {
         return $this->hasMany(JobEvent::class);

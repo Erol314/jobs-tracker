@@ -3,6 +3,7 @@
 namespace App\Location;
 
 use Illuminate\Support\Str;
+use RuntimeException;
 
 /**
  * Every city over 15,000 people with its coordinates (resources/data/cities.tsv, built by build-cities.py from
@@ -26,6 +27,9 @@ final class Cities
 
         $alternate = null;
         $file = fopen(resource_path('data/cities.tsv'), 'r');
+        if ($file === false) {
+            throw new RuntimeException('Cannot read resources/data/cities.tsv.');
+        }
         while (($line = fgets($file)) !== false) {
             if (! str_contains($line, $needle) || ($country && ! str_starts_with($line, $country."\t"))) {
                 continue;

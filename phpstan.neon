@@ -11,3 +11,6 @@ parameters:
         - routes/
 
     level: 7
+
+    # Read the types from each model's casts() method (off by default in Larastan).
+    parseModelCastsMethod: true
