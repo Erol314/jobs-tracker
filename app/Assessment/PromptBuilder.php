@@ -31,8 +31,17 @@ class PromptBuilder
           employer-of-record from their country.
         - Signals of contractor/B2B, employer-of-record (Deel, Remote.com, Oyster...), "work from anywhere" or
           worldwide remote raise eligibility, if the person offers that route.
-        - On-site or hybrid roles are eligible only in the person's on-site cities, or in relocation countries
-          when the person can work there (citizenship, or visa sponsorship offered when they need it).
+        - On-site or hybrid roles are eligible only within the commute area below, or in relocation countries
+          when the person can work there (citizenship, or visa sponsorship offered when they need it). Everywhere
+          else only remote work counts.
+        - A remote job limited to a target region the person does not live in is eligible only through a route
+          the posting or a company fact supports (contractor/B2B, employer-of-record); otherwise not_eligible.
+        - work_location: for hybrid or on-site roles, the city (its English name) and country code of the office;
+          nulls for remote roles or when not said.
+        - company_country: country code of the hiring company or its headquarters, when the posting says it.
+        - timezone_requirement: the UTC offsets the working hours must fall in or overlap with, when the posting
+          sets them ("US Eastern hours" is -5 to -4, "CET +/- 2 hours" is -1 to 3, "4 hours overlap with PST"
+          is about -8 to -4); nulls when it does not.
         - When the posting is silent on where candidates may live or how they are hired, answer "unclear".
           Never guess. "likely" means the posting points that way but does not say it outright.
         - eligibility.quote is a verbatim sentence from the posting that supports the verdict, or null.
@@ -62,7 +71,9 @@ class PromptBuilder
         - Needs visa sponsorship to work on-site abroad: {$yesNo($p->needs_visa_sponsorship)}
         - Would relocate to: {$list($p->relocation_countries)}
         - Work modes wanted: {$list($p->work_modes)}
-        - On-site/hybrid cities: {$list($p->onsite_cities)}
+        - Commute area for on-site/hybrid: {$this->places($p)}
+        - Target regions for remote jobs: {$list($p->target_regions)}; ranked first: {$list($p->priority_countries)}
+        - Working hours window: {$this->window($p)}
         - Languages: {$list($p->languages)}
         - Target roles: {$p->target_roles}
         - Seniority: {$p->seniority}
@@ -75,6 +86,21 @@ class PromptBuilder
         CV:
         {$p->cv_text}
         PROMPT;
+    }
+
+    private function places(Profile $p): string
+    {
+        $places = array_map(fn (array $x) => "within {$x['radius_km']} km of {$x['name']}, {$x['country']}", $p->places ?? []);
+
+        return $places ? implode('; ', $places) : 'not set';
+    }
+
+    private function window(Profile $p): string
+    {
+        $w = $p->timezoneWindow();
+        $utc = fn (float $h) => 'UTC'.($h >= 0 ? '+' : '').rtrim(rtrim(number_format($h, 1), '0'), '.');
+
+        return $w ? "{$utc($w[0])} to {$utc($w[1])}" : 'not set';
     }
 
     /**

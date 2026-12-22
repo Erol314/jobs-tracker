@@ -27,6 +27,13 @@ class AssessmentSchema
                 'type' => ['type' => 'string', 'enum' => ['remote_worldwide', 'remote_regions', 'hybrid', 'onsite', 'unknown']],
                 'allowed_regions' => $strList,
             ]),
+            'work_location' => self::object(['city' => $nullableStr, 'country' => $nullableStr]),
+            'company_country' => $nullableStr,
+            'timezone_requirement' => self::object([
+                'utc_from' => ['type' => ['number', 'null']],
+                'utc_to' => ['type' => ['number', 'null']],
+                'quote' => $nullableStr,
+            ]),
             'contract_types' => ['type' => 'array', 'items' => ['type' => 'string', 'enum' => ['employment', 'contractor', 'eor', 'unknown']]],
             'visa_sponsorship' => $yesNo,
             'relocation' => $yesNo,

@@ -15,7 +15,12 @@ function validProfile(array $overrides = []): array
         'needs_visa_sponsorship' => true,
         'relocation_countries' => '',
         'work_modes' => ['remote', 'hybrid'],
-        'onsite_cities' => 'Belgrade',
+        'home_city' => 'Belgrade',
+        'commute_radius_km' => 25,
+        'target_regions' => 'eu, ch',
+        'priority_countries' => 'ro, nl',
+        'tz_window_center' => 'Europe/Paris',
+        'tz_window_hours' => 3,
         'languages' => 'English C1, Romanian native, Russian native',
         'target_roles' => 'Senior PHP / Laravel developer',
         'must_have_keywords' => 'php, laravel',
@@ -51,6 +56,10 @@ it('saves the profile', function () {
         ->and($p->languages)->toBe(['English C1', 'Romanian native', 'Russian native'])
         ->and($p->salary_currency)->toBe('EUR')
         ->and($p->needs_visa_sponsorship)->toBeTrue()
+        ->and($p->homePlace())->toMatchArray(['name' => 'Belgrade', 'country' => 'RS', 'radius_km' => 25])
+        ->and($p->target_regions)->toBe(['EU', 'CH'])
+        ->and($p->priority_countries)->toBe(['RO', 'NL'])
+        ->and($p->tz_window_hours)->toBe(3)
         ->and($p->isComplete())->toBeTrue();
 });
 
@@ -70,4 +79,24 @@ it('rejects an unknown work mode', function () {
     $this->actingAs(User::factory()->create())
         ->put('/job-profile', validProfile(['work_modes' => ['moon']]))
         ->assertSessionHasErrors('work_modes.0');
+});
+
+it('rejects a home city it cannot place, and an unknown target region', function () {
+    $this->actingAs(User::factory()->create())
+        ->put('/job-profile', validProfile(['home_city' => 'Xyzzyville', 'target_regions' => 'EU, MARS']))
+        ->assertSessionHasErrors(['target_regions.1']);
+    $this->put('/job-profile', validProfile(['home_city' => 'Xyzzyville']))->assertSessionHasErrors(['home_city']);
+    $this->put('/job-profile', validProfile(['home_city' => 'Belgrade', 'residence_country' => '']))->assertSessionHasErrors(['home_city']);
+});
+
+it('defaults the commute distance to 30 km and keeps further places', function () {
+    Profile::current()->update(['places' => [
+        ['name' => 'Old', 'country' => 'RS', 'lat' => 0, 'lng' => 0, 'radius_km' => 5],
+        ['name' => 'Kragujevac', 'country' => 'RS', 'lat' => 44.02, 'lng' => 20.92, 'radius_km' => 20],
+    ]]);
+    $this->actingAs(User::factory()->create())
+        ->put('/job-profile', validProfile(['home_city' => 'Novi Sad', 'commute_radius_km' => null]))->assertSessionHasNoErrors();
+
+    expect(array_column(Profile::current()->places, 'name'))->toBe(['Novi Sad', 'Kragujevac'])
+        ->and(Profile::current()->homePlace()['radius_km'])->toBe(30);
 });

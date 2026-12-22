@@ -138,7 +138,7 @@ class Discovery
         if ($this->mentionsAny($p->searchText(), $profile->must_not_keywords ?? [])) {
             return SkipReason::Keyword;
         }
-        if (Countries::allows($p->allowedCountries ?? [], $profile->workCountries()) === false) {
+        if (Countries::allows($p->allowedCountries ?? [], $profile->remoteCountries()) === false) {
             return SkipReason::Location;
         }
         if ($company && $profile->residence_country) {

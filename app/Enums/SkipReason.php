@@ -10,4 +10,19 @@ enum SkipReason: string
     case Location = 'location';
     case CompanyFact = 'company_fact';
     case NotEligible = 'not_eligible';
+
+    /** Hybrid or on-site, but the owner does not want that work mode. */
+    case WorkMode = 'work_mode';
+
+    /** Hybrid or on-site outside the owner's commute area and relocation countries. */
+    case Distance = 'distance';
+
+    /** Working hours outside the owner's timezone window, and not a strong enough fit to be worth it. */
+    case Timezone = 'timezone';
+
+    /** Reasons decided from a finished check, which a later check or a profile change may lift again. */
+    public function fromCheck(): bool
+    {
+        return in_array($this, [self::NotEligible, self::WorkMode, self::Distance, self::Timezone], true);
+    }
 }

@@ -30,8 +30,9 @@ class BoardController extends Controller
             $lane = $jobs->get($stage->value, new Collection);
             if ($stage === Stage::Inbox) {
                 $lane = $lane->sortBy([
+                    fn ($a, $b) => $this->outsideHours($a) <=> $this->outsideHours($b),
                     fn ($a, $b) => $this->rank($a) <=> $this->rank($b),
-                    fn ($a, $b) => ($b->latestAssessment?->fit_score ?? -1) <=> ($a->latestAssessment?->fit_score ?? -1),
+                    fn ($a, $b) => $this->sortScore($b) <=> $this->sortScore($a),
                 ]);
             }
             $lanes[$stage->value] = $lane->values()->map($this->card(...));
@@ -43,6 +44,22 @@ class BoardController extends Controller
             'skipped_count' => JobPosting::whereNotNull('skip_reason')->count(),
             'closedReasons' => array_column(ClosedReason::cases(), 'value'),
         ]);
+    }
+
+    /** Points a priority country adds when ranking, as if the fit were that much higher. */
+    private const PRIORITY_POINTS = 10;
+
+    /** Jobs with working hours outside the owner's window go to the bottom of the Inbox. */
+    private function outsideHours(JobPosting $job): bool
+    {
+        return (bool) ($job->latestAssessment?->data['location']['timezone_mismatch'] ?? false);
+    }
+
+    private function sortScore(JobPosting $job): int
+    {
+        $a = $job->latestAssessment;
+
+        return ($a?->fit_score ?? -1) + (($a?->data['location']['priority'] ?? false) ? self::PRIORITY_POINTS : 0);
     }
 
     /** Assessed jobs by eligibility; not yet assessed ones last. */
@@ -66,7 +83,10 @@ class BoardController extends Controller
             'days_in_stage' => (int) $job->stage_changed_at?->diffInDays(now()),
             'posting_closed' => $job->posting_closed_at !== null,
             'skip_reason' => $job->skip_reason?->value,
-            'eligibility_reason' => $a?->data['eligibility']['reason'] ?? null,
+            'eligibility_reason' => $a?->data['location']['reason'] ?? $a?->data['eligibility']['reason'] ?? null,
+            'priority' => (bool) ($a?->data['location']['priority'] ?? false),
+            'outside_hours' => $this->outsideHours($job),
+            'distance_km' => $a?->data['location']['distance_km'] ?? null,
             'quote' => $a?->data['eligibility']['quote'] ?? null,
         ];
     }

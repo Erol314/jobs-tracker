@@ -16,6 +16,9 @@ export type JobCardData = {
     skip_reason: string | null;
     eligibility_reason: string | null;
     quote: string | null;
+    priority?: boolean;
+    outside_hours?: boolean;
+    distance_km?: number | null;
 };
 
 defineProps<{ card: JobCardData }>();
@@ -62,6 +65,27 @@ const label = (v: string) => v.replaceAll('_', ' ');
             <Badge v-if="card.remote_policy_type" variant="outline">{{
                 label(card.remote_policy_type)
             }}</Badge>
+            <Badge
+                v-if="
+                    card.distance_km !== null && card.distance_km !== undefined
+                "
+                variant="outline"
+                >{{ card.distance_km }} km</Badge
+            >
+            <Badge
+                v-if="card.priority"
+                variant="outline"
+                class="border-primary text-primary"
+                title="In one of your priority countries"
+                >priority</Badge
+            >
+            <Badge
+                v-if="card.outside_hours"
+                variant="outline"
+                class="border-amber-500 text-amber-600"
+                title="Working hours outside your timezone window"
+                >outside hours</Badge
+            >
             <Badge v-if="card.posting_closed" variant="destructive"
                 >posting closed</Badge
             >

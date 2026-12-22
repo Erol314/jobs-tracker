@@ -39,7 +39,17 @@ type Profile = {
     needs_visa_sponsorship: boolean;
     relocation_countries: string[];
     work_modes: string[];
-    onsite_cities: string[];
+    places: {
+        name: string;
+        country: string;
+        lat: number;
+        lng: number;
+        radius_km: number;
+    }[];
+    target_regions: string[];
+    priority_countries: string[];
+    tz_window_center: string | null;
+    tz_window_hours: number | null;
     languages: string[];
     active_cv: {
         id: number;
@@ -93,7 +103,12 @@ const form = useForm({
     needs_visa_sponsorship: p.needs_visa_sponsorship,
     relocation_countries: joined(p.relocation_countries),
     work_modes: [...(p.work_modes ?? [])],
-    onsite_cities: joined(p.onsite_cities),
+    home_city: p.places?.[0]?.name ?? '',
+    commute_radius_km: p.places?.[0]?.radius_km ?? 30,
+    target_regions: joined(p.target_regions),
+    priority_countries: joined(p.priority_countries),
+    tz_window_center: p.tz_window_center ?? '',
+    tz_window_hours: p.tz_window_hours ?? ('' as number | ''),
     languages: joined(p.languages),
     target_roles: p.target_roles ?? '',
     must_have_keywords: joined(p.must_have_keywords),
@@ -123,12 +138,14 @@ const addKeyword = (skill: string) => {
 const details = p.active_cv?.details ?? null;
 type Field =
     | 'residence_country'
+    | 'home_city'
     | 'timezone'
     | 'languages'
     | 'seniority'
     | 'target_roles';
 const suggestionLabels: Record<Field, string> = {
     residence_country: 'Country of residence',
+    home_city: 'Home city',
     timezone: 'Timezone',
     languages: 'Languages',
     seniority: 'Seniority',
@@ -137,6 +154,7 @@ const suggestionLabels: Record<Field, string> = {
 const suggested: Partial<Record<Field, string>> = details
     ? {
           residence_country: details.residence.country ?? '',
+          home_city: details.residence.city ?? '',
           timezone: details.timezone ?? '',
           languages: details.languages
               .map((l) => (l.level ? `${l.language} ${l.level}` : l.language))
@@ -194,6 +212,9 @@ const submit = () =>
         .transform(({ routeRows, ...data }) => ({
             ...data,
             min_salary: data.min_salary === '' ? null : data.min_salary,
+            tz_window_hours:
+                data.tz_window_hours === '' ? null : data.tz_window_hours,
+            tz_window_center: data.tz_window_center || null,
             hiring_routes: routeRows
                 .filter((r) => r.enabled)
                 .map(({ route, notes }) => ({ route, notes })),
@@ -296,33 +317,128 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
             </div>
         </section>
 
-        <section class="grid gap-4 sm:grid-cols-2">
-            <div class="grid gap-2">
-                <Label>Work mode</Label>
-                <div class="flex gap-4">
-                    <label
-                        v-for="mode in workModes"
-                        :key="mode"
-                        class="flex items-center gap-2 text-sm"
-                    >
-                        <input
-                            v-model="form.work_modes"
-                            type="checkbox"
-                            :value="mode"
-                        />
-                        {{ mode }}
-                    </label>
+        <section class="grid gap-4 rounded-lg border p-4">
+            <div>
+                <h2 class="text-sm font-medium">Where and when you work</h2>
+                <p class="text-xs text-muted-foreground">
+                    Remote work is done from home. Hybrid and on-site jobs count
+                    only within the distance below, or in a country you would
+                    relocate to; the rest are skipped.
+                </p>
+            </div>
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div class="grid gap-2">
+                    <Label>Work modes you want</Label>
+                    <div class="flex gap-4">
+                        <label
+                            v-for="mode in workModes"
+                            :key="mode"
+                            class="flex items-center gap-2 text-sm"
+                        >
+                            <input
+                                v-model="form.work_modes"
+                                type="checkbox"
+                                :value="mode"
+                            />
+                            {{ mode }}
+                        </label>
+                    </div>
+                    <InputError :message="err('work_modes.0')" />
                 </div>
-                <InputError :message="err('work_modes.0')" />
+                <div class="grid gap-2">
+                    <Label for="home_city"
+                        >Home city, and how far you commute</Label
+                    >
+                    <div class="flex items-center gap-2">
+                        <Input
+                            id="home_city"
+                            v-model="form.home_city"
+                            placeholder="Belgrade"
+                        />
+                        <Input
+                            v-model="form.commute_radius_km"
+                            class="w-20"
+                            type="number"
+                            min="0"
+                            max="500"
+                            aria-label="Commute distance in km"
+                        />
+                        <span class="text-sm text-muted-foreground">km</span>
+                    </div>
+                    <InputError
+                        :message="
+                            form.errors.home_city ||
+                            (form.errors as Record<string, string>)
+                                .commute_radius_km
+                        "
+                    />
+                </div>
+                <div class="grid gap-2">
+                    <Label for="target_regions"
+                        >Target regions for remote jobs</Label
+                    >
+                    <Input
+                        id="target_regions"
+                        v-model="form.target_regions"
+                        placeholder="EU"
+                    />
+                    <p class="text-xs text-muted-foreground">
+                        Country codes or EU, EEA, EUROPE. Remote jobs limited to
+                        these are checked for a contractor or employer-of-record
+                        route instead of being skipped.
+                    </p>
+                    <InputError :message="err('target_regions.0')" />
+                </div>
+                <div class="grid gap-2">
+                    <Label for="priority_countries">Rank first (codes)</Label>
+                    <Input
+                        id="priority_countries"
+                        v-model="form.priority_countries"
+                        placeholder="RO, NL, PL, FR, IT, DE"
+                    />
+                    <p class="text-xs text-muted-foreground">
+                        Jobs at companies in these countries rank higher in the
+                        Inbox.
+                    </p>
+                    <InputError :message="err('priority_countries.0')" />
+                </div>
+                <div class="grid gap-2 sm:col-span-2">
+                    <Label for="tz_window_center">Working hours window</Label>
+                    <div class="flex items-center gap-2">
+                        <Input
+                            id="tz_window_center"
+                            v-model="form.tz_window_center"
+                            class="max-w-56"
+                            :placeholder="form.timezone || 'Europe/Paris'"
+                        />
+                        <span class="text-sm">±</span>
+                        <Input
+                            v-model="form.tz_window_hours"
+                            class="w-20"
+                            type="number"
+                            min="0"
+                            max="12"
+                            aria-label="Hours either side"
+                        />
+                        <span class="text-sm text-muted-foreground">hours</span>
+                    </div>
+                    <p class="text-xs text-muted-foreground">
+                        E.g. Europe/Paris ± 3 for CET ± 3 (empty timezone: your
+                        own). Jobs whose working hours fall outside rank last,
+                        and are skipped unless their fit is 70 or more. Empty
+                        hours: no window.
+                    </p>
+                    <InputError
+                        :message="
+                            form.errors.tz_window_center ||
+                            form.errors.tz_window_hours
+                        "
+                    />
+                </div>
             </div>
-            <div class="grid gap-2">
-                <Label for="onsite_cities">Cities for hybrid / on-site</Label>
-                <Input
-                    id="onsite_cities"
-                    v-model="form.onsite_cities"
-                    placeholder="Belgrade"
-                />
-            </div>
+        </section>
+
+        <section class="grid gap-4 sm:grid-cols-2">
             <div class="grid gap-2">
                 <Label for="languages">Languages and level</Label>
                 <Input

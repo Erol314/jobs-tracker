@@ -9,3 +9,6 @@
 CHANGELOG.md export-ignore
 README.md export-ignore
 .github/workflows/browser-tests.yml export-ignore
+
+# Built by resources/data/build-cities.py from GeoNames
+resources/data/cities.tsv -diff linguist-generated

@@ -2,24 +2,29 @@
 
 namespace App\Discovery;
 
+use App\Assessment\AssessmentRecorder;
 use App\Assessment\Assessments;
 use App\Enums\AssessmentStatus;
 use App\Enums\SkipReason;
 use App\Enums\Stage;
+use App\Location\LocationCheck;
 use App\Models\JobPosting;
 use App\Models\Profile;
 
 /**
- * Re-applies the location rule to saved jobs after the owner's countries change: a job limited to countries they
- * cannot work from is auto-skipped (and its waiting check dropped); one that fits again comes back and is checked.
- * Jobs the owner overrode, moved past the Inbox, or that Claude already judged are left alone.
+ * Re-applies the location rules to Inbox jobs after the owner's profile changes. Jobs the owner overrode or moved
+ * past the Inbox are left alone.
+ * - Not checked yet: a job limited to countries they can neither work from nor target is auto-skipped (and its
+ *   waiting check dropped); one that fits again comes back and is checked.
+ * - Checked: the place, timezone and priority rules (LocationCheck) run again on what Claude read.
  */
 class LocationRule
 {
     /** @return array{skipped: int, restored: int} */
     public function apply(): array
     {
-        $countries = Profile::current()->workCountries();
+        $profile = Profile::current();
+        $countries = $profile->remoteCountries();
         $result = ['skipped' => 0, 'restored' => 0];
 
         JobPosting::whereNotNull('allowed_countries')->whereNull('overridden_at')->where('stage', Stage::Inbox)
@@ -36,6 +41,29 @@ class LocationRule
                     if (! $job->assessments()->exists()) {
                         Assessments::queue($job);
                     }
+                    $result['restored']++;
+                }
+            });
+
+        JobPosting::with('latestAssessment')->whereNull('overridden_at')->where('stage', Stage::Inbox)
+            ->whereHas('assessments', fn ($q) => $q->where('status', AssessmentStatus::Done))
+            ->each(function (JobPosting $job) use ($profile, &$result) {
+                $a = $job->latestAssessment;
+                if (! $a || $a->status !== AssessmentStatus::Done || ! is_array($a->data)) {
+                    return;
+                }
+                $data = $a->data;
+                $data['location'] = LocationCheck::evaluate($profile, $data, $job);
+                $a->update(['data' => $data]);
+
+                $skip = AssessmentRecorder::skipReason($a->eligibility, $data['location']);
+                if ($skip && $job->skip_reason === null) {
+                    $job->update(['skip_reason' => $skip]);
+                    $result['skipped']++;
+                } elseif ($skip && $job->skip_reason?->fromCheck()) {
+                    $job->update(['skip_reason' => $skip]);
+                } elseif (! $skip && $job->skip_reason?->fromCheck()) {
+                    $job->update(['skip_reason' => null]);
                     $result['restored']++;
                 }
             });

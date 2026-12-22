@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Location\Regions;
+use DateTimeZone;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -10,8 +12,10 @@ class Profile extends Model
 {
     protected $guarded = ['id'];
 
-    private const LISTS = ['citizenships', 'hiring_routes', 'relocation_countries', 'work_modes', 'onsite_cities',
-        'languages', 'must_have_keywords', 'must_not_keywords'];
+    private const LISTS = ['citizenships', 'hiring_routes', 'relocation_countries', 'work_modes', 'places',
+        'target_regions', 'priority_countries', 'languages', 'must_have_keywords', 'must_not_keywords'];
+
+    public const DEFAULT_RADIUS_KM = 30;
 
     protected function casts(): array
     {
@@ -19,6 +23,7 @@ class Profile extends Model
             'has_eu_work_authorization' => 'boolean',
             'needs_visa_sponsorship' => 'boolean',
             'min_salary' => 'integer',
+            'tz_window_hours' => 'integer',
         ];
     }
 
@@ -37,6 +42,39 @@ class Profile extends Model
     public function workCountries(): array
     {
         return array_values(array_unique(array_filter([$this->residence_country, ...($this->relocation_countries ?? [])])));
+    }
+
+    /**
+     * ISO codes of the countries a remote job may be limited to and still be worth a check: where the owner lives or
+     * would relocate, and the target regions (where a contractor or employer-of-record route may open the door).
+     *
+     * @return list<string>
+     */
+    public function remoteCountries(): array
+    {
+        return array_values(array_unique([...$this->workCountries(), ...Regions::expand($this->target_regions ?? [])]));
+    }
+
+    /** @return array{name: string, country: string, lat: float, lng: float, radius_km: int}|null where the owner lives */
+    public function homePlace(): ?array
+    {
+        return $this->places[0] ?? null;
+    }
+
+    /**
+     * The UTC offsets the owner can work in: the window's centre timezone (or their own) plus or minus the hours.
+     *
+     * @return array{0: float, 1: float}|null
+     */
+    public function timezoneWindow(): ?array
+    {
+        $center = $this->tz_window_center ?: $this->timezone;
+        if ($this->tz_window_hours === null || ! $center) {
+            return null;
+        }
+        $offset = (new DateTimeZone($center))->getOffset(now()) / 3600;
+
+        return [$offset - $this->tz_window_hours, $offset + $this->tz_window_hours];
     }
 
     public function isComplete(): bool

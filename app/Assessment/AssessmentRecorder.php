@@ -5,6 +5,7 @@ namespace App\Assessment;
 use App\Enums\AssessmentStatus;
 use App\Enums\Eligibility;
 use App\Enums\SkipReason;
+use App\Location\LocationCheck;
 use App\Models\Company;
 use App\Models\JobAssessment;
 use App\Models\Profile;
@@ -24,6 +25,7 @@ class AssessmentRecorder
 
         $data['requirements'] = FitScore::requirements($data['requirements'] ?? null);
         $data['fit'] = FitScore::compute($data);
+        $data['location'] = LocationCheck::evaluate($profile, $data, $job);
 
         $assessment->update([
             'status' => AssessmentStatus::Done,
@@ -39,9 +41,10 @@ class AssessmentRecorder
             'location_text' => $job->location_text ? null : ($data['location_text'] ?? null),
             'company_id' => $job->company_id || blank($data['company_name'] ?? null) ? null : Company::findOrCreateByName($data['company_name'])->id,
         ]);
-        if ($eligibility === Eligibility::NotEligible && $job->overridden_at === null) {
-            $updates['skip_reason'] = SkipReason::NotEligible;
-        } elseif ($job->skip_reason === SkipReason::NotEligible && $eligibility !== Eligibility::NotEligible) {
+        $skip = self::skipReason($eligibility, $data['location']);
+        if ($skip && $job->overridden_at === null) {
+            $updates['skip_reason'] = $skip;
+        } elseif (! $skip && $job->skip_reason?->fromCheck()) {
             $updates['skip_reason'] = null;
         }
         $job->update($updates);
@@ -58,6 +61,18 @@ class AssessmentRecorder
                 'learned_at' => now(),
             ]);
         }
+    }
+
+    /**
+     * Why a checked job leaves the Inbox, if it does. The app's own location rule names the exact problem, so it
+     * wins over Claude's not_eligible.
+     *
+     * @param  array{skip: string|null}  $location  from LocationCheck
+     */
+    public static function skipReason(?Eligibility $eligibility, array $location): ?SkipReason
+    {
+        return SkipReason::tryFrom((string) $location['skip'])
+            ?? ($eligibility === Eligibility::NotEligible ? SkipReason::NotEligible : null);
     }
 
     /** Claude declined or returned nothing: keep the job visible as "unclear" instead of failing it. */

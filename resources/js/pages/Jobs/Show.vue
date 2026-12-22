@@ -53,6 +53,17 @@ type Data = {
         cap: number | null;
     };
     red_flags?: string[];
+    timezone_requirement?: {
+        utc_from: number | null;
+        utc_to: number | null;
+        quote: string | null;
+    };
+    location?: {
+        reason: string | null;
+        distance_km: number | null;
+        timezone_mismatch: boolean;
+        priority: boolean;
+    };
     fit_score?: number;
     summary?: string;
 };
@@ -121,6 +132,18 @@ const requirements = computed(() =>
     ),
 );
 const matchOrder = { none: 0, partial: 1, strong: 2 };
+// The app's own location rules (distance, working hours, priority) on top of Claude's verdict.
+const locationNote = computed(() => {
+    const l = d.value.location;
+    if (!l) return null;
+    const notes = [l.reason];
+    if (l.timezone_mismatch && !l.reason)
+        notes.push('Working hours outside your timezone window: ranked last.');
+    if (l.distance_km !== null && !l.reason)
+        notes.push(`${l.distance_km} km from home.`);
+    if (l.priority) notes.push('In one of your priority countries.');
+    return notes.filter(Boolean).join(' ') || null;
+});
 const fitExplained = computed(() => {
     const f = d.value.fit;
     if (!f || f.source !== 'requirements') return null;
@@ -311,6 +334,12 @@ const field =
                     “{{ d.eligibility.quote }}”
                 </blockquote>
                 <p v-if="d.summary" class="mt-3 text-sm">{{ d.summary }}</p>
+                <p
+                    v-if="locationNote"
+                    class="mt-2 text-sm text-amber-700 dark:text-amber-500"
+                >
+                    {{ locationNote }}
+                </p>
 
                 <dl
                     class="mt-4 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2"

@@ -3,16 +3,24 @@
 namespace App\Http\Requests;
 
 use App\Enums\HiringRoute;
+use App\Location\Cities;
+use App\Location\Regions;
+use App\Models\Profile;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class JobProfileRequest extends FormRequest
 {
     /** Fields the form sends as comma-separated text and the profile stores as lists. */
-    private const COMMA_LISTS = ['citizenships', 'relocation_countries', 'onsite_cities', 'languages',
-        'must_have_keywords', 'must_not_keywords'];
+    private const COMMA_LISTS = ['citizenships', 'relocation_countries', 'target_regions', 'priority_countries',
+        'languages', 'must_have_keywords', 'must_not_keywords'];
 
-    private const COUNTRY_LISTS = ['citizenships', 'relocation_countries'];
+    private const COUNTRY_LISTS = ['citizenships', 'relocation_countries', 'target_regions', 'priority_countries'];
+
+    /** @var array{name: string, country: string, lat: float, lng: float}|null the home city, once found */
+    private ?array $homeCity = null;
 
     protected function prepareForValidation(): void
     {
@@ -50,8 +58,18 @@ class JobProfileRequest extends FormRequest
             'relocation_countries.*' => $country,
             'work_modes' => ['array'],
             'work_modes.*' => [Rule::in(['remote', 'hybrid', 'onsite'])],
-            'onsite_cities' => ['array'],
-            'onsite_cities.*' => ['string', 'max:100'],
+            'home_city' => ['nullable', 'string', 'max:100'],
+            'commute_radius_km' => ['nullable', 'integer', 'min:0', 'max:500'],
+            'target_regions' => ['array'],
+            'target_regions.*' => ['string', function (string $attribute, string $value, Closure $fail) {
+                if (! preg_match('/^[A-Z]{2}$/', $value) && ! Regions::isGroup($value)) {
+                    $fail("\"{$value}\" is neither a 2-letter country code nor one of: ".implode(', ', array_keys(Regions::GROUPS)).'.');
+                }
+            }],
+            'priority_countries' => ['array'],
+            'priority_countries.*' => $country,
+            'tz_window_center' => ['nullable', 'timezone:all'],
+            'tz_window_hours' => ['nullable', 'integer', 'min:0', 'max:12'],
             'languages' => ['array'],
             'languages.*' => ['string', 'max:100'],
             'target_roles' => ['nullable', 'string', 'max:1000'],
@@ -66,10 +84,35 @@ class JobProfileRequest extends FormRequest
         ];
     }
 
-    /** Validated data with empty route notes normalized to ''. */
+    /** The home city must be a known city in the country of residence, so its distance to a job can be measured. */
+    public function after(): array
+    {
+        return [function (Validator $validator) {
+            $city = $this->input('home_city');
+            if (! filled($city) || $validator->errors()->isNotEmpty()) {
+                return;
+            }
+            if (! filled($this->input('residence_country'))) {
+                $validator->errors()->add('home_city', 'Set your country of residence first.');
+
+                return;
+            }
+            $this->homeCity = Cities::find($city, $this->input('residence_country'));
+            if (! $this->homeCity) {
+                $validator->errors()->add('home_city', "\"{$city}\" is not in the list of cities over 15,000 people in {$this->input('residence_country')}. Enter the nearest bigger one.");
+            }
+        }];
+    }
+
+    /** Validated data with empty route notes normalized to '', and the home city stored as the first place. */
     public function profileData(): array
     {
         $data = $this->validated();
+        $radius = $data['commute_radius_km'] ?? Profile::DEFAULT_RADIUS_KM;
+        // The form edits the home place only; any further places are kept as they are.
+        $others = array_slice(Profile::current()->places ?? [], 1);
+        $data['places'] = $this->homeCity ? [[...$this->homeCity, 'radius_km' => $radius], ...$others] : $others;
+        unset($data['home_city'], $data['commute_radius_km']);
         $data['hiring_routes'] = array_map(fn ($r) => ['route' => $r['route'], 'notes' => (string) ($r['notes'] ?? '')], $data['hiring_routes']);
 
         return $data;
