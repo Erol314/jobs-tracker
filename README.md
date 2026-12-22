@@ -89,7 +89,10 @@ To fetch jobs on a schedule, run Laravel's scheduler (`php artisan schedule:work
 composer test        # Pint, PHPStan and the Pest suite
 npm run check        # formatting and lint for the frontend
 npm run types:check  # vue-tsc
+npm run demo -- keyword-autocomplete   # demo video on sample data
 ```
+
+Branches, checks and demo videos: [docs/WORKFLOW.md](docs/WORKFLOW.md).
 
 Built with the help of Claude Code; the product design, decisions and review are mine.
 

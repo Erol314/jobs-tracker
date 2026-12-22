@@ -44,6 +44,14 @@ return [
             'transaction_mode' => 'DEFERRED',
         ],
 
+        // Sample data for demo videos and screenshots (php artisan demo:reset), never the owner's own data.
+        'demo' => [
+            'driver' => 'sqlite',
+            'database' => database_path('demo.sqlite'),
+            'prefix' => '',
+            'foreign_key_constraints' => true,
+        ],
+
         'mysql' => [
             'driver' => 'mysql',
             'url' => env('DB_URL'),
