@@ -38,8 +38,19 @@ class PromptBuilder
         - eligibility.quote is a verbatim sentence from the posting that supports the verdict, or null.
         - company_fact only for a company-wide hiring statement (e.g. "we hire contractors in any country",
           "all employees must live in Germany"), never for this role alone. Otherwise null.
-        - fit_score 0-100: stack, seniority, languages, salary and work mode against the profile; dealbreakers
-          push it down and go in red_flags.
+        - requirements: every requirement the posting states (skills, years of experience, domain experience,
+          languages, education), one entry each, close to the posting's words. importance: "must" for required /
+          must have / minimum, "important" for strong experience or stated without qualifier, "nice" for nice to
+          have / bonus / plus. match against the CV and the CV details: "strong" when the CV shows it (equivalent
+          tools count: MariaDB for MySQL, Vue for "a modern JS framework"), "partial" when related or less than
+          asked (4 years for 5+), "none" when the CV does not show it. evidence: the CV fact behind the match, or
+          null. Do not list location, work-mode or hiring-route conditions here: those are eligibility.
+        - domain_overlap: business domains or kinds of systems the job works on that the CV also shows (e.g.
+          "multi-tenant B2B SaaS", "invoicing"), or [].
+        - red_flags: dealbreakers met, a much lower seniority or salary than the profile wants, or a role far from
+          the target roles.
+        - fit_score 0-100: your overall estimate of the fit. The app computes the score from the requirements;
+          yours is used only when the posting lists none.
         - company_name, job_title, location_text: as written in the posting, or null.
 
         Job seeker profile:
@@ -60,9 +71,38 @@ class PromptBuilder
         - Must-not keywords: {$list($p->must_not_keywords)}
         - Dealbreakers: {$p->dealbreakers}
 
+        {$this->cvDetails($p->activeCv?->details)}
         CV:
         {$p->cv_text}
         PROMPT;
+    }
+
+    /**
+     * What was read out of the CV (CvExtraction), as compact lines; empty when the CV was not read yet.
+     *
+     * @param  array<string, mixed>|null  $d
+     */
+    private function cvDetails(?array $d): string
+    {
+        if (! $d) {
+            return '';
+        }
+        $skills = implode(', ', array_map(
+            fn (array $s) => $s['name'].' ('.$s['level'].($s['years'] ? ", {$s['years']} yr" : '').')',
+            $d['skills'] ?? [],
+        ));
+        $domains = implode('; ', array_map(
+            fn (array $x) => $x['name'].($x['evidence'] ? " ({$x['evidence']})" : ''),
+            $d['domains'] ?? [],
+        ));
+        $lines = array_filter([
+            $d['years_experience'] ? "- Years of experience: {$d['years_experience']}" : null,
+            $skills !== '' ? "- Skills (level, years): {$skills}" : null,
+            $domains !== '' ? "- Domains: {$domains}" : null,
+            $d['remote_work'] ? "- Remote work: {$d['remote_work']}" : null,
+        ]);
+
+        return $lines ? "CV details (read from the CV):\n".implode("\n", $lines)."\n\n" : '';
     }
 
     /** @param Collection<int, CompanyHiringFact> $facts */

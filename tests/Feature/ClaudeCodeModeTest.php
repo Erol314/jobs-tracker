@@ -25,7 +25,7 @@ function verdict(string $verdict = 'eligible', int $fit = 80): array
         'remote_policy' => ['type' => 'remote_worldwide', 'allowed_regions' => []],
         'contract_types' => ['contractor'], 'visa_sponsorship' => 'unknown', 'relocation' => 'no',
         'languages_required' => ['English'], 'salary' => ['min' => null, 'max' => null, 'currency' => null, 'period' => null],
-        'seniority' => 'senior', 'stack' => ['matched' => ['php'], 'missing' => []], 'red_flags' => [],
+        'seniority' => 'senior', 'requirements' => [], 'domain_overlap' => [], 'red_flags' => [],
         'fit_score' => $fit, 'summary' => 'Good match', 'company_fact' => null,
     ];
 }
@@ -80,6 +80,8 @@ it('saves a verdict from Claude Code and applies it to the job', function () {
         ->and($a->fit_score)->toBe(80)
         ->and($a->model)->toBe('claude-code · claude-opus-5-5')
         ->and($a->data)->not->toHaveKey('stray')
+        ->and($a->data['remote_policy']['type'])->toBe('remote_worldwide')
+        ->and($a->data['salary'])->toHaveKey('currency')
         ->and($this->job->fresh()->title)->toBe('Senior Laravel Developer')
         ->and($this->job->fresh()->company->name)->toBe('Acme');
 });

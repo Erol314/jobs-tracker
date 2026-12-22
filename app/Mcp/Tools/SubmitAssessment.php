@@ -29,6 +29,8 @@ class SubmitAssessment extends Tool
             'assessment.eligibility.reason' => ['required', 'string', 'max:2000'],
             'assessment.eligibility.quote' => ['nullable', 'string', 'max:2000'],
             'assessment.fit_score' => ['required', 'integer', 'between:0,100'],
+            'assessment.requirements' => ['nullable', 'array'],
+            'assessment.domain_overlap' => ['nullable', 'array'],
             'assessment.summary' => ['nullable', 'string', 'max:2000'],
             'assessment.company_name' => ['nullable', 'string', 'max:255'],
             'assessment.job_title' => ['nullable', 'string', 'max:255'],
@@ -43,13 +45,14 @@ class SubmitAssessment extends Tool
         }
 
         // Keep only the keys the app knows, so stray output never reaches the job page.
-        $data = array_intersect_key($input['assessment'], AssessmentSchema::schema()['properties']);
+        // validate() returns only the keys it has rules for, so read the whole answer; then keep the known keys.
+        $data = array_intersect_key((array) $request->get('assessment'), AssessmentSchema::schema()['properties']);
         $model = Assessments::CLAUDE_CODE.(filled($input['model'] ?? null) ? ' · '.$input['model'] : '');
         $recorder->record($assessment, $data, $model);
 
         $left = JobAssessment::where('status', AssessmentStatus::Waiting)->count();
 
-        return Response::text("Saved: {$data['eligibility']['verdict']}, fit {$data['fit_score']}. {$left} job(s) still waiting.");
+        return Response::text("Saved: {$data['eligibility']['verdict']}, fit {$assessment->fit_score} (computed from the requirements). {$left} job(s) still waiting.");
     }
 
     public function schema(JsonSchema $schema): array

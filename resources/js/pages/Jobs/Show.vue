@@ -11,6 +11,21 @@ import { show as showCv } from '@/routes/cv';
 import { recheck } from '@/routes/jobs';
 import { file as eventFile, store as storeEvent } from '@/routes/jobs/events';
 
+type Requirement = {
+    text: string;
+    importance: 'must' | 'important' | 'nice';
+    category: string;
+    match: 'strong' | 'partial' | 'none';
+    evidence: string | null;
+};
+const importanceOrder = { must: 0, important: 1, nice: 2 };
+const matchMark = { strong: '✓', partial: '◐', none: '✗' };
+const matchClass = {
+    strong: 'text-green-600',
+    partial: 'text-amber-600',
+    none: 'text-red-600',
+};
+
 type Data = {
     eligibility?: { verdict: string; reason: string; quote: string | null };
     remote_policy?: { type: string; allowed_regions: string[] };
@@ -26,6 +41,17 @@ type Data = {
     };
     seniority?: string | null;
     stack?: { matched: string[]; missing: string[] };
+    requirements?: Requirement[];
+    domain_overlap?: string[];
+    fit?: {
+        score: number;
+        source: 'requirements' | 'claude';
+        base: number | null;
+        domain_bonus: number;
+        red_flag_penalty: number;
+        missing_must: number;
+        cap: number | null;
+    };
     red_flags?: string[];
     fit_score?: number;
     summary?: string;
@@ -85,6 +111,28 @@ defineOptions({
 });
 
 const d = computed<Data>(() => props.assessment?.data ?? {});
+
+// Must-haves first, then the CV's gaps before its matches.
+const requirements = computed(() =>
+    [...(d.value.requirements ?? [])].sort(
+        (a, b) =>
+            importanceOrder[a.importance] - importanceOrder[b.importance] ||
+            matchOrder[a.match] - matchOrder[b.match],
+    ),
+);
+const matchOrder = { none: 0, partial: 1, strong: 2 };
+const fitExplained = computed(() => {
+    const f = d.value.fit;
+    if (!f || f.source !== 'requirements') return null;
+    const parts = [`Requirements met: ${f.base}`];
+    if (f.domain_bonus) parts.push(`+${f.domain_bonus} shared domains`);
+    if (f.red_flag_penalty) parts.push(`−${f.red_flag_penalty} red flags`);
+    if (f.cap !== null)
+        parts.push(
+            `capped at ${f.cap}: ${f.missing_must} must-have(s) not in your CV`,
+        );
+    return `Fit ${f.score} = ${parts.join(', ')}.`;
+});
 const latest = computed(() => props.assessments[0]);
 const label = (v?: string | null) => (v ?? '').replaceAll('_', ' ');
 const list = (v?: string[]) => (v?.length ? v.join(', ') : '—');
@@ -309,15 +357,65 @@ const field =
                         <dt class="text-muted-foreground">Seniority</dt>
                         <dd>{{ d.seniority ?? '—' }}</dd>
                     </div>
-                    <div>
-                        <dt class="text-muted-foreground">Stack matched</dt>
-                        <dd>{{ list(d.stack?.matched) }}</dd>
-                    </div>
-                    <div>
-                        <dt class="text-muted-foreground">Stack missing</dt>
-                        <dd>{{ list(d.stack?.missing) }}</dd>
+                    <template v-if="d.stack && !d.requirements">
+                        <div>
+                            <dt class="text-muted-foreground">Stack matched</dt>
+                            <dd>{{ list(d.stack?.matched) }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-muted-foreground">Stack missing</dt>
+                            <dd>{{ list(d.stack?.missing) }}</dd>
+                        </div>
+                    </template>
+                    <div v-if="d.domain_overlap?.length">
+                        <dt class="text-muted-foreground">Domains you share</dt>
+                        <dd>{{ list(d.domain_overlap) }}</dd>
                     </div>
                 </dl>
+
+                <div v-if="requirements.length" class="mt-4">
+                    <h3 class="text-sm font-medium">
+                        Requirements against your CV
+                    </h3>
+                    <p
+                        v-if="fitExplained"
+                        class="text-xs text-muted-foreground"
+                    >
+                        {{ fitExplained }}
+                    </p>
+                    <ul class="mt-2 grid gap-1.5 text-sm">
+                        <li
+                            v-for="(r, i) in requirements"
+                            :key="i"
+                            class="flex gap-2"
+                        >
+                            <span
+                                class="w-4 shrink-0 text-center"
+                                :class="matchClass[r.match]"
+                                :title="r.match"
+                                >{{ matchMark[r.match] }}</span
+                            >
+                            <span class="min-w-0">
+                                <Badge
+                                    variant="outline"
+                                    class="mr-1 align-middle text-[10px]"
+                                    :class="
+                                        r.importance === 'must'
+                                            ? 'border-foreground'
+                                            : 'text-muted-foreground'
+                                    "
+                                    >{{ r.importance }}</Badge
+                                >
+                                {{ r.text }}
+                                <span
+                                    v-if="r.evidence"
+                                    class="block text-xs text-muted-foreground"
+                                    >{{ r.evidence }}</span
+                                >
+                            </span>
+                        </li>
+                    </ul>
+                </div>
                 <ul
                     v-if="d.red_flags?.length"
                     class="mt-3 list-disc pl-5 text-sm text-red-600"

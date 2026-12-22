@@ -38,9 +38,16 @@ class AssessmentSchema
                 'period' => $nullableStr,
             ]),
             'seniority' => $nullableStr,
-            'stack' => self::object(['matched' => $strList, 'missing' => $strList]),
+            'requirements' => ['type' => 'array', 'items' => self::object([
+                'text' => $str,
+                'importance' => ['type' => 'string', 'enum' => array_keys(FitScore::IMPORTANCE)],
+                'category' => ['type' => 'string', 'enum' => FitScore::CATEGORIES],
+                'match' => ['type' => 'string', 'enum' => array_keys(FitScore::MATCH)],
+                'evidence' => $nullableStr,
+            ])],
+            'domain_overlap' => $strList,
             'red_flags' => $strList,
-            'fit_score' => ['type' => 'integer', 'description' => '0-100'],
+            'fit_score' => ['type' => 'integer', 'description' => '0-100, your estimate; used only when the posting lists no requirements'],
             'summary' => $str,
             'company_fact' => [
                 'anyOf' => [

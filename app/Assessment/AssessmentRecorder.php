@@ -22,11 +22,14 @@ class AssessmentRecorder
         $profile = Profile::current();
         $eligibility = Eligibility::tryFrom($data['eligibility']['verdict'] ?? '') ?? Eligibility::Unclear;
 
+        $data['requirements'] = FitScore::requirements($data['requirements'] ?? null);
+        $data['fit'] = FitScore::compute($data);
+
         $assessment->update([
             'status' => AssessmentStatus::Done,
             'error' => null,
             'eligibility' => $eligibility,
-            'fit_score' => max(0, min(100, (int) ($data['fit_score'] ?? 0))),
+            'fit_score' => $data['fit']['score'],
             'data' => $data,
             ...($model ? ['model' => $model] : []),
         ]);
