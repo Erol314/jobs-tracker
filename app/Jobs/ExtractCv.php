@@ -43,6 +43,7 @@ class ExtractCv implements ShouldQueue
 
         if (is_array($result['data'] ?? null)) {
             CvExtraction::save($version, $result['data']);
+            SuggestKeywords::dispatch($version->id);
         }
     }
 }
