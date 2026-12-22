@@ -12,7 +12,7 @@ use App\Http\Controllers\JobStageController;
 use App\Http\Controllers\SourceController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'Welcome')->name('home');
+Route::redirect('/', '/board')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::redirect('dashboard', '/board')->name('dashboard');

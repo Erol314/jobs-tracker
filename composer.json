@@ -1,13 +1,17 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/vue-starter-kit",
+    "name": "erol314/jobs-tracker",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
+    "description": "Self-hosted job search tracker that sorts postings by whether a company can actually hire you, with Claude doing the reading.",
     "keywords": [
+        "job-search",
         "laravel",
-        "framework"
+        "inertia",
+        "vue",
+        "claude",
+        "mcp"
     ],
-    "license": "MIT",
+    "license": "PolyForm-Noncommercial-1.0.0",
     "require": {
         "php": "^8.3",
         "anthropic-ai/sdk": "^1.23",
