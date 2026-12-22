@@ -20,7 +20,7 @@ class JobProfileController extends Controller
         return Inertia::render('JobProfile/Edit', [
             'profile' => [
                 ...$profile->makeHidden('cv_text')->toArray(),
-                'active_cv' => $profile->activeCv?->only(['id', 'number', 'label', 'skills']),
+                'active_cv' => $profile->activeCv?->only(['id', 'number', 'label', 'skills', 'details']),
             ],
             'assessmentMode' => AppSetting::current()->assessment_mode->value,
             'routes' => array_map(fn (HiringRoute $r) => $r->value, HiringRoute::cases()),

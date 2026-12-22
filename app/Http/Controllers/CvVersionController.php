@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Cv\CvExtraction;
 use App\Cv\CvExtractionFailed;
 use App\Cv\CvTextExtractor;
-use App\Cv\SkillExtraction;
-use App\Jobs\ExtractCvSkills;
+use App\Jobs\ExtractCv;
 use App\Models\CvVersion;
 use App\Models\Profile;
 use Illuminate\Http\RedirectResponse;
@@ -72,7 +72,7 @@ class CvVersionController extends Controller
         if (($data['activate'] ?? true) || Profile::current()->active_cv_version_id === null) {
             $version->activate();
         }
-        ExtractCvSkills::queueIfApi($version);
+        ExtractCv::queueIfApi($version);
         Inertia::flash('toast', ['type' => 'success', 'message' => __('CV v:n saved. Check the extracted text below.', ['n' => $version->number])]);
 
         return to_route('cv.show', $version);
@@ -111,12 +111,14 @@ class CvVersionController extends Controller
             'text' => ['required', 'string', 'max:'.self::MAX_TEXT],
             'skills' => ['nullable', 'string', 'max:3000'],
         ]);
+        // Emptying the skills asks for a fresh read of the whole CV; editing them keeps the details of the rest.
         $data['skills'] = filled($data['skills'] ?? null)
-            ? SkillExtraction::clean(explode(',', $data['skills']))
+            ? CvExtraction::clean(explode(',', $data['skills']))
             : null;
+        $data['details'] = $data['skills'] === null ? null : CvExtraction::withSkills($cvVersion->details, $data['skills']);
         $cvVersion->update($data);
         if ($data['skills'] === null) {
-            ExtractCvSkills::queueIfApi($cvVersion);
+            ExtractCv::queueIfApi($cvVersion);
         }
         Inertia::flash('toast', ['type' => 'success', 'message' => __('CV v:n updated.', ['n' => $cvVersion->number])]);
 

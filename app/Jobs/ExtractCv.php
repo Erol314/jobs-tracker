@@ -3,15 +3,15 @@
 namespace App\Jobs;
 
 use App\Assessment\ClaudeGateway;
-use App\Cv\SkillExtraction;
+use App\Cv\CvExtraction;
 use App\Enums\AssessmentMode;
 use App\Models\AppSetting;
 use App\Models\CvVersion;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
-/** API mode: asks Claude for the skills of one CV version. In Claude Code mode the MCP tools do this instead. */
-class ExtractCvSkills implements ShouldQueue
+/** API mode: asks Claude to read one CV version. In Claude Code mode the MCP tools do this instead. */
+class ExtractCv implements ShouldQueue
 {
     use Queueable;
 
@@ -21,7 +21,7 @@ class ExtractCvSkills implements ShouldQueue
 
     public function __construct(public int $cvVersionId) {}
 
-    /** Queue it when the API can be used; otherwise Claude Code picks the CV up (it has no skills yet). */
+    /** Queue it when the API can be used; otherwise Claude Code reads the CV at the next check (it has no details yet). */
     public static function queueIfApi(CvVersion $version): void
     {
         $settings = AppSetting::current();
@@ -39,10 +39,10 @@ class ExtractCvSkills implements ShouldQueue
         }
 
         $result = $gateway->structured($settings->claude_api_key, $settings->default_model, 'low',
-            SkillExtraction::INSTRUCTIONS, $version->text, SkillExtraction::schema());
+            CvExtraction::INSTRUCTIONS, $version->text, CvExtraction::schema());
 
-        if (is_array($result['data']['skills'] ?? null)) {
-            $version->update(['skills' => SkillExtraction::clean($result['data']['skills'])]);
+        if (is_array($result['data'] ?? null)) {
+            CvExtraction::save($version, $result['data']);
         }
     }
 }

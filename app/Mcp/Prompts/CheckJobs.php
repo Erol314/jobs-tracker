@@ -15,7 +15,7 @@ class CheckJobs extends Prompt
         return Response::text(<<<'TEXT'
         Check the jobs waiting in my jobs tracker, using the jobs-tracker MCP tools.
 
-        0. Call get-cv. If its skills are null, extract them as it says and save them with save-cv-skills.
+        0. Call get-cv. If its details are null, read the CV as it says and save the result with save-cv-details.
         1. Call get-assessment-instructions once. Its rules, my profile and my CV are what you judge every job against.
         2. Call list-waiting-jobs.
         3. For each job, judge it by those rules from the posting text and the known company facts, then call

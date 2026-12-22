@@ -11,6 +11,25 @@ import { index as cvIndex, show as showCv } from '@/routes/cv';
 import { edit, update } from '@/routes/job-profile';
 
 type Route = { route: string; notes: string };
+type CvSkill = {
+    name: string;
+    category: string;
+    level: 'core' | 'working' | 'familiar';
+    years: number | null;
+    evidence: string | null;
+};
+type CvDetails = {
+    residence: { city: string | null; country: string | null };
+    timezone: string | null;
+    languages: { language: string; level: string | null }[];
+    seniority: string | null;
+    years_experience: number | null;
+    target_roles: string[];
+    skills: CvSkill[];
+    domains: { name: string; evidence: string | null }[];
+    remote_work: string | null;
+    education: string[];
+};
 type Profile = {
     citizenships: string[];
     residence_country: string | null;
@@ -27,6 +46,7 @@ type Profile = {
         number: number;
         label: string;
         skills: string[] | null;
+        details: CvDetails | null;
     } | null;
     target_roles: string | null;
     must_have_keywords: string[];
@@ -98,6 +118,76 @@ const addKeyword = (skill: string) => {
     const current = form.must_have_keywords.trim().replace(/,$/, '');
     form.must_have_keywords = current ? `${current}, ${skill}` : skill;
 };
+
+// What Claude read out of the CV, offered for the fields it can fill. Only differing values are shown.
+const details = p.active_cv?.details ?? null;
+type Field =
+    | 'residence_country'
+    | 'timezone'
+    | 'languages'
+    | 'seniority'
+    | 'target_roles';
+const suggestionLabels: Record<Field, string> = {
+    residence_country: 'Country of residence',
+    timezone: 'Timezone',
+    languages: 'Languages',
+    seniority: 'Seniority',
+    target_roles: 'Target roles',
+};
+const suggested: Partial<Record<Field, string>> = details
+    ? {
+          residence_country: details.residence.country ?? '',
+          timezone: details.timezone ?? '',
+          languages: details.languages
+              .map((l) => (l.level ? `${l.language} ${l.level}` : l.language))
+              .join(', '),
+          seniority: details.seniority ?? '',
+          target_roles: details.target_roles.join(', '),
+      }
+    : {};
+const suggestions = computed(() =>
+    (Object.keys(suggested) as Field[])
+        .filter((f) => suggested[f] && suggested[f] !== String(form[f] ?? ''))
+        .map((f) => ({
+            field: f,
+            label: suggestionLabels[f],
+            value: suggested[f]!,
+        })),
+);
+const useSuggestion = (field: Field) => (form[field] = suggested[field] ?? '');
+const useAllSuggestions = () =>
+    suggestions.value.forEach((s) => useSuggestion(s.field));
+
+// Skills grouped by category, core ones first; a CV read before details existed has names only.
+const skillGroups = computed(() => {
+    const skills: CvSkill[] =
+        details?.skills ??
+        (p.active_cv?.skills ?? []).map((name) => ({
+            name,
+            category: 'skills',
+            level: 'working' as const,
+            years: null,
+            evidence: null,
+        }));
+    const order = { core: 0, working: 1, familiar: 2 };
+    const groups: Record<string, CvSkill[]> = {};
+    for (const s of skills) (groups[s.category] ??= []).push(s);
+    return Object.entries(groups).map(([category, list]) => ({
+        category,
+        skills: [...list].sort((a, b) => order[a.level] - order[b.level]),
+    }));
+});
+const skillTitle = (s: CvSkill) =>
+    [
+        s.level,
+        s.years ? `${s.years} yr` : null,
+        s.evidence,
+        isKeyword(s.name)
+            ? 'already a must-have keyword'
+            : 'click to add to must-have keywords',
+    ]
+        .filter(Boolean)
+        .join(' · ');
 
 const submit = () =>
     form
@@ -314,47 +404,124 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
 
         <section v-if="p.active_cv" class="grid gap-3 rounded-lg border p-4">
             <div class="flex items-baseline justify-between gap-4">
-                <h2 class="text-sm font-medium">Skills from your CV</h2>
+                <h2 class="text-sm font-medium">From your CV</h2>
                 <Link
                     :href="showCv(p.active_cv.id)"
                     class="text-xs text-muted-foreground underline"
                     >v{{ p.active_cv.number }} · edit</Link
                 >
             </div>
-            <template v-if="p.active_cv.skills?.length">
-                <p class="text-xs text-muted-foreground">
-                    Click a skill to add it to your must-have keywords, then
-                    save.
-                </p>
-                <div class="flex flex-wrap gap-2">
-                    <button
-                        v-for="skill in p.active_cv.skills"
-                        :key="skill"
+
+            <div v-if="suggestions.length" class="grid gap-2">
+                <div class="flex items-baseline justify-between gap-4">
+                    <p class="text-xs text-muted-foreground">
+                        Claude read these from your CV. Use them, check them,
+                        then save.
+                    </p>
+                    <Button
                         type="button"
-                        class="inline-flex items-center gap-1 rounded-full border px-3 py-1 text-sm transition-colors"
-                        :class="
-                            isKeyword(skill)
-                                ? 'border-primary bg-primary/10 text-primary'
-                                : 'hover:bg-muted'
-                        "
-                        :title="
-                            isKeyword(skill)
-                                ? 'Already a must-have keyword'
-                                : 'Add to must-have keywords'
-                        "
-                        @click="addKeyword(skill)"
+                        size="sm"
+                        variant="outline"
+                        @click="useAllSuggestions"
+                        >Use all</Button
                     >
-                        {{ skill }}
-                        <Check v-if="isKeyword(skill)" class="size-3.5" />
-                        <Plus v-else class="size-3.5" />
-                    </button>
+                </div>
+                <div
+                    v-for="s in suggestions"
+                    :key="s.field"
+                    class="flex items-center justify-between gap-4 rounded-md bg-muted/50 px-3 py-2 text-sm"
+                >
+                    <span
+                        ><span class="text-muted-foreground"
+                            >{{ s.label }}:</span
+                        >
+                        {{ s.value }}</span
+                    >
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        @click="useSuggestion(s.field)"
+                        >Use</Button
+                    >
+                </div>
+            </div>
+
+            <dl
+                v-if="details"
+                class="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]"
+            >
+                <template v-if="details.residence.city">
+                    <dt class="text-muted-foreground">Lives in</dt>
+                    <dd>
+                        {{ details.residence.city }},
+                        {{ details.residence.country }}
+                    </dd>
+                </template>
+                <template v-if="details.years_experience">
+                    <dt class="text-muted-foreground">Experience</dt>
+                    <dd>
+                        {{ details.years_experience }} years{{
+                            details.seniority ? `, ${details.seniority}` : ''
+                        }}
+                    </dd>
+                </template>
+                <template v-if="details.domains.length">
+                    <dt class="text-muted-foreground">Domains</dt>
+                    <dd>
+                        {{ details.domains.map((d) => d.name).join(', ') }}
+                    </dd>
+                </template>
+                <template v-if="details.remote_work">
+                    <dt class="text-muted-foreground">Remote work</dt>
+                    <dd>{{ details.remote_work }}</dd>
+                </template>
+            </dl>
+
+            <template v-if="skillGroups.length">
+                <p class="text-xs text-muted-foreground">
+                    Skills: bold ones are core. Click one to add it to your
+                    must-have keywords, then save.
+                </p>
+                <div
+                    v-for="group in skillGroups"
+                    :key="group.category"
+                    class="grid gap-1"
+                >
+                    <span class="text-xs text-muted-foreground capitalize">{{
+                        group.category
+                    }}</span>
+                    <div class="flex flex-wrap gap-2">
+                        <button
+                            v-for="skill in group.skills"
+                            :key="skill.name"
+                            type="button"
+                            class="inline-flex items-center gap-1 rounded-full border px-3 py-1 text-sm transition-colors"
+                            :class="[
+                                isKeyword(skill.name)
+                                    ? 'border-primary bg-primary/10 text-primary'
+                                    : 'hover:bg-muted',
+                                skill.level === 'core' ? 'font-semibold' : '',
+                                skill.level === 'familiar'
+                                    ? 'text-muted-foreground'
+                                    : '',
+                            ]"
+                            :title="skillTitle(skill)"
+                            @click="addKeyword(skill.name)"
+                        >
+                            {{ skill.name }}
+                            <Check
+                                v-if="isKeyword(skill.name)"
+                                class="size-3.5"
+                            />
+                            <Plus v-else class="size-3.5" />
+                        </button>
+                    </div>
                 </div>
             </template>
             <p v-else-if="assessmentMode === 'claude_code'" class="text-sm">
-                Not extracted yet. In Claude Code, run
-                <code class="font-mono"
-                    >/mcp__jobs-tracker__extract-cv-skills</code
-                >
+                Not read yet. In Claude Code, run
+                <code class="font-mono">/mcp__jobs-tracker__extract-cv</code>
                 (checking jobs does it too).
             </p>
             <p v-else class="text-sm text-muted-foreground">

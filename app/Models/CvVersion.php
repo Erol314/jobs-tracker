@@ -16,7 +16,7 @@ class CvVersion extends Model
 
     protected function casts(): array
     {
-        return ['skills' => 'array'];
+        return ['skills' => 'array', 'details' => 'array'];
     }
 
     /** @return HasMany<JobEvent, $this> */

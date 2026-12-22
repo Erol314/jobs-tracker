@@ -168,7 +168,8 @@ const field =
                 <Label for="skills">Skills (comma-separated)</Label>
                 <Input id="skills" v-model="form.skills" />
                 <p class="text-xs text-muted-foreground">
-                    Empty it to have Claude extract them again.
+                    Empty it to have Claude read the whole CV again (skills,
+                    residence, languages, domains).
                 </p>
                 <InputError :message="form.errors.skills" />
             </div>

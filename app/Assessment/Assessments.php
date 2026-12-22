@@ -5,7 +5,7 @@ namespace App\Assessment;
 use App\Enums\AssessmentMode;
 use App\Enums\AssessmentStatus;
 use App\Jobs\AssessJobPosting;
-use App\Jobs\ExtractCvSkills;
+use App\Jobs\ExtractCv;
 use App\Models\AppSetting;
 use App\Models\JobAssessment;
 use App\Models\JobPosting;
@@ -37,8 +37,8 @@ class Assessments
     {
         $settings = AppSetting::current();
         $cv = Profile::current()->activeCv;
-        if ($cv && $cv->skills === null) {
-            ExtractCvSkills::queueIfApi($cv);
+        if ($cv && $cv->details === null) {
+            ExtractCv::queueIfApi($cv);
         }
         $waiting = JobAssessment::where('status', AssessmentStatus::Waiting)->get();
         foreach ($waiting as $assessment) {

@@ -2,7 +2,7 @@
 
 namespace App\Mcp\Tools;
 
-use App\Cv\SkillExtraction;
+use App\Cv\CvExtraction;
 use App\Models\Profile;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[IsReadOnly]
-#[Description('The owner\'s active CV: its version id, its text, the skills saved for it (null when not extracted yet), and how to extract them.')]
+#[Description('The owner\'s active CV: its version id, its text, what was read out of it (details: null when not read yet), and how to read it.')]
 class GetCv extends Tool
 {
     public function handle(Request $request): Response
@@ -25,8 +25,9 @@ class GetCv extends Tool
         return Response::text(json_encode([
             'cv_version_id' => $cv->id,
             'label' => "v{$cv->number} · {$cv->label}",
-            'skills' => $cv->skills,
-            'how_to_extract_skills' => SkillExtraction::INSTRUCTIONS.' Save them with save-cv-skills.',
+            'details' => $cv->details,
+            'how_to_extract' => CvExtraction::INSTRUCTIONS."\nSave the result with save-cv-details; its `cv` argument has this JSON schema:\n"
+                .json_encode(CvExtraction::schema(), JSON_UNESCAPED_SLASHES),
             'text' => $cv->text,
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     }
