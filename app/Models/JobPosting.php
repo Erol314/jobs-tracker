@@ -68,6 +68,12 @@ class JobPosting extends Model
         return $this->hasOne(JobAssessment::class)->latestOfMany();
     }
 
+    /** @return HasMany<MailMessage, $this> */
+    public function mailMessages(): HasMany
+    {
+        return $this->hasMany(MailMessage::class);
+    }
+
     /** @return HasMany<JobEvent, $this> */
     public function events(): HasMany
     {

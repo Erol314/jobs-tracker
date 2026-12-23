@@ -9,4 +9,5 @@ enum EventType: string
     case CvSent = 'cv_sent';
     case Contact = 'contact';
     case Interview = 'interview';
+    case Email = 'email';
 }
