@@ -28,6 +28,9 @@ with your situation and your CV, and puts the jobs you can really get at the top
   stored as a fact about that company and used for its later postings.
 - **Tracks applications** on a board (Inbox, Shortlisted, Applied, In process, Offer, Closed) with a timeline per job:
   notes, files, which CV version was sent, and when.
+- **Watches Gmail for replies** (optional, read-only). Every hour it looks for mail naming a company you applied to.
+  Claude says which application each email is about and what it is: a rejection, an interview invite, a test task,
+  an offer. The reply goes on the job's timeline with a suggested stage change, which you accept with one click.
 - **Reads your CV** (PDF, DOCX, ODT, Markdown or text), keeps versions, and extracts skills, languages and domains
   for matching.
 
@@ -80,8 +83,31 @@ For Claude Code mode, register the MCP server once:
 claude mcp add jobs-tracker -- php /path/to/jobs-tracker/artisan mcp:start jobs-tracker
 ```
 
-To fetch jobs on a schedule, run Laravel's scheduler (`php artisan schedule:work`, or a cron entry for
+To fetch jobs and check Gmail on a schedule, run Laravel's scheduler (`php artisan schedule:work`, or a cron entry for
 `schedule:run`). This app has a single owner per install: public registration is disabled.
+
+### Watching Gmail for replies
+
+Optional. The app reads Gmail through your own Google OAuth client, with read-only access.
+
+1. In [Google Cloud](https://console.cloud.google.com), create a project and enable the **Gmail API**.
+2. **OAuth consent screen:** choose External, add the scope `https://www.googleapis.com/auth/gmail.readonly` and
+   your own address as a user, then **Publish app** so its status is "In production". While the status is
+   "Testing", Google ends the access every 7 days. Google does not review an app that only you use. When you
+   connect, it warns that the app is unverified: choose Advanced, then Go to … (unsafe).
+3. **Credentials → Create credentials → OAuth client ID**, type Web application. Under Authorized redirect URIs, add
+   the URI shown in **Settings → Email** (for example `http://localhost:8000/gmail/callback`).
+4. Paste the client ID and secret in **Settings → Email**, save, then click **Connect Gmail**.
+
+What is read and kept:
+
+- **Which mail:** only mail received since your earliest active application (at most 60 days back) that names a
+  company in Applied, In process or Offer. Sent mail, chats, Promotions and Social are left out.
+- **What is stored:** the sender, subject, date, Gmail's short preview, and Claude's verdict.
+- **Email bodies:** fetched only while Claude reads them, and never stored.
+
+In Claude Code mode, the replies wait until you type `/mcp__jobs-tracker__check-replies` in Claude Code. To remove
+access, click **Disconnect**, or remove the app at <https://myaccount.google.com/permissions>.
 
 ## Development
 

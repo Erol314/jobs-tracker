@@ -98,7 +98,7 @@ it('lists pending, recent and unmatched replies', function () {
         ->where('pending.0.suggested_closed_reason', 'rejected')
         ->where('pending.0.job.company', 'Tailspin Travel')
         ->where('pending.0.gmail_url', $pending->gmailUrl('marko@example.test'))
-        ->has('recent', 2)
+        ->has('recent', 1) // the pending one is listed once, under pending
         ->has('unmatched', 2)
         ->where('waiting', 1));
 });

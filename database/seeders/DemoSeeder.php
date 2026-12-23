@@ -4,11 +4,15 @@ namespace Database\Seeders;
 
 use App\Cv\CvExtraction;
 use App\Cv\KeywordSuggestions;
+use App\Enums\MailStatus;
 use App\Enums\SkipReason;
 use App\Enums\Stage;
+use App\Mail\ReplyClassification;
 use App\Models\Company;
 use App\Models\CvVersion;
 use App\Models\JobPosting;
+use App\Models\MailAccount;
+use App\Models\MailMessage;
 use App\Models\Profile;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -33,6 +37,31 @@ class DemoSeeder extends Seeder
 
     Languages: Serbian (native), English (C1)
     TEXT;
+
+    /** A connected (made-up) Gmail account with two sorted replies: an interview invite and a newsletter. */
+    private function replies(): void
+    {
+        MailAccount::create(['email' => self::EMAIL, 'refresh_token' => 'demo-not-a-token', 'last_synced_at' => now()->subMinutes(20)]);
+        $jobs = ReplyClassification::activeJobs();
+        $tailspin = $jobs->firstOrFail(fn (JobPosting $job) => $job->company?->name === 'Tailspin Travel');
+
+        $invite = MailMessage::create([
+            'gmail_message_id' => 'demo0000000001', 'gmail_thread_id' => 'demo0000000001',
+            'from_name' => 'Tailspin Travel Hiring', 'from_email' => 'jobs@tailspin.example',
+            'subject' => 'Senior PHP Engineer: next steps', 'snippet' => 'Hi, thanks for applying. We would like to invite you to a call…',
+            'received_at' => now()->subHours(3), 'status' => MailStatus::Waiting,
+        ]);
+        ReplyClassification::save($invite, ['job_id' => $tailspin->id, 'category' => 'interview',
+            'summary' => 'Invites to a 30-minute call with the engineering manager; asks for times next week.'], $jobs);
+
+        $newsletter = MailMessage::create([
+            'gmail_message_id' => 'demo0000000002', 'gmail_thread_id' => 'demo0000000002',
+            'from_name' => 'Contoso Logistics News', 'from_email' => 'news@contoso.example',
+            'subject' => 'Contoso Logistics: December newsletter', 'snippet' => 'Our year in review…',
+            'received_at' => now()->subDay(), 'status' => MailStatus::Waiting,
+        ]);
+        ReplyClassification::save($newsletter, ['job_id' => null, 'category' => 'other', 'summary' => 'A company newsletter, not about an application.'], $jobs);
+    }
 
     public function run(): void
     {
@@ -74,6 +103,8 @@ class DemoSeeder extends Seeder
                 'skip_reason' => $skip,
             ]);
         }
+
+        $this->replies();
     }
 
     /** @return list<array{string, string, string, Stage, SkipReason|null}> */

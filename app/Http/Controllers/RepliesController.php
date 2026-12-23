@@ -29,7 +29,8 @@ class RepliesController extends Controller
         return Inertia::render('Replies/Index', [
             'account' => $account?->only(['email']),
             'pending' => $rows(MailMessage::whereNotNull('suggested_stage')->whereNull('suggestion_handled_at')),
-            'recent' => $rows($recent()->where('status', MailStatus::Classified)),
+            'recent' => $rows($recent()->where('status', MailStatus::Classified)
+                ->where(fn (Builder $q) => $q->whereNull('suggested_stage')->orWhereNotNull('suggestion_handled_at'))),
             'unmatched' => $rows($recent()->whereIn('status', [MailStatus::Unrelated, MailStatus::Failed])),
             'waiting' => MailMessage::whereIn('status', [MailStatus::Waiting, MailStatus::Queued])->count(),
             'assessmentMode' => AppSetting::current()->assessment_mode->value,

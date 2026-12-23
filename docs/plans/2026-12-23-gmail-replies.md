@@ -2,7 +2,7 @@
 
 > **For agentic workers:** implement this plan task by task, in order. Steps use checkbox (`- [ ]`) syntax: tick each one when done.
 
-**Next action:** Task 8. Tasks 3 and 7 pages are not yet seen in a real browser: do it with the demo server after the DemoSeeder step. The job page prop is `pendingReplies` (a list), not `pendingReply`.
+**Next action:** After the tasks: code review, then hand-off.
 
 **Goal:** Connect the owner's Gmail read-only, check it every hour for replies about jobs in Applied / In process / Offer, have Claude say which job each reply is about and what it is (rejection, interview, offer…), log it on the job's timeline, and suggest a stage change the owner accepts with one click.
 
@@ -486,11 +486,11 @@ it('shows the pending suggestion on the job page');            // jobs.show has 
 
 - Scenario `gmail-replies`: open Settings → Email (connected state), go to Replies, read the suggestion, click **Accept**, open the job and show the email event and the new stage. Checks via `php(...)`: the job's stage is `in_process`, the message's `suggestion_handled_at` is not null, and there is exactly one `stage_changed` event for the job.
 
-- [ ] **Step 1: Write the README section and run `npx vp check --fix`. Expected: no Markdown findings.**
-- [ ] **Step 2: Extend `DemoSeeder` and run `php artisan demo:reset`. Expected: exit 0.**
-- [ ] **Step 3: Write the scenario and run `npm run demo -- gmail-replies`. Expected: exit 0, the `.results.md` shows every check passed. Look at a contact sheet of frames (`ffmpeg -i <mp4> -vf "fps=1/4,scale=480:-1,tile=4x3" sheet.png`).**
-- [ ] **Step 4: Run `composer ci:check`. Expected: green.**
-- [ ] **Step 5: Commit** `docs: Gmail setup, demo data and video for email replies`
+- [x] **Step 1: Write the README section and run `npx vp check --fix`. Expected: no Markdown findings.**
+- [x] **Step 2: Extend `DemoSeeder` and run `php artisan demo:reset`. Expected: exit 0.**
+- [x] **Step 3: Write the scenario and run `npm run demo -- gmail-replies`. Expected: exit 0, the `.results.md` shows every check passed. Look at a contact sheet of frames (`ffmpeg -i <mp4> -vf "fps=1/4,scale=480:-1,tile=4x3" sheet.png`).**
+- [x] **Step 4: Run `composer ci:check`. Expected: green.**
+- [x] **Step 5: Commit** `docs: Gmail setup, demo data and video for email replies`
 
 ---
 
