@@ -100,44 +100,137 @@ const disconnectGmail = () => {
         </div>
 
         <form class="space-y-6" @submit.prevent="submit">
-            <div class="grid gap-2 rounded-md bg-muted p-4 text-sm">
-                <p class="font-medium">
-                    Uses your own Google OAuth client (set up once)
-                </p>
-                <ol class="list-decimal space-y-1 pl-5">
-                    <li>
-                        In Google Cloud, create a project and enable the Gmail
-                        API.
-                    </li>
-                    <li>
-                        OAuth consent screen: External, scope
-                        <code class="font-mono">gmail.readonly</code>, then
-                        <span class="font-medium">Publish app</span>. While it
-                        is in "Testing", Google ends the access every 7 days.
-                    </li>
-                    <li>
-                        Credentials → OAuth client ID → Web application, with
-                        this redirect URI:
-                    </li>
-                </ol>
-                <div class="flex items-start gap-2">
-                    <code
-                        class="flex-1 rounded bg-background px-2 py-1 font-mono text-xs break-all"
-                        >{{ redirectUri }}</code
-                    >
-                    <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        @click="copy"
-                        >{{ copied ? 'Copied' : 'Copy' }}</Button
-                    >
+            <details
+                class="group rounded-md bg-muted p-4 text-sm"
+                :open="!account"
+            >
+                <summary class="cursor-pointer font-medium">
+                    How to get a client ID and secret (once, about 10 minutes)
+                </summary>
+
+                <div class="mt-3 grid gap-3">
+                    <p>
+                        <span class="font-medium">Why Google Cloud?</span>
+                        Gmail has no switch that lets another app read your
+                        mail. Google allows it only through an
+                        <em>OAuth client</em>: an app identity that you create
+                        in a Google Cloud project, and that you then allow to
+                        read your mail. It is free and needs no billing account.
+                        Because the client is yours and only you use it, Google
+                        does not need to review it.
+                    </p>
+
+                    <ol class="grid list-decimal gap-2 pl-5">
+                        <li>
+                            <span class="font-medium">Create a project.</span>
+                            Open the
+                            <a
+                                class="underline"
+                                href="https://console.cloud.google.com/projectcreate"
+                                target="_blank"
+                                rel="noopener"
+                                >Google Cloud console</a
+                            >, signed in with the Gmail account to watch. Any
+                            name works, e.g. "Jobs tracker".
+                        </li>
+                        <li>
+                            <span class="font-medium"
+                                >Turn on the Gmail API</span
+                            >
+                            for that project:
+                            <a
+                                class="underline"
+                                href="https://console.cloud.google.com/apis/library/gmail.googleapis.com"
+                                target="_blank"
+                                rel="noopener"
+                                >Gmail API</a
+                            >
+                            → Enable.
+                        </li>
+                        <li>
+                            <span class="font-medium"
+                                >Describe the app to Google</span
+                            >
+                            in
+                            <a
+                                class="underline"
+                                href="https://console.cloud.google.com/auth/overview"
+                                target="_blank"
+                                rel="noopener"
+                                >Google Auth Platform</a
+                            >
+                            (older consoles call it "OAuth consent screen"):
+                            <ul class="mt-1 list-disc pl-5">
+                                <li>
+                                    Get started: an app name, your address as
+                                    support and contact email, audience
+                                    <span class="font-medium">External</span>.
+                                </li>
+                                <li>
+                                    Data Access → Add or remove scopes: tick
+                                    <code class="font-mono"
+                                        >.../auth/gmail.readonly</code
+                                    >
+                                    (read-only Gmail). Nothing else.
+                                </li>
+                                <li>
+                                    Audience →
+                                    <span class="font-medium">Publish app</span
+                                    >, so the status is "In production". While
+                                    it is "Testing", Google ends the access
+                                    every 7 days and you would have to connect
+                                    again.
+                                </li>
+                            </ul>
+                        </li>
+                        <li>
+                            <span class="font-medium">Create the client:</span>
+                            Clients → Create client → type
+                            <span class="font-medium">Web application</span>.
+                            Under "Authorized redirect URIs", add this address
+                            (where Google sends you back after you allow
+                            access):
+                            <div class="mt-1 flex items-start gap-2">
+                                <code
+                                    class="flex-1 rounded bg-background px-2 py-1 font-mono text-xs break-all"
+                                    >{{ redirectUri }}</code
+                                >
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    @click="copy"
+                                    >{{ copied ? 'Copied' : 'Copy' }}</Button
+                                >
+                            </div>
+                            Google then shows the client ID and secret: paste
+                            them below and save.
+                        </li>
+                        <li>
+                            <span class="font-medium">Connect Gmail.</span>
+                            Google warns that it "hasn't verified this app".
+                            That is expected for a personal app: choose Advanced
+                            → Go to … (unsafe), then allow read access.
+                        </li>
+                    </ol>
+
+                    <p class="text-muted-foreground">
+                        What the app reads: only mail that names a company you
+                        applied to, since your earliest open application. It
+                        keeps the sender, subject, date and Gmail's short
+                        preview; Claude reads the text once and it is not
+                        stored. To stop it, click Disconnect, or remove the app
+                        at
+                        <a
+                            class="underline"
+                            href="https://myaccount.google.com/permissions"
+                            target="_blank"
+                            rel="noopener"
+                            >myaccount.google.com/permissions</a
+                        >.
+                    </p>
                 </div>
-                <p class="text-muted-foreground">
-                    The README has the full steps, under "Watching Gmail for
-                    replies".
-                </p>
-            </div>
+            </details>
 
             <div class="grid gap-2">
                 <Label for="google_client_id">Client ID</Label>

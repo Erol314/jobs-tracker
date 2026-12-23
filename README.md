@@ -88,16 +88,26 @@ To fetch jobs and check Gmail on a schedule, run Laravel's scheduler (`php artis
 
 ### Watching Gmail for replies
 
-Optional. The app reads Gmail through your own Google OAuth client, with read-only access.
+Optional. Gmail has no setting that lets another app read your mail: Google allows it only through an OAuth client,
+an app identity you create in a Google Cloud project and then allow to read your mail. The project is free and needs
+no billing account. Because the client is yours and only you use it, Google does not review it. Setup takes about 10
+minutes, once. **Settings → Email** shows the same steps.
 
-1. In [Google Cloud](https://console.cloud.google.com), create a project and enable the **Gmail API**.
-2. **OAuth consent screen:** choose External, add the scope `https://www.googleapis.com/auth/gmail.readonly` and
-   your own address as a user, then **Publish app** so its status is "In production". While the status is
-   "Testing", Google ends the access every 7 days. Google does not review an app that only you use. When you
-   connect, it warns that the app is unverified: choose Advanced, then Go to … (unsafe).
-3. **Credentials → Create credentials → OAuth client ID**, type Web application. Under Authorized redirect URIs, add
-   the URI shown in **Settings → Email** (for example `http://localhost:8000/gmail/callback`).
-4. Paste the client ID and secret in **Settings → Email**, save, then click **Connect Gmail**.
+1. **Create a project** in the [Google Cloud console](https://console.cloud.google.com/projectcreate), signed in with
+   the Gmail account to watch. Any name works.
+2. **Turn on the Gmail API** for it:
+   [Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com) → Enable.
+3. **Describe the app** in [Google Auth Platform](https://console.cloud.google.com/auth/overview) (older consoles:
+   "OAuth consent screen"):
+    - Get started: an app name, your address as support and contact email, audience **External**.
+    - Data Access → Add or remove scopes: `https://www.googleapis.com/auth/gmail.readonly` only.
+    - Audience → **Publish app**, so the status is "In production". While it is "Testing", Google ends the access every
+      7 days.
+4. **Create the client:** Clients → Create client → type **Web application**. Under "Authorized redirect URIs", add
+   the URI shown in **Settings → Email** (for example `http://localhost:8000/gmail/callback`). Paste the client ID
+   and secret into Settings → Email and save.
+5. **Connect Gmail.** Google warns that it "hasn't verified this app". That is expected for a personal app: choose
+   Advanced → Go to … (unsafe), then allow read access.
 
 What is read and kept:
 
