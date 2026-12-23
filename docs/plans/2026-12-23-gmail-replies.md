@@ -2,7 +2,7 @@
 
 > **For agentic workers:** implement this plan task by task, in order. Steps use checkbox (`- [ ]`) syntax: tick each one when done.
 
-**Next action:** Task 6, on branch `feat/gmail-replies`. Settings → Email not yet looked at in a browser (do it with Task 7).
+**Next action:** Task 7, on branch `feat/gmail-replies`. Also look at Settings → Email in a browser.
 
 **Goal:** Connect the owner's Gmail read-only, check it every hour for replies about jobs in Applied / In process / Offer, have Claude say which job each reply is about and what it is (rejection, interview, offer…), log it on the job's timeline, and suggest a stage change the owner accepts with one click.
 
@@ -396,7 +396,7 @@ it('queues classification for each new message in API mode');        // SyncMail
     - `submit-reply-verdict` (arguments `message_id` integer, `job_id` integer or null, `category` enum, `summary` string): only for `Waiting` messages, then `save`. An `InvalidArgumentException` gives `Response::error` and the message stays `Waiting`. Success: `Response::text("Saved: …")`. Override `toArray()` for the nullable `job_id`, as `SubmitAssessment` does.
     - The `check-replies` prompt: "Check my waiting email replies", which tells Claude to loop list → submit until none are left.
 
-- [ ] **Step 1: Write the failing tests** (use the laravel/mcp test helpers the existing `SubmitAssessment` tests use):
+- [x] **Step 1: Write the failing tests** (use the laravel/mcp test helpers the existing `SubmitAssessment` tests use):
 
 ```php
 it('lists waiting replies with the instructions and the active applications'); // response contains 'untrusted', "message_id: {$m->id}", '#'.$job->id
@@ -405,10 +405,10 @@ it('refuses a job that is not an active application');                          
 it('refuses a verdict for a message that is not waiting');                       // Classified message → error, unchanged
 ```
 
-- [ ] **Step 2: Run `php artisan test --compact --filter=McpRepliesTest`. Expected: FAIL.**
-- [ ] **Step 3: Implement and register.**
-- [ ] **Step 4: Run the tests. Expected: PASS. Run `composer ci:check`. Expected: green.**
-- [ ] **Step 5: Commit** `feat: sort email replies from Claude Code over MCP`
+- [x] **Step 2: Run `php artisan test --compact --filter=McpRepliesTest`. Expected: FAIL.**
+- [x] **Step 3: Implement and register.**
+- [x] **Step 4: Run the tests. Expected: PASS. Run `composer ci:check`. Expected: green.**
+- [x] **Step 5: Commit** `feat: sort email replies from Claude Code over MCP`
 
 ---
 
