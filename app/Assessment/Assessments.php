@@ -6,6 +6,7 @@ use App\Enums\AssessmentMode;
 use App\Enums\AssessmentStatus;
 use App\Jobs\AssessJobPosting;
 use App\Jobs\ExtractCv;
+use App\Jobs\RunClaudeCodeCheck;
 use App\Models\AppSetting;
 use App\Models\JobAssessment;
 use App\Models\JobPosting;
@@ -30,6 +31,24 @@ class Assessments
         AssessJobPosting::dispatch($assessment->id);
 
         return $assessment;
+    }
+
+    /**
+     * Claude Code mode: start Claude Code on this machine for these waiting checks now (all waiting ones when empty),
+     * instead of waiting for the owner to run the command.
+     *
+     * @param  list<int>  $assessmentIds
+     */
+    public static function runInClaudeCode(array $assessmentIds = [], ?string $model = null): int
+    {
+        $marked = JobAssessment::where('status', AssessmentStatus::Waiting)
+            ->when($assessmentIds, fn ($q, array $ids) => $q->whereIn('id', $ids))
+            ->update(['run_requested_at' => now(), 'error' => null]);
+        if ($marked > 0) {
+            RunClaudeCodeCheck::dispatch($assessmentIds, $model ?? AppSetting::current()->default_model);
+        }
+
+        return $marked;
     }
 
     /** After switching to the API: send the jobs still waiting for Claude Code to the worker. Returns how many. */

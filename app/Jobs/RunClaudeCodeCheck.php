@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Jobs;
+
+use App\Assessment\ClaudeCodeCli;
+use App\Enums\AssessmentStatus;
+use App\Mcp\Prompts\CheckJobs;
+use App\Models\JobAssessment;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
+
+/** Claude Code mode: runs Claude Code on this machine to check waiting jobs, as if the owner had typed the command. */
+class RunClaudeCodeCheck implements ShouldQueue
+{
+    use Queueable;
+
+    public int $tries = 1;
+
+    public int $timeout = ClaudeCodeCli::TIMEOUT + 60;
+
+    /** @param  list<int>  $assessmentIds  the checks to run; empty for every waiting job */
+    public function __construct(public array $assessmentIds = [], public ?string $model = null) {}
+
+    public function handle(ClaudeCodeCli $cli): void
+    {
+        $pending = fn () => JobAssessment::where('status', AssessmentStatus::Waiting)
+            ->when($this->assessmentIds, fn ($q, array $ids) => $q->whereIn('id', $ids));
+        $ids = array_values($pending()->pluck('id')->map(intval(...))->all());
+        if ($ids === []) {
+            return; // an earlier run already checked them
+        }
+
+        $error = $cli->run(CheckJobs::text($this->assessmentIds ? $ids : null), $this->model);
+
+        // What is still waiting was not checked: say why on the job page, and let the owner try again.
+        JobAssessment::whereIn('id', $ids)->where('status', AssessmentStatus::Waiting)->update([
+            'run_requested_at' => null,
+            'error' => $error ?? 'Claude Code finished without saving a verdict for this job.',
+        ]);
+    }
+
+    public function failed(): void
+    {
+        JobAssessment::where('status', AssessmentStatus::Waiting)->whereNotNull('run_requested_at')
+            ->when($this->assessmentIds, fn ($q, array $ids) => $q->whereIn('id', $ids))
+            ->update(['run_requested_at' => null, 'error' => 'The Claude Code run stopped before it finished.']);
+    }
+}

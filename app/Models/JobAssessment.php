@@ -18,7 +18,16 @@ class JobAssessment extends Model
             'eligibility' => Eligibility::class,
             'data' => 'array',
             'called_at' => 'datetime',
+            'run_requested_at' => 'datetime',
         ];
+    }
+
+    /** A Claude Code run was asked for this check and may still be going (runs time out well within this window). */
+    public function isRunning(): bool
+    {
+        return $this->status === AssessmentStatus::Waiting
+            && $this->run_requested_at !== null
+            && $this->run_requested_at->gt(now()->subMinutes(30));
     }
 
     /** @return BelongsTo<JobPosting, $this> */

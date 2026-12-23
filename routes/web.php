@@ -21,6 +21,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('jobs/{jobPosting}/override', [JobOverrideController::class, 'store'])->name('jobs.override');
     Route::post('jobs/{jobPosting}/events', [JobEventController::class, 'store'])->name('jobs.events.store');
     Route::post('jobs/{jobPosting}/recheck', [JobRecheckController::class, 'store'])->name('jobs.recheck');
+    Route::post('jobs/{jobPosting}/check-now', [JobRecheckController::class, 'now'])->name('jobs.check-now');
     Route::get('events/{jobEvent}/file', [JobEventFileController::class, 'show'])->name('jobs.events.file');
 
     Route::get('job-profile', [JobProfileController::class, 'edit'])->name('job-profile.edit');

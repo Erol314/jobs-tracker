@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Assessment\Assessments;
 use App\Discovery\Boards;
+use App\Enums\AssessmentStatus;
 use App\Http\Requests\StoreJobPostingRequest;
 use App\Ingest\PageFetcher;
 use App\Models\AppSetting;
 use App\Models\CvVersion;
+use App\Models\JobAssessment;
 use App\Models\JobPosting;
 use App\Models\Profile;
 use Illuminate\Http\RedirectResponse;
@@ -39,7 +41,10 @@ class JobPostingController extends Controller
         }
 
         $job = JobPosting::create(['url' => $url, 'description' => $text, 'source' => 'manual']);
-        Assessments::queue($job);
+        $assessment = Assessments::queue($job);
+        if ($assessment->status === AssessmentStatus::Waiting && AppSetting::current()->auto_check_new_jobs) {
+            Assessments::runInClaudeCode([$assessment->id]);
+        }
 
         return to_route('jobs.show', $job);
     }
@@ -67,7 +72,8 @@ class JobPostingController extends Controller
                 'posting_closed' => $jobPosting->posting_closed_at !== null,
             ],
             'assessment' => $jobPosting->assessments()->where('status', 'done')->latest('id')->first()?->only(['model', 'eligibility', 'fit_score', 'data', 'created_at']),
-            'assessments' => $jobPosting->assessments()->latest('id')->get(['id', 'model', 'status', 'error', 'created_at']),
+            'assessments' => $jobPosting->assessments()->latest('id')->get(['id', 'model', 'status', 'error', 'created_at', 'run_requested_at'])
+                ->map(fn (JobAssessment $a) => [...$a->only(['id', 'model', 'status', 'error', 'created_at']), 'running' => $a->isRunning()]),
             'events' => $jobPosting->events()->with('cvVersion:id,number,label')->latest('occurred_at')->latest('id')
                 ->get(['id', 'type', 'body', 'file_path', 'cv_version_id', 'occurred_at'])
                 ->map(fn ($e) => [
