@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\BoardController;
 use App\Http\Controllers\CvVersionController;
+use App\Http\Controllers\GmailConnectionController;
 use App\Http\Controllers\JobEventController;
 use App\Http\Controllers\JobEventFileController;
 use App\Http\Controllers\JobOverrideController;
@@ -43,6 +44,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('jobs/create', [JobPostingController::class, 'create'])->name('jobs.create');
     Route::post('jobs', [JobPostingController::class, 'store'])->name('jobs.store');
     Route::get('jobs/{jobPosting}', [JobPostingController::class, 'show'])->name('jobs.show');
+
+    Route::get('gmail/connect', [GmailConnectionController::class, 'connect'])->name('gmail.connect');
+    Route::get('gmail/callback', [GmailConnectionController::class, 'callback'])->name('gmail.callback');
+    Route::delete('gmail', [GmailConnectionController::class, 'disconnect'])->name('gmail.disconnect');
 });
 
 require __DIR__.'/settings.php';

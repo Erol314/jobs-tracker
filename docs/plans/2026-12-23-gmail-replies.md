@@ -2,7 +2,7 @@
 
 > **For agentic workers:** implement this plan task by task, in order. Steps use checkbox (`- [ ]`) syntax: tick each one when done.
 
-**Next action:** Task 2, on branch `feat/gmail-replies` (from `main`).
+**Next action:** Task 4, on branch `feat/gmail-replies`. Settings → Email not yet looked at in a browser (do it with Task 7).
 
 **Goal:** Connect the owner's Gmail read-only, check it every hour for replies about jobs in Applied / In process / Offer, have Claude say which job each reply is about and what it is (rejection, interview, offer…), log it on the job's timeline, and suggest a stage change the owner accepts with one click.
 
@@ -168,7 +168,7 @@ it('links to the message in Gmail', function () {
     - `final readonly class GmailMessage { string $id; string $threadId; ?string $fromName; string $fromEmail; ?string $subject; ?string $snippet; CarbonImmutable $receivedAt; }`. `receivedAt` comes from `internalDate` (ms). `snippet` is `html_entity_decode`d and cut to 500. `From: "Tailspin Travel Hiring" <jobs@tailspin.example>` is split into name and address; a bare address leaves the name null.
     - `class GmailAuthFailed extends RuntimeException`
 
-- [ ] **Step 1: Write the failing tests** (`Http::preventStrayRequests()` in `beforeEach`, plus a `MailAccount` with an unexpired access token unless the test says otherwise):
+- [x] **Step 1: Write the failing tests** (`Http::preventStrayRequests()` in `beforeEach`, plus a `MailAccount` with an unexpired access token unless the test says otherwise):
 
 ```php
 it('builds the consent URL with the read-only scope and offline access', function () {
@@ -193,10 +193,10 @@ it('prefers the plain-text part of a multipart body');                        //
 it('falls back to stripped HTML and caps the body at 8000 characters');
 ```
 
-- [ ] **Step 2: Run `php artisan test --compact --filter=GmailClientTest`. Expected: FAIL.**
-- [ ] **Step 3: Implement the classes above.** Use `Illuminate\Support\Facades\Http` with `timeout(30)` and the same user agent as `App\Discovery\Http`. Send form posts with `asForm()`.
-- [ ] **Step 4: Run the tests. Expected: PASS. Run `composer ci:check`. Expected: green.**
-- [ ] **Step 5: Commit** `feat: Gmail client for OAuth and read-only message access`
+- [x] **Step 2: Run `php artisan test --compact --filter=GmailClientTest`. Expected: FAIL.**
+- [x] **Step 3: Implement the classes above.** Use `Illuminate\Support\Facades\Http` with `timeout(30)` and the same user agent as `App\Discovery\Http`. Send form posts with `asForm()`.
+- [x] **Step 4: Run the tests. Expected: PASS. Run `composer ci:check`. Expected: green.**
+- [x] **Step 5: Commit** `feat: Gmail client for OAuth and read-only message access`
 
 ---
 
@@ -221,7 +221,7 @@ it('falls back to stripped HTML and caps the body at 8000 characters');
 
 Page copy: under the client fields, a short "How to get these" list. The full steps live in the README (Task 8). Link there and give the redirect URI with a copy button. When `account.last_error` is set, show it in red with a **Reconnect Gmail** button (same route as Connect).
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```php
 it('saves the client ID and keeps the stored secret when the field is blank');   // AppSetting google_client_secret unchanged after PUT with ''
@@ -236,10 +236,10 @@ it('shows Google\'s refusal as an error');                                      
 it('disconnects: revokes and deletes the account');                               // revoke called once; MailAccount::count() === 0
 ```
 
-- [ ] **Step 2: Run `php artisan test --compact --filter=EmailSettingsTest`. Expected: FAIL.**
-- [ ] **Step 3: Implement the routes, controllers, page and nav link.** Run `php artisan wayfinder:generate` if the project's Vite plugin doesn't regenerate route helpers on its own.
-- [ ] **Step 4: Run the tests. Expected: PASS. Open `/settings/email` in the browser (demo server) and check the page renders with and without an account. Run `composer ci:check`. Expected: green.**
-- [ ] **Step 5: Commit** `feat: connect Gmail from settings`
+- [x] **Step 2: Run `php artisan test --compact --filter=EmailSettingsTest`. Expected: FAIL.**
+- [x] **Step 3: Implement the routes, controllers, page and nav link.** Run `php artisan wayfinder:generate` if the project's Vite plugin doesn't regenerate route helpers on its own.
+- [x] **Step 4: Run the tests. Expected: PASS. Open `/settings/email` in the browser (demo server) and check the page renders with and without an account. Run `composer ci:check`. Expected: green.**
+- [x] **Step 5: Commit** `feat: connect Gmail from settings`
 
 ---
 

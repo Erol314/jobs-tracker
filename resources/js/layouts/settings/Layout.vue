@@ -9,6 +9,7 @@ import { edit as editAppearance } from '@/routes/appearance';
 import { edit as editProfile } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
 import { edit as editClaude } from '@/routes/claude-settings';
+import { edit as editEmail } from '@/routes/email-settings';
 import type { NavItem } from '@/types';
 
 const sidebarNavItems: NavItem[] = [
@@ -27,6 +28,10 @@ const sidebarNavItems: NavItem[] = [
     {
         title: 'Claude',
         href: editClaude(),
+    },
+    {
+        title: 'Email',
+        href: editEmail(),
     },
 ];
 
