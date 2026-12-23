@@ -24,11 +24,11 @@ class RepliesController extends Controller
     public function index(): Response
     {
         $account = MailAccount::current();
-        $rows = fn (Builder $query) => $this->rows($query, $account?->email);
+        $rows = fn (Builder $query) => $this->rows($query, $account);
         $recent = fn () => MailMessage::where('received_at', '>=', now()->subDays(self::RECENT_DAYS));
 
         return Inertia::render('Replies/Index', [
-            'account' => $account?->only(['email']),
+            'account' => $account === null ? null : ['email' => $account->email, 'provider' => $account->provider()->label()],
             'pending' => $rows(MailMessage::whereNotNull('suggested_stage')->whereNull('suggestion_handled_at')),
             'recent' => $rows($recent()->where('status', MailStatus::Classified)
                 ->where(fn (Builder $q) => $q->whereNull('suggested_stage')->orWhereNotNull('suggestion_handled_at'))),
@@ -42,10 +42,10 @@ class RepliesController extends Controller
      * @param  Builder<MailMessage>  $query
      * @return list<array<string, mixed>>
      */
-    private function rows(Builder $query, ?string $accountEmail): array
+    private function rows(Builder $query, ?MailAccount $account): array
     {
         return array_values($query->with('jobPosting.company')->latest('received_at')->limit(self::LIMIT)->get()
-            ->map(fn (MailMessage $m) => $m->toRow($accountEmail))->all());
+            ->map(fn (MailMessage $m) => $m->toRow($account))->all());
     }
 
     public function accept(MailMessage $mailMessage): RedirectResponse

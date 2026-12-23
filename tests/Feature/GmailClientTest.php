@@ -1,7 +1,8 @@
 <?php
 
-use App\Mail\Gmail\GmailAuthFailed;
 use App\Mail\Gmail\GmailClient;
+use App\Mail\MailAuthFailed;
+use App\Mail\MailSearch;
 use App\Models\AppSetting;
 use App\Models\MailAccount;
 use Illuminate\Http\Client\Request;
@@ -15,9 +16,15 @@ function b64url(string $s): string
     return rtrim(strtr(base64_encode($s), '+/', '-_'), '=');
 }
 
+function aSearch(): MailSearch
+{
+    return MailSearch::make(['Tailspin Travel'], now()->subDay());
+}
+
 function connectedAccount(array $attributes = []): MailAccount
 {
     return MailAccount::create($attributes + [
+        'provider' => 'gmail',
         'email' => 'marko@example.test',
         'refresh_token' => 'rt',
         'access_token' => 'at',
@@ -75,7 +82,7 @@ it('replaces an earlier account when connecting again', function () {
 it('refuses a grant without the Gmail scope', function () {
     Http::fake(['oauth2.googleapis.com/token' => Http::response(['access_token' => 'at', 'refresh_token' => 'rt', 'scope' => 'openid'])]);
 
-    expect(fn () => app(GmailClient::class)->connect('code'))->toThrow(GmailAuthFailed::class);
+    expect(fn () => app(GmailClient::class)->connect('code'))->toThrow(MailAuthFailed::class);
     expect(MailAccount::count())->toBe(0);
 });
 
@@ -86,18 +93,26 @@ it('refreshes an expired access token and stores it', function () {
         GMAIL_API.'/messages*' => Http::response(['messages' => []]),
     ]);
 
-    app(GmailClient::class)->search($account, 'x', 10);
+    app(GmailClient::class)->search($account, aSearch(), 10);
 
     expect($account->fresh()?->access_token)->toBe('fresh');
     Http::assertSent(fn (Request $r) => str_contains($r->url(), 'token') && $r['grant_type'] === 'refresh_token' && $r['refresh_token'] === 'rt');
     Http::assertSent(fn (Request $r) => str_contains($r->url(), '/messages') && $r->hasHeader('Authorization', 'Bearer fresh'));
 });
 
-it('throws GmailAuthFailed on invalid_grant', function () {
+it('throws MailAuthFailed on invalid_grant', function () {
     $account = connectedAccount(['access_token' => null]);
     Http::fake(['oauth2.googleapis.com/token' => Http::response(['error' => 'invalid_grant'], 400)]);
 
-    expect(fn () => app(GmailClient::class)->search($account, 'x', 10))->toThrow(GmailAuthFailed::class, 'invalid_grant');
+    expect(fn () => app(GmailClient::class)->search($account, aSearch(), 10))->toThrow(MailAuthFailed::class, 'invalid_grant');
+});
+
+it('sends the search in Gmail syntax', function () {
+    Http::fake([GMAIL_API.'/messages*' => Http::response(['messages' => []])]);
+
+    app(GmailClient::class)->search(connectedAccount(), aSearch(), 10);
+
+    Http::assertSent(fn (Request $r) => str_contains(urldecode($r->url()), '{"Tailspin Travel"}') && str_contains($r->url(), 'maxResults=10'));
 });
 
 it('pages through search results up to the maximum', function () {
@@ -105,7 +120,7 @@ it('pages through search results up to the maximum', function () {
         ->push(['messages' => [['id' => 'a', 'threadId' => 't'], ['id' => 'b', 'threadId' => 't']], 'nextPageToken' => 'p2'])
         ->push(['messages' => [['id' => 'c', 'threadId' => 't'], ['id' => 'd', 'threadId' => 't']], 'nextPageToken' => 'p3'])]);
 
-    expect(app(GmailClient::class)->search(connectedAccount(), 'x', 3))->toBe(['a', 'b', 'c']);
+    expect(app(GmailClient::class)->search(connectedAccount(), aSearch(), 3))->toBe(['a', 'b', 'c']);
     Http::assertSent(fn (Request $r) => str_contains($r->url(), 'pageToken=p2'));
 });
 
@@ -173,20 +188,20 @@ it('revokes the refresh token and ignores failures', function () {
 it('treats a Gmail rate limit as passing, not as refused access', function () {
     Http::fake([GMAIL_API.'/messages*' => Http::response(['error' => ['errors' => [['reason' => 'userRateLimitExceeded']]]], 403)]);
 
-    expect(fn () => app(GmailClient::class)->search(connectedAccount(), 'x', 10))->toThrow(RequestException::class);
+    expect(fn () => app(GmailClient::class)->search(connectedAccount(), aSearch(), 10))->toThrow(RequestException::class);
 });
 
 it('treats a missing permission as refused access', function () {
     Http::fake([GMAIL_API.'/messages*' => Http::response(['error' => ['errors' => [['reason' => 'insufficientPermissions']]]], 403)]);
 
-    expect(fn () => app(GmailClient::class)->search(connectedAccount(), 'x', 10))->toThrow(GmailAuthFailed::class, 'insufficientPermissions');
+    expect(fn () => app(GmailClient::class)->search(connectedAccount(), aSearch(), 10))->toThrow(MailAuthFailed::class, 'insufficientPermissions');
 });
 
 it('treats a Google server error on the token endpoint as passing', function () {
     $account = connectedAccount(['access_token' => null]);
     Http::fake(['oauth2.googleapis.com/token' => Http::response('', 503)]);
 
-    expect(fn () => app(GmailClient::class)->search($account, 'x', 10))->toThrow(RequestException::class);
+    expect(fn () => app(GmailClient::class)->search($account, aSearch(), 10))->toThrow(RequestException::class);
 });
 
 it('converts a body in another charset to UTF-8', function () {

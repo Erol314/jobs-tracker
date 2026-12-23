@@ -10,6 +10,7 @@ use App\Http\Controllers\JobPostingController;
 use App\Http\Controllers\JobProfileController;
 use App\Http\Controllers\JobRecheckController;
 use App\Http\Controllers\JobStageController;
+use App\Http\Controllers\MailAccountController;
 use App\Http\Controllers\RepliesController;
 use App\Http\Controllers\SourceController;
 use Illuminate\Support\Facades\Route;
@@ -48,11 +49,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('gmail/connect', [GmailConnectionController::class, 'connect'])->name('gmail.connect');
     Route::get('gmail/callback', [GmailConnectionController::class, 'callback'])->name('gmail.callback');
-    Route::delete('gmail', [GmailConnectionController::class, 'disconnect'])->name('gmail.disconnect');
+    Route::delete('mail', [MailAccountController::class, 'disconnect'])->name('mail.disconnect');
     Route::get('replies', [RepliesController::class, 'index'])->name('replies.index');
     Route::post('replies/{mailMessage}/accept', [RepliesController::class, 'accept'])->name('replies.accept');
     Route::post('replies/{mailMessage}/dismiss', [RepliesController::class, 'dismiss'])->name('replies.dismiss');
-    Route::post('gmail/check', [GmailConnectionController::class, 'check'])->name('gmail.check');
+    Route::post('mail/check', [MailAccountController::class, 'check'])->name('mail.check');
 });
 
 require __DIR__.'/settings.php';

@@ -7,9 +7,10 @@ use App\Enums\MailStatus;
 use App\Enums\Stage;
 use App\Jobs\ClassifyReply;
 use App\Jobs\SyncMailbox;
-use App\Mail\Gmail\GmailAuthFailed;
+use App\Mail\FoundMessage;
 use App\Mail\Gmail\GmailClient;
-use App\Mail\Gmail\GmailMessage;
+use App\Mail\MailAuthFailed;
+use App\Mail\MailSearch;
 use App\Mail\ReplyClassification;
 use App\Models\AppSetting;
 use App\Models\Company;
@@ -63,7 +64,7 @@ function classify(MailMessage $message): ?MailMessage
 
 beforeEach(function () {
     AppSetting::current()->update(['claude_api_key' => 'sk-test', 'assessment_mode' => AssessmentMode::Api]);
-    MailAccount::create(['email' => 'marko@example.test', 'refresh_token' => 'rt']);
+    MailAccount::create(['provider' => 'gmail', 'email' => 'marko@example.test', 'refresh_token' => 'rt']);
 });
 
 it('logs the reply on the job and suggests the next stage', function () {
@@ -142,7 +143,7 @@ it('fails without a Claude API key, before reading Gmail', function () {
 });
 
 it('fails when Google refuses access', function () {
-    $this->mock(GmailClient::class)->shouldReceive('body')->andThrow(new GmailAuthFailed('invalid_grant'));
+    $this->mock(GmailClient::class)->shouldReceive('body')->andThrow(new MailAuthFailed('invalid_grant'));
     $this->mock(ClaudeGateway::class)->shouldNotReceive('structured');
 
     expect(classify(queuedReply())->status)->toBe(MailStatus::Failed);
@@ -219,14 +220,14 @@ it('queues classification for each new message in API mode', function () {
     replyJob();
     app()->instance(GmailClient::class, new class extends GmailClient
     {
-        public function search(MailAccount $account, string $query, int $max): array
+        public function search(MailAccount $account, MailSearch $search, int $max): array
         {
             return ['m1', 'm2'];
         }
 
-        public function message(MailAccount $account, string $id): GmailMessage
+        public function message(MailAccount $account, string $id): FoundMessage
         {
-            return new GmailMessage($id, 't', null, 'jobs@tailspin.example', 'Hi', null, CarbonImmutable::now());
+            return new FoundMessage($id, 't', null, 'jobs@tailspin.example', 'Hi', null, CarbonImmutable::now());
         }
     });
 

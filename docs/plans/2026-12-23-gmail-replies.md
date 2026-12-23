@@ -2,7 +2,7 @@
 
 > **For agentic workers:** implement this plan task by task, in order. Steps use checkbox (`- [ ]`) syntax: tick each one when done.
 
-**Next action:** built, reviewed and fixed. Left for the owner: try it once against a real Gmail locally (connect, Check now, look at what got matched), then push and open the PR.
+**Next action:** built and reviewed; since then: a step-by-step Gmail setup wizard, and a `MailProvider` interface so other mailboxes can be added (columns are now `provider`, `provider_message_id`, `thread_id`). Left for the owner: finish the Google setup with the wizard, connect, Check now.
 
 **Goal:** Connect the owner's Gmail read-only, check it every hour for replies about jobs in Applied / In process / Offer, have Claude say which job each reply is about and what it is (rejection, interview, offer…), log it on the job's timeline, and suggest a stage change the owner accepts with one click.
 

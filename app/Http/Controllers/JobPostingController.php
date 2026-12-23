@@ -88,7 +88,7 @@ class JobPostingController extends Controller
             'assessmentMode' => AppSetting::current()->assessment_mode->value,
             'pendingReplies' => $jobPosting->mailMessages()->whereNotNull('suggested_stage')->whereNull('suggestion_handled_at')
                 ->with('jobPosting.company')->latest('received_at')->get()
-                ->map(fn (MailMessage $m) => $m->toRow(MailAccount::current()?->email)),
+                ->map(fn (MailMessage $m) => $m->toRow(MailAccount::current())),
             'facts' => $jobPosting->company?->hiringFacts()->when($country, fn ($q) => $q->where('country', $country))
                 ->latest('learned_at')->get(['id', 'country', 'can_hire', 'evidence', 'source', 'learned_at']) ?? [],
         ]);

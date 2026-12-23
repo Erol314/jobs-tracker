@@ -4,9 +4,10 @@ namespace App\Jobs;
 
 use App\Enums\AssessmentMode;
 use App\Enums\MailStatus;
-use App\Mail\Gmail\GmailAuthFailed;
-use App\Mail\Gmail\GmailClient;
-use App\Mail\GmailQuery;
+use App\Mail\MailAuthFailed;
+use App\Mail\MailProviders;
+use App\Mail\MailSearch;
+use App\Mail\ReplyClassification;
 use App\Models\AppSetting;
 use App\Models\JobPosting;
 use App\Models\MailAccount;
@@ -16,7 +17,7 @@ use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
-/** Looks in Gmail for new mail about the companies applied to, and stores it for Claude to sort. */
+/** Looks in the connected mailbox for new mail about the companies applied to, and stores it for Claude to sort. */
 class SyncMailbox implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
@@ -29,17 +30,17 @@ class SyncMailbox implements ShouldBeUnique, ShouldQueue
 
     public const FIRST_RUN_DAYS = 60;
 
-    public function handle(GmailClient $gmail): void
+    public function handle(): void
     {
         $account = MailAccount::current();
         if ($account === null || filled($account->last_error)) {
             return; // not connected, or waiting for the owner to reconnect
         }
 
-        $jobs = JobPosting::whereIn('stage', GmailQuery::activeStages())->whereNotNull('company_id')->with('company')->get();
+        $jobs = JobPosting::whereIn('stage', ReplyClassification::activeStages())->whereNotNull('company_id')->with('company')->get();
         $after = $account->last_synced_at?->copy()->subHour() ?? $this->firstRunStart($jobs->min('created_at'));
-        $query = GmailQuery::build($jobs->pluck('company.name')->filter()->values(), $after);
-        if ($query === null) {
+        $search = MailSearch::make($jobs->pluck('company.name'), $after);
+        if ($search->isEmpty()) {
             $account->update(['last_synced_at' => now()]);
 
             return;
@@ -47,16 +48,18 @@ class SyncMailbox implements ShouldBeUnique, ShouldQueue
 
         $status = AppSetting::current()->assessment_mode === AssessmentMode::Api ? MailStatus::Queued : MailStatus::Waiting;
         try {
-            $ids = $gmail->search($account, $query, self::MAX_IDS);
-            $known = MailMessage::whereIn('gmail_message_id', $ids)->pluck('gmail_message_id')->all();
-            // Gmail lists newest first: store the oldest new ones first, so a capped run leaves only newer mail
+            $provider = MailProviders::for($account);
+            $ids = $provider->search($account, $search, self::MAX_IDS);
+            $known = MailMessage::where('provider', $account->provider)->whereIn('provider_message_id', $ids)
+                ->pluck('provider_message_id')->all();
+            // Providers list newest first: store the oldest new ones first, so a capped run leaves only newer mail
             // for the next run, which starts from the same point because last_synced_at does not move.
             $new = array_reverse(array_values(array_diff($ids, $known)));
             $caughtUp = count($new) <= self::MAX_PER_RUN;
             foreach (array_slice($new, 0, self::MAX_PER_RUN) as $id) {
-                $message = $gmail->message($account, $id);
-                $stored = MailMessage::firstOrCreate(['gmail_message_id' => $message->id], [
-                    'gmail_thread_id' => $message->threadId,
+                $message = $provider->message($account, $id);
+                $stored = MailMessage::firstOrCreate(['provider' => $account->provider, 'provider_message_id' => $message->id], [
+                    'thread_id' => $message->threadId,
                     'from_name' => $message->fromName,
                     'from_email' => $message->fromEmail,
                     'subject' => $message->subject,
@@ -68,8 +71,8 @@ class SyncMailbox implements ShouldBeUnique, ShouldQueue
                     ClassifyReply::dispatch($stored->id);
                 }
             }
-        } catch (GmailAuthFailed $e) {
-            $account->update(['last_error' => "Gmail access was refused ({$e->getMessage()}). Reconnect Gmail."]);
+        } catch (MailAuthFailed $e) {
+            $account->update(['last_error' => "Access to the mailbox was refused ({$e->getMessage()}). Reconnect it."]);
 
             return;
         }

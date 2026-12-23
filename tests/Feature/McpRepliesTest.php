@@ -3,8 +3,8 @@
 use App\Enums\EventType;
 use App\Enums\MailStatus;
 use App\Enums\Stage;
-use App\Mail\Gmail\GmailAuthFailed;
 use App\Mail\Gmail\GmailClient;
+use App\Mail\MailAuthFailed;
 use App\Mcp\Servers\JobsTrackerServer;
 use App\Mcp\Tools\ListWaitingReplies;
 use App\Mcp\Tools\SubmitReplyVerdict;
@@ -26,7 +26,7 @@ function mcpJob(Stage $stage = Stage::Applied): JobPosting
     ]);
 }
 
-beforeEach(fn () => MailAccount::create(['email' => 'marko@example.test', 'refresh_token' => 'rt']));
+beforeEach(fn () => MailAccount::create(['provider' => 'gmail', 'email' => 'marko@example.test', 'refresh_token' => 'rt']));
 
 it('lists waiting replies with the instructions and the active applications', function () {
     $job = mcpJob();
@@ -42,7 +42,7 @@ it('lists waiting replies with the instructions and the active applications', fu
 it('sets aside an email Gmail cannot return and lists the others', function () {
     $deleted = MailMessage::factory()->create(['received_at' => now()->subDay()]);
     $ok = MailMessage::factory()->create();
-    $this->mock(GmailClient::class)->shouldReceive('body')->andReturnUsing(fn ($account, string $id) => $id === $deleted->gmail_message_id
+    $this->mock(GmailClient::class)->shouldReceive('body')->andReturnUsing(fn ($account, string $id) => $id === $deleted->provider_message_id
         ? throw new RequestException(new Illuminate\Http\Client\Response(new Response(404)))
         : 'Still here.');
 
@@ -58,9 +58,9 @@ it('says when no replies are waiting', function () {
 
 it('reports refused Gmail access', function () {
     MailMessage::factory()->create();
-    $this->mock(GmailClient::class)->shouldReceive('body')->andThrow(new GmailAuthFailed('invalid_grant'));
+    $this->mock(GmailClient::class)->shouldReceive('body')->andThrow(new MailAuthFailed('invalid_grant'));
 
-    JobsTrackerServer::tool(ListWaitingReplies::class)->assertHasErrors(['Reconnect Gmail']);
+    JobsTrackerServer::tool(ListWaitingReplies::class)->assertHasErrors(['Reconnect it']);
 });
 
 it('saves a verdict from Claude Code', function () {

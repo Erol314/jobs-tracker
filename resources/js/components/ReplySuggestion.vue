@@ -16,7 +16,8 @@ export type ReplyRow = {
     job: { id: number; title: string | null; company: string | null } | null;
     suggested_stage: string | null;
     suggested_closed_reason: string | null;
-    gmail_url: string | null;
+    web_url: string | null;
+    provider_label: string | null;
     error: string | null;
 };
 
@@ -72,12 +73,12 @@ const post = (route: { url: string; method: 'post' }) =>
                 >
             </template>
             <a
-                v-if="reply.gmail_url"
-                :href="reply.gmail_url"
+                v-if="reply.web_url"
+                :href="reply.web_url"
                 target="_blank"
                 rel="noopener"
                 class="text-muted-foreground underline"
-                >Open in Gmail</a
+                >Open in {{ reply.provider_label }}</a
             >
         </div>
     </div>

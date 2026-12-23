@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** A reply found in Gmail: metadata, Gmail's preview and Claude's verdict. The body is never stored. */
+/** A reply found in the mailbox: metadata, Gmail's preview and Claude's verdict. The body is never stored. */
 class MailMessage extends Model
 {
     /** @use HasFactory<MailMessageFactory> */
@@ -47,7 +47,7 @@ class MailMessage extends Model
      *
      * @return array<string, mixed>
      */
-    public function toRow(?string $accountEmail): array
+    public function toRow(?MailAccount $account): array
     {
         $job = $this->jobPosting;
 
@@ -62,13 +62,9 @@ class MailMessage extends Model
             'job' => $job === null ? null : ['id' => $job->id, 'title' => $job->title, 'company' => $job->company?->name],
             'suggested_stage' => $this->hasPendingSuggestion() ? $this->suggested_stage?->value : null,
             'suggested_closed_reason' => $this->hasPendingSuggestion() ? $this->suggested_closed_reason?->value : null,
-            'gmail_url' => $accountEmail === null ? null : $this->gmailUrl($accountEmail),
+            'web_url' => $account?->provider === $this->provider ? $account->provider()->webUrl($account, $this->provider_message_id) : null,
+            'provider_label' => $account?->provider()->label(),
             'error' => $this->error,
         ];
-    }
-
-    public function gmailUrl(string $accountEmail): string
-    {
-        return 'https://mail.google.com/mail/?authuser='.rawurlencode($accountEmail).'#all/'.$this->gmail_message_id;
     }
 }

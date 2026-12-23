@@ -2,17 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Jobs\SyncMailbox;
-use App\Mail\Gmail\GmailAuthFailed;
 use App\Mail\Gmail\GmailClient;
+use App\Mail\MailAuthFailed;
 use App\Models\AppSetting;
-use App\Models\MailAccount;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 
-/** Connects Gmail through Google's OAuth consent screen, and disconnects it. */
+/** The Gmail provider's connect flow: Google's OAuth consent screen and its callback. */
 class GmailConnectionController extends Controller
 {
     private const STATE_KEY = 'gmail_oauth_state';
@@ -39,32 +37,11 @@ class GmailConnectionController extends Controller
         }
         try {
             $account = $gmail->connect((string) $request->query('code'));
-        } catch (GmailAuthFailed $e) {
+        } catch (MailAuthFailed $e) {
             return $this->back('error', __('Gmail was not connected: :reason', ['reason' => $e->getMessage()]));
         }
 
         return $this->back('success', __('Gmail connected: :email', ['email' => $account->email]));
-    }
-
-    public function disconnect(GmailClient $gmail): RedirectResponse
-    {
-        $account = MailAccount::current();
-        if ($account !== null) {
-            $gmail->revoke($account);
-            $account->delete();
-        }
-
-        return $this->back('success', __('Gmail disconnected.'));
-    }
-
-    public function check(): RedirectResponse
-    {
-        if (MailAccount::current() === null) {
-            return $this->back('error', __('Connect Gmail first.'));
-        }
-        SyncMailbox::dispatch();
-
-        return $this->back('success', __('Checking Gmail for replies…'));
     }
 
     private function back(string $type, string $message): RedirectResponse

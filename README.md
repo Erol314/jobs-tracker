@@ -91,7 +91,8 @@ To fetch jobs and check Gmail on a schedule, run Laravel's scheduler (`php artis
 Optional. Gmail has no setting that lets another app read your mail: Google allows it only through an OAuth client,
 an app identity you create in a Google Cloud project and then allow to read your mail. The project is free and needs
 no billing account. Because the client is yours and only you use it, Google does not review it. Setup takes about 10
-minutes, once. **Settings → Email** shows the same steps.
+minutes, once. **Settings → Email** walks you through it one step at a time, with links straight into your project
+and Copy buttons for every value.
 
 1. **Create a project** in the [Google Cloud console](https://console.cloud.google.com/projectcreate), signed in with
    the Gmail account to watch. Any name works.
@@ -118,6 +119,20 @@ What is read and kept:
 
 In Claude Code mode, the replies wait until you type `/mcp__jobs-tracker__check-replies` in Claude Code. To remove
 access, click **Disconnect**, or remove the app at <https://myaccount.google.com/permissions>.
+
+### Mail providers
+
+Gmail is the only provider so far. The rest of the feature (the hourly check, Claude's sorting, the MCP tools, the
+Replies page) talks to the mailbox only through [`MailProvider`](app/Mail/MailProvider.php), so another provider
+(Outlook through Microsoft Graph, or any mailbox over IMAP) plugs in without changing it. To add one:
+
+1. Implement `MailProvider`: search (turn a `MailSearch` into the provider's own search), message metadata, plain-text
+   body, revoke and a web link. Throw `MailAuthFailed` only when the owner has to reconnect.
+2. Add it to [`MailProviders::ALL`](app/Mail/MailProviders.php) under a short key, which is stored with the account and
+   each message.
+3. Add its connect flow (a controller that creates the `MailAccount`) and its setup steps on Settings → Email, as
+   [`GmailConnectionController`](app/Http/Controllers/GmailConnectionController.php) and
+   [`GmailSetupWizard`](resources/js/components/GmailSetupWizard.vue) do for Gmail.
 
 ## Development
 

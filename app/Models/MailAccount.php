@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Mail\MailProvider;
+use App\Mail\MailProviders;
 use Illuminate\Database\Eloquent\Model;
 
-/** The connected Gmail account; the install has at most one. */
+/** The connected mailbox; the install has at most one. `provider` is a key of MailProviders::ALL. */
 class MailAccount extends Model
 {
     protected $guarded = ['id'];
@@ -19,6 +21,11 @@ class MailAccount extends Model
             'access_token_expires_at' => 'datetime',
             'last_synced_at' => 'datetime',
         ];
+    }
+
+    public function provider(): MailProvider
+    {
+        return MailProviders::get($this->provider);
     }
 
     public static function current(): ?self

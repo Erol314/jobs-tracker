@@ -5,6 +5,7 @@ namespace App\Mail;
 use App\Enums\EventType;
 use App\Enums\MailStatus;
 use App\Enums\ReplyCategory;
+use App\Enums\Stage;
 use App\Models\JobPosting;
 use App\Models\MailMessage;
 use Illuminate\Database\Eloquent\Collection;
@@ -50,10 +51,16 @@ class ReplyClassification
         ];
     }
 
+    /** @return list<Stage> stages whose jobs are waiting on, or in talks with, the employer */
+    public static function activeStages(): array
+    {
+        return [Stage::Applied, Stage::InProcess, Stage::Offer];
+    }
+
     /** @return Collection<int, JobPosting> the applications a reply can be about */
     public static function activeJobs(): Collection
     {
-        return JobPosting::whereIn('stage', GmailQuery::activeStages())->with('company')->orderBy('id')->get();
+        return JobPosting::whereIn('stage', self::activeStages())->with('company')->orderBy('id')->get();
     }
 
     /**

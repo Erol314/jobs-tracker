@@ -8,17 +8,20 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // The owner's own Google OAuth client, for reading Gmail. The secret is encrypted by the model cast.
+        // Gmail provider: the owner's own Google Cloud project and OAuth client. The secret is encrypted by the cast.
         Schema::table('app_settings', function (Blueprint $table) {
+            $table->string('google_project_id')->nullable();
             $table->string('google_client_id')->nullable();
             $table->text('google_client_secret')->nullable();
         });
 
-        // The connected Gmail account (at most one row). Tokens are encrypted by the model casts.
+        // The connected mailbox (at most one row). `provider` names its MailProvider (see MailProviders).
+        // Tokens are encrypted by the model casts; a provider that does not use them leaves them empty.
         Schema::create('mail_accounts', function (Blueprint $table) {
             $table->id();
+            $table->string('provider');
             $table->string('email');
-            $table->text('refresh_token');
+            $table->text('refresh_token')->nullable();
             $table->text('access_token')->nullable();
             $table->timestamp('access_token_expires_at')->nullable();
             $table->timestamp('last_synced_at')->nullable();
@@ -26,11 +29,12 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // A reply found in Gmail: metadata and Gmail's preview only, never the body.
+        // A reply found in the mailbox: metadata and the provider's preview only, never the body.
         Schema::create('mail_messages', function (Blueprint $table) {
             $table->id();
-            $table->string('gmail_message_id')->unique();
-            $table->string('gmail_thread_id');
+            $table->string('provider');
+            $table->string('provider_message_id');
+            $table->string('thread_id')->nullable();
             $table->string('from_name')->nullable();
             $table->string('from_email');
             $table->string('subject')->nullable();
@@ -45,6 +49,7 @@ return new class extends Migration
             $table->timestamp('suggestion_handled_at')->nullable();
             $table->text('error')->nullable();
             $table->timestamps();
+            $table->unique(['provider', 'provider_message_id']);
         });
     }
 
@@ -52,6 +57,6 @@ return new class extends Migration
     {
         Schema::dropIfExists('mail_messages');
         Schema::dropIfExists('mail_accounts');
-        Schema::table('app_settings', fn (Blueprint $table) => $table->dropColumn(['google_client_id', 'google_client_secret']));
+        Schema::table('app_settings', fn (Blueprint $table) => $table->dropColumn(['google_project_id', 'google_client_id', 'google_client_secret']));
     }
 };

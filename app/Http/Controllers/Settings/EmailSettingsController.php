@@ -20,12 +20,14 @@ class EmailSettingsController extends Controller
 
         return Inertia::render('settings/Email', [
             'settings' => [
+                'google_project_id' => $settings->google_project_id,
                 'google_client_id' => $settings->google_client_id,
                 'has_client_secret' => filled($settings->google_client_secret),
             ],
             'redirectUri' => $gmail->redirectUri(),
             'account' => $account === null ? null : [
                 'email' => $account->email,
+                'provider' => $account->provider()->label(),
                 'last_synced_at' => $account->last_synced_at?->toIso8601String(),
                 'last_error' => $account->last_error,
             ],
@@ -34,15 +36,20 @@ class EmailSettingsController extends Controller
 
     public function update(Request $request): RedirectResponse
     {
+        // Each wizard step saves only its own fields, so every field is optional on its own.
         $data = $request->validate([
-            'google_client_id' => ['required', 'string', 'max:255'],
+            'google_project_id' => ['sometimes', 'required', 'string', 'regex:/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/'],
+            'google_client_id' => ['sometimes', 'required', 'string', 'max:255', 'ends_with:.apps.googleusercontent.com'],
             'google_client_secret' => ['nullable', 'string', 'max:255'],
+        ], [
+            'google_project_id.regex' => __('That does not look like a project ID. It is the lowercase one with dashes, e.g. jobs-tracker-123456, not the project name or number.'),
+            'google_client_id.ends_with' => __('A client ID ends with .apps.googleusercontent.com. Copy the whole "Client ID" value.'),
         ]);
         if (blank($data['google_client_secret'] ?? null)) {
             unset($data['google_client_secret']); // empty field = keep the stored secret
         }
         AppSetting::current()->update($data);
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Google client saved.')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Saved.')]);
 
         return to_route('email-settings.edit');
     }

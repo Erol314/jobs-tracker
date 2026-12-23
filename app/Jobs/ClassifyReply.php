@@ -5,8 +5,8 @@ namespace App\Jobs;
 use Anthropic\Core\Exceptions\AnthropicException;
 use App\Assessment\ClaudeGateway;
 use App\Enums\MailStatus;
-use App\Mail\Gmail\GmailAuthFailed;
-use App\Mail\Gmail\GmailClient;
+use App\Mail\MailAuthFailed;
+use App\Mail\MailProviders;
 use App\Mail\ReplyClassification;
 use App\Models\AppSetting;
 use App\Models\MailAccount;
@@ -17,7 +17,7 @@ use Illuminate\Http\Client\RequestException;
 use InvalidArgumentException;
 use Throwable;
 
-/** API mode: Claude sorts one stored reply. The body is fetched from Gmail for this call only. */
+/** API mode: Claude sorts one stored reply. The body is fetched from the mailbox for this call only. */
 class ClassifyReply implements ShouldQueue
 {
     use Queueable;
@@ -30,7 +30,7 @@ class ClassifyReply implements ShouldQueue
 
     public function __construct(public int $mailMessageId) {}
 
-    public function handle(ClaudeGateway $claude, GmailClient $gmail): void
+    public function handle(ClaudeGateway $claude): void
     {
         $message = MailMessage::find($this->mailMessageId);
         if ($message === null || $message->status !== MailStatus::Queued) {
@@ -44,14 +44,14 @@ class ClassifyReply implements ShouldQueue
             return;
         }
         if ($account === null) {
-            $this->markFailed($message, 'Gmail is not connected.');
+            $this->markFailed($message, 'No mailbox is connected.');
 
             return;
         }
 
         try {
             $jobs = ReplyClassification::activeJobs();
-            $body = $gmail->body($account, $message->gmail_message_id);
+            $body = MailProviders::for($account)->body($account, $message->provider_message_id);
             $result = $claude->structured($settings->claude_api_key, $settings->default_model, 'low',
                 ReplyClassification::INSTRUCTIONS, ReplyClassification::input($message, $body, $jobs), ReplyClassification::schema());
             if (! is_array($result['data'] ?? null)) {
@@ -60,7 +60,7 @@ class ClassifyReply implements ShouldQueue
                 return;
             }
             ReplyClassification::save($message, $result['data'], $jobs);
-        } catch (GmailAuthFailed|InvalidArgumentException|AnthropicException|RequestException $e) {
+        } catch (MailAuthFailed|InvalidArgumentException|AnthropicException|RequestException $e) {
             $this->markFailed($message, $e->getMessage());
         }
     }

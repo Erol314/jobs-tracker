@@ -2,6 +2,10 @@
 
 namespace App\Mail\Gmail;
 
+use App\Mail\FoundMessage;
+use App\Mail\MailAuthFailed;
+use App\Mail\MailProvider;
+use App\Mail\MailSearch;
 use App\Models\AppSetting;
 use App\Models\MailAccount;
 use Carbon\CarbonImmutable;
@@ -12,8 +16,8 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use RuntimeException;
 
-/** The one place that talks to Google: OAuth and read-only Gmail. Swapped for a fake or Http::fake() in tests. */
-class GmailClient
+/** The Gmail provider: Google's OAuth and the read-only Gmail API. Swapped for a fake or Http::fake() in tests. */
+class GmailClient implements MailProvider
 {
     public const SCOPE = 'https://www.googleapis.com/auth/gmail.readonly';
 
@@ -26,6 +30,21 @@ class GmailClient
     private const API = 'https://gmail.googleapis.com/gmail/v1/users/me';
 
     private const BODY_LIMIT = 8000;
+
+    public function key(): string
+    {
+        return 'gmail';
+    }
+
+    public function label(): string
+    {
+        return 'Gmail';
+    }
+
+    public function webUrl(MailAccount $account, string $id): ?string
+    {
+        return 'https://mail.google.com/mail/?authuser='.rawurlencode($account->email).'#all/'.$id;
+    }
 
     public function redirectUri(): string
     {
@@ -48,7 +67,7 @@ class GmailClient
     /**
      * Exchanges the code from Google's redirect and stores the account, replacing any earlier one.
      *
-     * @throws GmailAuthFailed
+     * @throws MailAuthFailed
      */
     public function connect(string $code): MailAccount
     {
@@ -61,20 +80,21 @@ class GmailClient
             'redirect_uri' => $this->redirectUri(),
         ]);
         if (blank($token['refresh_token'] ?? null)) {
-            throw new GmailAuthFailed('Google sent no refresh token.');
+            throw new MailAuthFailed('Google sent no refresh token.');
         }
         if (! in_array(self::SCOPE, explode(' ', (string) ($token['scope'] ?? '')), true)) {
-            throw new GmailAuthFailed('Gmail read access was not granted. Tick the Gmail box on Google\'s consent screen.');
+            throw new MailAuthFailed('Gmail read access was not granted. Tick the Gmail box on Google\'s consent screen.');
         }
 
         $profile = $this->http()->withToken((string) $token['access_token'])->get(self::API.'/profile');
         if (! $profile->successful() || blank($profile->json('emailAddress'))) {
-            throw new GmailAuthFailed('Could not read the Gmail address (HTTP '.$profile->status().').');
+            throw new MailAuthFailed('Could not read the Gmail address (HTTP '.$profile->status().').');
         }
 
         MailAccount::query()->delete();
 
         return MailAccount::create([
+            'provider' => $this->key(),
             'email' => $profile->json('emailAddress'),
             'refresh_token' => $token['refresh_token'],
             'access_token' => $token['access_token'],
@@ -83,15 +103,19 @@ class GmailClient
     }
 
     /**
-     * Message IDs matching a Gmail search, newest first, at most $max.
+     * Message IDs matching the search, newest first, at most $max.
      *
      * @return list<string>
      *
-     * @throws GmailAuthFailed
+     * @throws MailAuthFailed
      * @throws RequestException (rate limits, server errors, a deleted message)
      */
-    public function search(MailAccount $account, string $query, int $max): array
+    public function search(MailAccount $account, MailSearch $search, int $max): array
     {
+        $query = GmailQuery::build($search);
+        if ($query === null) {
+            return [];
+        }
         $ids = [];
         $pageToken = null;
         do {
@@ -110,10 +134,10 @@ class GmailClient
     }
 
     /**
-     * @throws GmailAuthFailed
+     * @throws MailAuthFailed
      * @throws RequestException (rate limits, server errors, a deleted message)
      */
-    public function message(MailAccount $account, string $id): GmailMessage
+    public function message(MailAccount $account, string $id): FoundMessage
     {
         // Built by hand: Google wants repeated metadataHeaders=…, not PHP's metadataHeaders[0]=….
         $json = $this->get($account, '/messages/'.rawurlencode($id).'?format=metadata&metadataHeaders=From&metadataHeaders=Subject')->json();
@@ -125,7 +149,7 @@ class GmailClient
         [$fromName, $fromEmail] = self::parseFrom($headers['from'] ?? '');
         $snippet = html_entity_decode((string) ($json['snippet'] ?? ''), ENT_QUOTES | ENT_HTML5);
 
-        return new GmailMessage(
+        return new FoundMessage(
             id: (string) $json['id'],
             threadId: (string) $json['threadId'],
             fromName: $fromName,
@@ -139,7 +163,7 @@ class GmailClient
     /**
      * The message as plain text, for Claude to read once. Never stored.
      *
-     * @throws GmailAuthFailed
+     * @throws MailAuthFailed
      * @throws RequestException (rate limits, server errors, a deleted message)
      */
     public function body(MailAccount $account, string $id): string
@@ -166,7 +190,7 @@ class GmailClient
     /**
      * @param  array<string, mixed>  $query
      *
-     * @throws GmailAuthFailed
+     * @throws MailAuthFailed
      * @throws RequestException (rate limits, server errors, a deleted message)
      */
     private function get(MailAccount $account, string $path, array $query = []): Response
@@ -178,14 +202,14 @@ class GmailClient
         // Rate limits and server errors are passing: they fail this run, and the next one tries again.
         $reason = (string) $response->json('error.errors.0.reason', '');
         if ($response->status() === 401 || ($response->status() === 403 && ! str_contains(strtolower($reason), 'ratelimit'))) {
-            throw new GmailAuthFailed('Gmail refused the request (HTTP '.$response->status().($reason === '' ? '' : ", {$reason}").').');
+            throw new MailAuthFailed('Gmail refused the request (HTTP '.$response->status().($reason === '' ? '' : ", {$reason}").').');
         }
 
         return $response->throw();
     }
 
     /**
-     * @throws GmailAuthFailed
+     * @throws MailAuthFailed
      * @throws RequestException (rate limits, server errors, a deleted message)
      */
     private function accessToken(MailAccount $account): string
@@ -213,7 +237,7 @@ class GmailClient
      * @param  array<string, mixed>  $form
      * @return array<string, mixed>
      *
-     * @throws GmailAuthFailed
+     * @throws MailAuthFailed
      * @throws RequestException
      */
     private function tokenRequest(array $form): array
@@ -221,7 +245,7 @@ class GmailClient
         $response = $this->http()->asForm()->post(self::TOKEN_URL, $form);
         // Errors only the owner can fix (revoked or expired grant, wrong client). Anything else is passing.
         if (in_array($response->json('error'), ['invalid_grant', 'invalid_client', 'unauthorized_client'], true)) {
-            throw new GmailAuthFailed((string) $response->json('error'));
+            throw new MailAuthFailed((string) $response->json('error'));
         }
         $response->throw();
         if (blank($response->json('access_token'))) {

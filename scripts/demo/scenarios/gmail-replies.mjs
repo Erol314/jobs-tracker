@@ -44,7 +44,7 @@ export default async function ({ page, caption, pause, check, php }) {
         'App\\Models\\JobPosting::whereHas("company", fn ($q) => $q->where("name", "Tailspin Travel"))->sole()->only(["id", "stage"])',
     );
     const reply = php(
-        'App\\Models\\MailMessage::where("gmail_message_id", "demo0000000001")->sole()->only(["suggestion_handled_at"])',
+        'App\\Models\\MailMessage::where("provider_message_id", "demo0000000001")->sole()->only(["suggestion_handled_at"])',
     );
     const stageEvents = php(
         `App\\Models\\JobEvent::where("job_posting_id", ${job.id})->where("type", "stage_changed")->count()`,

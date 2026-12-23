@@ -38,15 +38,15 @@ class DemoSeeder extends Seeder
     Languages: Serbian (native), English (C1)
     TEXT;
 
-    /** A connected (made-up) Gmail account with two sorted replies: an interview invite and a newsletter. */
+    /** A connected (made-up) Gmail mailbox with two sorted replies: an interview invite and a newsletter. */
     private function replies(): void
     {
-        MailAccount::create(['email' => self::EMAIL, 'refresh_token' => 'demo-not-a-token', 'last_synced_at' => now()->subMinutes(20)]);
+        MailAccount::create(['provider' => 'gmail', 'email' => self::EMAIL, 'refresh_token' => 'demo-not-a-token', 'last_synced_at' => now()->subMinutes(20)]);
         $jobs = ReplyClassification::activeJobs();
         $tailspin = $jobs->firstOrFail(fn (JobPosting $job) => $job->company?->name === 'Tailspin Travel');
 
         $invite = MailMessage::create([
-            'gmail_message_id' => 'demo0000000001', 'gmail_thread_id' => 'demo0000000001',
+            'provider' => 'gmail', 'provider_message_id' => 'demo0000000001', 'thread_id' => 'demo0000000001',
             'from_name' => 'Tailspin Travel Hiring', 'from_email' => 'jobs@tailspin.example',
             'subject' => 'Senior PHP Engineer: next steps', 'snippet' => 'Hi, thanks for applying. We would like to invite you to a call…',
             'received_at' => now()->subHours(3), 'status' => MailStatus::Waiting,
@@ -55,7 +55,7 @@ class DemoSeeder extends Seeder
             'summary' => 'Invites to a 30-minute call with the engineering manager; asks for times next week.'], $jobs);
 
         $newsletter = MailMessage::create([
-            'gmail_message_id' => 'demo0000000002', 'gmail_thread_id' => 'demo0000000002',
+            'provider' => 'gmail', 'provider_message_id' => 'demo0000000002', 'thread_id' => 'demo0000000002',
             'from_name' => 'Contoso Logistics News', 'from_email' => 'news@contoso.example',
             'subject' => 'Contoso Logistics: December newsletter', 'snippet' => 'Our year in review…',
             'received_at' => now()->subDay(), 'status' => MailStatus::Waiting,

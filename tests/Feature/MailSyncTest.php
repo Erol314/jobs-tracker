@@ -4,9 +4,11 @@ use App\Enums\AssessmentMode;
 use App\Enums\MailStatus;
 use App\Enums\Stage;
 use App\Jobs\SyncMailbox;
-use App\Mail\Gmail\GmailAuthFailed;
+use App\Mail\FoundMessage;
 use App\Mail\Gmail\GmailClient;
-use App\Mail\Gmail\GmailMessage;
+use App\Mail\Gmail\GmailQuery;
+use App\Mail\MailAuthFailed;
+use App\Mail\MailSearch;
 use App\Models\AppSetting;
 use App\Models\Company;
 use App\Models\JobPosting;
@@ -32,9 +34,9 @@ function activeJob(string $company = 'Tailspin Travel', Stage $stage = Stage::Ap
     return $job;
 }
 
-function gmailMessage(string $id): GmailMessage
+function gmailMessage(string $id): FoundMessage
 {
-    return new GmailMessage($id, "t-{$id}", 'Tailspin Travel Hiring', 'jobs@tailspin.example', 'Your application', 'Thanks for applying', CarbonImmutable::parse('2026-12-20 10:00'));
+    return new FoundMessage($id, "t-{$id}", 'Tailspin Travel Hiring', 'jobs@tailspin.example', 'Your application', 'Thanks for applying', CarbonImmutable::parse('2026-12-20 10:00'));
 }
 
 /** A GmailClient double that returns the given IDs and records the queries it was asked. */
@@ -47,14 +49,14 @@ function fakeGmail(array $ids = []): object
 
         public function __construct(private array $ids) {}
 
-        public function search(MailAccount $account, string $query, int $max): array
+        public function search(MailAccount $account, MailSearch $search, int $max): array
         {
-            $this->queries[] = $query;
+            $this->queries[] = (string) GmailQuery::build($search);
 
             return $this->ids;
         }
 
-        public function message(MailAccount $account, string $id): GmailMessage
+        public function message(MailAccount $account, string $id): FoundMessage
         {
             return gmailMessage($id);
         }
@@ -66,7 +68,7 @@ function fakeGmail(array $ids = []): object
 
 function connectGmail(array $attributes = []): MailAccount
 {
-    return MailAccount::create($attributes + ['email' => 'marko@example.test', 'refresh_token' => 'rt']);
+    return MailAccount::create($attributes + ['provider' => 'gmail', 'email' => 'marko@example.test', 'refresh_token' => 'rt']);
 }
 
 function runMailSync(): void
@@ -105,8 +107,8 @@ it('stores new messages once, even when the search returns them again', function
     runMailSync();
 
     expect(MailMessage::count())->toBe(2);
-    $message = MailMessage::where('gmail_message_id', 'm1')->sole();
-    expect($message->gmail_thread_id)->toBe('t-m1')
+    $message = MailMessage::where('provider_message_id', 'm1')->sole();
+    expect($message->thread_id)->toBe('t-m1')
         ->and($message->from_name)->toBe('Tailspin Travel Hiring')
         ->and($message->from_email)->toBe('jobs@tailspin.example')
         ->and($message->subject)->toBe('Your application')
@@ -178,10 +180,10 @@ it('records a refused Google grant and stops checking', function () {
     {
         public int $calls = 0;
 
-        public function search(MailAccount $account, string $query, int $max): array
+        public function search(MailAccount $account, MailSearch $search, int $max): array
         {
             $this->calls++;
-            throw new GmailAuthFailed('invalid_grant');
+            throw new MailAuthFailed('invalid_grant');
         }
     };
     app()->instance(GmailClient::class, $gmail);
@@ -189,7 +191,7 @@ it('records a refused Google grant and stops checking', function () {
     runMailSync();
     runMailSync();
 
-    expect(MailAccount::sole()->last_error)->toBe('Gmail access was refused (invalid_grant). Reconnect Gmail.')
+    expect(MailAccount::sole()->last_error)->toBe('Access to the mailbox was refused (invalid_grant). Reconnect it.')
         ->and(MailAccount::sole()->last_synced_at)->toBeNull()
         ->and($gmail->calls)->toBe(1);
 });
@@ -203,8 +205,8 @@ it('stores the oldest 100 new messages and finishes the rest on the next run', f
     runMailSync();
 
     expect(MailMessage::count())->toBe(100)
-        ->and(MailMessage::where('gmail_message_id', 'm001')->exists())->toBeTrue()
-        ->and(MailMessage::where('gmail_message_id', 'm150')->exists())->toBeFalse()
+        ->and(MailMessage::where('provider_message_id', 'm001')->exists())->toBeTrue()
+        ->and(MailMessage::where('provider_message_id', 'm150')->exists())->toBeFalse()
         ->and(MailAccount::sole()->last_synced_at?->toDateTimeString())->toBe('2026-12-23 11:00:00');
 
     runMailSync();
@@ -235,7 +237,7 @@ it('checks now from settings', function () {
     connectGmail();
     Queue::fake();
 
-    $this->post('/gmail/check')->assertRedirect(route('email-settings.edit'));
+    $this->post('/mail/check')->assertRedirect(route('email-settings.edit'));
 
     Queue::assertPushed(SyncMailbox::class);
 });
