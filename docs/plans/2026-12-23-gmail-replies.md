@@ -2,7 +2,7 @@
 
 > **For agentic workers:** implement this plan task by task, in order. Steps use checkbox (`- [ ]`) syntax: tick each one when done.
 
-**Next action:** Task 7, on branch `feat/gmail-replies`. Also look at Settings → Email in a browser.
+**Next action:** Task 8. Tasks 3 and 7 pages are not yet seen in a real browser: do it with the demo server after the DemoSeeder step. The job page prop is `pendingReplies` (a list), not `pendingReply`.
 
 **Goal:** Connect the owner's Gmail read-only, check it every hour for replies about jobs in Applied / In process / Offer, have Claude say which job each reply is about and what it is (rejection, interview, offer…), log it on the job's timeline, and suggest a stage change the owner accepts with one click.
 
@@ -436,7 +436,7 @@ it('refuses a verdict for a message that is not waiting');                      
     - `POST replies/{mailMessage}/dismiss` → `replies.dismiss`: sets `suggestion_handled_at`, back.
 - `ReplySuggestion.vue` props: one row as above. It shows "<from> · <category>: <summary>", "Move to <stage>?" and **Accept** / **Dismiss** / **Open in Gmail**. With no account connected, the Replies page shows an empty state linking to Settings → Email.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```php
 it('moves the job when the owner accepts the suggestion', function () {
@@ -451,10 +451,10 @@ it('lists pending, recent and unmatched replies');             // Inertia assert
 it('shows the pending suggestion on the job page');            // jobs.show has pendingReply.id === $m->id
 ```
 
-- [ ] **Step 2: Run `php artisan test --compact --filter=RepliesTest`. Expected: FAIL.**
-- [ ] **Step 3: Implement the routes, controller, page, component, nav link and job-page changes.**
-- [ ] **Step 4: Run the tests. Expected: PASS. Check both pages in a real browser on the demo server (Task 8 seeds data, so seed a couple of `MailMessage`s by hand with `php artisan tinker --env` against `DB_CONNECTION=demo` if Task 8 isn't done yet). Run `composer ci:check`. Expected: green.**
-- [ ] **Step 5: Commit** `feat: replies page and stage suggestions from email`
+- [x] **Step 2: Run `php artisan test --compact --filter=RepliesTest`. Expected: FAIL.**
+- [x] **Step 3: Implement the routes, controller, page, component, nav link and job-page changes.**
+- [x] **Step 4: Run the tests. Expected: PASS. Check both pages in a real browser on the demo server (Task 8 seeds data, so seed a couple of `MailMessage`s by hand with `php artisan tinker --env` against `DB_CONNECTION=demo` if Task 8 isn't done yet). Run `composer ci:check`. Expected: green.**
+- [x] **Step 5: Commit** `feat: replies page and stage suggestions from email`
 
 ---
 

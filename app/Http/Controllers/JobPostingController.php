@@ -11,6 +11,8 @@ use App\Models\AppSetting;
 use App\Models\CvVersion;
 use App\Models\JobAssessment;
 use App\Models\JobPosting;
+use App\Models\MailAccount;
+use App\Models\MailMessage;
 use App\Models\Profile;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -84,6 +86,9 @@ class JobPostingController extends Controller
             'cvVersions' => CvVersion::orderByDesc('number')->get(['id', 'number', 'label']),
             'activeCvId' => Profile::current()->active_cv_version_id,
             'assessmentMode' => AppSetting::current()->assessment_mode->value,
+            'pendingReplies' => $jobPosting->mailMessages()->whereNotNull('suggested_stage')->whereNull('suggestion_handled_at')
+                ->with('jobPosting.company')->latest('received_at')->get()
+                ->map(fn (MailMessage $m) => $m->toRow(MailAccount::current()?->email)),
             'facts' => $jobPosting->company?->hiringFacts()->when($country, fn ($q) => $q->where('country', $country))
                 ->latest('learned_at')->get(['id', 'country', 'can_hire', 'evidence', 'source', 'learned_at']) ?? [],
         ]);

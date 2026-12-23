@@ -1,0 +1,71 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\MailStatus;
+use App\Enums\Stage;
+use App\Models\AppSetting;
+use App\Models\MailAccount;
+use App\Models\MailMessage;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/** Replies found in Gmail, and the stage suggestions they carry. */
+class RepliesController extends Controller
+{
+    private const RECENT_DAYS = 30;
+
+    private const LIMIT = 50;
+
+    public function index(): Response
+    {
+        $account = MailAccount::current();
+        $rows = fn (Builder $query) => $this->rows($query, $account?->email);
+        $recent = fn () => MailMessage::where('received_at', '>=', now()->subDays(self::RECENT_DAYS));
+
+        return Inertia::render('Replies/Index', [
+            'account' => $account?->only(['email']),
+            'pending' => $rows(MailMessage::whereNotNull('suggested_stage')->whereNull('suggestion_handled_at')),
+            'recent' => $rows($recent()->where('status', MailStatus::Classified)),
+            'unmatched' => $rows($recent()->whereIn('status', [MailStatus::Unrelated, MailStatus::Failed])),
+            'waiting' => MailMessage::whereIn('status', [MailStatus::Waiting, MailStatus::Queued])->count(),
+            'assessmentMode' => AppSetting::current()->assessment_mode->value,
+        ]);
+    }
+
+    /**
+     * @param  Builder<MailMessage>  $query
+     * @return list<array<string, mixed>>
+     */
+    private function rows(Builder $query, ?string $accountEmail): array
+    {
+        return array_values($query->with('jobPosting.company')->latest('received_at')->limit(self::LIMIT)->get()
+            ->map(fn (MailMessage $m) => $m->toRow($accountEmail))->all());
+    }
+
+    public function accept(MailMessage $mailMessage): RedirectResponse
+    {
+        $job = $mailMessage->jobPosting;
+        abort_unless($mailMessage->hasPendingSuggestion() && $job !== null, 422, 'This suggestion was already handled.');
+        /** @var Stage $stage */
+        $stage = $mailMessage->suggested_stage;
+
+        DB::transaction(function () use ($mailMessage, $job, $stage) {
+            $job->moveTo($stage, $mailMessage->suggested_closed_reason);
+            $mailMessage->update(['suggestion_handled_at' => now()]);
+        });
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Moved to :stage.', ['stage' => str_replace('_', ' ', $stage->value)])]);
+
+        return back();
+    }
+
+    public function dismiss(MailMessage $mailMessage): RedirectResponse
+    {
+        $mailMessage->update(['suggestion_handled_at' => now()]);
+
+        return back();
+    }
+}

@@ -42,6 +42,31 @@ class MailMessage extends Model
         return $this->suggested_stage !== null && $this->suggestion_handled_at === null;
     }
 
+    /**
+     * What the Replies page and the job page show of a reply.
+     *
+     * @return array<string, mixed>
+     */
+    public function toRow(?string $accountEmail): array
+    {
+        $job = $this->jobPosting;
+
+        return [
+            'id' => $this->id,
+            'from' => $this->from_name ?? $this->from_email,
+            'subject' => $this->subject,
+            'snippet' => $this->snippet,
+            'received_at' => $this->received_at->toIso8601String(),
+            'category' => $this->category?->label(),
+            'summary' => $this->summary,
+            'job' => $job === null ? null : ['id' => $job->id, 'title' => $job->title, 'company' => $job->company?->name],
+            'suggested_stage' => $this->hasPendingSuggestion() ? $this->suggested_stage?->value : null,
+            'suggested_closed_reason' => $this->hasPendingSuggestion() ? $this->suggested_closed_reason?->value : null,
+            'gmail_url' => $accountEmail === null ? null : $this->gmailUrl($accountEmail),
+            'error' => $this->error,
+        ];
+    }
+
     public function gmailUrl(string $accountEmail): string
     {
         return 'https://mail.google.com/mail/?authuser='.rawurlencode($accountEmail).'#all/'.$this->gmail_message_id;
