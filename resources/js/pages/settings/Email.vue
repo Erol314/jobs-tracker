@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { edit, update } from '@/routes/email-settings';
-import { connect, disconnect } from '@/routes/gmail';
+import { check, connect, disconnect } from '@/routes/gmail';
 
 const props = defineProps<{
     settings: { google_client_id: string | null; has_client_secret: boolean };
@@ -81,6 +81,13 @@ const disconnectGmail = () => {
                     :href="connect().url"
                     size="sm"
                     >Reconnect Gmail</Button
+                >
+                <Button
+                    v-else
+                    type="button"
+                    size="sm"
+                    @click="router.visit(check())"
+                    >Check now</Button
                 >
                 <Button
                     type="button"

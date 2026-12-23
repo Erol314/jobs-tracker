@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\SyncMailbox;
 use App\Mail\Gmail\GmailAuthFailed;
 use App\Mail\Gmail\GmailClient;
 use App\Models\AppSetting;
@@ -54,6 +55,16 @@ class GmailConnectionController extends Controller
         }
 
         return $this->back('success', __('Gmail disconnected.'));
+    }
+
+    public function check(): RedirectResponse
+    {
+        if (MailAccount::current() === null) {
+            return $this->back('error', __('Connect Gmail first.'));
+        }
+        SyncMailbox::dispatch();
+
+        return $this->back('success', __('Checking Gmail for replies…'));
     }
 
     private function back(string $type, string $message): RedirectResponse

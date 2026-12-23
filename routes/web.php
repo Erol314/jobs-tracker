@@ -48,6 +48,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('gmail/connect', [GmailConnectionController::class, 'connect'])->name('gmail.connect');
     Route::get('gmail/callback', [GmailConnectionController::class, 'callback'])->name('gmail.callback');
     Route::delete('gmail', [GmailConnectionController::class, 'disconnect'])->name('gmail.disconnect');
+    Route::post('gmail/check', [GmailConnectionController::class, 'check'])->name('gmail.check');
 });
 
 require __DIR__.'/settings.php';

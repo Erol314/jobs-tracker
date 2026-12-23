@@ -2,7 +2,7 @@
 
 > **For agentic workers:** implement this plan task by task, in order. Steps use checkbox (`- [ ]`) syntax: tick each one when done.
 
-**Next action:** Task 4, on branch `feat/gmail-replies`. Settings → Email not yet looked at in a browser (do it with Task 7).
+**Next action:** Task 5, on branch `feat/gmail-replies`. Settings → Email not yet looked at in a browser (do it with Task 7).
 
 **Goal:** Connect the owner's Gmail read-only, check it every hour for replies about jobs in Applied / In process / Offer, have Claude say which job each reply is about and what it is (rejection, interview, offer…), log it on the job's timeline, and suggest a stage change the owner accepts with one click.
 
@@ -268,7 +268,7 @@ it('disconnects: revokes and deletes the account');                             
     - Schedule: `Schedule::command('mail:sync')->hourly()->withoutOverlapping();`
     - `POST gmail/check` → `gmail.check`: `SyncMailbox::dispatch()`, back with "Checking Gmail…".
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```php
 // Unit
@@ -295,10 +295,10 @@ it('is scheduled hourly');                                                      
 it('checks now from settings');                                                    // POST /gmail/check → Queue::assertPushed(SyncMailbox::class)
 ```
 
-- [ ] **Step 2: Run `php artisan test --compact --filter='MailSyncTest|GmailQueryTest'`. Expected: FAIL.**
-- [ ] **Step 3: Implement the above.**
-- [ ] **Step 4: Run the tests. Expected: PASS. Run `composer ci:check`. Expected: green.**
-- [ ] **Step 5: Commit** `feat: check Gmail hourly for replies from companies applied to`
+- [x] **Step 2: Run `php artisan test --compact --filter='MailSyncTest|GmailQueryTest'`. Expected: FAIL.**
+- [x] **Step 3: Implement the above.**
+- [x] **Step 4: Run the tests. Expected: PASS. Run `composer ci:check`. Expected: green.**
+- [x] **Step 5: Commit** `feat: check Gmail hourly for replies from companies applied to`
 
 ---
 

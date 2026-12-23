@@ -7,7 +7,7 @@ use App\Models\MailAccount;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
-const API = 'https://gmail.googleapis.com/gmail/v1/users/me';
+const GMAIL_API = 'https://gmail.googleapis.com/gmail/v1/users/me';
 
 function b64url(string $s): string
 {
@@ -46,7 +46,7 @@ it('builds the consent URL with the read-only scope and offline access', functio
 it('connects, storing the refresh token and the account address', function () {
     Http::fake([
         'oauth2.googleapis.com/token' => Http::response(['access_token' => 'at', 'refresh_token' => 'rt', 'expires_in' => 3599, 'scope' => GmailClient::SCOPE]),
-        API.'/profile' => Http::response(['emailAddress' => 'marko@example.test']),
+        GMAIL_API.'/profile' => Http::response(['emailAddress' => 'marko@example.test']),
     ]);
 
     app(GmailClient::class)->connect('the-code');
@@ -63,7 +63,7 @@ it('replaces an earlier account when connecting again', function () {
     connectedAccount(['email' => 'old@example.test']);
     Http::fake([
         'oauth2.googleapis.com/token' => Http::response(['access_token' => 'at', 'refresh_token' => 'rt2', 'scope' => GmailClient::SCOPE]),
-        API.'/profile' => Http::response(['emailAddress' => 'marko@example.test']),
+        GMAIL_API.'/profile' => Http::response(['emailAddress' => 'marko@example.test']),
     ]);
 
     app(GmailClient::class)->connect('code');
@@ -82,7 +82,7 @@ it('refreshes an expired access token and stores it', function () {
     $account = connectedAccount(['access_token_expires_at' => now()->subMinute()]);
     Http::fake([
         'oauth2.googleapis.com/token' => Http::response(['access_token' => 'fresh', 'expires_in' => 3599]),
-        API.'/messages*' => Http::response(['messages' => []]),
+        GMAIL_API.'/messages*' => Http::response(['messages' => []]),
     ]);
 
     app(GmailClient::class)->search($account, 'x', 10);
@@ -100,7 +100,7 @@ it('throws GmailAuthFailed on invalid_grant', function () {
 });
 
 it('pages through search results up to the maximum', function () {
-    Http::fake([API.'/messages*' => Http::sequence()
+    Http::fake([GMAIL_API.'/messages*' => Http::sequence()
         ->push(['messages' => [['id' => 'a', 'threadId' => 't'], ['id' => 'b', 'threadId' => 't']], 'nextPageToken' => 'p2'])
         ->push(['messages' => [['id' => 'c', 'threadId' => 't'], ['id' => 'd', 'threadId' => 't']], 'nextPageToken' => 'p3'])]);
 
@@ -109,7 +109,7 @@ it('pages through search results up to the maximum', function () {
 });
 
 it('reads sender, subject, date and a decoded snippet', function () {
-    Http::fake([API.'/messages/m1*' => Http::response([
+    Http::fake([GMAIL_API.'/messages/m1*' => Http::response([
         'id' => 'm1', 'threadId' => 't1', 'snippet' => 'We&#39;d like to talk', 'internalDate' => '1766491200000',
         'payload' => ['headers' => [
             ['name' => 'From', 'value' => '"Tailspin Travel Hiring" <Jobs@tailspin.example>'],
@@ -129,7 +129,7 @@ it('reads sender, subject, date and a decoded snippet', function () {
 });
 
 it('reads a bare sender address', function () {
-    Http::fake([API.'/messages/m1*' => Http::response([
+    Http::fake([GMAIL_API.'/messages/m1*' => Http::response([
         'id' => 'm1', 'threadId' => 't1', 'internalDate' => '0',
         'payload' => ['headers' => [['name' => 'From', 'value' => 'jobs@tailspin.example']]],
     ])]);
@@ -140,7 +140,7 @@ it('reads a bare sender address', function () {
 });
 
 it('prefers the plain-text part of a multipart body', function () {
-    Http::fake([API.'/messages/m1*' => Http::response(['payload' => ['mimeType' => 'multipart/mixed', 'parts' => [
+    Http::fake([GMAIL_API.'/messages/m1*' => Http::response(['payload' => ['mimeType' => 'multipart/mixed', 'parts' => [
         ['mimeType' => 'multipart/alternative', 'parts' => [
             ['mimeType' => 'text/plain', 'body' => ['data' => b64url("Hi Marko,\n\nWe’d like to invite you.")]],
             ['mimeType' => 'text/html', 'body' => ['data' => b64url('<p>HTML version</p>')]],
@@ -152,7 +152,7 @@ it('prefers the plain-text part of a multipart body', function () {
 
 it('falls back to stripped HTML and caps the body at 8000 characters', function () {
     $html = '<style>p{color:red}</style><p>Thank&nbsp;you &amp; good luck</p>'.str_repeat('<div>x</div>', 9000);
-    Http::fake([API.'/messages/m1*' => Http::response(['payload' => ['mimeType' => 'text/html', 'body' => ['data' => b64url($html)]]])]);
+    Http::fake([GMAIL_API.'/messages/m1*' => Http::response(['payload' => ['mimeType' => 'text/html', 'body' => ['data' => b64url($html)]]])]);
 
     $body = app(GmailClient::class)->body(connectedAccount(), 'm1');
 

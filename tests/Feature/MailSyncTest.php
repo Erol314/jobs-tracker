@@ -1,0 +1,221 @@
+<?php
+
+use App\Enums\AssessmentMode;
+use App\Enums\MailStatus;
+use App\Enums\Stage;
+use App\Jobs\SyncMailbox;
+use App\Mail\Gmail\GmailAuthFailed;
+use App\Mail\Gmail\GmailClient;
+use App\Mail\Gmail\GmailMessage;
+use App\Models\AppSetting;
+use App\Models\Company;
+use App\Models\JobPosting;
+use App\Models\MailAccount;
+use App\Models\MailMessage;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Queue;
+
+function activeJob(string $company = 'Tailspin Travel', Stage $stage = Stage::Applied, ?CarbonImmutable $createdAt = null): JobPosting
+{
+    $job = JobPosting::create([
+        'title' => 'Senior PHP Engineer',
+        'description' => 'PHP',
+        'company_id' => Company::findOrCreateByName($company)->id,
+        'stage' => $stage,
+    ]);
+    if ($createdAt !== null) {
+        $job->forceFill(['created_at' => $createdAt])->save();
+    }
+
+    return $job;
+}
+
+function gmailMessage(string $id): GmailMessage
+{
+    return new GmailMessage($id, "t-{$id}", 'Tailspin Travel Hiring', 'jobs@tailspin.example', 'Your application', 'Thanks for applying', CarbonImmutable::parse('2026-12-20 10:00'));
+}
+
+/** A GmailClient double that returns the given IDs and records the queries it was asked. */
+function fakeGmail(array $ids = []): object
+{
+    $fake = new class($ids) extends GmailClient
+    {
+        /** @var list<string> */
+        public array $queries = [];
+
+        public function __construct(private array $ids) {}
+
+        public function search(MailAccount $account, string $query, int $max): array
+        {
+            $this->queries[] = $query;
+
+            return $this->ids;
+        }
+
+        public function message(MailAccount $account, string $id): GmailMessage
+        {
+            return gmailMessage($id);
+        }
+    };
+    app()->instance(GmailClient::class, $fake);
+
+    return $fake;
+}
+
+function connectGmail(array $attributes = []): MailAccount
+{
+    return MailAccount::create($attributes + ['email' => 'marko@example.test', 'refresh_token' => 'rt']);
+}
+
+function runMailSync(): void
+{
+    app()->call([new SyncMailbox, 'handle']);
+}
+
+beforeEach(fn () => CarbonImmutable::setTestNow('2026-12-23 12:00'));
+
+it('does nothing without a connected account', function () {
+    activeJob();
+    $gmail = fakeGmail(['m1']);
+
+    runMailSync();
+
+    expect($gmail->queries)->toBe([])->and(MailMessage::count())->toBe(0);
+});
+
+it('asks Gmail nothing when no job is in an active stage', function () {
+    connectGmail();
+    activeJob(stage: Stage::Inbox);
+    activeJob('Contoso Logistics', Stage::Closed);
+    $gmail = fakeGmail(['m1']);
+
+    runMailSync();
+
+    expect($gmail->queries)->toBe([])->and(MailAccount::sole()->last_synced_at)->not->toBeNull();
+});
+
+it('stores new messages once, even when the search returns them again', function () {
+    connectGmail();
+    activeJob();
+    fakeGmail(['m1', 'm2']);
+
+    runMailSync();
+    runMailSync();
+
+    expect(MailMessage::count())->toBe(2);
+    $message = MailMessage::where('gmail_message_id', 'm1')->sole();
+    expect($message->gmail_thread_id)->toBe('t-m1')
+        ->and($message->from_name)->toBe('Tailspin Travel Hiring')
+        ->and($message->from_email)->toBe('jobs@tailspin.example')
+        ->and($message->subject)->toBe('Your application')
+        ->and($message->snippet)->toBe('Thanks for applying')
+        ->and($message->received_at->toDateTimeString())->toBe('2026-12-20 10:00:00');
+});
+
+it('searches for every active application\'s company', function () {
+    connectGmail();
+    activeJob('Tailspin Travel', Stage::Applied);
+    activeJob('Fabrikam Health', Stage::InProcess);
+    activeJob('Northwind Payments', Stage::Offer);
+    activeJob('Contoso Logistics', Stage::Shortlisted);
+    $gmail = fakeGmail();
+
+    runMailSync();
+
+    expect($gmail->queries[0])->toContain('"Tailspin Travel"')->toContain('"Fabrikam Health"')->toContain('"Northwind Payments"')
+        ->not->toContain('Contoso');
+});
+
+it('searches back to the earliest active job on the first run', function () {
+    connectGmail();
+    activeJob(createdAt: CarbonImmutable::parse('2026-12-01 08:00'));
+    activeJob('Fabrikam Health', createdAt: CarbonImmutable::parse('2026-12-10 08:00'));
+    $gmail = fakeGmail();
+
+    runMailSync();
+
+    expect($gmail->queries[0])->toStartWith('after:'.CarbonImmutable::parse('2026-12-01 08:00')->timestamp.' ');
+});
+
+it('searches at most 60 days back on the first run', function () {
+    connectGmail();
+    activeJob(createdAt: CarbonImmutable::parse('2026-06-01'));
+    $gmail = fakeGmail();
+
+    runMailSync();
+
+    expect($gmail->queries[0])->toStartWith('after:'.CarbonImmutable::parse('2026-10-24 12:00')->timestamp.' ');
+});
+
+it('searches from an hour before the last check afterwards', function () {
+    connectGmail(['last_synced_at' => CarbonImmutable::parse('2026-12-23 11:00')]);
+    activeJob();
+    $gmail = fakeGmail();
+
+    runMailSync();
+
+    expect($gmail->queries[0])->toStartWith('after:'.CarbonImmutable::parse('2026-12-23 10:00')->timestamp.' ')
+        ->and(MailAccount::sole()->last_synced_at?->toDateTimeString())->toBe('2026-12-23 12:00:00');
+});
+
+it('leaves messages waiting in Claude Code mode', function () {
+    AppSetting::current()->update(['assessment_mode' => AssessmentMode::ClaudeCode]);
+    connectGmail();
+    activeJob();
+    fakeGmail(['m1']);
+
+    runMailSync();
+
+    expect(MailMessage::sole()->status)->toBe(MailStatus::Waiting);
+});
+
+it('records a refused Google grant and stops checking', function () {
+    connectGmail();
+    activeJob();
+    $gmail = new class extends GmailClient
+    {
+        public int $calls = 0;
+
+        public function search(MailAccount $account, string $query, int $max): array
+        {
+            $this->calls++;
+            throw new GmailAuthFailed('invalid_grant');
+        }
+    };
+    app()->instance(GmailClient::class, $gmail);
+
+    runMailSync();
+    runMailSync();
+
+    expect(MailAccount::sole()->last_error)->toBe('Gmail access was refused (invalid_grant). Reconnect Gmail.')
+        ->and(MailAccount::sole()->last_synced_at)->toBeNull()
+        ->and($gmail->calls)->toBe(1);
+});
+
+it('is scheduled hourly', function () {
+    $event = collect(app(Schedule::class)->events())->first(fn ($e) => str_contains((string) $e->command, 'mail:sync'));
+
+    expect($event)->not->toBeNull()->and($event->expression)->toBe('0 * * * *');
+});
+
+it('runs from the command line', function () {
+    connectGmail();
+    activeJob();
+    fakeGmail(['m1']);
+
+    $this->artisan('mail:sync')->assertSuccessful();
+
+    expect(MailMessage::count())->toBe(1);
+});
+
+it('checks now from settings', function () {
+    $this->actingAs(User::factory()->create());
+    connectGmail();
+    Queue::fake();
+
+    $this->post('/gmail/check')->assertRedirect(route('email-settings.edit'));
+
+    Queue::assertPushed(SyncMailbox::class);
+});
