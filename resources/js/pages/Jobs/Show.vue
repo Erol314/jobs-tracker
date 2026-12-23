@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Clock } from '@lucide/vue';
 import { computed } from 'vue';
+import CopyValue from '@/components/CopyValue.vue';
 import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -310,14 +312,20 @@ const field =
             >
                 Assessing… {{ latest.error ?? '' }}
             </p>
-            <p
+            <div
                 v-if="latest?.status === 'waiting'"
-                class="mt-2 text-sm text-muted-foreground"
+                class="mt-3 flex gap-3 rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm"
             >
-                Waiting for Claude Code: run
-                <code class="font-mono">/mcp__jobs-tracker__check-jobs</code>
-                in Claude Code.
-            </p>
+                <Clock class="mt-0.5 size-4 shrink-0 text-amber-600" />
+                <div class="space-y-1">
+                    <p class="font-medium">Not checked yet</p>
+                    <p class="text-muted-foreground">
+                        This job is waiting for Claude Code. Run this in Claude
+                        Code to check it and every other waiting job:
+                    </p>
+                    <CopyValue value="/mcp__jobs-tracker__check-jobs" />
+                </div>
+            </div>
             <p
                 v-if="latest?.status === 'failed'"
                 class="mt-2 text-sm text-red-600"
