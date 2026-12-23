@@ -30,7 +30,10 @@ const post = (route: { url: string; method: 'post' }) =>
 </script>
 
 <template>
-    <div class="grid gap-1 rounded-md border p-3 text-sm" data-test="reply">
+    <div
+        class="grid gap-1 rounded-md border bg-card p-3 text-sm"
+        data-test="reply"
+    >
         <div class="flex flex-wrap items-baseline gap-x-2">
             <Mail class="size-4 self-center text-muted-foreground" />
             <span class="font-medium">{{

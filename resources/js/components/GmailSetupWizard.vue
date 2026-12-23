@@ -73,7 +73,7 @@ const clientReady = computed(() => !!props.clientId && props.hasClientSecret);
 
 <template>
     <div
-        class="grid gap-4 rounded-md border p-4 text-sm"
+        class="grid gap-4 rounded-md border bg-card p-4 text-sm"
         data-test="gmail-wizard"
     >
         <div>
@@ -98,7 +98,7 @@ const clientReady = computed(() => !!props.clientId && props.hasClientSecret);
                         i === step
                             ? 'border-primary bg-primary text-primary-foreground'
                             : i < step
-                              ? 'bg-muted'
+                              ? 'border-primary/20 bg-primary/10 text-primary'
                               : ''
                     "
                     @click="step = i"

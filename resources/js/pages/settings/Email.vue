@@ -51,7 +51,7 @@ const disconnectMail = () => {
 
         <div
             v-if="account"
-            class="grid gap-3 rounded-md border p-4 text-sm"
+            class="grid gap-3 rounded-md border bg-card p-4 text-sm"
             data-test="mail-account"
         >
             <p>

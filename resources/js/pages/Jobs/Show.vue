@@ -513,7 +513,7 @@ const field =
 
         <section
             v-if="pendingReplies.length"
-            class="grid gap-2 rounded-lg border border-primary p-4"
+            class="grid gap-2 rounded-lg border border-primary bg-card p-4"
         >
             <h2 class="font-medium">Reply from the employer</h2>
             <ReplySuggestion
