@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Jobs\SyncMailbox;
 use App\Models\MailAccount;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 
@@ -12,12 +14,21 @@ class MailAccountController extends Controller
 {
     public function check(): RedirectResponse
     {
-        if (MailAccount::current() === null) {
+        $account = MailAccount::current();
+        if ($account === null) {
             return $this->back('error', __('Connect a mailbox first.'));
         }
-        SyncMailbox::dispatch();
+        try {
+            SyncMailbox::dispatchSync(); // the owner is waiting for the answer; replies are still sorted in the queue
+        } catch (ConnectionException|RequestException) {
+            return $this->back('error', __('The mailbox could not be reached. Try again in a minute.'));
+        }
+        $account->refresh();
+        if (filled($account->last_error)) {
+            return $this->back('error', (string) $account->last_error);
+        }
 
-        return $this->back('success', __('Checking for replies…'));
+        return $this->back('success', (string) $account->last_check_result);
     }
 
     public function disconnect(): RedirectResponse

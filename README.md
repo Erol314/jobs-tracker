@@ -113,8 +113,12 @@ and Copy buttons for every value.
 
 What is read and kept:
 
-- **Which mail:** only mail received since your earliest active application (at most 60 days back) that names a
-  company in Applied, In process or Offer. Sent mail, chats, Promotions and Social are left out.
+- **Which mail:** only mail that names a company in Applied, In process or Offer. Sent mail, chats, Promotions and
+  Social are left out. When a company first reaches Applied, its mail is searched back to the job's posting date, or
+  60 days when that is unknown; after that, each check looks only at mail since the last one. Notes in brackets and
+  legal forms are dropped from the name first, so "Tailspin Travel d.o.o. (via a recruiter)" is searched as
+  "Tailspin Travel".
+- **Already read:** each message is stored once by its Gmail ID, and Claude sorts it once. Later checks skip it.
 - **What is stored:** the sender, subject, date, Gmail's short preview, and Claude's verdict.
 - **Email bodies:** fetched only while Claude reads them, and never stored.
 

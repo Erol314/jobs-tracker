@@ -20,6 +20,7 @@ const props = defineProps<{
         provider: string;
         last_synced_at: string | null;
         last_error: string | null;
+        last_check_result: string | null;
     } | null;
 }>();
 
@@ -61,6 +62,11 @@ const disconnectMail = () => {
             <p class="text-muted-foreground">
                 Checked every hour. Last check:
                 {{ lastChecked(account.last_synced_at) }}.
+                <span
+                    v-if="account.last_check_result"
+                    data-test="last-check-result"
+                    >{{ account.last_check_result }}</span
+                >
             </p>
             <p v-if="account.last_error" class="text-destructive">
                 {{ account.last_error }}

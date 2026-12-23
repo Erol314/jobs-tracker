@@ -16,6 +16,8 @@ use Carbon\CarbonInterface;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 /** Looks in the connected mailbox for new mail about the companies applied to, and stores it for Claude to sort. */
 class SyncMailbox implements ShouldBeUnique, ShouldQueue
@@ -28,7 +30,10 @@ class SyncMailbox implements ShouldBeUnique, ShouldQueue
     /** Message IDs read from the search per run (IDs only, cheap). */
     public const MAX_IDS = 500;
 
-    public const FIRST_RUN_DAYS = 60;
+    /** How far back mail is searched for a company not watched before, when its job's posting date is unknown. */
+    public const LOOKBACK_DAYS = 60;
+
+    public const NOTHING_TO_WATCH = 'No jobs in Applied, In process or Offer, so there was nothing to look for.';
 
     public function handle(): void
     {
@@ -38,10 +43,9 @@ class SyncMailbox implements ShouldBeUnique, ShouldQueue
         }
 
         $jobs = JobPosting::whereIn('stage', ReplyClassification::activeStages())->whereNotNull('company_id')->with('company')->get();
-        $after = $account->last_synced_at?->copy()->subHour() ?? $this->firstRunStart($jobs->min('created_at'));
-        $search = MailSearch::make($jobs->pluck('company.name'), $after);
-        if ($search->isEmpty()) {
-            $account->update(['last_synced_at' => now()]);
+        $names = MailSearch::make($jobs->pluck('company.name'), now())->companyNames;
+        if ($names === []) {
+            $account->update(['last_synced_at' => now(), 'watched_companies' => [], 'last_check_result' => self::NOTHING_TO_WATCH]);
 
             return;
         }
@@ -49,16 +53,21 @@ class SyncMailbox implements ShouldBeUnique, ShouldQueue
         $status = AppSetting::current()->assessment_mode === AssessmentMode::Api ? MailStatus::Queued : MailStatus::Waiting;
         try {
             $provider = MailProviders::for($account);
-            $ids = $provider->search($account, $search, self::MAX_IDS);
+            $ids = [];
+            foreach ($this->searches($account, $jobs, $names) as $search) {
+                $ids = [...$ids, ...$provider->search($account, $search, self::MAX_IDS)];
+            }
+            $ids = array_values(array_unique($ids));
             $known = MailMessage::where('provider', $account->provider)->whereIn('provider_message_id', $ids)
                 ->pluck('provider_message_id')->all();
             // Providers list newest first: store the oldest new ones first, so a capped run leaves only newer mail
             // for the next run, which starts from the same point because last_synced_at does not move.
             $new = array_reverse(array_values(array_diff($ids, $known)));
             $caughtUp = count($new) <= self::MAX_PER_RUN;
+            $stored = 0;
             foreach (array_slice($new, 0, self::MAX_PER_RUN) as $id) {
                 $message = $provider->message($account, $id);
-                $stored = MailMessage::firstOrCreate(['provider' => $account->provider, 'provider_message_id' => $message->id], [
+                $row = MailMessage::firstOrCreate(['provider' => $account->provider, 'provider_message_id' => $message->id], [
                     'thread_id' => $message->threadId,
                     'from_name' => $message->fromName,
                     'from_email' => $message->fromEmail,
@@ -67,8 +76,11 @@ class SyncMailbox implements ShouldBeUnique, ShouldQueue
                     'received_at' => $message->receivedAt,
                     'status' => $status,
                 ]);
-                if ($stored->wasRecentlyCreated && $status === MailStatus::Queued) {
-                    ClassifyReply::dispatch($stored->id);
+                if ($row->wasRecentlyCreated) {
+                    $stored++;
+                    if ($status === MailStatus::Queued) {
+                        ClassifyReply::dispatch($row->id);
+                    }
                 }
             }
         } catch (MailAuthFailed $e) {
@@ -77,14 +89,74 @@ class SyncMailbox implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        $account->update($caughtUp ? ['last_synced_at' => now(), 'last_error' => null] : ['last_error' => null]);
+        $result = self::describe(count($names), $stored, $caughtUp);
+        $account->update($caughtUp
+            ? ['last_synced_at' => now(), 'watched_companies' => self::keys($names), 'last_error' => null, 'last_check_result' => $result]
+            : ['last_error' => null, 'last_check_result' => $result]);
     }
 
-    /** The earliest active application, but never more than FIRST_RUN_DAYS back. */
-    private function firstRunStart(mixed $earliest): CarbonInterface
+    /**
+     * Names the last complete check covered are searched from an hour before it; a name new since then (its job just
+     * moved to Applied, or this is the first check) is searched back to its job's posting date, or LOOKBACK_DAYS.
+     *
+     * @param  Collection<int, JobPosting>  $jobs
+     * @param  list<string>  $names
+     * @return list<MailSearch>
+     */
+    private function searches(MailAccount $account, Collection $jobs, array $names): array
     {
-        $limit = now()->subDays(self::FIRST_RUN_DAYS);
+        $watched = $account->last_synced_at === null ? [] : ($account->watched_companies ?? []);
+        $old = array_values(array_filter($names, fn (string $name) => in_array(mb_strtolower($name), $watched, true)));
+        $new = array_values(array_diff($names, $old));
 
-        return $earliest instanceof CarbonInterface && $earliest->isAfter($limit) ? $earliest : $limit;
+        $searches = [];
+        if ($old !== [] && $account->last_synced_at !== null) {
+            $searches[] = new MailSearch($old, $account->last_synced_at->copy()->subHour());
+        }
+        if ($new !== []) {
+            $searches[] = new MailSearch($new, $this->lookbackStart($jobs, self::keys($new)));
+        }
+
+        return $searches;
+    }
+
+    /**
+     * The earliest posting date among these companies' jobs, never more than LOOKBACK_DAYS back.
+     *
+     * @param  Collection<int, JobPosting>  $jobs
+     * @param  list<string>  $keys  lower-case clean company names
+     */
+    private function lookbackStart(Collection $jobs, array $keys): CarbonInterface
+    {
+        $limit = now()->subDays(self::LOOKBACK_DAYS);
+        $start = null;
+        foreach ($jobs as $job) {
+            if (! in_array(mb_strtolower(MailSearch::cleanName((string) $job->company?->name)), $keys, true)) {
+                continue;
+            }
+            $from = $job->posted_at ?? $limit; // a job added by hand may have been applied to long before
+            $start = $start === null || $from->isBefore($start) ? $from : $start;
+        }
+
+        return $start === null || $start->isBefore($limit) ? $limit : $start;
+    }
+
+    /**
+     * @param  list<string>  $names
+     * @return list<string>
+     */
+    private static function keys(array $names): array
+    {
+        return array_map(mb_strtolower(...), $names);
+    }
+
+    private static function describe(int $companies, int $stored, bool $caughtUp): string
+    {
+        $looked = 'Looked for '.$companies.' '.Str::plural('company', $companies).': ';
+        if ($stored === 0) {
+            return $looked.'nothing new.';
+        }
+
+        return $looked.$stored.' new '.Str::plural('message', $stored).($caughtUp ? '.' : ', more on the next check.');
     }
 }

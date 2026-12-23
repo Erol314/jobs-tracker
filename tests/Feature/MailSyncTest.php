@@ -3,6 +3,7 @@
 use App\Enums\AssessmentMode;
 use App\Enums\MailStatus;
 use App\Enums\Stage;
+use App\Jobs\ClassifyReply;
 use App\Jobs\SyncMailbox;
 use App\Mail\FoundMessage;
 use App\Mail\Gmail\GmailClient;
@@ -19,13 +20,14 @@ use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Queue;
 
-function activeJob(string $company = 'Tailspin Travel', Stage $stage = Stage::Applied, ?CarbonImmutable $createdAt = null): JobPosting
+function activeJob(string $company = 'Tailspin Travel', Stage $stage = Stage::Applied, ?CarbonImmutable $createdAt = null, ?CarbonImmutable $postedAt = null): JobPosting
 {
     $job = JobPosting::create([
         'title' => 'Senior PHP Engineer',
         'description' => 'PHP',
         'company_id' => Company::findOrCreateByName($company)->id,
         'stage' => $stage,
+        'posted_at' => $postedAt,
     ]);
     if ($createdAt !== null) {
         $job->forceFill(['created_at' => $createdAt])->save();
@@ -95,7 +97,8 @@ it('asks Gmail nothing when no job is in an active stage', function () {
 
     runMailSync();
 
-    expect($gmail->queries)->toBe([])->and(MailAccount::sole()->last_synced_at)->not->toBeNull();
+    expect($gmail->queries)->toBe([])->and(MailAccount::sole()->last_synced_at)->not->toBeNull()
+        ->and(MailAccount::sole()->last_check_result)->toBe('No jobs in Applied, In process or Offer, so there was nothing to look for.');
 });
 
 it('stores new messages once, even when the search returns them again', function () {
@@ -130,10 +133,10 @@ it('searches for every active application\'s company', function () {
         ->not->toContain('Contoso');
 });
 
-it('searches back to the earliest active job on the first run', function () {
+it('searches back to the earliest posting date on the first run', function () {
     connectGmail();
-    activeJob(createdAt: CarbonImmutable::parse('2026-12-01 08:00'));
-    activeJob('Fabrikam Health', createdAt: CarbonImmutable::parse('2026-12-10 08:00'));
+    activeJob(postedAt: CarbonImmutable::parse('2026-12-01 08:00'));
+    activeJob('Fabrikam Health', postedAt: CarbonImmutable::parse('2026-12-10 08:00'));
     $gmail = fakeGmail();
 
     runMailSync();
@@ -141,9 +144,9 @@ it('searches back to the earliest active job on the first run', function () {
     expect($gmail->queries[0])->toStartWith('after:'.CarbonImmutable::parse('2026-12-01 08:00')->timestamp.' ');
 });
 
-it('searches at most 60 days back on the first run', function () {
+it('searches 60 days back for a job added by hand, even if it was added today', function () {
     connectGmail();
-    activeJob(createdAt: CarbonImmutable::parse('2026-06-01'));
+    activeJob(createdAt: CarbonImmutable::parse('2026-12-23 11:00'));
     $gmail = fakeGmail();
 
     runMailSync();
@@ -151,8 +154,50 @@ it('searches at most 60 days back on the first run', function () {
     expect($gmail->queries[0])->toStartWith('after:'.CarbonImmutable::parse('2026-10-24 12:00')->timestamp.' ');
 });
 
+it('searches at most 60 days back', function () {
+    connectGmail();
+    activeJob(postedAt: CarbonImmutable::parse('2026-06-01'));
+    $gmail = fakeGmail();
+
+    runMailSync();
+
+    expect($gmail->queries[0])->toStartWith('after:'.CarbonImmutable::parse('2026-10-24 12:00')->timestamp.' ');
+});
+
+it('searches older mail for a company that became active after the last check', function () {
+    connectGmail(['last_synced_at' => CarbonImmutable::parse('2026-12-23 11:00'), 'watched_companies' => ['tailspin travel']]);
+    activeJob();
+    activeJob('Synmatch AI (recruiter for an unnamed client)', postedAt: CarbonImmutable::parse('2026-12-01 08:00'));
+    $gmail = fakeGmail();
+
+    runMailSync();
+
+    expect($gmail->queries)->toBe([
+        'after:'.CarbonImmutable::parse('2026-12-23 10:00')->timestamp.' -in:sent -in:chats -category:promotions -category:social {"Tailspin Travel"}',
+        'after:'.CarbonImmutable::parse('2026-12-01 08:00')->timestamp.' -in:sent -in:chats -category:promotions -category:social {"Synmatch AI"}',
+    ])->and(MailAccount::sole()->watched_companies)->toBe(['tailspin travel', 'synmatch ai']);
+
+    runMailSync();
+
+    expect($gmail->queries)->toHaveCount(3)
+        ->and($gmail->queries[2])->toContain('{"Tailspin Travel" "Synmatch AI"}');
+});
+
+it('says what each check found', function () {
+    connectGmail();
+    activeJob();
+    activeJob('Fabrikam Health');
+    fakeGmail(['m1', 'm2']);
+
+    runMailSync();
+    expect(MailAccount::sole()->last_check_result)->toBe('Looked for 2 companies: 2 new messages.');
+
+    runMailSync();
+    expect(MailAccount::sole()->last_check_result)->toBe('Looked for 2 companies: nothing new.');
+});
+
 it('searches from an hour before the last check afterwards', function () {
-    connectGmail(['last_synced_at' => CarbonImmutable::parse('2026-12-23 11:00')]);
+    connectGmail(['last_synced_at' => CarbonImmutable::parse('2026-12-23 11:00'), 'watched_companies' => ['tailspin travel']]);
     activeJob();
     $gmail = fakeGmail();
 
@@ -207,7 +252,8 @@ it('stores the oldest 100 new messages and finishes the rest on the next run', f
     expect(MailMessage::count())->toBe(100)
         ->and(MailMessage::where('provider_message_id', 'm001')->exists())->toBeTrue()
         ->and(MailMessage::where('provider_message_id', 'm150')->exists())->toBeFalse()
-        ->and(MailAccount::sole()->last_synced_at?->toDateTimeString())->toBe('2026-12-23 11:00:00');
+        ->and(MailAccount::sole()->last_synced_at?->toDateTimeString())->toBe('2026-12-23 11:00:00')
+        ->and(MailAccount::sole()->last_check_result)->toBe('Looked for 1 company: 100 new messages, more on the next check.');
 
     runMailSync();
 
@@ -232,12 +278,41 @@ it('runs from the command line', function () {
     expect(MailMessage::count())->toBe(1);
 });
 
-it('checks now from settings', function () {
+it('checks now from settings and says what it found', function () {
     $this->actingAs(User::factory()->create());
     connectGmail();
-    Queue::fake();
+    activeJob();
+    fakeGmail(['m1']);
+    Queue::fake([ClassifyReply::class]); // sorting stays queued; the check itself runs at once
 
-    $this->post('/mail/check')->assertRedirect(route('email-settings.edit'));
+    $this->post('/mail/check')->assertRedirect(route('email-settings.edit'))
+        ->assertInertiaFlash('toast.type', 'success')
+        ->assertInertiaFlash('toast.message', 'Looked for 1 company: 1 new message.');
 
-    Queue::assertPushed(SyncMailbox::class);
+    expect(MailMessage::count())->toBe(1);
+});
+
+it('says so when there is nothing to look for', function () {
+    $this->actingAs(User::factory()->create());
+    connectGmail();
+    activeJob(stage: Stage::Inbox);
+
+    $this->post('/mail/check')
+        ->assertInertiaFlash('toast.message', 'No jobs in Applied, In process or Offer, so there was nothing to look for.');
+});
+
+it('reports a refused mailbox when checking now', function () {
+    $this->actingAs(User::factory()->create());
+    connectGmail();
+    activeJob();
+    app()->instance(GmailClient::class, new class extends GmailClient
+    {
+        public function search(MailAccount $account, MailSearch $search, int $max): array
+        {
+            throw new MailAuthFailed('invalid_grant');
+        }
+    });
+
+    $this->post('/mail/check')->assertInertiaFlash('toast.type', 'error')
+        ->assertInertiaFlash('toast.message', 'Access to the mailbox was refused (invalid_grant). Reconnect it.');
 });

@@ -28,7 +28,11 @@ class RepliesController extends Controller
         $recent = fn () => MailMessage::where('received_at', '>=', now()->subDays(self::RECENT_DAYS));
 
         return Inertia::render('Replies/Index', [
-            'account' => $account === null ? null : ['email' => $account->email, 'provider' => $account->provider()->label()],
+            'account' => $account === null ? null : [
+                'email' => $account->email,
+                'provider' => $account->provider()->label(),
+                'last_check_result' => $account->last_check_result,
+            ],
             'pending' => $rows(MailMessage::whereNotNull('suggested_stage')->whereNull('suggestion_handled_at')),
             'recent' => $rows($recent()->where('status', MailStatus::Classified)
                 ->where(fn (Builder $q) => $q->whereNull('suggested_stage')->orWhereNotNull('suggestion_handled_at'))),

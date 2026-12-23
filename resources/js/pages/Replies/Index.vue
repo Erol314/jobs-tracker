@@ -6,7 +6,11 @@ import { edit as editEmail } from '@/routes/email-settings';
 import { index } from '@/routes/replies';
 
 defineProps<{
-    account: { email: string; provider: string } | null;
+    account: {
+        email: string;
+        provider: string;
+        last_check_result: string | null;
+    } | null;
     pending: ReplyRow[];
     recent: ReplyRow[];
     unmatched: ReplyRow[];
@@ -35,6 +39,9 @@ defineOptions({
         <p v-else class="text-sm text-muted-foreground">
             From {{ account.email }} ({{ account.provider }}), checked every
             hour.
+            <template v-if="account.last_check_result"
+                >Last check: {{ account.last_check_result }}</template
+            >
             <template v-if="waiting">
                 {{ waiting }} reply(ies) waiting for Claude.<template
                     v-if="assessmentMode === 'claude_code'"

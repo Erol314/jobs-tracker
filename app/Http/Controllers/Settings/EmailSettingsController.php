@@ -30,6 +30,7 @@ class EmailSettingsController extends Controller
                 'provider' => $account->provider()->label(),
                 'last_synced_at' => $account->last_synced_at?->toIso8601String(),
                 'last_error' => $account->last_error,
+                'last_check_result' => $account->last_check_result,
             ],
         ]);
     }
