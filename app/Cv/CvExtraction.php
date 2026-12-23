@@ -71,7 +71,8 @@ final class CvExtraction
     public static function save(CvVersion $version, array $answer): CvVersion
     {
         $details = self::normalize($answer);
-        $version->update(['details' => $details, 'skills' => array_column($details['skills'], 'name')]);
+        // New details make the old keyword suggestions stale: they are written again from these.
+        $version->update(['details' => $details, 'skills' => array_column($details['skills'], 'name'), 'keyword_suggestions' => null]);
 
         return $version;
     }

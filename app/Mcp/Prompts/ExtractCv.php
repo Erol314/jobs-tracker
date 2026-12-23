@@ -14,6 +14,8 @@ class ExtractCv extends Prompt
     {
         return Response::text('Call get-cv on the jobs-tracker MCP server, read the CV text as its how_to_extract '
             .'field says (even when details are already saved: I want them refreshed), save the result with '
-            .'save-cv-details, and show me a short summary: residence, languages, seniority, core skills, domains.');
+            .'save-cv-details, then suggest search keywords as its how_to_suggest_keywords field says and save them with '
+            .'save-keyword-suggestions. Show me a short summary: residence, languages, seniority, core skills, domains, '
+            .'and the suggested keywords.');
     }
 }

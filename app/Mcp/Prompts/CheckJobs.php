@@ -16,6 +16,8 @@ class CheckJobs extends Prompt
         Check the jobs waiting in my jobs tracker, using the jobs-tracker MCP tools.
 
         0. Call get-cv. If its details are null, read the CV as it says and save the result with save-cv-details.
+           Then, if its keyword_suggestions are null, suggest keywords as how_to_suggest_keywords says and save them
+           with save-keyword-suggestions.
         1. Call get-assessment-instructions once. Its rules, my profile and my CV are what you judge every job against.
         2. Call list-waiting-jobs.
         3. For each job, judge it by those rules from the posting text and the known company facts, then call
