@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\MailStatus;
 use App\Enums\Stage;
+use App\Mail\ReplySuggestion;
 use App\Models\AppSetting;
 use App\Models\MailAccount;
 use App\Models\MailMessage;
@@ -53,6 +54,15 @@ class RepliesController extends Controller
         abort_unless($mailMessage->hasPendingSuggestion() && $job !== null, 422, 'This suggestion was already handled.');
         /** @var Stage $stage */
         $stage = $mailMessage->suggested_stage;
+        $stillApplies = $mailMessage->category !== null
+            && ReplySuggestion::for($mailMessage->category, $job->stage) === [$stage, $mailMessage->suggested_closed_reason];
+        if (! $stillApplies) {
+            // The job moved on since this email was sorted (another reply was accepted, or a manual move).
+            $mailMessage->update(['suggestion_handled_at' => now()]);
+            Inertia::flash('toast', ['type' => 'error', 'message' => __('Not moved: the job is already :stage.', ['stage' => str_replace('_', ' ', $job->stage->value)])]);
+
+            return back();
+        }
 
         DB::transaction(function () use ($mailMessage, $job, $stage) {
             $job->moveTo($stage, $mailMessage->suggested_closed_reason);

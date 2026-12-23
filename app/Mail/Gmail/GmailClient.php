@@ -6,9 +6,11 @@ use App\Models\AppSetting;
 use App\Models\MailAccount;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 /** The one place that talks to Google: OAuth and read-only Gmail. Swapped for a fake or Http::fake() in tests. */
 class GmailClient
@@ -86,6 +88,7 @@ class GmailClient
      * @return list<string>
      *
      * @throws GmailAuthFailed
+     * @throws RequestException (rate limits, server errors, a deleted message)
      */
     public function search(MailAccount $account, string $query, int $max): array
     {
@@ -106,7 +109,10 @@ class GmailClient
         return array_slice($ids, 0, $max);
     }
 
-    /** @throws GmailAuthFailed */
+    /**
+     * @throws GmailAuthFailed
+     * @throws RequestException (rate limits, server errors, a deleted message)
+     */
     public function message(MailAccount $account, string $id): GmailMessage
     {
         // Built by hand: Google wants repeated metadataHeaders=…, not PHP's metadataHeaders[0]=….
@@ -134,6 +140,7 @@ class GmailClient
      * The message as plain text, for Claude to read once. Never stored.
      *
      * @throws GmailAuthFailed
+     * @throws RequestException (rate limits, server errors, a deleted message)
      */
     public function body(MailAccount $account, string $id): string
     {
@@ -160,20 +167,27 @@ class GmailClient
      * @param  array<string, mixed>  $query
      *
      * @throws GmailAuthFailed
+     * @throws RequestException (rate limits, server errors, a deleted message)
      */
     private function get(MailAccount $account, string $path, array $query = []): Response
     {
         $request = $this->http()->withToken($this->accessToken($account));
         // Guzzle replaces a query string written in the URL with any `query` option, even an empty one.
         $response = $query === [] ? $request->get(self::API.$path) : $request->get(self::API.$path, $query);
-        if ($response->status() === 401 || $response->status() === 403) {
-            throw new GmailAuthFailed('Gmail refused the request (HTTP '.$response->status().').');
+        // 401, or a 403 that is not a rate limit (insufficient permissions, Gmail API disabled), needs the owner.
+        // Rate limits and server errors are passing: they fail this run, and the next one tries again.
+        $reason = (string) $response->json('error.errors.0.reason', '');
+        if ($response->status() === 401 || ($response->status() === 403 && ! str_contains(strtolower($reason), 'ratelimit'))) {
+            throw new GmailAuthFailed('Gmail refused the request (HTTP '.$response->status().($reason === '' ? '' : ", {$reason}").').');
         }
 
         return $response->throw();
     }
 
-    /** @throws GmailAuthFailed */
+    /**
+     * @throws GmailAuthFailed
+     * @throws RequestException (rate limits, server errors, a deleted message)
+     */
     private function accessToken(MailAccount $account): string
     {
         if (filled($account->access_token) && $account->access_token_expires_at?->isAfter(now()->addSeconds(60))) {
@@ -200,12 +214,18 @@ class GmailClient
      * @return array<string, mixed>
      *
      * @throws GmailAuthFailed
+     * @throws RequestException
      */
     private function tokenRequest(array $form): array
     {
         $response = $this->http()->asForm()->post(self::TOKEN_URL, $form);
-        if (! $response->successful() || blank($response->json('access_token'))) {
-            throw new GmailAuthFailed((string) ($response->json('error') ?? 'HTTP '.$response->status()));
+        // Errors only the owner can fix (revoked or expired grant, wrong client). Anything else is passing.
+        if (in_array($response->json('error'), ['invalid_grant', 'invalid_client', 'unauthorized_client'], true)) {
+            throw new GmailAuthFailed((string) $response->json('error'));
+        }
+        $response->throw();
+        if (blank($response->json('access_token'))) {
+            throw new RuntimeException('Google sent no access token.');
         }
 
         return (array) $response->json();
@@ -227,10 +247,39 @@ class GmailClient
     }
 
     /** @param  array<string, mixed>  $part */
+    private static function charset(array $part): ?string
+    {
+        foreach ($part['headers'] ?? [] as $header) {
+            if (strcasecmp((string) $header['name'], 'Content-Type') === 0
+                && preg_match('/charset\s*=\s*"?([\w.:-]+)/i', (string) $header['value'], $m)) {
+                return $m[1];
+            }
+        }
+
+        return null;
+    }
+
+    /** The part's bytes as valid UTF-8, whatever charset it declared; bytes that still do not fit are dropped. */
+    private static function toUtf8(string $bytes, ?string $charset): string
+    {
+        if ($charset !== null && strcasecmp($charset, 'utf-8') !== 0 && strcasecmp($charset, 'us-ascii') !== 0) {
+            // iconv, not mbstring: mbstring lacks common mail charsets such as windows-1250. Unknown ones return false.
+            $converted = @iconv($charset, 'UTF-8//IGNORE', $bytes);
+            if (is_string($converted)) {
+                $bytes = $converted;
+            }
+        }
+
+        return mb_scrub($bytes, 'UTF-8');
+    }
+
+    /** @param  array<string, mixed>  $part */
     private static function findPart(array $part, string $mimeType): ?string
     {
         if (($part['mimeType'] ?? null) === $mimeType && isset($part['body']['data'])) {
-            return (string) base64_decode(strtr((string) $part['body']['data'], '-_', '+/'));
+            $bytes = (string) base64_decode(strtr((string) $part['body']['data'], '-_', '+/'));
+
+            return self::toUtf8($bytes, self::charset($part));
         }
         foreach ($part['parts'] ?? [] as $child) {
             $found = self::findPart((array) $child, $mimeType);

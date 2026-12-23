@@ -5,6 +5,7 @@ use App\Mail\Gmail\GmailClient;
 use App\Models\AppSetting;
 use App\Models\MailAccount;
 use Illuminate\Http\Client\Request;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 
 const GMAIL_API = 'https://gmail.googleapis.com/gmail/v1/users/me';
@@ -167,4 +168,52 @@ it('revokes the refresh token and ignores failures', function () {
     app(GmailClient::class)->revoke(connectedAccount());
 
     Http::assertSent(fn (Request $r) => str_contains($r->url(), 'revoke') && $r['token'] === 'rt');
+});
+
+it('treats a Gmail rate limit as passing, not as refused access', function () {
+    Http::fake([GMAIL_API.'/messages*' => Http::response(['error' => ['errors' => [['reason' => 'userRateLimitExceeded']]]], 403)]);
+
+    expect(fn () => app(GmailClient::class)->search(connectedAccount(), 'x', 10))->toThrow(RequestException::class);
+});
+
+it('treats a missing permission as refused access', function () {
+    Http::fake([GMAIL_API.'/messages*' => Http::response(['error' => ['errors' => [['reason' => 'insufficientPermissions']]]], 403)]);
+
+    expect(fn () => app(GmailClient::class)->search(connectedAccount(), 'x', 10))->toThrow(GmailAuthFailed::class, 'insufficientPermissions');
+});
+
+it('treats a Google server error on the token endpoint as passing', function () {
+    $account = connectedAccount(['access_token' => null]);
+    Http::fake(['oauth2.googleapis.com/token' => Http::response('', 503)]);
+
+    expect(fn () => app(GmailClient::class)->search($account, 'x', 10))->toThrow(RequestException::class);
+});
+
+it('converts a body in another charset to UTF-8', function () {
+    $text = (string) iconv('UTF-8', 'WINDOWS-1250', 'Hvala, gospođo Čolić');
+    Http::fake([GMAIL_API.'/messages/m1*' => Http::response(['payload' => [
+        'mimeType' => 'text/plain',
+        'headers' => [['name' => 'Content-Type', 'value' => 'text/plain; charset="windows-1250"']],
+        'body' => ['data' => b64url($text)],
+    ]])]);
+
+    expect(app(GmailClient::class)->body(connectedAccount(), 'm1'))->toBe('Hvala, gospođo Čolić');
+});
+
+it('keeps the body when the charset is unknown', function () {
+    Http::fake([GMAIL_API.'/messages/m1*' => Http::response(['payload' => [
+        'mimeType' => 'text/plain',
+        'headers' => [['name' => 'Content-Type', 'value' => 'text/plain; charset=x-made-up']],
+        'body' => ['data' => b64url('Plain words')],
+    ]])]);
+
+    expect(app(GmailClient::class)->body(connectedAccount(), 'm1'))->toBe('Plain words');
+});
+
+it('drops invalid bytes from a body that claims UTF-8', function () {
+    Http::fake([GMAIL_API.'/messages/m1*' => Http::response(['payload' => ['mimeType' => 'text/plain', 'body' => ['data' => b64url("ok \xC3\x28 end")]]])]);
+
+    $body = app(GmailClient::class)->body(connectedAccount(), 'm1');
+
+    expect(mb_check_encoding($body, 'UTF-8'))->toBeTrue()->and(json_encode($body))->not->toBeFalse();
 });

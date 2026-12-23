@@ -73,6 +73,22 @@ it('refuses to accept twice', function () {
     expect($job->events()->where('type', EventType::StageChanged)->count())->toBe(1);
 });
 
+it('does not move a job back when an older suggestion no longer applies', function () {
+    $job = repliedJob();
+    $invite = MailMessage::factory()->create([
+        'status' => MailStatus::Classified, 'job_posting_id' => $job->id, 'category' => ReplyCategory::Interview,
+        'suggested_stage' => Stage::InProcess, 'received_at' => now()->subDay(),
+    ]);
+    $this->post(route('replies.accept', rejection($job)));
+
+    $this->post(route('replies.accept', $invite))->assertRedirect()->assertInertiaFlash('toast.type', 'error');
+
+    expect($job->fresh()?->stage)->toBe(Stage::Closed)
+        ->and($job->fresh()?->closed_reason)->toBe(ClosedReason::Rejected)
+        ->and($invite->fresh()?->suggestion_handled_at)->not->toBeNull()
+        ->and($job->events()->where('type', EventType::StageChanged)->count())->toBe(1);
+});
+
 it('refuses to accept a reply that suggested nothing', function () {
     $message = MailMessage::factory()->create(['status' => MailStatus::Classified, 'job_posting_id' => repliedJob()->id]);
 

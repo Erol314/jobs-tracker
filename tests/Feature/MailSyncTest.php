@@ -194,6 +194,26 @@ it('records a refused Google grant and stops checking', function () {
         ->and($gmail->calls)->toBe(1);
 });
 
+it('stores the oldest 100 new messages and finishes the rest on the next run', function () {
+    connectGmail(['last_synced_at' => CarbonImmutable::parse('2026-12-23 11:00')]);
+    activeJob();
+    $ids = array_map(fn (int $i) => sprintf('m%03d', $i), range(150, 1)); // newest first, as Gmail lists them
+    $gmail = fakeGmail($ids);
+
+    runMailSync();
+
+    expect(MailMessage::count())->toBe(100)
+        ->and(MailMessage::where('gmail_message_id', 'm001')->exists())->toBeTrue()
+        ->and(MailMessage::where('gmail_message_id', 'm150')->exists())->toBeFalse()
+        ->and(MailAccount::sole()->last_synced_at?->toDateTimeString())->toBe('2026-12-23 11:00:00');
+
+    runMailSync();
+
+    expect(MailMessage::count())->toBe(150)
+        ->and($gmail->queries[1])->toBe($gmail->queries[0])
+        ->and(MailAccount::sole()->last_synced_at?->toDateTimeString())->toBe('2026-12-23 12:00:00');
+});
+
 it('is scheduled hourly', function () {
     $event = collect(app(Schedule::class)->events())->first(fn ($e) => str_contains((string) $e->command, 'mail:sync'));
 

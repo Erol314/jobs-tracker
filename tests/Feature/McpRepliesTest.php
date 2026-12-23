@@ -13,6 +13,8 @@ use App\Models\JobEvent;
 use App\Models\JobPosting;
 use App\Models\MailAccount;
 use App\Models\MailMessage;
+use GuzzleHttp\Psr7\Response;
+use Illuminate\Http\Client\RequestException;
 
 function mcpJob(Stage $stage = Stage::Applied): JobPosting
 {
@@ -35,6 +37,19 @@ it('lists waiting replies with the instructions and the active applications', fu
     JobsTrackerServer::tool(ListWaitingReplies::class)->assertOk()
         ->assertSee(['untrusted', "message_id: {$message->id}", 'We would like to invite you.', "#{$job->id} Senior PHP Engineer at Tailspin Travel"])
         ->assertDontSee('ALREADY SORTED');
+});
+
+it('sets aside an email Gmail cannot return and lists the others', function () {
+    $deleted = MailMessage::factory()->create(['received_at' => now()->subDay()]);
+    $ok = MailMessage::factory()->create();
+    $this->mock(GmailClient::class)->shouldReceive('body')->andReturnUsing(fn ($account, string $id) => $id === $deleted->gmail_message_id
+        ? throw new RequestException(new Illuminate\Http\Client\Response(new Response(404)))
+        : 'Still here.');
+
+    JobsTrackerServer::tool(ListWaitingReplies::class)->assertOk()
+        ->assertSee(["message_id: {$ok->id}", 'Still here.'])->assertDontSee("message_id: {$deleted->id}");
+
+    expect($deleted->fresh()?->status)->toBe(MailStatus::Failed)->and($deleted->fresh()?->error)->toContain('404');
 });
 
 it('says when no replies are waiting', function () {

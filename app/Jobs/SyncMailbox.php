@@ -21,7 +21,11 @@ class SyncMailbox implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
 
+    /** New messages stored per run; the rest wait for the next run. */
     public const MAX_PER_RUN = 100;
+
+    /** Message IDs read from the search per run (IDs only, cheap). */
+    public const MAX_IDS = 500;
 
     public const FIRST_RUN_DAYS = 60;
 
@@ -43,9 +47,13 @@ class SyncMailbox implements ShouldBeUnique, ShouldQueue
 
         $status = AppSetting::current()->assessment_mode === AssessmentMode::Api ? MailStatus::Queued : MailStatus::Waiting;
         try {
-            $ids = $gmail->search($account, $query, self::MAX_PER_RUN);
+            $ids = $gmail->search($account, $query, self::MAX_IDS);
             $known = MailMessage::whereIn('gmail_message_id', $ids)->pluck('gmail_message_id')->all();
-            foreach (array_diff($ids, $known) as $id) {
+            // Gmail lists newest first: store the oldest new ones first, so a capped run leaves only newer mail
+            // for the next run, which starts from the same point because last_synced_at does not move.
+            $new = array_reverse(array_values(array_diff($ids, $known)));
+            $caughtUp = count($new) <= self::MAX_PER_RUN;
+            foreach (array_slice($new, 0, self::MAX_PER_RUN) as $id) {
                 $message = $gmail->message($account, $id);
                 $stored = MailMessage::firstOrCreate(['gmail_message_id' => $message->id], [
                     'gmail_thread_id' => $message->threadId,
@@ -66,7 +74,7 @@ class SyncMailbox implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        $account->update(['last_synced_at' => now(), 'last_error' => null]);
+        $account->update($caughtUp ? ['last_synced_at' => now(), 'last_error' => null] : ['last_error' => null]);
     }
 
     /** The earliest active application, but never more than FIRST_RUN_DAYS back. */

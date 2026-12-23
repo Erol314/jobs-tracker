@@ -9,6 +9,7 @@ use App\Mail\ReplyClassification;
 use App\Models\MailAccount;
 use App\Models\MailMessage;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Http\Client\RequestException;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
@@ -35,13 +36,23 @@ class ListWaitingReplies extends Tool
         $parts = ["Instructions:\n".ReplyClassification::INSTRUCTIONS];
         try {
             foreach ($waiting as $message) {
-                $body = $gmail->body($account, $message->gmail_message_id);
+                try {
+                    $body = $gmail->body($account, $message->gmail_message_id);
+                } catch (RequestException $e) {
+                    // Deleted in Gmail, or a passing error: set it aside so it does not block the others.
+                    $message->update(['status' => MailStatus::Failed, 'error' => 'Could not read it from Gmail (HTTP '.$e->response->status().').']);
+
+                    continue;
+                }
                 $parts[] = "message_id: {$message->id}\n".ReplyClassification::input($message, $body, $jobs);
             }
         } catch (GmailAuthFailed) {
             return Response::error('Gmail access was refused. Reconnect Gmail in Settings → Email.');
         }
-        $more = MailMessage::where('status', MailStatus::Waiting)->count() - $waiting->count();
+        if (count($parts) === 1) {
+            return Response::text('The waiting replies could not be read from Gmail; they were set aside. Call list-waiting-replies again for any others.');
+        }
+        $more = MailMessage::where('status', MailStatus::Waiting)->count();
         if ($more > 0) {
             $parts[] = "{$more} more waiting: call list-waiting-replies again after saving these.";
         }

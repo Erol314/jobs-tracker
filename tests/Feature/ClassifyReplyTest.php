@@ -17,7 +17,10 @@ use App\Models\JobEvent;
 use App\Models\JobPosting;
 use App\Models\MailAccount;
 use App\Models\MailMessage;
+use App\Models\User;
 use Carbon\CarbonImmutable;
+use GuzzleHttp\Psr7\Response;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 
@@ -143,6 +146,50 @@ it('fails when Google refuses access', function () {
     $this->mock(ClaudeGateway::class)->shouldNotReceive('structured');
 
     expect(classify(queuedReply())->status)->toBe(MailStatus::Failed);
+});
+
+it('fails when Gmail cannot return the email', function () {
+    $this->mock(GmailClient::class)->shouldReceive('body')
+        ->andThrow(new RequestException(new Illuminate\Http\Client\Response(new Response(404))));
+
+    expect(classify(queuedReply())->status)->toBe(MailStatus::Failed);
+});
+
+it('records a crash instead of leaving the reply queued', function () {
+    $message = queuedReply();
+
+    (new ClassifyReply($message->id))->failed(new RuntimeException('Worker timed out'));
+
+    expect($message->fresh()?->status)->toBe(MailStatus::Failed)->and($message->fresh()?->error)->toBe('Worker timed out');
+});
+
+it('sends unsorted replies to the API when Claude settings are saved with a key', function () {
+    Queue::fake();
+    AppSetting::current()->update(['assessment_mode' => AssessmentMode::ClaudeCode]);
+    $waiting = MailMessage::factory()->create(['status' => MailStatus::Waiting]);
+    $failed = MailMessage::factory()->create(['status' => MailStatus::Failed, 'error' => 'No Claude API key.']);
+    $done = MailMessage::factory()->create(['status' => MailStatus::Classified]);
+    $this->actingAs(User::factory()->create());
+
+    $this->put('/settings/claude', ['claude_api_key' => '', 'default_model' => 'claude-haiku-5-5', 'recheck_model' => 'claude-opus-5-5',
+        'max_assessments_per_day' => 200, 'assessment_mode' => 'api'])->assertRedirect();
+
+    expect($waiting->fresh()?->status)->toBe(MailStatus::Queued)
+        ->and($failed->fresh()?->status)->toBe(MailStatus::Queued)->and($failed->fresh()?->error)->toBeNull()
+        ->and($done->fresh()?->status)->toBe(MailStatus::Classified);
+    Queue::assertPushed(ClassifyReply::class, 2);
+});
+
+it('takes queued replies back for Claude Code when switching to it', function () {
+    Queue::fake();
+    $queued = queuedReply();
+    $this->actingAs(User::factory()->create());
+
+    $this->put('/settings/claude', ['default_model' => 'claude-haiku-5-5', 'recheck_model' => 'claude-opus-5-5',
+        'max_assessments_per_day' => 200, 'assessment_mode' => 'claude_code'])->assertRedirect();
+
+    expect($queued->fresh()?->status)->toBe(MailStatus::Waiting);
+    Queue::assertNotPushed(ClassifyReply::class);
 });
 
 it('leaves messages that are not queued alone', function () {

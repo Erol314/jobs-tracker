@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use Anthropic\Core\Exceptions\AnthropicException;
 use App\Assessment\ClaudeGateway;
 use App\Enums\MailStatus;
 use App\Mail\Gmail\GmailAuthFailed;
@@ -12,14 +13,20 @@ use App\Models\MailAccount;
 use App\Models\MailMessage;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Http\Client\RequestException;
 use InvalidArgumentException;
+use Throwable;
 
 /** API mode: Claude sorts one stored reply. The body is fetched from Gmail for this call only. */
 class ClassifyReply implements ShouldQueue
 {
     use Queueable;
 
-    public int $timeout = 180;
+    /** One attempt: failed() records a crash, and saving Settings → Claude sends failed replies again. */
+    public int $tries = 1;
+
+    /** Guzzle timeout 120 s x (2 SDK retries + 1), as AssessJobPosting. Keep DB_QUEUE_RETRY_AFTER above this. */
+    public int $timeout = 420;
 
     public function __construct(public int $mailMessageId) {}
 
@@ -53,13 +60,21 @@ class ClassifyReply implements ShouldQueue
                 return;
             }
             ReplyClassification::save($message, $result['data'], $jobs);
-        } catch (GmailAuthFailed|InvalidArgumentException $e) {
+        } catch (GmailAuthFailed|InvalidArgumentException|AnthropicException|RequestException $e) {
             $this->markFailed($message, $e->getMessage());
+        }
+    }
+
+    public function failed(?Throwable $e): void
+    {
+        $message = MailMessage::find($this->mailMessageId);
+        if ($message !== null && $message->status === MailStatus::Queued) {
+            $this->markFailed($message, $e?->getMessage() ?? 'The job stopped.');
         }
     }
 
     private function markFailed(MailMessage $message, string $error): void
     {
-        $message->update(['status' => MailStatus::Failed, 'error' => $error]);
+        $message->update(['status' => MailStatus::Failed, 'error' => mb_substr($error, 0, 1000)]);
     }
 }
