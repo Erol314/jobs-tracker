@@ -47,7 +47,7 @@ export default async function ({
     );
     await next.click();
     await caption(
-        'Step 5: publish, so the access does not end after 7 days',
+        'Step 5: add yourself as a test user, so Google lets you sign in',
         3000,
     );
     await next.click();

@@ -102,8 +102,9 @@ and Copy buttons for every value.
    "OAuth consent screen"):
     - Get started: an app name, your address as support and contact email, audience **External**.
     - Data Access → Add or remove scopes: `https://www.googleapis.com/auth/gmail.readonly` only.
-    - Audience → **Publish app**, so the status is "In production". While it is "Testing", Google ends the access every
-      7 days.
+    - Audience → Test users → **Add users**: the Gmail address you will connect. Leave the status at "Testing":
+      publishing needs a home page and privacy policy URL, which a personal install does not have. In "Testing",
+      Google ends the access after 7 days; Settings → Email then shows **Reconnect**, one click to renew it.
 4. **Create the client:** Clients → Create client → type **Web application**. Under "Authorized redirect URIs", add
    the URI shown in **Settings → Email** (for example `http://localhost:8000/gmail/callback`). Paste the client ID
    and secret into Settings → Email and save.

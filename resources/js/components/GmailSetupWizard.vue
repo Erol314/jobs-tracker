@@ -26,7 +26,7 @@ const steps = [
     'Turn on the Gmail API',
     'Set up the app’s sign-in screen',
     'Allow read-only Gmail',
-    'Publish the app',
+    'Add yourself as a test user',
     'Create the client ID and secret',
     'Connect Gmail',
 ];
@@ -256,28 +256,37 @@ const clientReady = computed(() => !!props.clientId && props.hasClientSecret);
             </p>
         </div>
 
-        <!-- 5. Publish -->
+        <!-- 5. Test user -->
         <div v-else-if="step === 4" class="grid gap-3">
-            <p>
-                <a
-                    class="inline-flex items-center gap-1 font-medium underline"
-                    :href="console_('auth/audience')"
-                    target="_blank"
-                    rel="noopener"
-                    >Open Audience<ExternalLink class="size-3"
-                /></a>
-                and, under Publishing status, click
-                <span class="font-medium">Publish app</span>, then
-                <span class="font-medium">Confirm</span>.
-            </p>
-            <p>
-                Why: while the app is in "Testing", Google ends the access every
-                7 days and you would have to connect again. Google may say the
-                app needs verification: that is for apps other people use, so
-                for yours you can go on without it.
-            </p>
+            <ol class="grid list-decimal gap-2 pl-5">
+                <li>
+                    <a
+                        class="inline-flex items-center gap-1 font-medium underline"
+                        :href="console_('auth/audience')"
+                        target="_blank"
+                        rel="noopener"
+                        >Open Audience<ExternalLink class="size-3"
+                    /></a>
+                    and scroll to <span class="font-medium">Test users</span>.
+                </li>
+                <li>
+                    Click <span class="font-medium">+ Add users</span>, type the
+                    Gmail address you will connect, and
+                    <span class="font-medium">Save</span>.
+                </li>
+            </ol>
             <p class="text-muted-foreground">
-                Done when Publishing status says "In production".
+                Done when your address is in the Test users list. Leave the
+                publishing status at "Testing": the "Publish app" button needs a
+                home page and privacy policy, which a personal install does not
+                have.
+            </p>
+            <p>
+                Why: while the app is in "Testing", Google lets only test users
+                sign in ("Access blocked" for anyone else). It also ends the
+                access after 7 days. When that happens, this page shows
+                <span class="font-medium">Reconnect</span>: one click and
+                Google's screen again.
             </p>
         </div>
 
