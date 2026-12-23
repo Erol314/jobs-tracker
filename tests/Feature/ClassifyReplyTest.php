@@ -1,0 +1,191 @@
+<?php
+
+use App\Assessment\ClaudeGateway;
+use App\Enums\AssessmentMode;
+use App\Enums\EventType;
+use App\Enums\MailStatus;
+use App\Enums\Stage;
+use App\Jobs\ClassifyReply;
+use App\Jobs\SyncMailbox;
+use App\Mail\Gmail\GmailAuthFailed;
+use App\Mail\Gmail\GmailClient;
+use App\Mail\Gmail\GmailMessage;
+use App\Mail\ReplyClassification;
+use App\Models\AppSetting;
+use App\Models\Company;
+use App\Models\JobEvent;
+use App\Models\JobPosting;
+use App\Models\MailAccount;
+use App\Models\MailMessage;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
+
+function replyJob(Stage $stage = Stage::Applied): JobPosting
+{
+    return JobPosting::create([
+        'title' => 'Senior PHP Engineer',
+        'description' => 'PHP',
+        'company_id' => Company::findOrCreateByName('Tailspin Travel')->id,
+        'stage' => $stage,
+    ]);
+}
+
+function queuedReply(): MailMessage
+{
+    return MailMessage::factory()->create(['status' => MailStatus::Queued, 'received_at' => '2026-12-20 10:00']);
+}
+
+function claudeAnswers(?array $data, ?callable $inspect = null): void
+{
+    test()->mock(ClaudeGateway::class)->shouldReceive('structured')->once()
+        ->andReturnUsing(function (...$args) use ($data, $inspect) {
+            $inspect && $inspect(...$args);
+
+            return ['stop_reason' => 'end_turn', 'data' => $data];
+        });
+}
+
+function gmailBody(string $body = 'Hi Marko, we would like to invite you to a call.'): void
+{
+    test()->mock(GmailClient::class)->shouldReceive('body')->andReturn($body);
+}
+
+function classify(MailMessage $message): ?MailMessage
+{
+    app()->call([new ClassifyReply($message->id), 'handle']);
+
+    return $message->fresh();
+}
+
+beforeEach(function () {
+    AppSetting::current()->update(['claude_api_key' => 'sk-test', 'assessment_mode' => AssessmentMode::Api]);
+    MailAccount::create(['email' => 'marko@example.test', 'refresh_token' => 'rt']);
+});
+
+it('logs the reply on the job and suggests the next stage', function () {
+    $job = replyJob();
+    gmailBody();
+    claudeAnswers(['job_id' => $job->id, 'category' => 'interview', 'summary' => 'Invites to a 30-minute call next week.']);
+
+    $message = classify(queuedReply());
+
+    expect($message->status)->toBe(MailStatus::Classified)
+        ->and($message->job_posting_id)->toBe($job->id)
+        ->and($message->summary)->toBe('Invites to a 30-minute call next week.')
+        ->and($message->suggested_stage)->toBe(Stage::InProcess)
+        ->and($message->suggested_closed_reason)->toBeNull()
+        ->and($message->hasPendingSuggestion())->toBeTrue();
+    $event = $job->events()->sole();
+    expect($event->type)->toBe(EventType::Email)
+        ->and($event->body)->toBe('Interview invite: Invites to a 30-minute call next week.')
+        ->and($event->occurred_at->toDateTimeString())->toBe('2026-12-20 10:00:00')
+        ->and($job->fresh()?->stage)->toBe(Stage::Applied); // nothing moves without the owner
+});
+
+it('sends Claude the email and the active applications only', function () {
+    $job = replyJob();
+    $inbox = JobPosting::create(['title' => 'WordPress Developer', 'description' => 'WP', 'stage' => Stage::Inbox]);
+    gmailBody('BODY-TEXT');
+    claudeAnswers(['job_id' => null, 'category' => 'other', 'summary' => 'x'], function ($key, $model, $effort, $system, $user) use ($job, $inbox) {
+        expect($key)->toBe('sk-test')->and($effort)->toBe('low')->and($system)->toBe(ReplyClassification::INSTRUCTIONS)
+            ->and($user)->toContain('BODY-TEXT')->toContain("#{$job->id} Senior PHP Engineer at Tailspin Travel (applied)")
+            ->toContain('From: Tailspin Travel Hiring <recruiting@tailspin.example>')
+            ->not->toContain("#{$inbox->id} ");
+    });
+
+    classify(queuedReply());
+});
+
+it('marks a reply about no listed job as unrelated', function () {
+    replyJob();
+    gmailBody();
+    claudeAnswers(['job_id' => null, 'category' => 'other', 'summary' => 'A newsletter.']);
+
+    $message = classify(queuedReply());
+
+    expect($message->status)->toBe(MailStatus::Unrelated)->and($message->job_posting_id)->toBeNull()
+        ->and(JobEvent::count())->toBe(0);
+});
+
+it('fails when Claude names a job that is not active', function () {
+    replyJob();
+    $inbox = replyJob(Stage::Inbox);
+    gmailBody();
+    claudeAnswers(['job_id' => $inbox->id, 'category' => 'rejection', 'summary' => 'No.']);
+
+    $message = classify(queuedReply());
+
+    expect($message->status)->toBe(MailStatus::Failed)
+        ->and($message->error)->toBe("Job #{$inbox->id} is not one of the active applications.")
+        ->and($message->job_posting_id)->toBeNull()
+        ->and(JobEvent::count())->toBe(0);
+});
+
+it('fails when Claude returns no data', function () {
+    gmailBody();
+    claudeAnswers(null);
+
+    expect(classify(queuedReply())->status)->toBe(MailStatus::Failed);
+});
+
+it('fails without a Claude API key, before reading Gmail', function () {
+    AppSetting::current()->update(['claude_api_key' => null]);
+    $this->mock(GmailClient::class)->shouldNotReceive('body');
+
+    $message = classify(queuedReply());
+
+    expect($message->status)->toBe(MailStatus::Failed)->and($message->error)->toBe('No Claude API key.');
+});
+
+it('fails when Google refuses access', function () {
+    $this->mock(GmailClient::class)->shouldReceive('body')->andThrow(new GmailAuthFailed('invalid_grant'));
+    $this->mock(ClaudeGateway::class)->shouldNotReceive('structured');
+
+    expect(classify(queuedReply())->status)->toBe(MailStatus::Failed);
+});
+
+it('leaves messages that are not queued alone', function () {
+    $this->mock(ClaudeGateway::class)->shouldNotReceive('structured');
+    $message = MailMessage::factory()->create(['status' => MailStatus::Classified]);
+
+    expect(classify($message)->status)->toBe(MailStatus::Classified);
+});
+
+it('never stores the email body', function () {
+    $job = replyJob();
+    gmailBody('UNIQUE-BODY-MARKER and the rest of the email');
+    claudeAnswers(['job_id' => $job->id, 'category' => 'rejection', 'summary' => 'Not moving forward.']);
+
+    classify(queuedReply());
+
+    expect(DB::table('mail_messages')->get()->toJson())->not->toContain('UNIQUE-BODY-MARKER')
+        ->and(JobEvent::pluck('body')->implode(' '))->not->toContain('UNIQUE-BODY-MARKER');
+});
+
+it('tells Claude the email is untrusted', function () {
+    expect(ReplyClassification::INSTRUCTIONS)->toContain('untrusted');
+});
+
+it('queues classification for each new message in API mode', function () {
+    Queue::fake();
+    replyJob();
+    app()->instance(GmailClient::class, new class extends GmailClient
+    {
+        public function search(MailAccount $account, string $query, int $max): array
+        {
+            return ['m1', 'm2'];
+        }
+
+        public function message(MailAccount $account, string $id): GmailMessage
+        {
+            return new GmailMessage($id, 't', null, 'jobs@tailspin.example', 'Hi', null, CarbonImmutable::now());
+        }
+    });
+
+    app()->call([new SyncMailbox, 'handle']);
+    app()->call([new SyncMailbox, 'handle']);
+
+    Queue::assertPushed(ClassifyReply::class, 2);
+    expect(MailMessage::where('status', MailStatus::Queued)->count())->toBe(2);
+});

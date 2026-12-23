@@ -2,7 +2,7 @@
 
 > **For agentic workers:** implement this plan task by task, in order. Steps use checkbox (`- [ ]`) syntax: tick each one when done.
 
-**Next action:** Task 5, on branch `feat/gmail-replies`. Settings → Email not yet looked at in a browser (do it with Task 7).
+**Next action:** Task 6, on branch `feat/gmail-replies`. Settings → Email not yet looked at in a browser (do it with Task 7).
 
 **Goal:** Connect the owner's Gmail read-only, check it every hour for replies about jobs in Applied / In process / Offer, have Claude say which job each reply is about and what it is (rejection, interview, offer…), log it on the job's timeline, and suggest a stage change the owner accepts with one click.
 
@@ -342,7 +342,7 @@ it('checks now from settings');                                                 
         - Null data, `InvalidArgumentException` or `GmailAuthFailed` → status `Failed` with `error`.
         - A missing API key → `Failed` with "No Claude API key".
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```php
 // Unit: one test per table row, plus "no suggestion when already past it"
@@ -373,10 +373,10 @@ it('tells Claude the email is untrusted', fn () =>
 it('queues classification for each new message in API mode');        // SyncMailbox in API mode → Queue::assertPushed(ClassifyReply::class, 2)
 ```
 
-- [ ] **Step 2: Run `php artisan test --compact --filter='ClassifyReplyTest|ReplySuggestionTest'`. Expected: FAIL.**
-- [ ] **Step 3: Implement the above.**
-- [ ] **Step 4: Run the tests. Expected: PASS. Run `composer ci:check`. Expected: green.**
-- [ ] **Step 5: Commit** `feat: Claude sorts replies and suggests the next stage`
+- [x] **Step 2: Run `php artisan test --compact --filter='ClassifyReplyTest|ReplySuggestionTest'`. Expected: FAIL.**
+- [x] **Step 3: Implement the above.**
+- [x] **Step 4: Run the tests. Expected: PASS. Run `composer ci:check`. Expected: green.**
+- [x] **Step 5: Commit** `feat: Claude sorts replies and suggests the next stage`
 
 ---
 

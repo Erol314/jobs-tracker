@@ -47,7 +47,7 @@ class SyncMailbox implements ShouldBeUnique, ShouldQueue
             $known = MailMessage::whereIn('gmail_message_id', $ids)->pluck('gmail_message_id')->all();
             foreach (array_diff($ids, $known) as $id) {
                 $message = $gmail->message($account, $id);
-                MailMessage::firstOrCreate(['gmail_message_id' => $message->id], [
+                $stored = MailMessage::firstOrCreate(['gmail_message_id' => $message->id], [
                     'gmail_thread_id' => $message->threadId,
                     'from_name' => $message->fromName,
                     'from_email' => $message->fromEmail,
@@ -56,6 +56,9 @@ class SyncMailbox implements ShouldBeUnique, ShouldQueue
                     'received_at' => $message->receivedAt,
                     'status' => $status,
                 ]);
+                if ($stored->wasRecentlyCreated && $status === MailStatus::Queued) {
+                    ClassifyReply::dispatch($stored->id);
+                }
             }
         } catch (GmailAuthFailed $e) {
             $account->update(['last_error' => "Gmail access was refused ({$e->getMessage()}). Reconnect Gmail."]);
