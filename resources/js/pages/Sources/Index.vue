@@ -127,7 +127,7 @@ watch(
             companies known not to hire in your country go to auto-skipped.
         </p>
 
-        <ul class="divide-y rounded-lg border">
+        <ul class="divide-y rounded-lg border bg-card">
             <li
                 v-for="b in boards"
                 :key="b.key"

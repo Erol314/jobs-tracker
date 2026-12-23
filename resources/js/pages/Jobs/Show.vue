@@ -247,7 +247,7 @@ const pickFile = (e: Event) =>
     (eventForm.file = (e.target as HTMLInputElement).files?.[0] ?? null);
 const eventTypes = ['note', 'cv_sent', 'contact', 'interview'];
 const field =
-    'w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs';
+    'w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-xs';
 </script>
 
 <template>
@@ -340,7 +340,7 @@ const field =
             </div>
         </header>
 
-        <section class="rounded-lg border p-4">
+        <section class="rounded-lg border bg-card p-4">
             <div class="flex flex-wrap items-center gap-2">
                 <h2 class="font-medium">Assessment</h2>
                 <Badge
@@ -554,7 +554,7 @@ const field =
             </template>
         </section>
 
-        <section v-if="facts.length" class="rounded-lg border p-4">
+        <section v-if="facts.length" class="rounded-lg border bg-card p-4">
             <h2 class="font-medium">What we know about {{ job.company }}</h2>
             <ul class="mt-2 space-y-1 text-sm">
                 <li v-for="fact in facts" :key="fact.id">
@@ -589,7 +589,7 @@ const field =
             />
         </section>
 
-        <section class="rounded-lg border p-4">
+        <section class="rounded-lg border bg-card p-4">
             <h2 class="font-medium">Timeline</h2>
             <form
                 class="mt-3 grid gap-3 sm:grid-cols-[10rem_1fr]"
@@ -697,7 +697,7 @@ const field =
             </ol>
         </section>
 
-        <section class="rounded-lg border p-4">
+        <section class="rounded-lg border bg-card p-4">
             <h2 class="font-medium">Checks</h2>
             <ul class="mt-2 space-y-1 text-sm">
                 <li v-for="a in assessments" :key="a.id">
@@ -709,7 +709,7 @@ const field =
             </ul>
         </section>
 
-        <section class="rounded-lg border p-4">
+        <section class="rounded-lg border bg-card p-4">
             <h2 class="font-medium">Original description</h2>
             <p class="mt-2 text-sm whitespace-pre-line">
                 {{ job.description }}

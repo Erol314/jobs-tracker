@@ -59,7 +59,7 @@ const date = (v: string) => new Date(v).toLocaleDateString();
 const makeActive = (v: Version) =>
     router.post(activate(v.id).url, {}, { preserveScroll: true });
 const textarea =
-    'w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none';
+    'w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none';
 const tab = (on: boolean) =>
     on
         ? 'rounded-md bg-primary px-3 py-1 text-sm text-primary-foreground'
@@ -75,7 +75,10 @@ const tab = (on: boolean) =>
             description="Every CV you upload is kept as a version. Claude judges jobs against the active one; the timeline of a job records which version you sent."
         />
 
-        <form class="grid gap-4 rounded-lg border p-4" @submit.prevent="submit">
+        <form
+            class="grid gap-4 rounded-lg border bg-card p-4"
+            @submit.prevent="submit"
+        >
             <div class="flex items-center justify-between gap-4">
                 <h2 class="font-medium">New version</h2>
                 <div class="flex gap-1">
@@ -157,7 +160,7 @@ const tab = (on: boolean) =>
 
         <section class="grid gap-2">
             <h2 class="font-medium">Versions</h2>
-            <ul class="divide-y rounded-lg border">
+            <ul class="divide-y rounded-lg border bg-card">
                 <li
                     v-for="v in versions"
                     :key="v.id"

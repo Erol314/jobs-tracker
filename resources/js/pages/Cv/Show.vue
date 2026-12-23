@@ -83,7 +83,7 @@ const remove = () => {
     }
 };
 const field =
-    'w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none';
+    'w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none';
 </script>
 
 <template>
@@ -149,7 +149,7 @@ const field =
 
         <form
             v-if="editing"
-            class="grid gap-4 rounded-lg border p-4"
+            class="grid gap-4 rounded-lg border bg-card p-4"
             @submit.prevent="save"
         >
             <div class="grid gap-4 sm:grid-cols-2">
@@ -205,7 +205,7 @@ const field =
                 <select
                     id="compare"
                     v-model="compareId"
-                    class="rounded-md border border-input bg-transparent px-2 py-1"
+                    class="rounded-md border border-input bg-card px-2 py-1"
                     @change="pickCompare"
                 >
                     <option value="">—</option>
@@ -219,7 +219,7 @@ const field =
                 </select>
             </div>
 
-            <section v-if="diff" class="rounded-lg border p-4">
+            <section v-if="diff" class="rounded-lg border bg-card p-4">
                 <h2 class="mb-3 text-sm text-muted-foreground">
                     Changes from v{{ diff.older.number }} to v{{
                         diff.newer.number
@@ -245,14 +245,14 @@ const field =
                 >{{ part.value }}</del><span v-else>{{ part.value }}</span></template></pre>
             </section>
 
-            <section v-else class="rounded-lg border p-4">
+            <section v-else class="rounded-lg border bg-card p-4">
                 <pre class="font-sans text-sm whitespace-pre-wrap">{{
                     version.text
                 }}</pre>
             </section>
         </template>
 
-        <section class="rounded-lg border p-4">
+        <section class="rounded-lg border bg-card p-4">
             <h2 class="font-medium">Sent with this version</h2>
             <ul class="mt-2 space-y-1 text-sm">
                 <li v-for="s in sent" :key="`${s.job_id}-${s.occurred_at}`">

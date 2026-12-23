@@ -312,7 +312,7 @@ const submit = () =>
         .submit(update());
 
 const textarea =
-    'w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none';
+    'w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none';
 const err = (key: string) => (form.errors as Record<string, string>)[key];
 </script>
 
@@ -392,7 +392,7 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
             <div
                 v-for="(row, i) in form.routeRows"
                 :key="row.route"
-                class="grid gap-2 rounded-md border p-3"
+                class="grid gap-2 rounded-md border bg-card p-3"
             >
                 <label class="flex items-center gap-2 text-sm">
                     <input v-model="row.enabled" type="checkbox" />
@@ -407,7 +407,7 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
             </div>
         </section>
 
-        <section class="grid gap-4 rounded-lg border p-4">
+        <section class="grid gap-4 rounded-lg border bg-card p-4">
             <div>
                 <h2 class="text-sm font-medium">Where and when you work</h2>
                 <p class="text-xs text-muted-foreground">
@@ -698,7 +698,10 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
             />
         </div>
 
-        <section v-if="p.active_cv" class="grid gap-3 rounded-lg border p-4">
+        <section
+            v-if="p.active_cv"
+            class="grid gap-3 rounded-lg border bg-card p-4"
+        >
             <div class="flex items-baseline justify-between gap-4">
                 <h2 class="text-sm font-medium">From your CV</h2>
                 <Link
