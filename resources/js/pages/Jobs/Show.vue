@@ -9,12 +9,21 @@ import type { ReplyRow } from '@/components/ReplySuggestion.vue';
 import WaitingReplies from '@/components/WaitingReplies.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSub,
+    DropdownMenuSubContent,
+    DropdownMenuSubTrigger,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Spinner } from '@/components/ui/spinner';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { board } from '@/routes';
 import { show as showCv } from '@/routes/cv';
-import { checkNow, recheck } from '@/routes/jobs';
+import { checkNow, recheck, stage as moveStage } from '@/routes/jobs';
 import { file as eventFile, store as storeEvent } from '@/routes/jobs/events';
 
 type Requirement = {
@@ -116,6 +125,7 @@ const props = defineProps<{
     activeCvId: number | null;
     pendingReplies: ReplyRow[];
     waitingReplies: ReplyRow[];
+    closedReasons: string[];
     facts: {
         id: number;
         country: string;
@@ -167,6 +177,21 @@ const fitExplained = computed(() => {
 });
 const latest = computed(() => props.assessments[0]);
 const label = (v?: string | null) => (v ?? '').replaceAll('_', ' ');
+
+const stageTitles: Record<string, string> = {
+    inbox: 'Inbox',
+    shortlisted: 'Shortlisted',
+    applied: 'Applied',
+    in_process: 'In process',
+    offer: 'Offer',
+};
+const openStages = Object.keys(stageTitles);
+const moveTo = (to: string, closedReason?: string) =>
+    router.patch(
+        moveStage(props.job.id).url,
+        { stage: to, closed_reason: closedReason ?? null },
+        { preserveScroll: true },
+    );
 const list = (v?: string[]) => (v?.length ? v.join(', ') : '—');
 const date = (v: string) => new Date(v).toLocaleDateString();
 const salary = computed(() => {
@@ -250,6 +275,41 @@ const field =
                     <Badge v-if="job.skip_reason" variant="destructive"
                         >auto-skipped: {{ label(job.skip_reason) }}</Badge
                     >
+                    <DropdownMenu>
+                        <DropdownMenuTrigger as-child>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                class="h-6 px-2 text-xs"
+                                data-test="move-job"
+                                >Move to…</Button
+                            >
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start">
+                            <DropdownMenuItem
+                                v-for="s in openStages.filter(
+                                    (s) => s !== job.stage,
+                                )"
+                                :key="s"
+                                @select="moveTo(s)"
+                                >{{ stageTitles[s] }}</DropdownMenuItem
+                            >
+                            <DropdownMenuSub>
+                                <DropdownMenuSubTrigger
+                                    >Closed</DropdownMenuSubTrigger
+                                >
+                                <DropdownMenuSubContent>
+                                    <DropdownMenuItem
+                                        v-for="r in closedReasons"
+                                        :key="r"
+                                        class="capitalize"
+                                        @select="moveTo('closed', r)"
+                                        >{{ label(r) }}</DropdownMenuItem
+                                    >
+                                </DropdownMenuSubContent>
+                            </DropdownMenuSub>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                     <Badge v-if="job.posting_closed" variant="destructive"
                         >posting closed</Badge
                     >

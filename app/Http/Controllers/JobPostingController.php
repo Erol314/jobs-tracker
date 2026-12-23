@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Assessment\Assessments;
 use App\Discovery\Boards;
 use App\Enums\AssessmentStatus;
+use App\Enums\ClosedReason;
 use App\Enums\MailStatus;
 use App\Http\Requests\StoreJobPostingRequest;
 use App\Ingest\PageFetcher;
@@ -84,6 +85,7 @@ class JobPostingController extends Controller
                     'has_file' => $e->file_path !== null,
                     'cv_version' => $e->cvVersion?->only(['id', 'number', 'label']),
                 ]),
+            'closedReasons' => array_column(ClosedReason::cases(), 'value'),
             'cvVersions' => CvVersion::orderByDesc('number')->get(['id', 'number', 'label']),
             'activeCvId' => Profile::current()->active_cv_version_id,
             'assessmentMode' => AppSetting::current()->assessment_mode->value,
