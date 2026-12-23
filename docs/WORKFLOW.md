@@ -1,0 +1,72 @@
+# Development workflow
+
+How a change is built here, for people and for AI agents. The steps follow a generic feature workflow (spec, plan,
+build, verify, video, hand-off); this file holds what is specific to this project.
+
+## Branches
+
+- `main` is protected: changes reach it only through a pull request, and the `ci` check must pass.
+- One branch per change: `feat/...`, `fix/...`, `chore/...`, `docs/...`. Commit messages follow Conventional Commits.
+
+## Checks
+
+One command runs everything CI runs:
+
+```bash
+composer ci:check   # vp check (format + lint), vue-tsc, Pint, PHPStan level 7, Pest
+```
+
+While working, the quicker parts:
+
+```bash
+php artisan test --compact --filter=SomeTest
+vendor/bin/pint --dirty
+vendor/bin/phpstan analyse
+npx vp check --fix
+```
+
+Tests check the data, not only the response: assert what was stored, not just the redirect or the toast.
+
+## Demo videos
+
+A short video of a feature, recorded on **sample data only**. The app holds a real CV, salary and job history, so
+never record or screenshot the main database. The demo database is separate: connection `demo`, file
+`database/demo.sqlite`, filled by `php artisan demo:reset` (seeder: `database/seeders/DemoSeeder.php`).
+
+```bash
+npm run dev                                    # or npm run build: the demo server needs the assets
+npm run demo -- keyword-autocomplete           # → storage/app/demo-videos/<scenario>-after-<time>.mp4
+npm run demo -- keyword-autocomplete --label=before
+```
+
+`scripts/demo/record.mjs` resets the demo database, serves it on <http://127.0.0.1:8001> (its own session cookie, so
+it never logs you out of the real app), logs in as the demo user, runs the scenario with captions and a visible
+cursor, and writes the video and a `.results.md` with the scenario's checks. It exits with 1 when a check fails.
+
+To look around the demo by hand: `php artisan demo:reset`, then
+`DB_CONNECTION=demo SESSION_COOKIE=jobs_tracker_demo_session php artisan serve --host=127.0.0.1 --port=8001 --no-reload`,
+and log in as `demo@example.test` / `demo-password`.
+
+### Writing a scenario
+
+A scenario is `scripts/demo/scenarios/<name>.mjs` exporting one async function. It receives:
+
+| helper                    | what it does                                                        |
+| ------------------------- | ------------------------------------------------------------------- |
+| `page`                    | the Playwright page, already logged in; `page.goto('/job-profile')` |
+| `caption(text, ms)`       | shows a caption bar until the next one, then waits `ms`             |
+| `typeSlowly(text)`        | types at a speed a viewer can follow                                |
+| `pause(ms)`               | waits, so the viewer can read the screen                            |
+| `php(expression)`         | evaluates PHP against the demo database and returns it as JSON      |
+| `check(name, ok, detail)` | records a result for the `.results.md`                              |
+
+End every scenario with `check`s on the stored data through `php(...)`: the video shows the change, the checks prove it.
+Keep videos under about a minute. Add sample data to `DemoSeeder` when a scenario needs it; it must stay made up.
+
+Playwright uses its own Chromium when installed (`npx playwright install chromium`), otherwise the newest one in
+`~/.cache/ms-playwright`. `ffmpeg` turns the recording into MP4; without it the video stays WebM.
+
+### Sharing a video
+
+Videos stay in `storage/app/demo-videos/` (git-ignored). To show one in a pull request, drag the MP4 into the PR
+description on GitHub.
