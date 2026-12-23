@@ -51,6 +51,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('gmail/callback', [GmailConnectionController::class, 'callback'])->name('gmail.callback');
     Route::delete('mail', [MailAccountController::class, 'disconnect'])->name('mail.disconnect');
     Route::get('replies', [RepliesController::class, 'index'])->name('replies.index');
+    Route::post('replies/sort', [RepliesController::class, 'sort'])->name('replies.sort');
     Route::post('replies/{mailMessage}/accept', [RepliesController::class, 'accept'])->name('replies.accept');
     Route::post('replies/{mailMessage}/dismiss', [RepliesController::class, 'dismiss'])->name('replies.dismiss');
     Route::post('mail/check', [MailAccountController::class, 'check'])->name('mail.check');

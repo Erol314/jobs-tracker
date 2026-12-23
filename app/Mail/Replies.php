@@ -5,6 +5,7 @@ namespace App\Mail;
 use App\Enums\AssessmentMode;
 use App\Enums\MailStatus;
 use App\Jobs\ClassifyReply;
+use App\Jobs\RunClaudeCodeReplies;
 use App\Models\AppSetting;
 use App\Models\MailMessage;
 
@@ -31,5 +32,21 @@ final class Replies
         }
 
         return $messages->count();
+    }
+
+    /**
+     * Claude Code mode: starts Claude Code on this machine to sort the waiting replies, as if the owner had typed the
+     * command. They show as "being read" until the run saves a verdict or gives up.
+     *
+     * @return int how many replies it was started for
+     */
+    public static function sortInClaudeCode(): int
+    {
+        $count = MailMessage::where('status', MailStatus::Waiting)->update(['run_requested_at' => now(), 'error' => null]);
+        if ($count > 0) {
+            RunClaudeCodeReplies::dispatch();
+        }
+
+        return $count;
     }
 }

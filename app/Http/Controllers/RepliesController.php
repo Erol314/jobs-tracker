@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AssessmentMode;
 use App\Enums\MailStatus;
 use App\Enums\Stage;
+use App\Mail\Replies;
 use App\Mail\ReplySuggestion;
 use App\Models\AppSetting;
 use App\Models\MailAccount;
@@ -11,6 +13,7 @@ use App\Models\MailMessage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -37,7 +40,7 @@ class RepliesController extends Controller
             'recent' => $rows($recent()->where('status', MailStatus::Classified)
                 ->where(fn (Builder $q) => $q->whereNull('suggested_stage')->orWhereNotNull('suggestion_handled_at'))),
             'unmatched' => $rows($recent()->whereIn('status', [MailStatus::Unrelated, MailStatus::Failed])),
-            'waiting' => MailMessage::whereIn('status', [MailStatus::Waiting, MailStatus::Queued])->count(),
+            'waiting' => $rows(MailMessage::whereIn('status', [MailStatus::Waiting, MailStatus::Queued])),
             'assessmentMode' => AppSetting::current()->assessment_mode->value,
         ]);
     }
@@ -50,6 +53,21 @@ class RepliesController extends Controller
     {
         return array_values($query->with('jobPosting.company')->latest('received_at')->limit(self::LIMIT)->get()
             ->map(fn (MailMessage $m) => $m->toRow($account))->all());
+    }
+
+    /** Sorts the waiting replies now: Claude Code mode starts Claude Code; API mode hands them to the queue. */
+    public function sort(): RedirectResponse
+    {
+        if (AppSetting::current()->assessment_mode === AssessmentMode::ClaudeCode) {
+            $count = Replies::sortInClaudeCode();
+            $message = $count === 0 ? __('No replies are waiting.') : __('Claude Code is reading :count :replies…', ['count' => $count, 'replies' => Str::plural('reply', $count)]);
+        } else {
+            $count = Replies::resume();
+            $message = $count === 0 ? __('No replies are waiting.') : __('Sorting :count :replies…', ['count' => $count, 'replies' => Str::plural('reply', $count)]);
+        }
+        Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
+
+        return back();
     }
 
     public function accept(MailMessage $mailMessage): RedirectResponse

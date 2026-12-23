@@ -38,7 +38,7 @@ class DemoSeeder extends Seeder
     Languages: Serbian (native), English (C1)
     TEXT;
 
-    /** A connected (made-up) Gmail mailbox with two sorted replies: an interview invite and a newsletter. */
+    /** A connected (made-up) Gmail mailbox: two sorted replies (an interview invite, a newsletter) and one not read yet. */
     private function replies(): void
     {
         MailAccount::create(['provider' => 'gmail', 'email' => self::EMAIL, 'refresh_token' => 'demo-not-a-token', 'last_synced_at' => now()->subMinutes(20)]);
@@ -61,6 +61,14 @@ class DemoSeeder extends Seeder
             'received_at' => now()->subDay(), 'status' => MailStatus::Waiting,
         ]);
         ReplyClassification::save($newsletter, ['job_id' => null, 'category' => 'other', 'summary' => 'A company newsletter, not about an application.'], $jobs);
+
+        // Found by the last check, linked to its likely job, not read by Claude yet.
+        MailMessage::create([
+            'provider' => 'gmail', 'provider_message_id' => 'demo0000000003', 'thread_id' => 'demo0000000001',
+            'from_name' => 'Ana Petrović (Tailspin Travel)', 'from_email' => 'ana@tailspin.example',
+            'subject' => 'Re: Senior PHP Engineer: next steps', 'snippet' => 'Thanks, Tuesday at 10:00 works. I will send an invite…',
+            'received_at' => now()->subMinutes(25), 'status' => MailStatus::Waiting, 'job_posting_id' => $tailspin->id,
+        ]);
     }
 
     public function run(): void

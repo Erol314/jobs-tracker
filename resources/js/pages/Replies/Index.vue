@@ -2,6 +2,7 @@
 import { Head, Link } from '@inertiajs/vue3';
 import ReplySuggestion from '@/components/ReplySuggestion.vue';
 import type { ReplyRow } from '@/components/ReplySuggestion.vue';
+import WaitingReplies from '@/components/WaitingReplies.vue';
 import { edit as editEmail } from '@/routes/email-settings';
 import { index } from '@/routes/replies';
 
@@ -14,7 +15,7 @@ defineProps<{
     pending: ReplyRow[];
     recent: ReplyRow[];
     unmatched: ReplyRow[];
-    waiting: number;
+    waiting: ReplyRow[];
     assessmentMode: 'api' | 'claude_code';
 }>();
 
@@ -42,17 +43,13 @@ defineOptions({
             <template v-if="account.last_check_result"
                 >Last check: {{ account.last_check_result }}</template
             >
-            <template v-if="waiting">
-                {{ waiting }} reply(ies) waiting for Claude.<template
-                    v-if="assessmentMode === 'claude_code'"
-                >
-                    In Claude Code, type
-                    <code class="font-mono"
-                        >/mcp__jobs-tracker__check-replies</code
-                    >.</template
-                ></template
-            >
         </p>
+
+        <WaitingReplies
+            :replies="waiting"
+            :assessment-mode="assessmentMode"
+            show-job-link
+        />
 
         <section class="grid gap-2">
             <h2 class="font-medium">Waiting for you</h2>

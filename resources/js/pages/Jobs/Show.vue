@@ -6,6 +6,7 @@ import CopyValue from '@/components/CopyValue.vue';
 import InputError from '@/components/InputError.vue';
 import ReplySuggestion from '@/components/ReplySuggestion.vue';
 import type { ReplyRow } from '@/components/ReplySuggestion.vue';
+import WaitingReplies from '@/components/WaitingReplies.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -114,6 +115,7 @@ const props = defineProps<{
     assessmentMode: 'api' | 'claude_code';
     activeCvId: number | null;
     pendingReplies: ReplyRow[];
+    waitingReplies: ReplyRow[];
     facts: {
         id: number;
         country: string;
@@ -512,10 +514,14 @@ const field =
         </section>
 
         <section
-            v-if="pendingReplies.length"
+            v-if="pendingReplies.length || waitingReplies.length"
             class="grid gap-2 rounded-lg border border-primary bg-card p-4"
         >
             <h2 class="font-medium">Reply from the employer</h2>
+            <WaitingReplies
+                :replies="waitingReplies"
+                :assessment-mode="assessmentMode"
+            />
             <ReplySuggestion
                 v-for="r in pendingReplies"
                 :key="r.id"

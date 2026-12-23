@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Enums\ClosedReason;
+use App\Enums\MailStatus;
 use App\Enums\Stage;
 use App\Models\JobPosting;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -14,7 +16,10 @@ class BoardController extends Controller
 {
     public function index(Request $request): Response
     {
-        $query = JobPosting::with(['company', 'latestAssessment']);
+        $query = JobPosting::with(['company', 'latestAssessment'])->withCount([
+            'mailMessages as replies_waiting' => fn (Builder $q) => $q->whereIn('status', [MailStatus::Waiting, MailStatus::Queued]),
+            'mailMessages as replies_to_review' => fn (Builder $q) => $q->whereNotNull('suggested_stage')->whereNull('suggestion_handled_at'),
+        ]);
 
         if ($request->query('view') === 'skipped') {
             return Inertia::render('Board', [
@@ -89,6 +94,11 @@ class BoardController extends Controller
             'outside_hours' => $this->outsideHours($job),
             'distance_km' => $a?->data['location']['distance_km'] ?? null,
             'quote' => $a?->data['eligibility']['quote'] ?? null,
+            'reply' => match (true) {
+                $job->replies_to_review > 0 => 'review',
+                $job->replies_waiting > 0 => 'waiting',
+                default => null,
+            },
         ];
     }
 }

@@ -28,6 +28,7 @@ class MailMessage extends Model
             'suggested_stage' => Stage::class,
             'suggested_closed_reason' => ClosedReason::class,
             'suggestion_handled_at' => 'datetime',
+            'run_requested_at' => 'datetime',
         ];
     }
 
@@ -65,6 +66,8 @@ class MailMessage extends Model
             'web_url' => $account?->provider === $this->provider ? $account->provider()->webUrl($account, $this->provider_message_id) : null,
             'provider_label' => $account?->provider()->label(),
             'error' => $this->error,
+            'waiting' => in_array($this->status, [MailStatus::Waiting, MailStatus::Queued], true),
+            'running' => $this->status === MailStatus::Queued || $this->run_requested_at !== null,
         ];
     }
 }

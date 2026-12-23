@@ -4,9 +4,11 @@ namespace App\Jobs;
 
 use App\Enums\AssessmentMode;
 use App\Enums\MailStatus;
+use App\Mail\FoundMessage;
 use App\Mail\MailAuthFailed;
 use App\Mail\MailProviders;
 use App\Mail\MailSearch;
+use App\Mail\Replies;
 use App\Mail\ReplyClassification;
 use App\Models\AppSetting;
 use App\Models\JobPosting;
@@ -75,6 +77,7 @@ class SyncMailbox implements ShouldBeUnique, ShouldQueue
                     'snippet' => $message->snippet,
                     'received_at' => $message->receivedAt,
                     'status' => $status,
+                    'job_posting_id' => $this->likelyJob($message, $jobs),
                 ]);
                 if ($row->wasRecentlyCreated) {
                     $stored++;
@@ -87,6 +90,9 @@ class SyncMailbox implements ShouldBeUnique, ShouldQueue
             $account->update(['last_error' => "Access to the mailbox was refused ({$e->getMessage()}). Reconnect it."]);
 
             return;
+        }
+        if ($stored > 0 && $status === MailStatus::Waiting) {
+            Replies::sortInClaudeCode(); // Claude Code mode: sort them now, without waiting for the owner
         }
 
         $result = self::describe(count($names), $stored, $caughtUp);
@@ -139,6 +145,29 @@ class SyncMailbox implements ShouldBeUnique, ShouldQueue
         }
 
         return $start === null || $start->isBefore($limit) ? $limit : $start;
+    }
+
+    /**
+     * The job a new message is most likely about, so it shows on that job before Claude has read it: the one active
+     * job whose company the sender, subject or preview names (or the only company searched for). Claude decides.
+     *
+     * @param  Collection<int, JobPosting>  $jobs
+     */
+    private function likelyJob(FoundMessage $message, Collection $jobs): ?int
+    {
+        $text = mb_strtolower(implode(' ', [$message->fromName, $message->fromEmail, $message->subject, $message->snippet]));
+        // The sender's domain names the company too: mail.synmatch.app → "synmatch", which starts "Synmatch AI".
+        $parts = explode('.', mb_strtolower((string) str($message->fromEmail)->after('@')));
+        $label = count($parts) >= 2 ? str_replace('-', '', $parts[count($parts) - 2]) : '';
+        $byCompany = $jobs->groupBy(fn (JobPosting $job) => mb_strtolower(MailSearch::cleanName((string) $job->company?->name)));
+        $named = $byCompany->filter(fn (Collection $group, string $name) => $name !== ''
+            && (str_contains($text, $name) || (mb_strlen($label) >= 4 && str_starts_with(str_replace([' ', '.', '-'], '', $name), $label))));
+        if ($named->isEmpty() && $byCompany->count() === 1) {
+            $named = $byCompany;
+        }
+        $candidates = $named->flatten(1);
+
+        return $candidates->count() === 1 ? $candidates->first()?->id : null;
     }
 
     /**

@@ -4,6 +4,7 @@ use App\Enums\AssessmentMode;
 use App\Enums\MailStatus;
 use App\Enums\Stage;
 use App\Jobs\ClassifyReply;
+use App\Jobs\RunClaudeCodeReplies;
 use App\Jobs\SyncMailbox;
 use App\Mail\FoundMessage;
 use App\Mail\Gmail\GmailClient;
@@ -42,14 +43,14 @@ function gmailMessage(string $id): FoundMessage
 }
 
 /** A GmailClient double that returns the given IDs and records the queries it was asked. */
-function fakeGmail(array $ids = []): object
+function fakeGmail(array $ids = [], ?Closure $make = null): object
 {
-    $fake = new class($ids) extends GmailClient
+    $fake = new class($ids, $make) extends GmailClient
     {
         /** @var list<string> */
         public array $queries = [];
 
-        public function __construct(private array $ids) {}
+        public function __construct(private array $ids, private ?Closure $make) {}
 
         public function search(MailAccount $account, MailSearch $search, int $max): array
         {
@@ -60,7 +61,7 @@ function fakeGmail(array $ids = []): object
 
         public function message(MailAccount $account, string $id): FoundMessage
         {
-            return gmailMessage($id);
+            return $this->make ? ($this->make)($id) : gmailMessage($id);
         }
     };
     app()->instance(GmailClient::class, $fake);
@@ -208,6 +209,7 @@ it('searches from an hour before the last check afterwards', function () {
 });
 
 it('leaves messages waiting in Claude Code mode', function () {
+    Queue::fake();
     AppSetting::current()->update(['assessment_mode' => AssessmentMode::ClaudeCode]);
     connectGmail();
     activeJob();
@@ -315,4 +317,80 @@ it('reports a refused mailbox when checking now', function () {
 
     $this->post('/mail/check')->assertInertiaFlash('toast.type', 'error')
         ->assertInertiaFlash('toast.message', 'Access to the mailbox was refused (invalid_grant). Reconnect it.');
+});
+
+it('links a new message to the job whose company it names', function () {
+    connectGmail();
+    $tailspin = activeJob();
+    activeJob('Fabrikam Health');
+    fakeGmail(['m1']);
+
+    runMailSync();
+
+    expect(MailMessage::sole()->job_posting_id)->toBe($tailspin->id);
+});
+
+it('links a new message by the sender\'s domain', function () {
+    connectGmail();
+    activeJob();
+    $synmatch = activeJob('Synmatch AI (recruiter for an unnamed client)');
+    fakeGmail(['m1', 'm2', 'm3'], fn (string $id) => new FoundMessage($id, null, 'Ana', match ($id) {
+        'm1' => 'ana@synmatch.ai', 'm2' => 'ana@mail.synmatch.app', 'm3' => 'ana@gmail.com',
+    }, 'Your application', 'Hi Marko', CarbonImmutable::parse('2026-12-20 10:00')));
+
+    runMailSync();
+
+    expect(MailMessage::pluck('job_posting_id', 'provider_message_id')->sortKeys()->all())
+        ->toBe(['m1' => $synmatch->id, 'm2' => $synmatch->id, 'm3' => null]);
+});
+
+it('links a new message to the only company searched for', function () {
+    connectGmail();
+    $northwind = activeJob('Northwind Payments');
+    fakeGmail(['m1']); // names Tailspin, but Gmail found it in a search for Northwind only
+
+    runMailSync();
+
+    expect(MailMessage::sole()->job_posting_id)->toBe($northwind->id);
+});
+
+it('links nothing when more than one job could match', function () {
+    connectGmail();
+    activeJob();
+    activeJob(stage: Stage::InProcess);
+    fakeGmail(['m1']);
+
+    runMailSync();
+
+    expect(MailMessage::sole()->job_posting_id)->toBeNull();
+});
+
+it('starts Claude Code to sort new replies in Claude Code mode', function () {
+    Queue::fake();
+    AppSetting::current()->update(['assessment_mode' => AssessmentMode::ClaudeCode]);
+    connectGmail();
+    activeJob();
+    fakeGmail(['m1']);
+
+    runMailSync();
+
+    Queue::assertPushed(RunClaudeCodeReplies::class, 1);
+    expect(MailMessage::sole()->run_requested_at)->not->toBeNull();
+
+    runMailSync(); // nothing new: no run
+
+    Queue::assertPushed(RunClaudeCodeReplies::class, 1);
+});
+
+it('does not start Claude Code in API mode', function () {
+    Queue::fake();
+    AppSetting::current()->update(['assessment_mode' => AssessmentMode::Api, 'claude_api_key' => 'sk-test']);
+    connectGmail();
+    activeJob();
+    fakeGmail(['m1']);
+
+    runMailSync();
+
+    Queue::assertNotPushed(RunClaudeCodeReplies::class);
+    Queue::assertPushed(ClassifyReply::class);
 });

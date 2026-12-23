@@ -99,7 +99,7 @@ class ReplyClassification
 
         return DB::transaction(function () use ($message, $category, $summary, $job) {
             if ($job === null) {
-                $message->update(['status' => MailStatus::Unrelated, 'category' => $category, 'summary' => $summary, 'error' => null]);
+                $message->update(['status' => MailStatus::Unrelated, 'job_posting_id' => null, 'category' => $category, 'summary' => $summary, 'error' => null, 'run_requested_at' => null]);
 
                 return $message;
             }
@@ -112,6 +112,7 @@ class ReplyClassification
                 'suggested_stage' => $stage,
                 'suggested_closed_reason' => $reason,
                 'error' => null,
+                'run_requested_at' => null,
             ]);
             $job->events()->create([
                 'type' => EventType::Email,

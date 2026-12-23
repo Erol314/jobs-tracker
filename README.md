@@ -122,7 +122,10 @@ What is read and kept:
 - **What is stored:** the sender, subject, date, Gmail's short preview, and Claude's verdict.
 - **Email bodies:** fetched only while Claude reads them, and never stored.
 
-In Claude Code mode, the replies wait until you type `/mcp__jobs-tracker__check-replies` in Claude Code. To remove
+A reply the check finds shows at once, before Claude reads it: on the Replies page, on its likely job (the one whose
+company the sender or subject names), and as a badge on the board card. In Claude Code mode the app then starts
+Claude Code on this computer to sort it, with your subscription; **Sort now** does the same, or type
+`/mcp__jobs-tracker__check-replies` in Claude Code yourself. To remove
 access, click **Disconnect**, or remove the app at <https://myaccount.google.com/permissions>.
 
 ### Mail providers

@@ -1,15 +1,23 @@
 <?php
 
+use App\Enums\AssessmentMode;
 use App\Enums\ClosedReason;
 use App\Enums\EventType;
 use App\Enums\MailStatus;
 use App\Enums\ReplyCategory;
 use App\Enums\Stage;
+use App\Jobs\ClassifyReply;
+use App\Jobs\RunClaudeCodeReplies;
+use App\Mail\ReplyClassification;
+use App\Models\AppSetting;
 use App\Models\Company;
 use App\Models\JobPosting;
 use App\Models\MailAccount;
 use App\Models\MailMessage;
 use App\Models\User;
+use Illuminate\Process\PendingProcess;
+use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 
 function repliedJob(): JobPosting
@@ -117,7 +125,9 @@ it('lists pending, recent and unmatched replies', function () {
         ->where('pending.0.provider_label', 'Gmail')
         ->has('recent', 1) // the pending one is listed once, under pending
         ->has('unmatched', 2)
-        ->where('waiting', 1));
+        ->has('waiting', 1)
+        ->where('waiting.0.waiting', true)
+        ->where('waiting.0.running', false));
 });
 
 it('shows an empty page when Gmail is not connected', function () {
@@ -136,4 +146,102 @@ it('shows the pending suggestion on the job page', function () {
     $this->get(route('jobs.show', $job))->assertInertia(fn (Assert $page) => $page
         ->has('pendingReplies', 1)
         ->where('pendingReplies.0.id', $message->id));
+});
+
+/** A stand-in for the claude program, so the runner has a path to run (the process itself is faked). */
+function fakeClaudeForReplies(): void
+{
+    $path = tempnam(sys_get_temp_dir(), 'claude');
+    chmod($path, 0755);
+    AppSetting::current()->update(['claude_cli_path' => $path, 'assessment_mode' => AssessmentMode::ClaudeCode]);
+}
+
+it('shows a reply found for a job before Claude has read it', function () {
+    $job = repliedJob();
+    $found = MailMessage::factory()->create(['status' => MailStatus::Waiting, 'job_posting_id' => $job->id, 'subject' => 'Next steps']);
+    MailMessage::factory()->create(['status' => MailStatus::Waiting]); // not linked to this job
+
+    $this->get(route('jobs.show', $job))->assertInertia(fn (Assert $page) => $page
+        ->has('waitingReplies', 1)
+        ->where('waitingReplies.0.id', $found->id)
+        ->where('waitingReplies.0.subject', 'Next steps'));
+});
+
+it('marks board cards with a reply found or to review', function () {
+    $waiting = repliedJob();
+    MailMessage::factory()->create(['status' => MailStatus::Waiting, 'job_posting_id' => $waiting->id]);
+    $review = repliedJob();
+    rejection($review);
+    $quiet = repliedJob();
+
+    $this->get('/board')->assertInertia(fn (Assert $page) => $page->where('lanes.applied', function ($cards) use ($waiting, $review, $quiet) {
+        $replies = collect($cards)->pluck('reply', 'id');
+
+        return $replies[$waiting->id] === 'waiting' && $replies[$review->id] === 'review' && $replies[$quiet->id] === null;
+    }));
+});
+
+it('sorts now with Claude Code in Claude Code mode', function () {
+    Queue::fake();
+    AppSetting::current()->update(['assessment_mode' => AssessmentMode::ClaudeCode]);
+    $message = MailMessage::factory()->create(['status' => MailStatus::Waiting, 'error' => 'Claude Code stopped: Not logged in']);
+
+    $this->post(route('replies.sort'))->assertRedirect()->assertInertiaFlash('toast.message', 'Claude Code is reading 1 reply…');
+
+    Queue::assertPushed(RunClaudeCodeReplies::class);
+    expect($message->fresh()->run_requested_at)->not->toBeNull()->and($message->fresh()->error)->toBeNull();
+});
+
+it('sorts now through the API in API mode', function () {
+    Queue::fake();
+    AppSetting::current()->update(['assessment_mode' => AssessmentMode::Api, 'claude_api_key' => 'sk-test']);
+    $message = MailMessage::factory()->create(['status' => MailStatus::Waiting]);
+
+    $this->post(route('replies.sort'))->assertInertiaFlash('toast.message', 'Sorting 1 reply…');
+
+    Queue::assertPushed(ClassifyReply::class);
+    expect($message->fresh()->status)->toBe(MailStatus::Queued);
+});
+
+it('runs Claude Code with the replies prompt and says why a reply stayed unsorted', function () {
+    fakeClaudeForReplies();
+    Process::fake(['*' => Process::result(json_encode(['is_error' => false, 'result' => 'done']))]);
+    $message = MailMessage::factory()->create(['status' => MailStatus::Waiting, 'run_requested_at' => now()]);
+
+    app()->call([new RunClaudeCodeReplies, 'handle']);
+
+    Process::assertRan(fn (PendingProcess $p) => str_contains(implode(' ', (array) $p->command), 'list-waiting-replies'));
+    $message->refresh();
+    expect($message->run_requested_at)->toBeNull()
+        ->and($message->status)->toBe(MailStatus::Waiting)
+        ->and($message->error)->toBe('Claude Code finished without sorting this reply.');
+});
+
+it('keeps the reason Claude Code gave when it could not run', function () {
+    fakeClaudeForReplies();
+    Process::fake(['*' => Process::result(json_encode(['is_error' => true, 'result' => 'Not logged in · Please run /login']))]);
+    $message = MailMessage::factory()->create(['status' => MailStatus::Waiting, 'run_requested_at' => now()]);
+
+    app()->call([new RunClaudeCodeReplies, 'handle']);
+
+    expect($message->fresh()->error)->toBe('Claude Code stopped: Not logged in · Please run /login');
+});
+
+it('does not start Claude Code when nothing asked for it', function () {
+    fakeClaudeForReplies();
+    MailMessage::factory()->create(['status' => MailStatus::Waiting]);
+
+    app()->call([new RunClaudeCodeReplies, 'handle']);
+
+    Process::assertNothingRan();
+});
+
+it('unlinks a reply Claude finds is about no application', function () {
+    $job = repliedJob();
+    $message = MailMessage::factory()->create(['status' => MailStatus::Waiting, 'job_posting_id' => $job->id, 'run_requested_at' => now()]);
+
+    ReplyClassification::save($message, ['job_id' => null, 'category' => 'other', 'summary' => 'A newsletter.'], ReplyClassification::activeJobs());
+
+    $message->refresh();
+    expect($message->status)->toBe(MailStatus::Unrelated)->and($message->job_posting_id)->toBeNull()->and($message->run_requested_at)->toBeNull();
 });

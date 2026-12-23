@@ -19,6 +19,8 @@ export type ReplyRow = {
     web_url: string | null;
     provider_label: string | null;
     error: string | null;
+    waiting: boolean;
+    running: boolean;
 };
 
 defineProps<{ reply: ReplyRow; showJobLink?: boolean }>();

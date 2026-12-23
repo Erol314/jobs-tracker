@@ -16,6 +16,7 @@ export type JobCardData = {
     skip_reason: string | null;
     eligibility_reason: string | null;
     quote: string | null;
+    reply?: 'waiting' | 'review' | null;
     priority?: boolean;
     outside_hours?: boolean;
     distance_km?: number | null;
@@ -88,6 +89,21 @@ const label = (v: string) => v.replaceAll('_', ' ');
             >
             <Badge v-if="card.posting_closed" variant="destructive"
                 >posting closed</Badge
+            >
+            <Badge
+                v-if="card.reply === 'review'"
+                class="bg-primary text-primary-foreground"
+                title="Claude read a reply and suggests a stage change"
+                data-test="reply-badge"
+                >reply: review</Badge
+            >
+            <Badge
+                v-else-if="card.reply === 'waiting'"
+                variant="outline"
+                class="border-amber-500 text-amber-600"
+                title="An email that names this company, not read by Claude yet"
+                data-test="reply-badge"
+                >reply found</Badge
             >
         </div>
         <div class="mt-1 text-xs text-muted-foreground">

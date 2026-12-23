@@ -13,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * @property list<string>|null $allowed_countries
+ * @property-read int|null $replies_waiting from withCount on the board
+ * @property-read int|null $replies_to_review from withCount on the board
  */
 class JobPosting extends Model
 {
