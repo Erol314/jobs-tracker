@@ -90,6 +90,23 @@ it('requires a reason to close a job', function () {
     expect($job->fresh()->closed_reason)->toBe(ClosedReason::Ghosted);
 });
 
+it('takes an auto-skipped job off the skipped list when it is moved onward', function () {
+    $job = jobWith('not_eligible', 40, ['skip_reason' => 'not_eligible']);
+
+    $this->patch("/jobs/{$job->id}/stage", ['stage' => 'applied'])->assertRedirect();
+
+    $job->refresh();
+    expect($job->stage)->toBe(Stage::Applied)->and($job->skip_reason)->toBeNull()->and($job->overridden_at)->not->toBeNull();
+});
+
+it('keeps an auto-skipped job skipped when it is closed', function () {
+    $job = jobWith('not_eligible', 40, ['skip_reason' => 'not_eligible']);
+
+    $this->patch("/jobs/{$job->id}/stage", ['stage' => 'closed', 'closed_reason' => 'not_interested'])->assertSessionHasNoErrors();
+
+    expect($job->fresh()->skip_reason)->not->toBeNull()->and($job->fresh()->overridden_at)->toBeNull();
+});
+
 it('rejects an unknown stage', function () {
     $job = JobPosting::create(['description' => 'x']);
     $this->patch("/jobs/{$job->id}/stage", ['stage' => 'hired-on-the-moon'])->assertSessionHasErrors('stage');
