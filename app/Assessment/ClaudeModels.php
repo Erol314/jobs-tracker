@@ -85,7 +85,7 @@ class ClaudeModels
     {
         $cached = Cache::get(self::CACHE_KEY);
         if (is_array($cached)) {
-            return $cached;
+            return array_values($cached);
         }
         try {
             $models = $this->gateway->models($apiKey);
