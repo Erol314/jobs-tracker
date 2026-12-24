@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\BoardController;
 use App\Http\Controllers\CvVersionController;
+use App\Http\Controllers\GmailConnectionController;
 use App\Http\Controllers\JobEventController;
 use App\Http\Controllers\JobEventFileController;
 use App\Http\Controllers\JobOverrideController;
@@ -9,6 +10,8 @@ use App\Http\Controllers\JobPostingController;
 use App\Http\Controllers\JobProfileController;
 use App\Http\Controllers\JobRecheckController;
 use App\Http\Controllers\JobStageController;
+use App\Http\Controllers\MailAccountController;
+use App\Http\Controllers\RepliesController;
 use App\Http\Controllers\SourceController;
 use Illuminate\Support\Facades\Route;
 
@@ -43,6 +46,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('jobs/create', [JobPostingController::class, 'create'])->name('jobs.create');
     Route::post('jobs', [JobPostingController::class, 'store'])->name('jobs.store');
     Route::get('jobs/{jobPosting}', [JobPostingController::class, 'show'])->name('jobs.show');
+
+    Route::get('gmail/connect', [GmailConnectionController::class, 'connect'])->name('gmail.connect');
+    Route::get('gmail/callback', [GmailConnectionController::class, 'callback'])->name('gmail.callback');
+    Route::delete('mail', [MailAccountController::class, 'disconnect'])->name('mail.disconnect');
+    Route::get('replies', [RepliesController::class, 'index'])->name('replies.index');
+    Route::post('replies/sort', [RepliesController::class, 'sort'])->name('replies.sort');
+    Route::post('replies/{mailMessage}/accept', [RepliesController::class, 'accept'])->name('replies.accept');
+    Route::post('replies/{mailMessage}/dismiss', [RepliesController::class, 'dismiss'])->name('replies.dismiss');
+    Route::post('mail/check', [MailAccountController::class, 'check'])->name('mail.check');
 });
 
 require __DIR__.'/settings.php';

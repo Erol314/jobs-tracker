@@ -7,6 +7,7 @@ use App\Assessment\ClaudeCodeCli;
 use App\Enums\AssessmentMode;
 use App\Enums\AssessmentStatus;
 use App\Http\Controllers\Controller;
+use App\Mail\Replies;
 use App\Models\AppSetting;
 use App\Models\JobAssessment;
 use Illuminate\Http\RedirectResponse;
@@ -53,6 +54,7 @@ class ClaudeSettingsController extends Controller
 
         $settings = AppSetting::current();
         $settings->update($data);
+        Replies::resume();
         $sent = 0;
         if ($settings->assessment_mode === AssessmentMode::Api && filled($settings->claude_api_key)) {
             $sent = Assessments::sendWaitingToApi();
