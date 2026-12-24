@@ -1,0 +1,104 @@
+<?php
+
+namespace App\Assessment;
+
+use Anthropic\Core\Exceptions\AnthropicException;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * The models the settings page offers. With an API key it is Anthropic's live list (cached for a day), so new
+ * models appear and retired ones go by themselves; without one, or when the API cannot be reached, the built-in list.
+ */
+class ClaudeModels
+{
+    /** Offered when the API cannot be asked. Keep to the newest model of each line. */
+    public const BUILT_IN = [
+        ['id' => 'claude-haiku-5-5', 'name' => 'Claude Haiku 5.5', 'line' => 'haiku'],
+        ['id' => 'claude-sonnet-5-5', 'name' => 'Claude Sonnet 5.5', 'line' => 'sonnet'],
+        ['id' => 'claude-opus-5-5', 'name' => 'Claude Opus 5.5', 'line' => 'opus'],
+        ['id' => 'claude-fable-5-2', 'name' => 'Claude Fable 5.2', 'line' => 'fable'],
+    ];
+
+    /** USD per million input / output tokens, for the models whose price is known here. The API does not give prices. */
+    public const PRICES = [
+        'claude-haiku-5-5' => [0.1, 0.5],
+        'claude-haiku-4-5' => [1, 5],
+        'claude-sonnet-5-5' => [2, 10],
+        'claude-sonnet-5' => [2, 10],
+        'claude-sonnet-4-6' => [3, 15],
+        'claude-opus-5-5' => [4, 20],
+        'claude-opus-5' => [5, 25],
+        'claude-opus-4-8' => [5, 25],
+        'claude-opus-4-7' => [5, 25],
+        'claude-opus-4-6' => [5, 25],
+        'claude-fable-5-2' => [8, 40],
+        'claude-fable-5-1' => [10, 50],
+        'claude-fable-5' => [10, 50],
+        'claude-mythos-5-2' => [8, 40],
+        'claude-mythos-5-1' => [10, 50],
+    ];
+
+    /** Lines from cheapest to dearest; the order of the groups in the list. */
+    private const LINE_ORDER = ['haiku', 'sonnet', 'opus', 'fable', 'mythos'];
+
+    private const CACHE_KEY = 'claude-models';
+
+    public function __construct(private ClaudeGateway $gateway) {}
+
+    /**
+     * @return array{live: bool, models: list<array{id: string, name: string, line: string|null, deprecated: bool, retires_at: string|null, price: array{0: float|int, 1: float|int}|null}>}
+     */
+    public function list(?string $apiKey): array
+    {
+        $live = filled($apiKey) ? $this->fetch($apiKey) : null;
+        $models = $live ?? array_map(fn (array $m) => [...$m, 'deprecated' => false, 'retires_at' => null, 'created_at' => ''], self::BUILT_IN);
+
+        // Cheapest line first; within a line the newest first, models headed for retirement last.
+        $rank = fn (array $m) => [
+            array_search($m['line'], self::LINE_ORDER, true) === false ? 99 : array_search($m['line'], self::LINE_ORDER, true),
+            $m['deprecated'],
+        ];
+        usort($models, fn (array $a, array $b) => $rank($a) <=> $rank($b) ?: strcmp($b['created_at'], $a['created_at']));
+
+        return [
+            'live' => $live !== null,
+            'models' => array_map(fn (array $m) => [
+                'id' => $m['id'],
+                'name' => $m['name'],
+                'line' => $m['line'],
+                'deprecated' => $m['deprecated'],
+                'retires_at' => $m['retires_at'],
+                'price' => self::PRICES[$m['id']] ?? null,
+            ], $models),
+        ];
+    }
+
+    /** Ask the API again on the next page load: after the key changed, or when the owner asks. */
+    public static function forget(): void
+    {
+        Cache::forget(self::CACHE_KEY);
+    }
+
+    /** @return list<array<string, mixed>>|null null when the API cannot be reached */
+    private function fetch(string $apiKey): ?array
+    {
+        $cached = Cache::get(self::CACHE_KEY);
+        if (is_array($cached)) {
+            return $cached;
+        }
+        try {
+            $models = $this->gateway->models($apiKey);
+        } catch (AnthropicException $e) {
+            Log::warning('Could not list Claude models: '.$e->getMessage());
+
+            return null; // not cached: the next page load tries again
+        }
+        if ($models === []) {
+            return null;
+        }
+        Cache::put(self::CACHE_KEY, $models, now()->addDay());
+
+        return $models;
+    }
+}
