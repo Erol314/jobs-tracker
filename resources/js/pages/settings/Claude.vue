@@ -103,7 +103,7 @@ const submit = () =>
                 <label
                     v-for="m in modes"
                     :key="m.value"
-                    class="flex cursor-pointer gap-3 rounded-md border p-3 text-sm has-[:checked]:border-primary"
+                    class="flex cursor-pointer gap-3 rounded-md border bg-card p-3 text-sm has-[:checked]:border-primary"
                 >
                     <input
                         v-model="form.assessment_mode"

@@ -44,7 +44,7 @@ const submit = () => form.submit(store());
                 id="text"
                 v-model="form.text"
                 rows="12"
-                class="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                class="w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
             />
             <InputError :message="form.errors.text" />
         </div>

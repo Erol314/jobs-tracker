@@ -37,7 +37,7 @@ const handleRegisterSuccess = () => {
             description="Manage your passkeys for passwordless sign-in"
         />
 
-        <div class="overflow-hidden rounded-lg border border-border">
+        <div class="overflow-hidden rounded-lg border border-border bg-card">
             <template v-if="passkeys.length">
                 <PasskeyItem
                     v-for="passkey in passkeys"
