@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" width="1200" height="520" role="img" aria-labelledby="t d">
+  <title id="t">How Jobs Tracker works</title>
+  <desc id="d">Jobs are fetched from job boards, filtered cheaply by keywords and known facts, checked by Claude for whether the company can hire you, scored against your CV, and tracked on a board. Jobs that fail a check are auto-skipped with the reason. Gmail replies are sorted by Claude and suggest the next stage.</desc>
+  <style>
+    .bg { fill: #ffffff; }
+    .card { fill: #f8fafc; stroke: #e2e8f0; stroke-width: 1.5; }
+    .card-hl { fill: #fff7f3; stroke: #d97757; stroke-width: 2; }
+    .h { font: 700 19px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #0f172a; }
+    .title { font: 700 17px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #0f172a; }
+    .body { font: 400 13.5px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #475569; }
+    .num { font: 700 13px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #94a3b8; }
+    .chip-t { font: 600 12px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    .small { font: 400 12.5px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #64748b; }
+    .strong { font: 600 14px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #0f172a; }
+    .arrow { stroke: #94a3b8; stroke-width: 2; fill: none; }
+    .ah { fill: #94a3b8; }
+    .skip-box { fill: #fef2f2; stroke: #fca5a5; stroke-width: 1.5; }
+    .skip-line { stroke: #ef4444; stroke-width: 1.8; stroke-dasharray: 5 4; fill: none; }
+    .skip-ah { fill: #ef4444; }
+    .mail-box { fill: #eff6ff; stroke: #93c5fd; stroke-width: 1.5; }
+    .mail-line { stroke: #3b82f6; stroke-width: 1.8; stroke-dasharray: 5 4; fill: none; }
+    .mail-ah { fill: #3b82f6; }
+    .pill { fill: #f1f5f9; stroke: #e2e8f0; }
+    .c1 { --a: #6366f1; } .c2 { --a: #0d9488; } .c3 { --a: #d97757; } .c4 { --a: #d97706; } .c5 { --a: #16a34a; }
+    .tile { fill: var(--a); fill-opacity: 0.12; }
+    .ico { stroke: var(--a); stroke-width: 2.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .ico-f { fill: var(--a); }
+    .chip { fill: var(--a); fill-opacity: 0.13; }
+    .chip-c { fill: var(--a); }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #0d1117; }
+      .card { fill: #161b22; stroke: #30363d; }
+      .card-hl { fill: #231a17; stroke: #d97757; }
+      .h, .title, .strong { fill: #e6edf3; }
+      .body { fill: #9da7b3; }
+      .small { fill: #8b949e; }
+      .num { fill: #6e7681; }
+      .arrow { stroke: #6e7681; }
+      .ah { fill: #6e7681; }
+      .skip-box { fill: #2a1416; stroke: #7f2a2a; }
+      .mail-box { fill: #0f1d33; stroke: #1f4b8a; }
+      .pill { fill: #161b22; stroke: #30363d; }
+      .tile { fill-opacity: 0.2; }
+      .chip { fill-opacity: 0.22; }
+      .c1 { --a: #818cf8; } .c2 { --a: #2dd4bf; } .c3 { --a: #e8906f; } .c4 { --a: #fbbf24; } .c5 { --a: #4ade80; }
+    }
+  </style>
+
+  <rect class="bg" x="0" y="0" width="1200" height="520" rx="16"/>
+
+  <text class="h" x="20" y="38">How Jobs Tracker works</text>
+  <text class="small" x="1180" y="38" text-anchor="end">Only the jobs you can really get reach your Inbox</text>
+
+  <!-- arrows between cards -->
+  <g>
+    <line class="arrow" x1="226" y1="190" x2="248" y2="190"/><path class="ah" d="M254 190 l-9 -5 v10 z"/>
+    <line class="arrow" x1="466" y1="190" x2="488" y2="190"/><path class="ah" d="M494 190 l-9 -5 v10 z"/>
+    <line class="arrow" x1="706" y1="190" x2="728" y2="190"/><path class="ah" d="M734 190 l-9 -5 v10 z"/>
+    <line class="arrow" x1="946" y1="190" x2="968" y2="190"/><path class="ah" d="M974 190 l-9 -5 v10 z"/>
+  </g>
+
+  <!-- 1. Fetch -->
+  <g class="c1" transform="translate(20,64)">
+    <rect class="card" width="200" height="252" rx="14"/>
+    <rect class="tile" x="20" y="20" width="48" height="48" rx="12"/>
+    <circle class="ico" cx="44" cy="44" r="13"/>
+    <ellipse class="ico" cx="44" cy="44" rx="5.5" ry="13"/>
+    <line class="ico" x1="31" y1="44" x2="57" y2="44"/>
+    <text class="num" x="180" y="36" text-anchor="end">01</text>
+    <text class="title" x="20" y="100">Fetch</text>
+    <text class="body" x="20" y="128">Himalayas, Remotive,</text>
+    <text class="body" x="20" y="148">Remote OK, Arbeitnow,</text>
+    <text class="body" x="20" y="168">or a job you add by</text>
+    <text class="body" x="20" y="188">URL or pasted text</text>
+    <rect class="chip" x="20" y="210" width="102" height="24" rx="12"/>
+    <text class="chip-t chip-c" x="71" y="226" text-anchor="middle">every 6 hours</text>
+  </g>
+
+  <!-- 2. Filter cheaply -->
+  <g class="c2" transform="translate(260,64)">
+    <rect class="card" width="200" height="252" rx="14"/>
+    <rect class="tile" x="20" y="20" width="48" height="48" rx="12"/>
+    <path class="ico" d="M31 33 H57 L47 46 V56 L41 59 V46 Z"/>
+    <text class="num" x="180" y="36" text-anchor="end">02</text>
+    <text class="title" x="20" y="100">Filter cheaply</text>
+    <text class="body" x="20" y="128">Must-have and must-not</text>
+    <text class="body" x="20" y="148">keywords, countries the</text>
+    <text class="body" x="20" y="168">job allows, companies</text>
+    <text class="body" x="20" y="188">known not to hire you</text>
+    <rect class="chip" x="20" y="210" width="84" height="24" rx="12"/>
+    <text class="chip-t chip-c" x="62" y="226" text-anchor="middle">no AI cost</text>
+  </g>
+
+  <!-- 3. Ask Claude -->
+  <g class="c3" transform="translate(500,64)">
+    <rect class="card-hl" width="200" height="252" rx="14"/>
+    <rect class="tile" x="20" y="20" width="48" height="48" rx="12"/>
+    <path class="ico" d="M33 31 H55 a4 4 0 0 1 4 4 V49 a4 4 0 0 1 -4 4 H43 L36 59 V53 H33 a4 4 0 0 1 -4 -4 V35 a4 4 0 0 1 4 -4 Z"/>
+    <text class="chip-t ico-f" x="44" y="48" text-anchor="middle" style="font-size:15px">?</text>
+    <text class="num" x="180" y="36" text-anchor="end">03</text>
+    <text class="title" x="20" y="100">Can they hire you?</text>
+    <text class="body" x="20" y="128">Claude reads the posting</text>
+    <text class="body" x="20" y="148">against where you live,</text>
+    <text class="body" x="20" y="168">your citizenships, and</text>
+    <text class="body" x="20" y="188">employee / B2B / EOR</text>
+    <rect class="chip" x="20" y="210" width="118" height="24" rx="12"/>
+    <text class="chip-t chip-c" x="79" y="226" text-anchor="middle">verdict + quote</text>
+  </g>
+
+  <!-- 4. Score the fit -->
+  <g class="c4" transform="translate(740,64)">
+    <rect class="card" width="200" height="252" rx="14"/>
+    <rect class="tile" x="20" y="20" width="48" height="48" rx="12"/>
+    <line class="ico" x1="34" y1="56" x2="34" y2="47"/>
+    <line class="ico" x1="44" y1="56" x2="44" y2="40"/>
+    <line class="ico" x1="54" y1="56" x2="54" y2="33"/>
+    <text class="num" x="180" y="36" text-anchor="end">04</text>
+    <text class="title" x="20" y="100">Score the fit</text>
+    <text class="body" x="20" y="128">Every requirement in the</text>
+    <text class="body" x="20" y="148">posting is matched with</text>
+    <text class="body" x="20" y="168">your CV, then scored by</text>
+    <text class="body" x="20" y="188">fixed, visible weights</text>
+    <rect class="chip" x="20" y="210" width="128" height="24" rx="12"/>
+    <text class="chip-t chip-c" x="84" y="226" text-anchor="middle">same rule for all</text>
+  </g>
+
+  <!-- 5. Track -->
+  <g class="c5" transform="translate(980,64)">
+    <rect class="card" width="200" height="252" rx="14"/>
+    <rect class="tile" x="20" y="20" width="48" height="48" rx="12"/>
+    <rect class="ico" x="30" y="32" width="8" height="24" rx="2"/>
+    <rect class="ico" x="40" y="32" width="8" height="16" rx="2"/>
+    <rect class="ico" x="50" y="32" width="8" height="20" rx="2"/>
+    <text class="num" x="180" y="36" text-anchor="end">05</text>
+    <text class="title" x="20" y="100">Track</text>
+    <text class="body" x="20" y="128">Inbox → Shortlisted →</text>
+    <text class="body" x="20" y="148">Applied → In process →</text>
+    <text class="body" x="20" y="168">Offer, with notes, files</text>
+    <text class="body" x="20" y="188">and the CV version sent</text>
+    <rect class="chip" x="20" y="210" width="88" height="24" rx="12"/>
+    <text class="chip-t chip-c" x="64" y="226" text-anchor="middle">your board</text>
+  </g>
+
+  <!-- auto-skipped -->
+  <path class="skip-line" d="M360 318 V352"/><path class="skip-ah" d="M360 360 l-5 -9 h10 z"/>
+  <path class="skip-line" d="M600 318 V352"/><path class="skip-ah" d="M600 360 l-5 -9 h10 z"/>
+  <text class="small" x="368" y="342">fails a check</text>
+  <text class="small" x="608" y="342">can't hire you, or wrong place / hours</text>
+  <rect class="skip-box" x="260" y="362" width="440" height="58" rx="12"/>
+  <text class="strong" x="480" y="386" text-anchor="middle">Auto-skipped, with the reason shown</text>
+  <text class="small" x="480" y="406" text-anchor="middle">never deleted · restore it in one click</text>
+
+  <!-- gmail replies -->
+  <rect class="mail-box" x="740" y="362" width="440" height="58" rx="12"/>
+  <text class="strong" x="960" y="386" text-anchor="middle">Gmail replies, read-only, every hour</text>
+  <text class="small" x="960" y="406" text-anchor="middle">Claude sorts them: rejection, interview, test task, offer…</text>
+  <path class="mail-line" d="M1080 360 V326"/><path class="mail-ah" d="M1080 318 l-5 9 h10 z"/>
+  <text class="small" x="1072" y="342" text-anchor="end">suggests the next stage</text>
+
+  <!-- two modes -->
+  <text class="small" x="600" y="466" text-anchor="middle">Claude runs in either mode</text>
+  <rect class="pill" x="352" y="478" width="236" height="28" rx="14"/>
+  <text class="chip-t" x="470" y="497" text-anchor="middle" style="fill:#d97757">Claude API · pay per use</text>
+  <rect class="pill" x="612" y="478" width="236" height="28" rx="14"/>
+  <text class="chip-t" x="730" y="497" text-anchor="middle" style="fill:#d97757">Claude Code + MCP · subscription</text>
+</svg>

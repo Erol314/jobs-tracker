@@ -10,6 +10,10 @@ written only in the description: "must be authorized to work in the EU", "contra
 Deel", "office in Berlin, two days a week". Jobs Tracker fetches postings, reads each one with Claude, compares it
 with your situation and your CV, and puts the jobs you can really get at the top.
 
+![How Jobs Tracker works: fetch from job boards, filter cheaply, ask Claude whether the company can hire you, score the fit against your CV, track it on a board](docs/images/how-it-works.svg)
+
+How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 ## What it does
 
 - **Fetches jobs** from Himalayas, Remotive, Remote OK and Arbeitnow every six hours, or takes a job you add by URL
@@ -57,6 +61,8 @@ app/
   Cv/           CV text extraction and structured CV details
   Mcp/          MCP server, tools and prompts for Claude Code
 ```
+
+The full map, with a diagram for each flow, is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Getting started
 
