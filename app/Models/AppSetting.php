@@ -12,7 +12,7 @@ class AppSetting extends Model
 
     protected function casts(): array
     {
-        return ['claude_api_key' => 'encrypted', 'max_assessments_per_day' => 'integer', 'assessment_mode' => AssessmentMode::class];
+        return ['claude_api_key' => 'encrypted', 'max_assessments_per_day' => 'integer', 'assessment_mode' => AssessmentMode::class, 'auto_check_new_jobs' => 'boolean'];
     }
 
     public static function current(): self

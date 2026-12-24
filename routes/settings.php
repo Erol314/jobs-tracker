@@ -28,6 +28,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('settings/claude', [ClaudeSettingsController::class, 'edit'])->name('claude-settings.edit');
     Route::put('settings/claude', [ClaudeSettingsController::class, 'update'])->name('claude-settings.update');
+    Route::post('settings/claude/check-waiting', [ClaudeSettingsController::class, 'checkWaiting'])->name('claude-settings.check-waiting');
 });
 
 Route::get('.well-known/passkey-endpoints', function () {

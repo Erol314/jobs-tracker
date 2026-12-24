@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Assessment\Assessments;
+use App\Assessment\ClaudeCodeCli;
 use App\Enums\AssessmentMode;
 use App\Enums\AssessmentStatus;
 use App\Http\Controllers\Controller;
@@ -16,7 +17,7 @@ use Inertia\Response;
 
 class ClaudeSettingsController extends Controller
 {
-    public function edit(): Response
+    public function edit(ClaudeCodeCli $cli): Response
     {
         $s = AppSetting::current();
 
@@ -26,7 +27,10 @@ class ClaudeSettingsController extends Controller
             'recheck_model' => $s->recheck_model,
             'max_assessments_per_day' => $s->max_assessments_per_day,
             'assessment_mode' => $s->assessment_mode->value,
+            'claude_cli_path' => $s->claude_cli_path,
+            'auto_check_new_jobs' => $s->auto_check_new_jobs,
         ],
+            'claudeCli' => $cli->binary(),
             'waiting' => JobAssessment::where('status', AssessmentStatus::Waiting)->count(),
             'mcpCommand' => 'claude mcp add --scope user jobs-tracker -- php '.base_path('artisan').' mcp:start jobs-tracker',
         ]);
@@ -40,6 +44,8 @@ class ClaudeSettingsController extends Controller
             'recheck_model' => ['required', 'string', 'max:100'],
             'max_assessments_per_day' => ['required', 'integer', 'min:1', 'max:5000'],
             'assessment_mode' => ['required', Rule::enum(AssessmentMode::class)],
+            'claude_cli_path' => ['nullable', 'string', 'max:500'],
+            'auto_check_new_jobs' => ['sometimes', 'boolean'],
         ]);
         if (blank($data['claude_api_key'] ?? null)) {
             unset($data['claude_api_key']); // empty field = keep the stored key
@@ -56,5 +62,16 @@ class ClaudeSettingsController extends Controller
             : __('Claude settings saved. :n waiting job(s) sent to the API.', ['n' => $sent])]);
 
         return to_route('claude-settings.edit');
+    }
+
+    /** Claude Code mode: start Claude Code on every waiting job now. */
+    public function checkWaiting(): RedirectResponse
+    {
+        $n = Assessments::runInClaudeCode();
+        Inertia::flash('toast', ['type' => $n ? 'success' : 'info', 'message' => $n
+            ? __('Claude Code is checking :n waiting job(s). Results appear on the board as they are saved.', ['n' => $n])
+            : __('No jobs are waiting.')]);
+
+        return back();
     }
 }
