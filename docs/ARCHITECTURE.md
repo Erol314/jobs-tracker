@@ -58,17 +58,19 @@ flowchart LR
 ## 2. From job board to Inbox
 
 The checks run cheapest first, so Claude only sees postings that can matter. A job that fails a check is never
-deleted: it is **auto-skipped** with the reason shown, and the owner can restore it.
+deleted: it is **auto-skipped** with the reason shown, and the owner can restore it. A job the owner adds by hand goes
+straight to Claude, because they already chose it.
 
 ```mermaid
 flowchart TD
-    A["Job board, or a job<br/>added by URL / pasted text"] --> B{"Mentions a<br/>must-have<br/>keyword?"}
+    A["Job board"] --> B{"Mentions a<br/>must-have<br/>keyword?"}
     B -- no --> X1["Not stored<br/>(another trade)"]
     B -- yes --> C{"Seen<br/>before?"}
     C -- "same board id or URL" --> X2["Ignored"]
     C -- "same company + title<br/>on another board" --> X3["Link added to<br/>the existing job"]
     C -- new --> E{"Passes the<br/>cheap checks?"}
     E -- "no: must-not keyword,<br/>country not allowed,<br/>company can't hire you" --> S1["Auto-skipped<br/>reason shown, restorable"]
+    M["Added by hand<br/>URL or pasted text"] --> G
     E -- yes --> G["Claude reads the posting<br/>with your profile and CV"]
     G --> H["The app records<br/>eligibility + quote<br/>fit score<br/>work mode, distance, hours<br/>company hiring fact"]
     H --> I{"Hireable, in a<br/>place and hours<br/>that work?"}
@@ -180,7 +182,9 @@ sequenceDiagram
 ## 5. Life of a job
 
 A job has a **stage** on the board, which the owner moves (or accepts from a reply), and a **check** by Claude, which
-runs in the background. Auto-skipped jobs keep their stage and are hidden from the Inbox until restored.
+runs in the background. Auto-skipped jobs keep their stage and are hidden from the board until the owner restores them
+or moves them to an open stage; after that they are never auto-skipped again. The diagram shows the usual path: the
+owner can move a job to any stage, from the board or from the job's own page.
 
 ```mermaid
 stateDiagram-v2
@@ -188,6 +192,7 @@ stateDiagram-v2
     [*] --> Inbox: found or added
     Inbox --> Skipped: fails a check
     Skipped --> Inbox: owner restores
+    Skipped --> Shortlisted: owner moves it on
     Inbox --> Shortlisted
     Shortlisted --> Applied
     Inbox --> Applied
