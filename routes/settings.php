@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Settings\ClaudeSettingsController;
+use App\Http\Controllers\Settings\EmailSettingsController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 use Illuminate\Auth\Middleware\RequirePassword;
@@ -28,6 +29,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('settings/claude', [ClaudeSettingsController::class, 'edit'])->name('claude-settings.edit');
     Route::put('settings/claude', [ClaudeSettingsController::class, 'update'])->name('claude-settings.update');
+    Route::post('settings/claude/refresh-models', [ClaudeSettingsController::class, 'refreshModels'])->name('claude-settings.refresh-models');
+    Route::post('settings/claude/check-waiting', [ClaudeSettingsController::class, 'checkWaiting'])->name('claude-settings.check-waiting');
+
+    Route::get('settings/email', [EmailSettingsController::class, 'edit'])->name('email-settings.edit');
+    Route::put('settings/email', [EmailSettingsController::class, 'update'])->name('email-settings.update');
 });
 
 Route::get('.well-known/passkey-endpoints', function () {

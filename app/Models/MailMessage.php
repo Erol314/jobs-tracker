@@ -1,0 +1,73 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\ClosedReason;
+use App\Enums\MailStatus;
+use App\Enums\ReplyCategory;
+use App\Enums\Stage;
+use Database\Factories\MailMessageFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/** A reply found in the mailbox: metadata, Gmail's preview and Claude's verdict. The body is never stored. */
+class MailMessage extends Model
+{
+    /** @use HasFactory<MailMessageFactory> */
+    use HasFactory;
+
+    protected $guarded = ['id'];
+
+    protected function casts(): array
+    {
+        return [
+            'received_at' => 'datetime',
+            'status' => MailStatus::class,
+            'category' => ReplyCategory::class,
+            'suggested_stage' => Stage::class,
+            'suggested_closed_reason' => ClosedReason::class,
+            'suggestion_handled_at' => 'datetime',
+            'run_requested_at' => 'datetime',
+        ];
+    }
+
+    /** @return BelongsTo<JobPosting, $this> */
+    public function jobPosting(): BelongsTo
+    {
+        return $this->belongsTo(JobPosting::class);
+    }
+
+    public function hasPendingSuggestion(): bool
+    {
+        return $this->suggested_stage !== null && $this->suggestion_handled_at === null;
+    }
+
+    /**
+     * What the Replies page and the job page show of a reply.
+     *
+     * @return array<string, mixed>
+     */
+    public function toRow(?MailAccount $account): array
+    {
+        $job = $this->jobPosting;
+
+        return [
+            'id' => $this->id,
+            'from' => $this->from_name ?? $this->from_email,
+            'subject' => $this->subject,
+            'snippet' => $this->snippet,
+            'received_at' => $this->received_at->toIso8601String(),
+            'category' => $this->category?->label(),
+            'summary' => $this->summary,
+            'job' => $job === null ? null : ['id' => $job->id, 'title' => $job->title, 'company' => $job->company?->name],
+            'suggested_stage' => $this->hasPendingSuggestion() ? $this->suggested_stage?->value : null,
+            'suggested_closed_reason' => $this->hasPendingSuggestion() ? $this->suggested_closed_reason?->value : null,
+            'web_url' => $account?->provider === $this->provider ? $account->provider()->webUrl($account, $this->provider_message_id) : null,
+            'provider_label' => $account?->provider()->label(),
+            'error' => $this->error,
+            'waiting' => in_array($this->status, [MailStatus::Waiting, MailStatus::Queued], true),
+            'running' => $this->status === MailStatus::Queued || $this->run_requested_at !== null,
+        ];
+    }
+}

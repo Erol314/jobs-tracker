@@ -4,6 +4,7 @@ import {
     FileText,
     FolderGit2,
     LayoutGrid,
+    Mail,
     Radar,
     Plus,
     UserRound,
@@ -24,6 +25,7 @@ import {
 import { board, dashboard } from '@/routes';
 import { index as cvIndex } from '@/routes/cv';
 import { create as createJob } from '@/routes/jobs';
+import { index as repliesIndex } from '@/routes/replies';
 import { index as sourcesIndex } from '@/routes/sources';
 import { edit as editJobProfile } from '@/routes/job-profile';
 import type { NavItem } from '@/types';
@@ -33,6 +35,11 @@ const mainNavItems: NavItem[] = [
         title: 'Board',
         href: board(),
         icon: LayoutGrid,
+    },
+    {
+        title: 'Replies',
+        href: repliesIndex(),
+        icon: Mail,
     },
     {
         title: 'Add job',

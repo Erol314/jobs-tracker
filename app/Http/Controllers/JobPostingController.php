@@ -4,11 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Assessment\Assessments;
 use App\Discovery\Boards;
+use App\Enums\AssessmentStatus;
+use App\Enums\ClosedReason;
+use App\Enums\MailStatus;
 use App\Http\Requests\StoreJobPostingRequest;
 use App\Ingest\PageFetcher;
 use App\Models\AppSetting;
 use App\Models\CvVersion;
+use App\Models\JobAssessment;
 use App\Models\JobPosting;
+use App\Models\MailAccount;
+use App\Models\MailMessage;
 use App\Models\Profile;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -39,7 +45,10 @@ class JobPostingController extends Controller
         }
 
         $job = JobPosting::create(['url' => $url, 'description' => $text, 'source' => 'manual']);
-        Assessments::queue($job);
+        $assessment = Assessments::queue($job);
+        if ($assessment->status === AssessmentStatus::Waiting && AppSetting::current()->auto_check_new_jobs) {
+            Assessments::runInClaudeCode([$assessment->id]);
+        }
 
         return to_route('jobs.show', $job);
     }
@@ -67,7 +76,8 @@ class JobPostingController extends Controller
                 'posting_closed' => $jobPosting->posting_closed_at !== null,
             ],
             'assessment' => $jobPosting->assessments()->where('status', 'done')->latest('id')->first()?->only(['model', 'eligibility', 'fit_score', 'data', 'created_at']),
-            'assessments' => $jobPosting->assessments()->latest('id')->get(['id', 'model', 'status', 'error', 'created_at']),
+            'assessments' => $jobPosting->assessments()->latest('id')->get(['id', 'model', 'status', 'error', 'created_at', 'run_requested_at'])
+                ->map(fn (JobAssessment $a) => [...$a->only(['id', 'model', 'status', 'error', 'created_at']), 'running' => $a->isRunning()]),
             'events' => $jobPosting->events()->with('cvVersion:id,number,label')->latest('occurred_at')->latest('id')
                 ->get(['id', 'type', 'body', 'file_path', 'cv_version_id', 'occurred_at'])
                 ->map(fn ($e) => [
@@ -75,9 +85,15 @@ class JobPostingController extends Controller
                     'has_file' => $e->file_path !== null,
                     'cv_version' => $e->cvVersion?->only(['id', 'number', 'label']),
                 ]),
+            'closedReasons' => array_column(ClosedReason::cases(), 'value'),
             'cvVersions' => CvVersion::orderByDesc('number')->get(['id', 'number', 'label']),
             'activeCvId' => Profile::current()->active_cv_version_id,
             'assessmentMode' => AppSetting::current()->assessment_mode->value,
+            'pendingReplies' => $jobPosting->mailMessages()->whereNotNull('suggested_stage')->whereNull('suggestion_handled_at')
+                ->with('jobPosting.company')->latest('received_at')->get()
+                ->map(fn (MailMessage $m) => $m->toRow(MailAccount::current())),
+            'waitingReplies' => $jobPosting->mailMessages()->whereIn('status', [MailStatus::Waiting, MailStatus::Queued])
+                ->latest('received_at')->get()->map(fn (MailMessage $m) => $m->toRow(MailAccount::current())),
             'facts' => $jobPosting->company?->hiringFacts()->when($country, fn ($q) => $q->where('country', $country))
                 ->latest('learned_at')->get(['id', 'country', 'can_hire', 'evidence', 'source', 'learned_at']) ?? [],
         ]);

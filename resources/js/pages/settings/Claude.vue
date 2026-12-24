@@ -1,12 +1,19 @@
 <script setup lang="ts">
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
+import ModelPicker from '@/components/ModelPicker.vue';
+import type { ClaudeModel } from '@/components/ModelPicker.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { edit, update } from '@/routes/claude-settings';
+import {
+    checkWaiting,
+    edit,
+    refreshModels,
+    update,
+} from '@/routes/claude-settings';
 
 const props = defineProps<{
     settings: {
@@ -15,9 +22,13 @@ const props = defineProps<{
         recheck_model: string;
         max_assessments_per_day: number;
         assessment_mode: 'api' | 'claude_code';
+        claude_cli_path: string | null;
+        auto_check_new_jobs: boolean;
     };
+    models: { live: boolean; models: ClaudeModel[] };
     waiting: number;
     mcpCommand: string;
+    claudeCli: string | null;
 }>();
 
 defineOptions({
@@ -30,13 +41,15 @@ const form = useForm({
     recheck_model: props.settings.recheck_model,
     max_assessments_per_day: props.settings.max_assessments_per_day,
     assessment_mode: props.settings.assessment_mode,
+    claude_cli_path: props.settings.claude_cli_path ?? '',
+    auto_check_new_jobs: props.settings.auto_check_new_jobs,
 });
 
 const modes = [
     {
         value: 'claude_code',
-        title: 'Claude Code, when I ask',
-        text: 'Uses your Claude subscription. New jobs wait until you run the check in Claude Code.',
+        title: 'Claude Code on this computer',
+        text: 'Uses your Claude subscription, no API key. Jobs you add by hand are checked at once; found jobs wait until you press "Check now".',
     },
     {
         value: 'api',
@@ -50,6 +63,23 @@ const copy = async () => {
     copied.value = true;
     setTimeout(() => (copied.value = false), 2000);
 };
+
+const checkAll = () =>
+    router.post(checkWaiting().url, {}, { preserveScroll: true });
+
+const refreshing = ref(false);
+const refresh = () =>
+    router.post(
+        refreshModels().url,
+        {},
+        {
+            preserveScroll: true,
+            preserveState: true,
+            only: ['models'],
+            onStart: () => (refreshing.value = true),
+            onFinish: () => (refreshing.value = false),
+        },
+    );
 
 const submit = () =>
     form.submit(update(), { onSuccess: () => form.reset('claude_api_key') });
@@ -73,7 +103,7 @@ const submit = () =>
                 <label
                     v-for="m in modes"
                     :key="m.value"
-                    class="flex cursor-pointer gap-3 rounded-md border p-3 text-sm has-[:checked]:border-primary"
+                    class="flex cursor-pointer gap-3 rounded-md border bg-card p-3 text-sm has-[:checked]:border-primary"
                 >
                     <input
                         v-model="form.assessment_mode"
@@ -96,8 +126,53 @@ const submit = () =>
                 v-if="form.assessment_mode === 'claude_code'"
                 class="grid gap-3 rounded-md bg-muted p-4 text-sm"
             >
+                <label class="flex items-start gap-2">
+                    <input
+                        v-model="form.auto_check_new_jobs"
+                        type="checkbox"
+                        class="mt-0.5"
+                    />
+                    <span
+                        >Check jobs I add by hand right away
+                        <span class="block text-muted-foreground"
+                            >Starts Claude Code in the background as soon as you
+                            add a job.</span
+                        ></span
+                    >
+                </label>
+                <div class="grid gap-1">
+                    <Label for="claude_cli_path">Claude Code program</Label>
+                    <Input
+                        id="claude_cli_path"
+                        v-model="form.claude_cli_path"
+                        class="bg-background font-mono text-xs"
+                        :placeholder="claudeCli ?? '/path/to/claude'"
+                    />
+                    <p
+                        v-if="claudeCli"
+                        class="text-xs break-all text-muted-foreground"
+                    >
+                        Using {{ claudeCli }}.
+                        <template v-if="!form.claude_cli_path"
+                            >Found by itself; leave empty unless it picks the
+                            wrong one.</template
+                        >
+                    </p>
+                    <p v-else class="text-xs text-red-600">
+                        Claude Code was not found. Install it, or enter the full
+                        path to the <code class="font-mono">claude</code>
+                        program.
+                    </p>
+                    <InputError :message="form.errors.claude_cli_path" />
+                </div>
+                <div v-if="waiting" class="flex items-center gap-3">
+                    <Button type="button" size="sm" @click="checkAll"
+                        >Check {{ waiting }} waiting job(s) now</Button
+                    >
+                </div>
                 <p class="font-medium">
-                    Set up once, in a terminal with Claude Code installed:
+                    To check from a Claude Code chat instead, set up once in a
+                    terminal:
                 </p>
                 <div class="flex items-start gap-2">
                     <code
@@ -113,8 +188,8 @@ const submit = () =>
                     >
                 </div>
                 <p>
-                    Then, whenever jobs are waiting, start
-                    <code class="font-mono">claude</code> in any folder and type
+                    Then start <code class="font-mono">claude</code> in any
+                    folder and type
                     <code class="font-mono"
                         >/mcp__jobs-tracker__check-jobs</code
                     >
@@ -151,14 +226,42 @@ const submit = () =>
             </div>
             <div class="grid gap-2">
                 <Label for="default_model">Model for every job</Label>
-                <Input id="default_model" v-model="form.default_model" />
+                <ModelPicker
+                    id="default_model"
+                    v-model="form.default_model"
+                    :models="models.models"
+                    :live="models.live"
+                />
                 <InputError :message="form.errors.default_model" />
             </div>
             <div class="grid gap-2">
                 <Label for="recheck_model">Model for "re-check"</Label>
-                <Input id="recheck_model" v-model="form.recheck_model" />
+                <ModelPicker
+                    id="recheck_model"
+                    v-model="form.recheck_model"
+                    :models="models.models"
+                    :live="models.live"
+                />
                 <InputError :message="form.errors.recheck_model" />
             </div>
+            <p class="-mt-3 text-xs text-muted-foreground">
+                <template v-if="models.live"
+                    >Anthropic's current list for your API key, refreshed daily.
+                    <button
+                        type="button"
+                        class="underline"
+                        :disabled="refreshing"
+                        @click="refresh"
+                    >
+                        {{ refreshing ? 'Refreshing…' : 'Refresh now' }}
+                    </button></template
+                >
+                <template v-else
+                    >The app's built-in list. With an API key saved, the list
+                    comes from Anthropic and follows new and retired models by
+                    itself.</template
+                >
+            </p>
             <div class="grid gap-2">
                 <Label for="max_assessments_per_day"
                     >Maximum assessments per day</Label

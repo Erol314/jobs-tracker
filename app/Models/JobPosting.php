@@ -13,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * @property list<string>|null $allowed_countries
+ * @property-read int|null $replies_waiting from withCount on the board
+ * @property-read int|null $replies_to_review from withCount on the board
  */
 class JobPosting extends Model
 {
@@ -66,6 +68,12 @@ class JobPosting extends Model
     public function latestAssessment(): HasOne
     {
         return $this->hasOne(JobAssessment::class)->latestOfMany();
+    }
+
+    /** @return HasMany<MailMessage, $this> */
+    public function mailMessages(): HasMany
+    {
+        return $this->hasMany(MailMessage::class);
     }
 
     /** @return HasMany<JobEvent, $this> */

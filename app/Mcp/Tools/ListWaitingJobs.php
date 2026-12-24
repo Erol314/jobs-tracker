@@ -19,10 +19,16 @@ class ListWaitingJobs extends Tool
 {
     public function handle(Request $request, PromptBuilder $prompts): Response
     {
-        $limit = $request->validate(['limit' => ['nullable', 'integer', 'min:1', 'max:20']])['limit'] ?? 5;
+        $input = $request->validate([
+            'limit' => ['nullable', 'integer', 'min:1', 'max:20'],
+            'assessment_ids' => ['nullable', 'array', 'max:100'],
+            'assessment_ids.*' => ['integer'],
+        ]);
+        $limit = $input['limit'] ?? 5;
         $country = Profile::current()->residence_country;
 
-        $waiting = JobAssessment::where('status', AssessmentStatus::Waiting)->oldest('id');
+        $waiting = JobAssessment::where('status', AssessmentStatus::Waiting)->oldest('id')
+            ->when($input['assessment_ids'] ?? null, fn ($q, array $ids) => $q->whereIn('id', $ids));
         $total = $waiting->count();
         if ($total === 0) {
             return Response::text('No jobs are waiting to be checked.');
@@ -44,6 +50,8 @@ class ListWaitingJobs extends Tool
     {
         return [
             'limit' => $schema->integer()->description('How many jobs to return, 1-20. Default 5.'),
+            'assessment_ids' => $schema->array()->items($schema->integer())
+                ->description('Only these assessments, when the request names them. Default: every waiting job.'),
         ];
     }
 }

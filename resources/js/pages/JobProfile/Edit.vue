@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { Head, Link, useForm } from '@inertiajs/vue3';
-import { Check, Plus } from '@lucide/vue';
-import { computed } from 'vue';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Check, Plus, RefreshCw, Sparkles } from '@lucide/vue';
+import { computed, ref } from 'vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
+import KeywordInput from '@/components/KeywordInput.vue';
+import type { KeywordOption } from '@/components/KeywordInput.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { index as cvIndex, show as showCv } from '@/routes/cv';
-import { edit, update } from '@/routes/job-profile';
+import { edit, suggestKeywords, update } from '@/routes/job-profile';
 
 type Route = { route: string; notes: string };
 type CvSkill = {
@@ -29,6 +31,12 @@ type CvDetails = {
     domains: { name: string; evidence: string | null }[];
     remote_work: string | null;
     education: string[];
+};
+type Suggestion = { keyword: string; reason: string | null };
+type KeywordSuggestions = {
+    must_have: Suggestion[];
+    too_broad: Suggestion[];
+    must_not: Suggestion[];
 };
 type Profile = {
     citizenships: string[];
@@ -57,6 +65,7 @@ type Profile = {
         label: string;
         skills: string[] | null;
         details: CvDetails | null;
+        keyword_suggestions: KeywordSuggestions | null;
     } | null;
     target_roles: string | null;
     must_have_keywords: string[];
@@ -176,23 +185,27 @@ const useSuggestion = (field: Field) => (form[field] = suggested[field] ?? '');
 const useAllSuggestions = () =>
     suggestions.value.forEach((s) => useSuggestion(s.field));
 
-// Skills grouped by category, core ones first; a CV read before details existed has names only.
+// A CV read before details existed has skill names only.
+const cvSkills: CvSkill[] =
+    details?.skills ??
+    (p.active_cv?.skills ?? []).map((name) => ({
+        name,
+        category: 'skills',
+        level: 'working' as const,
+        years: null,
+        evidence: null,
+    }));
+const levelOrder = { core: 0, working: 1, familiar: 2 };
+
+// Skills grouped by category, core ones first.
 const skillGroups = computed(() => {
-    const skills: CvSkill[] =
-        details?.skills ??
-        (p.active_cv?.skills ?? []).map((name) => ({
-            name,
-            category: 'skills',
-            level: 'working' as const,
-            years: null,
-            evidence: null,
-        }));
-    const order = { core: 0, working: 1, familiar: 2 };
     const groups: Record<string, CvSkill[]> = {};
-    for (const s of skills) (groups[s.category] ??= []).push(s);
+    for (const s of cvSkills) (groups[s.category] ??= []).push(s);
     return Object.entries(groups).map(([category, list]) => ({
         category,
-        skills: [...list].sort((a, b) => order[a.level] - order[b.level]),
+        skills: [...list].sort(
+            (a, b) => levelOrder[a.level] - levelOrder[b.level],
+        ),
     }));
 });
 const skillTitle = (s: CvSkill) =>
@@ -206,6 +219,83 @@ const skillTitle = (s: CvSkill) =>
     ]
         .filter(Boolean)
         .join(' · ');
+
+// Keyword autocomplete. Read from the props (not the snapshot p) so new suggestions show without losing edits.
+const keywordSuggestions = computed(
+    () => props.profile.active_cv?.keyword_suggestions ?? null,
+);
+const uniqueOptions = (options: KeywordOption[]) => {
+    const seen = new Set<string>();
+    return options.filter((o) => {
+        const k = o.keyword.toLowerCase();
+        return seen.has(k) ? false : (seen.add(k), true);
+    });
+};
+const mustHaveOptions = computed(() => {
+    const ks = keywordSuggestions.value;
+    const broad = new Set(
+        (ks?.too_broad ?? []).map((s) => s.keyword.toLowerCase()),
+    );
+    return uniqueOptions([
+        ...(ks?.must_have ?? []).map((s) => ({
+            keyword: s.keyword,
+            note: s.reason,
+            group: 'Claude suggests',
+        })),
+        ...[...cvSkills]
+            .filter((s) => !broad.has(s.name.toLowerCase()))
+            .sort((a, b) => levelOrder[a.level] - levelOrder[b.level])
+            .map((s) => ({
+                keyword: s.name,
+                note: `${s.level} · ${s.category}`,
+                group: 'From your CV',
+            })),
+        ...(ks?.too_broad ?? []).map((s) => ({
+            keyword: s.keyword,
+            note: s.reason,
+            group: 'Too broad: lets in jobs without your stack',
+            warn: true,
+        })),
+    ]);
+});
+const mustNotOptions = computed(() =>
+    uniqueOptions(
+        (keywordSuggestions.value?.must_not ?? []).map((s) => ({
+            keyword: s.keyword,
+            note: s.reason,
+            group: 'Claude suggests',
+        })),
+    ),
+);
+// Claude's picks not in the field yet, offered as one-click chips under it.
+const quickPicks = (list: Suggestion[] | undefined, value: string) => {
+    const chosen = new Set(
+        value
+            .split(',')
+            .map((k) => k.trim().toLowerCase())
+            .filter(Boolean),
+    );
+    return (list ?? []).filter((s) => !chosen.has(s.keyword.toLowerCase()));
+};
+const addTo = (
+    field: 'must_have_keywords' | 'must_not_keywords',
+    k: string,
+) => {
+    const current = form[field].trim().replace(/,$/, '');
+    form[field] = current ? `${current}, ${k}` : k;
+};
+const suggesting = ref(false);
+const refreshSuggestions = () =>
+    router.post(
+        suggestKeywords(),
+        {},
+        {
+            preserveScroll: true,
+            preserveState: true,
+            onStart: () => (suggesting.value = true),
+            onFinish: () => (suggesting.value = false),
+        },
+    );
 
 const submit = () =>
     form
@@ -222,7 +312,7 @@ const submit = () =>
         .submit(update());
 
 const textarea =
-    'w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none';
+    'w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none';
 const err = (key: string) => (form.errors as Record<string, string>)[key];
 </script>
 
@@ -302,7 +392,7 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
             <div
                 v-for="(row, i) in form.routeRows"
                 :key="row.route"
-                class="grid gap-2 rounded-md border p-3"
+                class="grid gap-2 rounded-md border bg-card p-3"
             >
                 <label class="flex items-center gap-2 text-sm">
                     <input v-model="row.enabled" type="checkbox" />
@@ -317,7 +407,7 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
             </div>
         </section>
 
-        <section class="grid gap-4 rounded-lg border p-4">
+        <section class="grid gap-4 rounded-lg border bg-card p-4">
             <div>
                 <h2 class="text-sm font-medium">Where and when you work</h2>
                 <p class="text-xs text-muted-foreground">
@@ -487,23 +577,113 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
             </div>
             <div class="grid gap-2">
                 <Label for="must_have_keywords">Must-have keywords</Label>
-                <Input
+                <KeywordInput
                     id="must_have_keywords"
                     v-model="form.must_have_keywords"
+                    :options="mustHaveOptions"
                     placeholder="php, laravel"
                 />
                 <p class="text-xs text-muted-foreground">
-                    Job boards are searched for these (Himalayas uses the first
-                    5). Keep them to your core stack.
+                    A job is kept when it mentions any one of these, so keep
+                    them to your core stack (Himalayas searches the first 5).
                 </p>
+                <div
+                    v-if="keywordSuggestions"
+                    class="flex flex-wrap items-center gap-1.5"
+                >
+                    <span
+                        class="inline-flex items-center gap-1 text-xs text-muted-foreground"
+                        ><Sparkles class="size-3.5" /> Claude suggests</span
+                    >
+                    <button
+                        v-for="s in quickPicks(
+                            keywordSuggestions.must_have,
+                            form.must_have_keywords,
+                        )"
+                        :key="s.keyword"
+                        type="button"
+                        class="inline-flex items-center gap-1 rounded-full border border-dashed px-2.5 py-0.5 text-xs hover:bg-muted"
+                        :title="s.reason ?? undefined"
+                        @click="addTo('must_have_keywords', s.keyword)"
+                    >
+                        <Plus class="size-3" />{{ s.keyword }}
+                    </button>
+                    <button
+                        type="button"
+                        class="inline-flex items-center gap-1 text-xs text-muted-foreground underline disabled:opacity-50"
+                        :disabled="suggesting"
+                        title="Ask Claude for new suggestions from your CV"
+                        @click="refreshSuggestions"
+                    >
+                        <RefreshCw
+                            class="size-3"
+                            :class="suggesting ? 'animate-spin' : ''"
+                        />
+                        {{ suggesting ? 'asking Claude…' : 'refresh' }}
+                    </button>
+                </div>
+                <p
+                    v-else-if="details && assessmentMode === 'claude_code'"
+                    class="inline-flex items-center gap-1 text-xs text-muted-foreground"
+                >
+                    <Sparkles class="size-3.5" /> Claude Code suggests keywords
+                    from your CV at the next job check.
+                </p>
+                <div v-else-if="details">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        :disabled="suggesting"
+                        @click="refreshSuggestions"
+                    >
+                        <Sparkles
+                            class="size-3.5"
+                            :class="suggesting ? 'animate-pulse' : ''"
+                        />
+                        {{
+                            suggesting
+                                ? 'Asking Claude…'
+                                : 'Suggest keywords from my CV'
+                        }}
+                    </Button>
+                </div>
             </div>
             <div class="grid gap-2">
                 <Label for="must_not_keywords">Must-not keywords</Label>
-                <Input
+                <KeywordInput
                     id="must_not_keywords"
                     v-model="form.must_not_keywords"
+                    :options="mustNotOptions"
                     placeholder="wordpress"
                 />
+                <div
+                    v-if="
+                        quickPicks(
+                            keywordSuggestions?.must_not,
+                            form.must_not_keywords,
+                        ).length
+                    "
+                    class="flex flex-wrap items-center gap-1.5"
+                >
+                    <span
+                        class="inline-flex items-center gap-1 text-xs text-muted-foreground"
+                        ><Sparkles class="size-3.5" /> Claude suggests</span
+                    >
+                    <button
+                        v-for="s in quickPicks(
+                            keywordSuggestions?.must_not,
+                            form.must_not_keywords,
+                        )"
+                        :key="s.keyword"
+                        type="button"
+                        class="inline-flex items-center gap-1 rounded-full border border-dashed px-2.5 py-0.5 text-xs hover:bg-muted"
+                        :title="s.reason ?? undefined"
+                        @click="addTo('must_not_keywords', s.keyword)"
+                    >
+                        <Plus class="size-3" />{{ s.keyword }}
+                    </button>
+                </div>
             </div>
         </section>
 
@@ -518,7 +698,10 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
             />
         </div>
 
-        <section v-if="p.active_cv" class="grid gap-3 rounded-lg border p-4">
+        <section
+            v-if="p.active_cv"
+            class="grid gap-3 rounded-lg border bg-card p-4"
+        >
             <div class="flex items-baseline justify-between gap-4">
                 <h2 class="text-sm font-medium">From your CV</h2>
                 <Link

@@ -13,7 +13,7 @@ class JobEventController extends Controller
     public function store(Request $request, JobPosting $jobPosting): RedirectResponse
     {
         $data = $request->validate([
-            'type' => ['required', Rule::enum(EventType::class)->except([EventType::StageChanged])],
+            'type' => ['required', Rule::enum(EventType::class)->except([EventType::StageChanged, EventType::Email])],
             'body' => ['nullable', 'string', 'max:5000'],
             'occurred_at' => ['nullable', 'date'],
             'cv_version_id' => ['nullable', 'prohibited_unless:type,cv_sent', 'exists:cv_versions,id'],

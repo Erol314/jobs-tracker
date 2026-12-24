@@ -18,7 +18,12 @@ class JobStageController extends Controller
             'closed_reason' => ['required_if:stage,closed', 'nullable', Rule::enum(ClosedReason::class)],
         ]);
 
-        $jobPosting->moveTo(Stage::from($data['stage']), ClosedReason::tryFrom($data['closed_reason'] ?? ''));
+        $stage = Stage::from($data['stage']);
+        if ($jobPosting->skip_reason !== null && $stage !== Stage::Closed) {
+            // Moving an auto-skipped job onward means the owner disagrees with the skip: never auto-skip it again.
+            $jobPosting->update(['skip_reason' => null, 'overridden_at' => now()]);
+        }
+        $jobPosting->moveTo($stage, ClosedReason::tryFrom($data['closed_reason'] ?? ''));
 
         return back();
     }

@@ -1,0 +1,338 @@
+# Architecture
+
+How Jobs Tracker is built, in six diagrams. Each one answers a single question, and each is followed by the places in
+the code where that part lives. The diagrams are [Mermaid](https://mermaid.js.org), so GitHub draws them and they are
+changed in the same pull request as the code they describe.
+
+1. [The big picture](#1-the-big-picture): what talks to what
+2. [From job board to Inbox](#2-from-job-board-to-inbox): how a posting is filtered and checked
+3. [Two ways to ask Claude](#3-two-ways-to-ask-claude): API mode and Claude Code mode
+4. [Replies from Gmail](#4-replies-from-gmail): how an email becomes a stage suggestion
+5. [Life of a job](#5-life-of-a-job): the states a job and its check go through
+6. [Data model](#6-data-model): the tables and how they connect
+
+Then: [design decisions](#design-decisions) and [where things live](#where-things-live).
+
+## 1. The big picture
+
+Jobs Tracker is one Laravel app for one owner, run on their own computer. Everything slow (fetching boards, asking
+Claude, reading mail) runs on the queue, so the web pages stay fast.
+
+```mermaid
+flowchart LR
+    owner(["👤 Owner<br/>in the browser"]) --> ui
+
+    subgraph app ["Jobs Tracker: Laravel + SQLite, on your machine"]
+        ui["Web UI<br/>Vue 3 + Inertia"] --> core["Laravel app<br/>controllers + domain code"]
+        core -- dispatches --> queue[["Queue worker"]]
+        sched["Scheduler<br/>boards every 6 h<br/>mail every hour"] --> queue
+        mcp["MCP server<br/>jobs-tracker"]
+    end
+
+    subgraph outside ["Outside the app"]
+        boards["Job boards<br/>Himalayas · Remotive<br/>Remote OK · Arbeitnow"]
+        gmail["Gmail<br/>read-only"]
+        claudeApi["Claude API<br/>your API key"]
+        claudeCode["Claude Code<br/>your subscription"]
+    end
+
+    queue -- fetch postings --> boards
+    queue -- search + read mail --> gmail
+    queue -- API mode --> claudeApi
+    queue -- "Claude Code mode:<br/>starts it headless" --> claudeCode
+    mcp <-. "MCP tools" .-> claudeCode
+
+    classDef ext fill:#eef2ff,stroke:#6366f1,color:#1e1b4b
+    class boards,claudeApi,claudeCode,gmail ext
+```
+
+| Part         | What it does                                                                                              |
+| ------------ | --------------------------------------------------------------------------------------------------------- |
+| Web UI       | Board, job pages, CV, job profile, replies, sources and settings. Vue pages served through Inertia.       |
+| Laravel app  | Validates input, stores data, and decides what to queue. The domain code lives in folders by topic.       |
+| Scheduler    | `jobs:discover` every six hours, `mail:sync` every hour ([`routes/console.php`](../routes/console.php)).  |
+| Queue worker | Runs the slow work: one queued job per board fetch, per Claude check, per email, per CV read.             |
+| MCP server   | Lets a Claude Code session read the waiting work and save verdicts, with the same rules as the API mode.  |
+| SQLite       | All state: jobs, checks, companies, CVs, mail metadata, settings. Secrets (API key, OAuth) are encrypted. |
+
+## 2. From job board to Inbox
+
+The checks run cheapest first, so Claude only sees postings that can matter. A job that fails a check is never
+deleted: it is **auto-skipped** with the reason shown, and the owner can restore it.
+
+```mermaid
+flowchart TD
+    A["Job board, or a job<br/>added by URL / pasted text"] --> B{"Mentions a<br/>must-have<br/>keyword?"}
+    B -- no --> X1["Not stored<br/>(another trade)"]
+    B -- yes --> C{"Seen<br/>before?"}
+    C -- "same board id or URL" --> X2["Ignored"]
+    C -- "same company + title<br/>on another board" --> X3["Link added to<br/>the existing job"]
+    C -- new --> E{"Passes the<br/>cheap checks?"}
+    E -- "no: must-not keyword,<br/>country not allowed,<br/>company can't hire you" --> S1["Auto-skipped<br/>reason shown, restorable"]
+    E -- yes --> G["Claude reads the posting<br/>with your profile and CV"]
+    G --> H["The app records<br/>eligibility + quote<br/>fit score<br/>work mode, distance, hours<br/>company hiring fact"]
+    H --> I{"Hireable, in a<br/>place and hours<br/>that work?"}
+    I -- no --> S2["Auto-skipped<br/>with the exact reason"]
+    I -- yes --> J["📥 Inbox<br/>ranked by eligibility and fit"]
+
+    classDef skip fill:#fef2f2,stroke:#ef4444,color:#7f1d1d
+    classDef good fill:#ecfdf5,stroke:#10b981,color:#064e3b
+    classDef claude fill:#fff7ed,stroke:#f97316,color:#7c2d12
+    class X1,X2,X3,S1,S2 skip
+    class J good
+    class G claude
+```
+
+- Fetching, the keyword match, the duplicate check and the cheap checks:
+  [`Discovery`](../app/Discovery/Discovery.php), with one client per board in
+  [`app/Discovery/Boards`](../app/Discovery/Boards).
+- What Claude is asked, and the shape of its answer: [`PromptBuilder`](../app/Assessment/PromptBuilder.php) and
+  [`AssessmentSchema`](../app/Assessment/AssessmentSchema.php).
+- What happens with the answer: [`AssessmentRecorder`](../app/Assessment/AssessmentRecorder.php), which uses
+  [`FitScore`](../app/Assessment/FitScore.php) and [`LocationCheck`](../app/Location/LocationCheck.php).
+- A company-wide rule ("we hire contractors anywhere") is stored as a `CompanyHiringFact` and used for that company's
+  later postings, both in the cheap checks and in the prompt.
+
+## 3. Two ways to ask Claude
+
+The owner picks a mode in Settings → Claude. Both modes build the same instructions and save the answer through the
+same `AssessmentRecorder`, so a job gets the same verdict either way.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant App as Jobs Tracker
+    participant Q as Queue worker
+    participant API as Claude API
+    participant CC as Claude Code
+    participant MCP as MCP server
+
+    rect rgba(99, 102, 241, 0.08)
+    Note over App,API: API mode: pay per use, your API key
+    App->>Q: AssessJobPosting (status: queued)
+    Q->>Q: daily limit, profile complete?
+    Q->>API: prompt + JSON schema (structured output)
+    API-->>Q: verdict, requirements, location facts
+    Q->>App: AssessmentRecorder saves it
+    end
+
+    rect rgba(249, 115, 22, 0.08)
+    Note over App,MCP: Claude Code mode: covered by your subscription
+    App->>App: check waits (status: waiting)
+    App->>Q: "Check now", or a job added by hand
+    Q->>CC: claude -p, headless, only this app's MCP tools
+    CC->>MCP: get-assessment-instructions
+    CC->>MCP: list-waiting-jobs
+    loop each waiting job
+        CC->>MCP: submit-assessment
+        MCP->>App: AssessmentRecorder saves it
+    end
+    end
+```
+
+In Claude Code mode the owner can also open their own Claude Code session and run the `check-jobs` prompt; it uses
+the same tools. When the app starts Claude Code itself, it runs it in an empty folder with no shell, file or web
+tools, because posting text is untrusted.
+
+- API mode: [`AssessJobPosting`](../app/Jobs/AssessJobPosting.php) →
+  [`ClaudeGateway`](../app/Assessment/ClaudeGateway.php), the only class that calls the Claude API.
+- Claude Code mode: [`RunClaudeCodeCheck`](../app/Jobs/RunClaudeCodeCheck.php) →
+  [`ClaudeCodeCli`](../app/Assessment/ClaudeCodeCli.php), and the tools and prompts in [`app/Mcp`](../app/Mcp).
+- Choosing the mode and moving waiting work between modes: [`Assessments`](../app/Assessment/Assessments.php).
+
+## 4. Replies from Gmail
+
+Once a job is marked Applied, the app watches the mailbox for mail that names its company. Only the headers and a
+short snippet are stored; the body is fetched again for the one Claude call that reads it.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant S as Scheduler (hourly)
+    participant Sync as SyncMailbox
+    participant G as Gmail (read-only)
+    participant C as Claude (API or Claude Code)
+    participant App as Jobs Tracker
+    actor O as Owner
+
+    S->>Sync: mail:sync
+    Sync->>App: companies of jobs in Applied, In process, Offer
+    Sync->>G: search mail naming those companies since last check
+    G-->>Sync: message ids
+    Sync->>G: headers of the new ones
+    Sync->>App: store sender, subject, snippet, likely job
+    Sync->>C: sort the new replies
+    G-->>C: the body, fetched for this call only (never stored)
+    C-->>App: which application, and what it is:<br/>rejection, interview, test task, offer…
+    App->>App: email added to the job's timeline,<br/>with a suggested stage change
+    O->>App: Replies page: accept or dismiss
+    App->>App: on accept, the job moves stage
+```
+
+- The search and storage: [`SyncMailbox`](../app/Jobs/SyncMailbox.php) and [`MailSearch`](../app/Mail/MailSearch.php).
+- Sorting: [`ClassifyReply`](../app/Jobs/ClassifyReply.php) in API mode, or
+  [`RunClaudeCodeReplies`](../app/Jobs/RunClaudeCodeReplies.php) with the `list-waiting-replies` and
+  `submit-reply-verdict` tools; both save through [`ReplyClassification`](../app/Mail/ReplyClassification.php).
+- Which stage to suggest for which kind of reply: [`ReplySuggestion`](../app/Mail/ReplySuggestion.php).
+- Gmail sits behind the [`MailProvider`](../app/Mail/MailProvider.php) interface; nothing after the sync knows which
+  provider is used.
+
+## 5. Life of a job
+
+A job has a **stage** on the board, which the owner moves (or accepts from a reply), and a **check** by Claude, which
+runs in the background. Auto-skipped jobs keep their stage and are hidden from the Inbox until restored.
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> Inbox: found or added
+    Inbox --> Skipped: fails a check
+    Skipped --> Inbox: owner restores
+    Inbox --> Shortlisted
+    Shortlisted --> Applied
+    Inbox --> Applied
+    Applied --> InProcess: interview, test task
+    InProcess --> Offer
+    Applied --> Closed: rejected, ghosted,<br/>withdrawn…
+    InProcess --> Closed
+    Offer --> Closed
+    Inbox --> Closed: not interested
+    Closed --> [*]
+
+    InProcess: In process
+    Skipped: Auto-skipped
+    note right of Applied
+        From here on, replies in Gmail
+        are watched for this company
+    end note
+```
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> Queued: API mode
+    [*] --> Waiting: Claude Code mode
+    Waiting --> Queued: owner switches to API
+    Queued --> Done: Claude answered
+    Queued --> Failed: API error, no key
+    Waiting --> Done: verdict saved over MCP
+    Waiting --> Waiting: run ended without a verdict,<br/>error shown, try again
+    Done --> [*]
+    Failed --> [*]
+```
+
+Each check is its own row: a re-check (for example with Opus) adds a new one, and the job shows the latest.
+
+Stages: [`Stage`](../app/Enums/Stage.php) and [`ClosedReason`](../app/Enums/ClosedReason.php). Check states:
+[`AssessmentStatus`](../app/Enums/AssessmentStatus.php). Skip reasons: [`SkipReason`](../app/Enums/SkipReason.php).
+
+## 6. Data model
+
+The main tables. `profiles` and `app_settings` hold one row each: the app has a single owner.
+
+```mermaid
+erDiagram
+    COMPANIES ||--o{ JOB_POSTINGS : posts
+    COMPANIES ||--o{ COMPANY_HIRING_FACTS : "known to"
+    JOB_POSTINGS ||--o{ JOB_ASSESSMENTS : "checked by"
+    JOB_POSTINGS ||--o{ JOB_EVENTS : "timeline"
+    JOB_POSTINGS |o--o{ MAIL_MESSAGES : "replies about"
+    JOB_POSTINGS |o--o{ COMPANY_HIRING_FACTS : "learned from"
+    CV_VERSIONS |o--o{ JOB_EVENTS : "sent in"
+    PROFILES }o--o| CV_VERSIONS : "active CV"
+    MAIL_ACCOUNTS ||--o{ MAIL_MESSAGES : "found in"
+
+    COMPANIES {
+        string name
+        string normalized_name
+    }
+    JOB_POSTINGS {
+        string title
+        string url
+        string source "board or manual"
+        json allowed_countries
+        string stage
+        string skip_reason
+    }
+    JOB_ASSESSMENTS {
+        string model
+        string status
+        string eligibility
+        int fit_score
+        json data "full answer"
+    }
+    COMPANY_HIRING_FACTS {
+        string country
+        bool can_hire
+        json routes "employee, contractor, EOR"
+        text evidence
+    }
+    JOB_EVENTS {
+        string type "note, stage, email, cv sent…"
+        text body
+        datetime occurred_at
+    }
+    CV_VERSIONS {
+        string label
+        text text
+        json details "skills, languages, domains"
+    }
+    PROFILES {
+        json citizenships
+        json hiring_routes
+        json must_have_keywords
+        json places
+        string timezone
+    }
+    MAIL_ACCOUNTS {
+        string provider
+        string email
+        text refresh_token "encrypted"
+    }
+    MAIL_MESSAGES {
+        string subject
+        string snippet
+        string status
+        string category
+        string suggested_stage
+    }
+```
+
+Tables from the Laravel starter kit (users, passkeys, cache, queue) are left out.
+
+## Design decisions
+
+- **Cheap checks before Claude.** Keywords, duplicates, allowed countries and known company facts cost nothing, so
+  they run first. A board run stores at most 30 new jobs, and only those that pass are sent to Claude.
+- **Claude reads, the app decides.** Claude extracts facts (eligibility with a quote, each requirement, where and
+  when the job is worked). The fit score and the location rule are computed by the app with fixed rules, so every
+  job is judged the same way and a profile change applies at once.
+- **Skip, never delete.** Every automatic decision is visible with its reason and can be undone.
+- **Posting and email text is untrusted.** It goes to Claude as data. Claude Code, when started by the app, gets only
+  this app's MCP tools: no shell, files or web.
+- **Store as little mail as possible.** Read-only Gmail access, mail is searched only for companies applied to, and
+  email bodies are never stored.
+- **One owner, one machine.** SQLite and a database queue: nothing to host, and the data stays on the owner's
+  computer.
+
+## Where things live
+
+```
+app/
+  Discovery/    job board clients, keyword and location pre-filters, duplicate check
+  Assessment/   prompt, JSON schema, Claude gateway, Claude Code runner, fit score, recording results
+  Location/     cities, regions, distance and time zone checks
+  Cv/           CV text extraction, CV details and keyword suggestions
+  Mail/         mail provider interface, Gmail client, reply sorting and stage suggestions
+  Mcp/          MCP server, tools and prompts for Claude Code
+  Jobs/         queued work: discover, assess, classify reply, sync mailbox, run Claude Code
+  Enums/        stages, statuses, verdicts, skip reasons
+  Http/         controllers for the pages
+resources/js/
+  pages/        Board, Jobs, Cv, JobProfile, Replies, Sources, settings
+  components/   shared Vue components (shadcn-vue)
+routes/
+  web.php, settings.php   pages
+  console.php             schedule
+  ai.php                  MCP server
+```

@@ -1,14 +1,29 @@
 <script setup lang="ts">
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { Head, Link, router, useForm, usePoll } from '@inertiajs/vue3';
+import { Clock } from '@lucide/vue';
+import { computed, watch } from 'vue';
+import CopyValue from '@/components/CopyValue.vue';
 import InputError from '@/components/InputError.vue';
+import ReplySuggestion from '@/components/ReplySuggestion.vue';
+import type { ReplyRow } from '@/components/ReplySuggestion.vue';
+import WaitingReplies from '@/components/WaitingReplies.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSub,
+    DropdownMenuSubContent,
+    DropdownMenuSubTrigger,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Spinner } from '@/components/ui/spinner';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { board } from '@/routes';
 import { show as showCv } from '@/routes/cv';
-import { recheck } from '@/routes/jobs';
+import { checkNow, recheck, stage as moveStage } from '@/routes/jobs';
 import { file as eventFile, store as storeEvent } from '@/routes/jobs/events';
 
 type Requirement = {
@@ -95,6 +110,7 @@ const props = defineProps<{
         status: string;
         error: string | null;
         created_at: string;
+        running: boolean;
     }[];
     events: {
         id: number;
@@ -107,6 +123,9 @@ const props = defineProps<{
     cvVersions: { id: number; number: number; label: string }[];
     assessmentMode: 'api' | 'claude_code';
     activeCvId: number | null;
+    pendingReplies: ReplyRow[];
+    waitingReplies: ReplyRow[];
+    closedReasons: string[];
     facts: {
         id: number;
         country: string;
@@ -158,6 +177,21 @@ const fitExplained = computed(() => {
 });
 const latest = computed(() => props.assessments[0]);
 const label = (v?: string | null) => (v ?? '').replaceAll('_', ' ');
+
+const stageTitles: Record<string, string> = {
+    inbox: 'Inbox',
+    shortlisted: 'Shortlisted',
+    applied: 'Applied',
+    in_process: 'In process',
+    offer: 'Offer',
+};
+const openStages = Object.keys(stageTitles);
+const moveTo = (to: string, closedReason?: string) =>
+    router.patch(
+        moveStage(props.job.id).url,
+        { stage: to, closed_reason: closedReason ?? null },
+        { preserveScroll: true },
+    );
 const list = (v?: string[]) => (v?.length ? v.join(', ') : '—');
 const date = (v: string) => new Date(v).toLocaleDateString();
 const salary = computed(() => {
@@ -174,6 +208,17 @@ const eligibilityClass: Record<string, string> = {
 
 const runCheck = (model: 'default' | 'recheck') =>
     router.post(recheck(props.job.id).url, { model }, { preserveScroll: true });
+const checkJobNow = () =>
+    router.post(checkNow(props.job.id).url, {}, { preserveScroll: true });
+
+// Reload every 3 s while a check is under way, so its result shows up on its own.
+const checking = computed(
+    () => latest.value?.status === 'queued' || !!latest.value?.running,
+);
+const poll = usePoll(3000, {}, { autoStart: false, keepAlive: false });
+watch(checking, (on) => (on ? poll.start() : poll.stop()), {
+    immediate: true,
+});
 
 const eventForm = useForm<{
     type: string;
@@ -202,7 +247,7 @@ const pickFile = (e: Event) =>
     (eventForm.file = (e.target as HTMLInputElement).files?.[0] ?? null);
 const eventTypes = ['note', 'cv_sent', 'contact', 'interview'];
 const field =
-    'w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs';
+    'w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-xs';
 </script>
 
 <template>
@@ -230,6 +275,41 @@ const field =
                     <Badge v-if="job.skip_reason" variant="destructive"
                         >auto-skipped: {{ label(job.skip_reason) }}</Badge
                     >
+                    <DropdownMenu>
+                        <DropdownMenuTrigger as-child>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                class="h-6 px-2 text-xs"
+                                data-test="move-job"
+                                >Move to…</Button
+                            >
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start">
+                            <DropdownMenuItem
+                                v-for="s in openStages.filter(
+                                    (s) => s !== job.stage,
+                                )"
+                                :key="s"
+                                @select="moveTo(s)"
+                                >{{ stageTitles[s] }}</DropdownMenuItem
+                            >
+                            <DropdownMenuSub>
+                                <DropdownMenuSubTrigger
+                                    >Closed</DropdownMenuSubTrigger
+                                >
+                                <DropdownMenuSubContent>
+                                    <DropdownMenuItem
+                                        v-for="r in closedReasons"
+                                        :key="r"
+                                        class="capitalize"
+                                        @select="moveTo('closed', r)"
+                                        >{{ label(r) }}</DropdownMenuItem
+                                    >
+                                </DropdownMenuSubContent>
+                            </DropdownMenuSub>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                     <Badge v-if="job.posting_closed" variant="destructive"
                         >posting closed</Badge
                     >
@@ -260,7 +340,7 @@ const field =
             </div>
         </header>
 
-        <section class="rounded-lg border p-4">
+        <section class="rounded-lg border bg-card p-4">
             <div class="flex flex-wrap items-center gap-2">
                 <h2 class="font-medium">Assessment</h2>
                 <Badge
@@ -290,10 +370,7 @@ const field =
                     <Button
                         size="sm"
                         variant="outline"
-                        :disabled="
-                            latest?.status === 'queued' ||
-                            latest?.status === 'waiting'
-                        "
+                        :disabled="checking || latest?.status === 'waiting'"
                         @click="runCheck('recheck')"
                         >{{
                             assessmentMode === 'api'
@@ -310,14 +387,37 @@ const field =
             >
                 Assessing… {{ latest.error ?? '' }}
             </p>
-            <p
-                v-if="latest?.status === 'waiting'"
-                class="mt-2 text-sm text-muted-foreground"
+            <div
+                v-if="latest?.running"
+                class="mt-3 flex gap-3 rounded-md border border-sky-500/50 bg-sky-500/10 p-3 text-sm"
             >
-                Waiting for Claude Code: run
-                <code class="font-mono">/mcp__jobs-tracker__check-jobs</code>
-                in Claude Code.
-            </p>
+                <Spinner class="mt-0.5 size-4 shrink-0 text-sky-600" />
+                <div class="space-y-1">
+                    <p class="font-medium">Claude Code is checking this job…</p>
+                    <p class="text-muted-foreground">
+                        It usually takes a minute or two. The result appears
+                        here on its own.
+                    </p>
+                </div>
+            </div>
+            <div
+                v-else-if="latest?.status === 'waiting'"
+                class="mt-3 flex gap-3 rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm"
+            >
+                <Clock class="mt-0.5 size-4 shrink-0 text-amber-600" />
+                <div class="flex-1 space-y-2">
+                    <p class="font-medium">Not checked yet</p>
+                    <p v-if="latest.error" class="text-red-600">
+                        Last try: {{ latest.error }}
+                    </p>
+                    <Button size="sm" @click="checkJobNow">Check now</Button>
+                    <p class="text-muted-foreground">
+                        Runs Claude Code on this computer with your
+                        subscription. Or type this in Claude Code yourself:
+                        <CopyValue value="/mcp__jobs-tracker__check-jobs" />
+                    </p>
+                </div>
+            </div>
             <p
                 v-if="latest?.status === 'failed'"
                 class="mt-2 text-sm text-red-600"
@@ -454,7 +554,7 @@ const field =
             </template>
         </section>
 
-        <section v-if="facts.length" class="rounded-lg border p-4">
+        <section v-if="facts.length" class="rounded-lg border bg-card p-4">
             <h2 class="font-medium">What we know about {{ job.company }}</h2>
             <ul class="mt-2 space-y-1 text-sm">
                 <li v-for="fact in facts" :key="fact.id">
@@ -473,7 +573,23 @@ const field =
             </ul>
         </section>
 
-        <section class="rounded-lg border p-4">
+        <section
+            v-if="pendingReplies.length || waitingReplies.length"
+            class="grid gap-2 rounded-lg border border-primary bg-card p-4"
+        >
+            <h2 class="font-medium">Reply from the employer</h2>
+            <WaitingReplies
+                :replies="waitingReplies"
+                :assessment-mode="assessmentMode"
+            />
+            <ReplySuggestion
+                v-for="r in pendingReplies"
+                :key="r.id"
+                :reply="r"
+            />
+        </section>
+
+        <section class="rounded-lg border bg-card p-4">
             <h2 class="font-medium">Timeline</h2>
             <form
                 class="mt-3 grid gap-3 sm:grid-cols-[10rem_1fr]"
@@ -581,7 +697,7 @@ const field =
             </ol>
         </section>
 
-        <section class="rounded-lg border p-4">
+        <section class="rounded-lg border bg-card p-4">
             <h2 class="font-medium">Checks</h2>
             <ul class="mt-2 space-y-1 text-sm">
                 <li v-for="a in assessments" :key="a.id">
@@ -593,7 +709,7 @@ const field =
             </ul>
         </section>
 
-        <section class="rounded-lg border p-4">
+        <section class="rounded-lg border bg-card p-4">
             <h2 class="font-medium">Original description</h2>
             <p class="mt-2 text-sm whitespace-pre-line">
                 {{ job.description }}

@@ -10,6 +10,10 @@ written only in the description: "must be authorized to work in the EU", "contra
 Deel", "office in Berlin, two days a week". Jobs Tracker fetches postings, reads each one with Claude, compares it
 with your situation and your CV, and puts the jobs you can really get at the top.
 
+![How Jobs Tracker works: fetch from job boards, filter cheaply, ask Claude whether the company can hire you, score the fit against your CV, track it on a board](docs/images/how-it-works.svg)
+
+How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 ## What it does
 
 - **Fetches jobs** from Himalayas, Remotive, Remote OK and Arbeitnow every six hours, or takes a job you add by URL
@@ -28,6 +32,9 @@ with your situation and your CV, and puts the jobs you can really get at the top
   stored as a fact about that company and used for its later postings.
 - **Tracks applications** on a board (Inbox, Shortlisted, Applied, In process, Offer, Closed) with a timeline per job:
   notes, files, which CV version was sent, and when.
+- **Watches Gmail for replies** (optional, read-only). Every hour it looks for mail naming a company you applied to.
+  Claude says which application each email is about and what it is: a rejection, an interview invite, a test task,
+  an offer. The reply goes on the job's timeline with a suggested stage change, which you accept with one click.
 - **Reads your CV** (PDF, DOCX, ODT, Markdown or text), keeps versions, and extracts skills, languages and domains
   for matching.
 
@@ -55,6 +62,8 @@ app/
   Mcp/          MCP server, tools and prompts for Claude Code
 ```
 
+The full map, with a diagram for each flow, is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 ## Getting started
 
 Requirements: PHP 8.3+, Composer, Node 22+.
@@ -80,8 +89,64 @@ For Claude Code mode, register the MCP server once:
 claude mcp add jobs-tracker -- php /path/to/jobs-tracker/artisan mcp:start jobs-tracker
 ```
 
-To fetch jobs on a schedule, run Laravel's scheduler (`php artisan schedule:work`, or a cron entry for
+To fetch jobs and check Gmail on a schedule, run Laravel's scheduler (`php artisan schedule:work`, or a cron entry for
 `schedule:run`). This app has a single owner per install: public registration is disabled.
+
+### Watching Gmail for replies
+
+Optional. Gmail has no setting that lets another app read your mail: Google allows it only through an OAuth client,
+an app identity you create in a Google Cloud project and then allow to read your mail. The project is free and needs
+no billing account. Because the client is yours and only you use it, Google does not review it. Setup takes about 10
+minutes, once. **Settings → Email** walks you through it one step at a time, with links straight into your project
+and Copy buttons for every value.
+
+1. **Create a project** in the [Google Cloud console](https://console.cloud.google.com/projectcreate), signed in with
+   the Gmail account to watch. Any name works.
+2. **Turn on the Gmail API** for it:
+   [Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com) → Enable.
+3. **Describe the app** in [Google Auth Platform](https://console.cloud.google.com/auth/overview) (older consoles:
+   "OAuth consent screen"):
+    - Get started: an app name, your address as support and contact email, audience **External**.
+    - Data Access → Add or remove scopes: `https://www.googleapis.com/auth/gmail.readonly` only.
+    - Audience → Test users → **Add users**: the Gmail address you will connect. Leave the status at "Testing":
+      publishing needs a home page and privacy policy URL, which a personal install does not have. In "Testing",
+      Google ends the access after 7 days; Settings → Email then shows **Reconnect**, one click to renew it.
+4. **Create the client:** Clients → Create client → type **Web application**. Under "Authorized redirect URIs", add
+   the URI shown in **Settings → Email** (for example `http://localhost:8000/gmail/callback`). Paste the client ID
+   and secret into Settings → Email and save.
+5. **Connect Gmail.** Google warns that it "hasn't verified this app". That is expected for a personal app: choose
+   Advanced → Go to … (unsafe), then allow read access.
+
+What is read and kept:
+
+- **Which mail:** only mail that names a company in Applied, In process or Offer. Sent mail, chats, Promotions and
+  Social are left out. When a company first reaches Applied, its mail is searched back to the job's posting date, or
+  60 days when that is unknown; after that, each check looks only at mail since the last one. Notes in brackets and
+  legal forms are dropped from the name first, so "Tailspin Travel d.o.o. (via a recruiter)" is searched as
+  "Tailspin Travel".
+- **Already read:** each message is stored once by its Gmail ID, and Claude sorts it once. Later checks skip it.
+- **What is stored:** the sender, subject, date, Gmail's short preview, and Claude's verdict.
+- **Email bodies:** fetched only while Claude reads them, and never stored.
+
+A reply the check finds shows at once, before Claude reads it: on the Replies page, on its likely job (the one whose
+company the sender or subject names), and as a badge on the board card. In Claude Code mode the app then starts
+Claude Code on this computer to sort it, with your subscription; **Sort now** does the same, or type
+`/mcp__jobs-tracker__check-replies` in Claude Code yourself. To remove
+access, click **Disconnect**, or remove the app at <https://myaccount.google.com/permissions>.
+
+### Mail providers
+
+Gmail is the only provider so far. The rest of the feature (the hourly check, Claude's sorting, the MCP tools, the
+Replies page) talks to the mailbox only through [`MailProvider`](app/Mail/MailProvider.php), so another provider
+(Outlook through Microsoft Graph, or any mailbox over IMAP) plugs in without changing it. To add one:
+
+1. Implement `MailProvider`: search (turn a `MailSearch` into the provider's own search), message metadata, plain-text
+   body, revoke and a web link. Throw `MailAuthFailed` only when the owner has to reconnect.
+2. Add it to [`MailProviders::ALL`](app/Mail/MailProviders.php) under a short key, which is stored with the account and
+   each message.
+3. Add its connect flow (a controller that creates the `MailAccount`) and its setup steps on Settings → Email, as
+   [`GmailConnectionController`](app/Http/Controllers/GmailConnectionController.php) and
+   [`GmailSetupWizard`](resources/js/components/GmailSetupWizard.vue) do for Gmail.
 
 ## Development
 
@@ -89,7 +154,10 @@ To fetch jobs on a schedule, run Laravel's scheduler (`php artisan schedule:work
 composer test        # Pint, PHPStan and the Pest suite
 npm run check        # formatting and lint for the frontend
 npm run types:check  # vue-tsc
+npm run demo -- keyword-autocomplete   # demo video on sample data
 ```
+
+Branches, checks and demo videos: [docs/WORKFLOW.md](docs/WORKFLOW.md).
 
 Built with the help of Claude Code; the product design, decisions and review are mine.
 
