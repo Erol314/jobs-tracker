@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Assessment\Assessments;
 use App\Assessment\ClaudeCodeCli;
+use App\Assessment\ClaudeModels;
 use App\Enums\AssessmentMode;
 use App\Enums\AssessmentStatus;
 use App\Http\Controllers\Controller;
@@ -18,7 +19,7 @@ use Inertia\Response;
 
 class ClaudeSettingsController extends Controller
 {
-    public function edit(ClaudeCodeCli $cli): Response
+    public function edit(ClaudeCodeCli $cli, ClaudeModels $models): Response
     {
         $s = AppSetting::current();
 
@@ -31,6 +32,7 @@ class ClaudeSettingsController extends Controller
             'claude_cli_path' => $s->claude_cli_path,
             'auto_check_new_jobs' => $s->auto_check_new_jobs,
         ],
+            'models' => $models->list($s->claude_api_key),
             'claudeCli' => $cli->binary(),
             'waiting' => JobAssessment::where('status', AssessmentStatus::Waiting)->count(),
             'mcpCommand' => 'claude mcp add --scope user jobs-tracker -- php '.base_path('artisan').' mcp:start jobs-tracker',
@@ -50,6 +52,8 @@ class ClaudeSettingsController extends Controller
         ]);
         if (blank($data['claude_api_key'] ?? null)) {
             unset($data['claude_api_key']); // empty field = keep the stored key
+        } else {
+            ClaudeModels::forget(); // another key may see other models
         }
 
         $settings = AppSetting::current();
@@ -64,6 +68,14 @@ class ClaudeSettingsController extends Controller
             : __('Claude settings saved. :n waiting job(s) sent to the API.', ['n' => $sent])]);
 
         return to_route('claude-settings.edit');
+    }
+
+    /** Ask Anthropic for its model list again instead of waiting for the daily refresh. */
+    public function refreshModels(): RedirectResponse
+    {
+        ClaudeModels::forget();
+
+        return back();
     }
 
     /** Claude Code mode: start Claude Code on every waiting job now. */

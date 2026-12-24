@@ -29,6 +29,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('settings/claude', [ClaudeSettingsController::class, 'edit'])->name('claude-settings.edit');
     Route::put('settings/claude', [ClaudeSettingsController::class, 'update'])->name('claude-settings.update');
+    Route::post('settings/claude/refresh-models', [ClaudeSettingsController::class, 'refreshModels'])->name('claude-settings.refresh-models');
     Route::post('settings/claude/check-waiting', [ClaudeSettingsController::class, 'checkWaiting'])->name('claude-settings.check-waiting');
 
     Route::get('settings/email', [EmailSettingsController::class, 'edit'])->name('email-settings.edit');

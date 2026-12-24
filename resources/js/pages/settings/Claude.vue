@@ -3,10 +3,17 @@ import { Head, router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
+import ModelPicker from '@/components/ModelPicker.vue';
+import type { ClaudeModel } from '@/components/ModelPicker.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { checkWaiting, edit, update } from '@/routes/claude-settings';
+import {
+    checkWaiting,
+    edit,
+    refreshModels,
+    update,
+} from '@/routes/claude-settings';
 
 const props = defineProps<{
     settings: {
@@ -18,6 +25,7 @@ const props = defineProps<{
         claude_cli_path: string | null;
         auto_check_new_jobs: boolean;
     };
+    models: { live: boolean; models: ClaudeModel[] };
     waiting: number;
     mcpCommand: string;
     claudeCli: string | null;
@@ -58,6 +66,20 @@ const copy = async () => {
 
 const checkAll = () =>
     router.post(checkWaiting().url, {}, { preserveScroll: true });
+
+const refreshing = ref(false);
+const refresh = () =>
+    router.post(
+        refreshModels().url,
+        {},
+        {
+            preserveScroll: true,
+            preserveState: true,
+            only: ['models'],
+            onStart: () => (refreshing.value = true),
+            onFinish: () => (refreshing.value = false),
+        },
+    );
 
 const submit = () =>
     form.submit(update(), { onSuccess: () => form.reset('claude_api_key') });
@@ -204,14 +226,42 @@ const submit = () =>
             </div>
             <div class="grid gap-2">
                 <Label for="default_model">Model for every job</Label>
-                <Input id="default_model" v-model="form.default_model" />
+                <ModelPicker
+                    id="default_model"
+                    v-model="form.default_model"
+                    :models="models.models"
+                    :live="models.live"
+                />
                 <InputError :message="form.errors.default_model" />
             </div>
             <div class="grid gap-2">
                 <Label for="recheck_model">Model for "re-check"</Label>
-                <Input id="recheck_model" v-model="form.recheck_model" />
+                <ModelPicker
+                    id="recheck_model"
+                    v-model="form.recheck_model"
+                    :models="models.models"
+                    :live="models.live"
+                />
                 <InputError :message="form.errors.recheck_model" />
             </div>
+            <p class="-mt-3 text-xs text-muted-foreground">
+                <template v-if="models.live"
+                    >Anthropic's current list for your API key, refreshed daily.
+                    <button
+                        type="button"
+                        class="underline"
+                        :disabled="refreshing"
+                        @click="refresh"
+                    >
+                        {{ refreshing ? 'Refreshing…' : 'Refresh now' }}
+                    </button></template
+                >
+                <template v-else
+                    >The app's built-in list. With an API key saved, the list
+                    comes from Anthropic and follows new and retired models by
+                    itself.</template
+                >
+            </p>
             <div class="grid gap-2">
                 <Label for="max_assessments_per_day"
                     >Maximum assessments per day</Label

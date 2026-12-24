@@ -48,4 +48,30 @@ class ClaudeGateway
             'data' => $text === null ? null : json_decode($text, true),
         ];
     }
+
+    /**
+     * The models this key can use: active and deprecated ones, not retired ones.
+     *
+     * @return list<array{id: string, name: string, line: string|null, deprecated: bool, retires_at: string|null, created_at: string}>
+     *
+     * @throws AnthropicException
+     */
+    public function models(string $apiKey): array
+    {
+        $client = new Client(apiKey: $apiKey, requestOptions: ['transporter' => new GuzzleClient(['timeout' => 8.0])]);
+
+        $models = [];
+        foreach ($client->models->list(limit: 1000)->pagingEachItem() as $m) {
+            $models[] = [
+                'id' => $m->id,
+                'name' => $m->displayName,
+                'line' => $m->line,
+                'deprecated' => $m->lifecycle !== 'active',
+                'retires_at' => $m->retiresAt?->format('Y-m-d'),
+                'created_at' => $m->createdAt->format(DATE_ATOM),
+            ];
+        }
+
+        return $models;
+    }
 }
