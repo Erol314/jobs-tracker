@@ -19,8 +19,9 @@ How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](d
 - **Fetches jobs** from Himalayas, Remotive, Remote OK and Arbeitnow every six hours, or takes a job you add by URL
   or pasted text.
 - **Filters cheaply first.** Must-have and must-not keywords, the countries a remote job is limited to, work mode,
-  commute distance and working-hours window are all checked before any AI call. Jobs that fail are auto-skipped with
-  the reason shown, never deleted, and can be restored.
+  commute distance and working-hours window are all checked before any AI call. Remote jobs limited to countries
+  you can't work from are not stored; other jobs that fail are auto-skipped with the reason shown, never deleted, and
+  can be restored.
 - **Asks Claude the hard question:** given where you live, your citizenships and how you can be hired (local
   employee, contractor/B2B, employer-of-record), can this company hire you for this role? The answer is a structured
   verdict (eligible, likely, unclear or not eligible) with a quote from the posting as evidence.

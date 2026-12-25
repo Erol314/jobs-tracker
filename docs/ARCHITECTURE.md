@@ -57,19 +57,29 @@ flowchart LR
 
 ## 2. From job board to Inbox
 
-The checks run cheapest first, so Claude only sees postings that can matter. A job that fails a check is never
-deleted: it is **auto-skipped** with the reason shown, and the owner can restore it. A job the owner adds by hand goes
-straight to Claude, because they already chose it.
+The checks run cheapest first, so Claude only sees postings that can matter. Postings in another trade, and remote
+jobs limited to countries the owner can neither work from nor target, are not stored: a keyword search can return
+hundreds of those. They are found again on a later run if the profile changes. A stored job that fails a check is
+never deleted: it is **auto-skipped** with the reason shown, and the owner can restore it. A job the owner adds by
+hand goes straight to Claude, because they already chose it.
+
+Boards are read politely. Himalayas searches by keyword, so each search is read page by page, newest first, with a
+1 s pause between requests, until a page brings nothing new or only old jobs (or 25 pages, or 3 minutes for the
+run). A "too many requests" answer is retried once after the wait the server asks for; if it refuses again, the run
+keeps what it already read. An optional free API key, added with a short wizard on the Sources page and
+checked with Himalayas before it is saved, raises its limit.
 
 ```mermaid
 flowchart TD
     A["Job board"] --> B{"Mentions a<br/>must-have<br/>keyword?"}
     B -- no --> X1["Not stored<br/>(another trade)"]
-    B -- yes --> C{"Seen<br/>before?"}
+    B -- yes --> L{"Remote job open<br/>to your countries?"}
+    L -- "no: limited to<br/>other countries" --> X4["Not stored<br/>(found again if your<br/>countries change)"]
+    L -- yes --> C{"Seen<br/>before?"}
     C -- "same board id or URL" --> X2["Ignored"]
     C -- "same company + title<br/>on another board" --> X3["Link added to<br/>the existing job"]
     C -- new --> E{"Passes the<br/>cheap checks?"}
-    E -- "no: must-not keyword,<br/>country not allowed,<br/>company can't hire you" --> S1["Auto-skipped<br/>reason shown, restorable"]
+    E -- "no: must-not keyword,<br/>company can't hire you" --> S1["Auto-skipped<br/>reason shown, restorable"]
     M["Added by hand<br/>URL or pasted text"] --> G
     E -- yes --> G["Claude reads the posting<br/>with your profile and CV"]
     G --> H["The app records<br/>eligibility + quote<br/>fit score<br/>work mode, distance, hours<br/>company hiring fact"]
@@ -80,7 +90,7 @@ flowchart TD
     classDef skip fill:#fef2f2,stroke:#ef4444,color:#7f1d1d
     classDef good fill:#ecfdf5,stroke:#10b981,color:#064e3b
     classDef claude fill:#fff7ed,stroke:#f97316,color:#7c2d12
-    class X1,X2,X3,S1,S2 skip
+    class X1,X2,X3,X4,S1,S2 skip
     class J good
     class G claude
 ```
@@ -312,7 +322,8 @@ Tables from the Laravel starter kit (users, passkeys, cache, queue) are left out
 - **Claude reads, the app decides.** Claude extracts facts (eligibility with a quote, each requirement, where and
   when the job is worked). The fit score and the location rule are computed by the app with fixed rules, so every
   job is judged the same way and a profile change applies at once.
-- **Skip, never delete.** Every automatic decision is visible with its reason and can be undone.
+- **Skip, never delete.** Every automatic decision on a stored job is visible with its reason and can be undone.
+  Only postings that can never fit the current profile (another trade, a country list without yours) are not stored.
 - **Posting and email text is untrusted.** It goes to Claude as data. Claude Code, when started by the app, gets only
   this app's MCP tools: no shell, files or web.
 - **Store as little mail as possible.** Read-only Gmail access, mail is searched only for companies applied to, and

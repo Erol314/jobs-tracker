@@ -32,6 +32,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('job-profile/keyword-suggestions', [JobProfileController::class, 'suggestKeywords'])->name('job-profile.suggest-keywords');
 
     Route::get('sources', [SourceController::class, 'index'])->name('sources.index');
+    Route::put('sources/himalayas/api-key', [SourceController::class, 'saveHimalayasKey'])
+        ->name('sources.himalayas-key.update');
+    Route::delete('sources/himalayas/api-key', [SourceController::class, 'removeHimalayasKey'])
+        ->name('sources.himalayas-key.destroy');
     Route::patch('sources/{board}', [SourceController::class, 'update'])->name('sources.update');
     Route::post('sources/{board}/run', [SourceController::class, 'run'])->name('sources.run');
 

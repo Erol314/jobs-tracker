@@ -3,13 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Discovery\Boards;
+use App\Discovery\Boards\Himalayas;
 use App\Discovery\Discovery;
+use App\Models\AppSetting;
 use App\Models\JobBoard;
 use App\Models\JobPosting;
 use App\Models\Profile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -40,6 +43,8 @@ class SourceController extends Controller
                 // Queued for a while and never started: the queue worker is probably not running.
                 'worker_missing' => $state->isActive() && $state->status === JobBoard::QUEUED
                     && $state->status_changed_at?->lt(now()->subSeconds(20)),
+                // Only Himalayas takes an optional key; null for boards without one.
+                'api_key' => $key === 'himalayas' ? filled(AppSetting::current()->himalayas_api_key) : null,
                 'jobs' => $count($key, 'total'),
                 'kept' => $count($key, 'kept'),
             ];
@@ -57,6 +62,33 @@ class SourceController extends Controller
     {
         Boards::get($board);
         JobBoard::for($board)->update($request->validate(['enabled' => ['required', 'boolean']]));
+
+        return back();
+    }
+
+    /** Saves the owner's free Himalayas API key, once Himalayas has accepted it. */
+    public function saveHimalayasKey(Request $request): RedirectResponse
+    {
+        $key = trim($request->validate(['api_key' => ['required', 'string', 'max:255']])['api_key']);
+        $accepted = Himalayas::acceptsKey($key);
+        if ($accepted === false) {
+            throw ValidationException::withMessages([
+                'api_key' => __('Himalayas did not accept this key. Copy the whole key from your API keys page.'),
+            ]);
+        }
+        if ($accepted === null) {
+            throw ValidationException::withMessages([
+                'api_key' => __('Himalayas could not be reached to check the key. Try again in a minute.'),
+            ]);
+        }
+        AppSetting::current()->update(['himalayas_api_key' => $key]);
+
+        return back();
+    }
+
+    public function removeHimalayasKey(): RedirectResponse
+    {
+        AppSetting::current()->update(['himalayas_api_key' => null]);
 
         return back();
     }

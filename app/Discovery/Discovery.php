@@ -16,7 +16,8 @@ use Throwable;
 
 /**
  * Fetches one board and stores what is new, cheapest checks first, so Claude only sees postings that can matter:
- *  1. keep postings with at least one must-have keyword (the rest is another trade: not stored at all);
+ *  1. keep postings with at least one must-have keyword (the rest is another trade: not stored at all), and drop
+ *     remote ones limited to countries the owner can neither work from nor target (not stored either);
  *  2. drop ones already stored (same board id or URL); the same job from another board only adds its link;
  *  3. a must-not keyword, or a company known not to hire people in the owner's country, files the job as
  *     auto-skipped (visible and overridable) without a check;
@@ -65,6 +66,13 @@ class Discovery
         $postings = $board->fetch($mustHave, fn (string $step, float $fraction) => $report($step, (int) round($fraction * 70)));
         $report('Looking for your keywords in '.count($postings).' postings', 72);
         $matched = array_values(array_filter($postings, fn (FoundPosting $p) => $this->mentionsAny($p->searchText(), $mustHave)));
+        $keywordMatches = count($matched);
+        // Not stored at all: a deep search finds hundreds of these. A later profile change finds them on the next run.
+        $countries = $profile->remoteCountries();
+        $matched = array_values(array_filter(
+            $matched,
+            fn (FoundPosting $p) => Countries::allows($p->allowedCountries ?? [], $countries) !== false,
+        ));
         usort($matched, fn (FoundPosting $a, FoundPosting $b) => ($b->postedAt->timestamp ?? 0) <=> ($a->postedAt->timestamp ?? 0));
 
         $added = 0;
@@ -78,7 +86,7 @@ class Discovery
             }
         }
 
-        return ['found' => count($postings), 'matched' => count($matched), 'added' => $added];
+        return ['found' => count($postings), 'matched' => $keywordMatches, 'added' => $added];
     }
 
     /** Returns false when the posting was already known. */
@@ -137,9 +145,6 @@ class Discovery
     {
         if ($this->mentionsAny($p->searchText(), $profile->must_not_keywords ?? [])) {
             return SkipReason::Keyword;
-        }
-        if (Countries::allows($p->allowedCountries ?? [], $profile->remoteCountries()) === false) {
-            return SkipReason::Location;
         }
         if ($company && $profile->residence_country) {
             $fact = CompanyHiringFact::where('company_id', $company->id)
