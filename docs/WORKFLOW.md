@@ -13,8 +13,12 @@ build, verify, video, hand-off); this file holds what is specific to this projec
 One command runs everything CI runs:
 
 ```bash
-composer ci:check   # vp check (format + lint), vue-tsc, Pint, PHPStan level 7, Pest
+composer ci:check   # line length, vp check (format + lint), vue-tsc, Pint, PHPStan level 7, Pest
 ```
+
+No line a branch adds to code may be over 120 characters (`composer lines:check`, which compares with `origin/main`).
+Lines already on main don't count. The formatters don't wrap long strings, so split a long Tailwind class list into a
+`:class` array and a long PHP call over several lines.
 
 While working, the quicker parts:
 
