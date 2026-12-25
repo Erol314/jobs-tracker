@@ -74,6 +74,7 @@
             "@lines:check",
             "npm run check",
             "npm run types:check",
+            "npm test",
             "@test"
         ],
         "lines:check": [

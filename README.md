@@ -33,6 +33,8 @@ How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](d
   stored as a fact about that company and used for its later postings.
 - **Tracks applications** on a board (Inbox, Shortlisted, Applied, In process, Offer, Closed) with a timeline per job:
   notes, files, which CV version was sent, and when.
+- **Searches the board** as you type: company, title or place, forgiving a typo, or criteria such as `fit:>70`,
+  `source:himalayas`, `has:reply` or `-elig:not_eligible`, also from filter buttons. Press `/` to start.
 - **Watches Gmail for replies** (optional, read-only). Every hour it looks for mail naming a company you applied to.
   Claude says which application each email is about and what it is: a rejection, an interview invite, a test task,
   an offer. The reply goes on the job's timeline with a suggested stage change, which you accept with one click.

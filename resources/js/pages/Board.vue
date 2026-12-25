@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { VueDraggable } from 'vue-draggable-plus';
+import BoardSearch from '@/components/BoardSearch.vue';
 import JobCard from '@/components/JobCard.vue';
 import type { JobCardData } from '@/components/JobCard.vue';
 import { Button } from '@/components/ui/button';
@@ -13,6 +14,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { activeClauses, highlightTerms, search } from '@/lib/boardSearch';
 import { board } from '@/routes';
 import { create, override, stage } from '@/routes/jobs';
 
@@ -44,6 +46,41 @@ watch(
     () => props.lanes,
     (value) => (lanes.value = JSON.parse(JSON.stringify(value ?? {}))),
     { immediate: true },
+);
+
+// Search: cards that do not match are only hidden, never taken out of the lanes, so the drag library's
+// indexes (onAdd) stay right while a search is on. The query lives in ?q= so a reload keeps it.
+const urlQuery = () =>
+    typeof window === 'undefined'
+        ? ''
+        : (new URLSearchParams(window.location.search).get('q') ?? '');
+const query = ref(urlQuery());
+watch(query, (q) => {
+    const url = new URL(window.location.href);
+    if (q) url.searchParams.set('q', q);
+    else url.searchParams.delete('q');
+    window.history.replaceState(window.history.state, '', url);
+});
+
+const cards = computed(() =>
+    Object.entries(lanes.value).flatMap(([stage, list]) =>
+        list.map((card) => ({ ...card, stage })),
+    ),
+);
+const clauses = computed(() => activeClauses(query.value));
+const searching = computed(() => clauses.value.length > 0);
+const result = computed(() => search(cards.value, clauses.value));
+const visible = computed(() => new Set(result.value.cards.map((c) => c.id)));
+const shown = (id: number) => !searching.value || visible.value.has(id);
+const laneShown = (key: string) =>
+    (lanes.value[key] ?? []).filter((c) => shown(c.id)).length;
+const marks = computed(() =>
+    searching.value
+        ? {
+              title: highlightTerms(clauses.value, 'title'),
+              company: highlightTerms(clauses.value, 'company'),
+          }
+        : undefined,
 );
 
 const closing = ref<number | null>(null);
@@ -111,6 +148,20 @@ const restore = (id: number) =>
             </Button>
         </div>
 
+        <BoardSearch v-if="view === 'board'" v-model="query" :cards="cards">
+            <span
+                v-if="searching"
+                class="ml-1 text-sm text-muted-foreground"
+                data-test="search-summary"
+            >
+                {{ result.cards.length }} of {{ cards.length }} jobs<template
+                    v-if="result.fuzzy && result.cards.length"
+                >
+                    · no exact match, showing close ones</template
+                >
+            </span>
+        </BoardSearch>
+
         <div
             v-if="view === 'board'"
             class="flex flex-1 gap-3 overflow-x-auto pb-2"
@@ -123,9 +174,16 @@ const restore = (id: number) =>
                 <h2 class="px-1 text-sm font-medium">
                     {{ title }}
                     <span class="text-muted-foreground"
-                        >({{ lanes[key]?.length ?? 0 }})</span
+                        >({{ searching ? `${laneShown(key)}/` : ''
+                        }}{{ lanes[key]?.length ?? 0 }})</span
                     >
                 </h2>
+                <p
+                    v-if="searching && !laneShown(key)"
+                    class="px-1 text-xs text-muted-foreground"
+                >
+                    No matches
+                </p>
                 <VueDraggable
                     v-model="lanes[key]"
                     group="jobs"
@@ -135,8 +193,10 @@ const restore = (id: number) =>
                 >
                     <JobCard
                         v-for="card in lanes[key]"
+                        v-show="shown(card.id)"
                         :key="card.id"
                         :card="card"
+                        :highlight="marks"
                         class="cursor-grab"
                     />
                 </VueDraggable>
