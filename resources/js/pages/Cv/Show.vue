@@ -2,6 +2,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { diffWordsWithSpace } from 'diff';
 import { computed, ref } from 'vue';
+import CvPreview from '@/components/CvPreview.vue';
 import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -21,6 +22,7 @@ const props = defineProps<{
         updated_at: string;
         is_active: boolean;
         has_file: boolean;
+        preview: 'pdf' | 'docx' | null;
     };
     versions: Ref[];
     compare: (Ref & { text: string }) | null;
@@ -246,9 +248,7 @@ const field =
             </section>
 
             <section v-else class="rounded-lg border bg-card p-4">
-                <pre class="font-sans text-sm whitespace-pre-wrap">{{
-                    version.text
-                }}</pre>
+                <CvPreview :key="version.id" :version="version" />
             </section>
         </template>
 

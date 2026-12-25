@@ -87,6 +87,30 @@ it('imports a pdf, keeps the file and makes it the active cv', function () {
     $this->get("/cv/{$v->id}/file")->assertOk()->assertDownload('cv.pdf');
 });
 
+it('serves pdf and docx files inline for the preview, and nothing else', function () {
+    $this->post('/cv', ['file' => UploadedFile::fake()->createWithContent('cv.pdf', cvPdf(['Senior PHP']))]);
+    $this->post('/cv', ['file' => cvDocx()]);
+    $this->post('/cv', ['file' => UploadedFile::fake()->createWithContent('cv.md', '# PHP')]);
+    $this->post('/cv', ['text' => 'Pasted CV']);
+    [$pdf, $docx, $md, $pasted] = CvVersion::orderBy('number')->get();
+
+    expect(array_map(fn ($v) => $v->previewKind(), [$pdf, $docx, $md, $pasted]))->toBe(['pdf', 'docx', null, null]);
+    $this->get("/cv/{$pdf->id}/preview")->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf')
+        ->assertHeader('Content-Disposition', 'inline')
+        ->assertHeader('X-Content-Type-Options', 'nosniff');
+    $this->get("/cv/{$docx->id}/preview")->assertOk()
+        ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    $this->get("/cv/{$md->id}/preview")->assertNotFound();
+    $this->get("/cv/{$pasted->id}/preview")->assertNotFound();
+
+    $this->get('/cv')->assertInertia(fn ($page) => $page
+        ->where('versions.0.preview', null)
+        ->where('versions.3.preview', 'pdf')
+        ->where('versions.3.text', $pdf->text));
+    $this->get("/cv/{$docx->id}")->assertInertia(fn ($page) => $page->where('version.preview', 'docx'));
+});
+
 it('imports a docx with list items as bullets', function () {
     $this->post('/cv', ['file' => cvDocx()])->assertSessionHasNoErrors();
 

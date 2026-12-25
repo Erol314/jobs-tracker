@@ -25,6 +25,17 @@ class CvVersion extends Model
         return $this->hasMany(JobEvent::class);
     }
 
+    /** How the page can show the uploaded file: 'pdf' (browser viewer), 'docx' (docx-preview), or null (text only). */
+    public function previewKind(): ?string
+    {
+        if (! $this->file_path) {
+            return null;
+        }
+        $ext = strtolower(pathinfo($this->original_name ?? $this->file_path, PATHINFO_EXTENSION));
+
+        return in_array($ext, ['pdf', 'docx'], true) ? $ext : null;
+    }
+
     public static function nextNumber(): int
     {
         return (int) self::max('number') + 1;
