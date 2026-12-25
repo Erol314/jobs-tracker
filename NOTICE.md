@@ -7,6 +7,10 @@ under the PolyForm Noncommercial License 1.0.0 in [LICENSE](LICENSE).
 
 Dependencies installed by Composer and npm keep their own licenses.
 
+The job board icons in `public/images/sources` (Himalayas, Remotive, Remote OK, Arbeitnow) are the marks of those
+sites, taken from their own websites. They are used only to show which board a job came from, and are not covered by
+either license here.
+
 ## Laravel Vue starter kit: MIT license
 
 Copyright (c) Taylor Otwell
