@@ -11,11 +11,13 @@ use App\Discovery\Html;
 use App\Enums\AssessmentStatus;
 use App\Enums\SkipReason;
 use App\Jobs\DiscoverJobs;
+use App\Models\AppSetting;
 use App\Models\Company;
 use App\Models\JobBoard;
 use App\Models\JobPosting;
 use App\Models\Profile;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
@@ -149,7 +151,9 @@ it('reads each board\'s API format', function () {
         ->and($h->postedAt->timestamp)->toBe(1797858300)
         ->and($a->location)->toBe('Berlin (remote)')->and($a->description)->toBe('PHP & Laravel')
         ->and($a->tags)->toBe(['PHP', 'full time']);
-    Http::assertSent(fn ($req) => str_contains($req->url(), 'himalayas.app/jobs/api/search?q=laravel&sort=recent&page=1'));
+    Http::assertSent(
+        fn ($req) => str_contains($req->url(), 'himalayas.app/jobs/api/search?q=laravel&sort=recent&page=1')
+    );
 });
 
 it('turns HTML into readable text', function () {
@@ -213,7 +217,10 @@ it('reports each Himalayas search as a step', function () {
         $steps[] = [$step, $fraction];
     });
 
-    expect($steps)->toBe([['Searching “php” (1 of 2), page 1 · 0 postings so far', 0.0], ['Searching “laravel” (2 of 2), page 1 · 0 postings so far', 0.5]]);
+    expect($steps)->toBe([
+        ['Searching “php” (1 of 2), page 1 · 0 postings so far', 0.0],
+        ['Searching “laravel” (2 of 2), page 1 · 0 postings so far', 0.5],
+    ]);
 });
 
 it('forgets a run that stopped reporting long ago', function () {
@@ -288,8 +295,13 @@ function fakeHimalayasPages(array $pages): void
 /** @return array<int, array<string, mixed>> twenty jobs numbered from $from, posted $daysAgo days ago */
 function himalayasPage(int $from, int $daysAgo = 1): array
 {
-    return array_map(fn (int $n) => [...himalayasJob((string) $n, "Laravel dev {$n}", []), 'pubDate' => now()->subDays($daysAgo)->timestamp],
-        range($from, $from + 19));
+    return array_map(
+        fn (int $n) => [
+            ...himalayasJob((string) $n, "Laravel dev {$n}", []),
+            'pubDate' => now()->subDays($daysAgo)->timestamp,
+        ],
+        range($from, $from + 19),
+    );
 }
 
 it('reads Himalayas page by page, newest first, pausing between requests', function () {
@@ -318,7 +330,8 @@ it('reads deeper for a keyword whose first page another keyword already found', 
 });
 
 it('stops a Himalayas search at a page of old jobs', function () {
-    fakeHimalayasPages([1 => himalayasPage(1), 2 => himalayasPage(21, Himalayas::MAX_AGE_DAYS + 5), 3 => himalayasPage(41)]);
+    $old = Himalayas::MAX_AGE_DAYS + 5;
+    fakeHimalayasPages([1 => himalayasPage(1), 2 => himalayasPage(21, $old), 3 => himalayasPage(41)]);
 
     expect((new Himalayas)->fetch(['php']))->toHaveCount(40);
     Http::assertSentCount(2);
@@ -342,7 +355,8 @@ it('keeps what Himalayas gave when it starts refusing', function () {
 });
 
 it('reports a refusal before anything was read as an error', function () {
-    Http::fake(['himalayas.app/*' => Http::response('<html>Just a moment...</html>', 200, ['Content-Type' => 'text/html'])]);
+    $challenge = Http::response('<html>Just a moment...</html>', 200, ['Content-Type' => 'text/html']);
+    Http::fake(['himalayas.app/*' => $challenge]);
 
     expect(fn () => (new Himalayas)->fetch(['php']))->toThrow(RuntimeException::class, 'Himalayas refused');
 });
@@ -367,11 +381,49 @@ it('stops reading Himalayas when its time budget is used up', function () {
     expect(count($found))->toBeLessThan(Himalayas::MAX_PAGES * 20)->toBeGreaterThan(0);
 });
 
-it('sends the Himalayas API key when one is set', function () {
-    config(['services.himalayas.key' => 'secret-key']);
+it('sends the owner\'s Himalayas API key when one is saved', function () {
+    AppSetting::current()->update(['himalayas_api_key' => 'secret-key']);
     fakeHimalayasPages([]);
 
     (new Himalayas)->fetch(['php']);
 
     Http::assertSent(fn ($req) => $req->hasHeader('Authorization', 'Bearer secret-key'));
+});
+
+it('says so when Himalayas stops accepting the saved key', function () {
+    AppSetting::current()->update(['himalayas_api_key' => 'revoked']);
+    Http::fake(['himalayas.app/*' => Http::response(['error' => 'Invalid API key'], 401)]);
+
+    expect(fn () => (new Himalayas)->fetch(['php']))
+        ->toThrow(RuntimeException::class, 'no longer accepts your API key');
+});
+
+it('saves a Himalayas key only after Himalayas accepts it, and removes it', function () {
+    $this->actingAs(User::factory()->create());
+    Http::fake(['himalayas.app/*' => fn ($req) => $req->hasHeader('Authorization', 'Bearer good-key')
+        ? Http::response(['jobs' => []]) : Http::response(['error' => 'Invalid API key'], 401)]);
+
+    $this->get('/sources')->assertInertia(fn (Assert $page) => $page
+        ->where('boards.0.api_key', false)->where('boards.1.api_key', null));
+
+    $this->put('/sources/himalayas/api-key', ['api_key' => 'bad-key'])->assertSessionHasErrors([
+        'api_key' => 'Himalayas did not accept this key. Copy the whole key from your API keys page.',
+    ]);
+    expect(AppSetting::current()->himalayas_api_key)->toBeNull();
+
+    $this->put('/sources/himalayas/api-key', ['api_key' => ' good-key '])->assertSessionHasNoErrors();
+    expect(AppSetting::current()->himalayas_api_key)->toBe('good-key')
+        ->and(DB::table('app_settings')->value('himalayas_api_key'))->not->toContain('good-key'); // encrypted at rest
+    $this->get('/sources')->assertInertia(fn (Assert $page) => $page->where('boards.0.api_key', true));
+
+    $this->delete('/sources/himalayas/api-key');
+    expect(AppSetting::current()->himalayas_api_key)->toBeNull();
+});
+
+it('does not save a Himalayas key it could not check', function () {
+    $this->actingAs(User::factory()->create());
+    Http::fake(['himalayas.app/*' => Http::response('down', 503)]);
+
+    $this->put('/sources/himalayas/api-key', ['api_key' => 'some-key'])->assertSessionHasErrors('api_key');
+    expect(AppSetting::current()->himalayas_api_key)->toBeNull();
 });

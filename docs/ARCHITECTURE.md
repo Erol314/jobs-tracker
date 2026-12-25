@@ -66,7 +66,8 @@ hand goes straight to Claude, because they already chose it.
 Boards are read politely. Himalayas searches by keyword, so each search is read page by page, newest first, with a
 1 s pause between requests, until a page brings nothing new or only old jobs (or 25 pages, or 3 minutes for the
 run). A "too many requests" answer is retried once after the wait the server asks for; if it refuses again, the run
-keeps what it already read. An optional free `HIMALAYAS_API_KEY` raises its limit.
+keeps what it already read. An optional free API key, added with a short wizard on the Sources page and
+checked with Himalayas before it is saved, raises its limit.
 
 ```mermaid
 flowchart TD

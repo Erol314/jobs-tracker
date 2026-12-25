@@ -4,6 +4,7 @@ import { CircleCheck } from '@lucide/vue';
 import { watch } from 'vue';
 import { toast } from 'vue-sonner';
 import Heading from '@/components/Heading.vue';
+import HimalayasKeyWizard from '@/components/HimalayasKeyWizard.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -26,6 +27,7 @@ type Board = {
     status: 'idle' | 'queued' | 'running';
     progress: { step: string; percent: number } | null;
     worker_missing: boolean;
+    api_key: boolean | null;
 };
 
 const props = defineProps<{
@@ -123,7 +125,8 @@ watch(
                 keywords.join(', ')
             }}</span>
             (<Link :href="editProfile()" class="underline">change</Link>). At
-            most {{ maxNew }} new jobs per board per run; must-not keywords and
+            most {{ maxNew }} new jobs per board per run. Remote jobs limited to
+            countries you can't work from are not kept; must-not keywords and
             companies known not to hire in your country go to auto-skipped.
         </p>
 
@@ -229,6 +232,11 @@ watch(
                         b.enabled ? 'Turn off' : 'Turn on'
                     }}</Button>
                 </div>
+                <HimalayasKeyWizard
+                    v-if="b.api_key !== null"
+                    :has-key="b.api_key"
+                    class="sm:col-span-2"
+                />
             </li>
             <li class="p-4">
                 <span class="font-medium">Added by hand</span>

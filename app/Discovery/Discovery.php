@@ -68,7 +68,11 @@ class Discovery
         $matched = array_values(array_filter($postings, fn (FoundPosting $p) => $this->mentionsAny($p->searchText(), $mustHave)));
         $keywordMatches = count($matched);
         // Not stored at all: a deep search finds hundreds of these. A later profile change finds them on the next run.
-        $matched = array_values(array_filter($matched, fn (FoundPosting $p) => Countries::allows($p->allowedCountries ?? [], $profile->remoteCountries()) !== false));
+        $countries = $profile->remoteCountries();
+        $matched = array_values(array_filter(
+            $matched,
+            fn (FoundPosting $p) => Countries::allows($p->allowedCountries ?? [], $countries) !== false,
+        ));
         usort($matched, fn (FoundPosting $a, FoundPosting $b) => ($b->postedAt->timestamp ?? 0) <=> ($a->postedAt->timestamp ?? 0));
 
         $added = 0;

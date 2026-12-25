@@ -6,8 +6,10 @@ use App\Discovery\Board;
 use App\Discovery\FoundPosting;
 use App\Discovery\Html;
 use App\Discovery\Http;
+use App\Models\AppSetting;
 use Carbon\CarbonImmutable;
 use Closure;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
@@ -18,8 +20,9 @@ use RuntimeException;
  *
  * A keyword can match over a thousand jobs, so each search is read page by page with a pause between requests
  * (no API key shares one public allowance with every caller). A search stops at an empty page, a page with nothing
- * new to that search, a page whose jobs are all older than MAX_AGE_DAYS, or MAX_PAGES. The whole run stops at TIME_BUDGET seconds,
- * or when the server keeps refusing ("too many requests", HTML instead of JSON); what was read so far is kept.
+ * new to that search, a page whose jobs are all older than MAX_AGE_DAYS, or MAX_PAGES. The whole run stops at
+ * TIME_BUDGET seconds, or when the server keeps refusing ("too many requests", HTML instead of JSON); what was read
+ * so far is kept.
  */
 class Himalayas implements Board
 {
@@ -66,7 +69,8 @@ class Himalayas implements Board
 
                     return array_values($found);
                 }
-                $progress?->__invoke('Searching “'.$keyword.'” ('.($i + 1).' of '.count($keywords).'), page '.$page.' · '.count($found).' postings so far', $i / count($keywords));
+                $step = 'Searching “'.$keyword.'” ('.($i + 1).' of '.count($keywords).'), page '.$page;
+                $progress?->__invoke($step.' · '.count($found).' postings so far', $i / count($keywords));
                 if ($requests++ > 0) {
                     Sleep::for(self::PAUSE)->seconds();
                 }
@@ -74,9 +78,13 @@ class Himalayas implements Board
                 $jobs = $this->page($keyword, $page);
                 if ($jobs === null) {
                     if ($found === []) {
-                        throw new RuntimeException('Himalayas refused the search (too many requests or not JSON); try again later.');
+                        throw new RuntimeException(
+                            'Himalayas refused the search (too many requests or not JSON); try again later.'
+                        );
                     }
-                    Log::warning('Himalayas: refused on “'.$keyword.'” page '.$page.', keeping '.count($found).' postings');
+                    Log::warning(
+                        'Himalayas: refused on “'.$keyword.'” page '.$page.', keeping '.count($found).' postings'
+                    );
 
                     return array_values($found);
                 }
@@ -110,18 +118,42 @@ class Himalayas implements Board
      */
     private function page(string $keyword, int $page): ?array
     {
-        $client = Http::client();
-        if ($key = config('services.himalayas.key')) {
-            $client = $client->withToken($key);
-        }
         /** @var Response $response */
-        $response = $client->get('https://himalayas.app/jobs/api/search', ['q' => $keyword, 'sort' => 'recent', 'page' => $page]);
-        if (in_array($response->status(), [429, 503], true) || ! str_contains((string) $response->header('Content-Type'), 'json')) {
+        $response = self::client(AppSetting::current()->himalayas_api_key)
+            ->get('https://himalayas.app/jobs/api/search', ['q' => $keyword, 'sort' => 'recent', 'page' => $page]);
+        if ($response->status() === 401) {
+            throw new RuntimeException(
+                'Himalayas no longer accepts your API key. Replace or remove it on this page.'
+            );
+        }
+        $json = str_contains((string) $response->header('Content-Type'), 'json');
+        if (in_array($response->status(), [429, 503], true) || ! $json) {
             return null;
         }
         $response->throw();
 
         return $response->json('jobs') ?? [];
+    }
+
+    /** The shared client, with the owner's free API key when they added one (Sources page). */
+    private static function client(?string $key): PendingRequest
+    {
+        return filled($key) ? Http::client()->withToken($key) : Http::client();
+    }
+
+    /**
+     * Whether Himalayas accepts a key: one cheap search with it. Null when Himalayas could not be asked.
+     */
+    public static function acceptsKey(string $key): ?bool
+    {
+        $status = self::client($key)->retry(1, throw: false)
+            ->get('https://himalayas.app/jobs/api/search', ['q' => 'php'])->status();
+
+        return match (true) {
+            $status === 401, $status === 403 => false,
+            $status >= 200 && $status < 300 => true,
+            default => null,
+        };
     }
 
     /** @param  array<string, mixed>  $j */
