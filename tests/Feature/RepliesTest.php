@@ -152,6 +152,18 @@ it('counts the replies waiting for the owner on every page, for the sidebar', fu
     $this->get('/board')->assertInertia(fn (Assert $page) => $page->where('repliesNeedingYou', 2));
 });
 
+it('gives each reply its kind, and its job\'s stage and board, for the colours and logos', function () {
+    $job = repliedJob();
+    $job->update(['source' => 'remotive']);
+    rejection($job);
+
+    $this->get('/replies')->assertInertia(fn (Assert $page) => $page
+        ->where('pending.0.category_key', 'rejection')
+        ->where('pending.0.job.stage', 'applied')
+        ->where('pending.0.job.source', 'remotive')
+        ->where('pending.0.job.source_name', 'Remotive'));
+});
+
 it('shows an empty page when Gmail is not connected', function () {
     MailAccount::query()->delete();
 
