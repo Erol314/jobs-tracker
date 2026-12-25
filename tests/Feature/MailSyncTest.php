@@ -294,6 +294,17 @@ it('checks now from settings and says what it found', function () {
     expect(MailMessage::count())->toBe(1);
 });
 
+it('checks now from the replies page and comes back to it', function () {
+    $this->actingAs(User::factory()->create());
+    connectGmail();
+    activeJob();
+    fakeGmail(['m1']);
+    Queue::fake([ClassifyReply::class]);
+
+    $this->from(route('replies.index'))->post('/mail/check')->assertRedirect(route('replies.index'))
+        ->assertInertiaFlash('toast.message', 'Looked for 1 company: 1 new message.');
+});
+
 it('says so when there is nothing to look for', function () {
     $this->actingAs(User::factory()->create());
     connectGmail();

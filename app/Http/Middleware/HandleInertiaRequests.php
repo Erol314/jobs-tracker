@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\MailMessage;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -41,6 +42,7 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            'repliesNeedingYou' => fn () => $request->user() === null ? 0 : MailMessage::needingOwner()->count(),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

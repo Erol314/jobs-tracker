@@ -35,6 +35,8 @@ class RepliesController extends Controller
                 'email' => $account->email,
                 'provider' => $account->provider()->label(),
                 'last_check_result' => $account->last_check_result,
+                'last_synced_at' => $account->last_synced_at?->toIso8601String(),
+                'last_error' => $account->last_error,
             ],
             'pending' => $rows(MailMessage::whereNotNull('suggested_stage')->whereNull('suggestion_handled_at')),
             'recent' => $rows($recent()->where('status', MailStatus::Classified)

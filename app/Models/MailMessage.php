@@ -7,6 +7,7 @@ use App\Enums\MailStatus;
 use App\Enums\ReplyCategory;
 use App\Enums\Stage;
 use Database\Factories\MailMessageFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -30,6 +31,19 @@ class MailMessage extends Model
             'suggestion_handled_at' => 'datetime',
             'run_requested_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Replies the owner has to act on: a stage change to accept or dismiss, or one waiting for Claude Code to sort.
+     * Queued replies are left out: the queue sorts them on its own.
+     *
+     * @return Builder<self>
+     */
+    public static function needingOwner(): Builder
+    {
+        return self::query()->where(fn (Builder $q) => $q
+            ->where(fn (Builder $q) => $q->whereNotNull('suggested_stage')->whereNull('suggestion_handled_at'))
+            ->orWhere('status', MailStatus::Waiting));
     }
 
     /** @return BelongsTo<JobPosting, $this> */

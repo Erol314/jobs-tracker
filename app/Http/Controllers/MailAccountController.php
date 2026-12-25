@@ -9,7 +9,7 @@ use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 
-/** What every mail provider shares once connected: check now, and disconnect. */
+/** What every mail provider shares once connected: check now (from Replies or Settings), and disconnect. */
 class MailAccountController extends Controller
 {
     public function check(): RedirectResponse
@@ -46,6 +46,6 @@ class MailAccountController extends Controller
     {
         Inertia::flash('toast', ['type' => $type, 'message' => $message]);
 
-        return to_route('email-settings.edit');
+        return back(fallback: route('email-settings.edit')); // to the page the owner clicked from
     }
 }
