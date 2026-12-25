@@ -7,6 +7,7 @@ import InputError from '@/components/InputError.vue';
 import ReplySuggestion from '@/components/ReplySuggestion.vue';
 import type { ReplyRow } from '@/components/ReplySuggestion.vue';
 import WaitingReplies from '@/components/WaitingReplies.vue';
+import StepPicker from '@/components/StepPicker.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -21,6 +22,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { STAGES, stageLabel } from '@/lib/stages';
 import { board } from '@/routes';
 import { show as showCv } from '@/routes/cv';
 import { checkNow, recheck, stage as moveStage } from '@/routes/jobs';
@@ -95,6 +97,7 @@ const props = defineProps<{
         description: string;
         stage: string;
         closed_reason: string | null;
+        step: string | null;
         skip_reason: string | null;
         posting_closed: boolean;
     };
@@ -178,14 +181,7 @@ const fitExplained = computed(() => {
 const latest = computed(() => props.assessments[0]);
 const label = (v?: string | null) => (v ?? '').replaceAll('_', ' ');
 
-const stageTitles: Record<string, string> = {
-    inbox: 'Inbox',
-    shortlisted: 'Shortlisted',
-    applied: 'Applied',
-    in_process: 'In process',
-    offer: 'Offer',
-};
-const openStages = Object.keys(stageTitles);
+const openStages = STAGES.filter((s) => s.key !== 'closed');
 const moveTo = (to: string, closedReason?: string) =>
     router.patch(
         moveStage(props.job.id).url,
@@ -265,7 +261,7 @@ const field =
                 </div>
                 <div class="mt-2 flex flex-wrap gap-1">
                     <Badge variant="secondary"
-                        >{{ label(job.stage)
+                        >{{ stageLabel(job.stage)
                         }}{{
                             job.closed_reason
                                 ? ': ' + label(job.closed_reason)
@@ -275,6 +271,11 @@ const field =
                     <Badge v-if="job.skip_reason" variant="destructive"
                         >auto-skipped: {{ label(job.skip_reason) }}</Badge
                     >
+                    <StepPicker
+                        :job-id="job.id"
+                        :stage="job.stage"
+                        :step="job.step"
+                    />
                     <DropdownMenu>
                         <DropdownMenuTrigger as-child>
                             <Button
@@ -288,11 +289,11 @@ const field =
                         <DropdownMenuContent align="start">
                             <DropdownMenuItem
                                 v-for="s in openStages.filter(
-                                    (s) => s !== job.stage,
+                                    (s) => s.key !== job.stage,
                                 )"
-                                :key="s"
-                                @select="moveTo(s)"
-                                >{{ stageTitles[s] }}</DropdownMenuItem
+                                :key="s.key"
+                                @select="moveTo(s.key)"
+                                >{{ s.title }}</DropdownMenuItem
                             >
                             <DropdownMenuSub>
                                 <DropdownMenuSubTrigger

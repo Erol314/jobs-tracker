@@ -35,7 +35,7 @@ class SyncMailbox implements ShouldBeUnique, ShouldQueue
     /** How far back mail is searched for a company not watched before, when its job's posting date is unknown. */
     public const LOOKBACK_DAYS = 60;
 
-    public const NOTHING_TO_WATCH = 'No jobs in Applied, In process or Offer, so there was nothing to look for.';
+    public const NOTHING_TO_WATCH = 'No jobs in Applied, Interviewing or Offer, so there was nothing to look for.';
 
     public function handle(): void
     {

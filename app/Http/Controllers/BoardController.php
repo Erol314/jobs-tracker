@@ -89,6 +89,8 @@ class BoardController extends Controller
             'remote_policy_type' => $a?->data['remote_policy']['type'] ?? null,
             'assessment_status' => $a?->status->value,
             'days_in_stage' => (int) $job->stage_changed_at->diffInDays(now()),
+            'step' => $job->step?->value,
+            'closed_reason' => $job->closed_reason?->value,
             'posting_closed' => $job->posting_closed_at !== null,
             'skip_reason' => $job->skip_reason?->value,
             'eligibility_reason' => $a?->data['location']['reason'] ?? $a?->data['eligibility']['reason'] ?? null,

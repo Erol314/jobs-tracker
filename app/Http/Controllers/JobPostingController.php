@@ -72,6 +72,7 @@ class JobPostingController extends Controller
                 'description' => $jobPosting->description,
                 'stage' => $jobPosting->stage->value,
                 'closed_reason' => $jobPosting->closed_reason?->value,
+                'step' => $jobPosting->step?->value,
                 'skip_reason' => $jobPosting->skip_reason?->value,
                 'posting_closed' => $jobPosting->posting_closed_at !== null,
             ],

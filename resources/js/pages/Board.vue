@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
+import { Info } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import { VueDraggable } from 'vue-draggable-plus';
 import BoardSearch from '@/components/BoardSearch.vue';
@@ -14,7 +15,14 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { activeClauses, highlightTerms, search } from '@/lib/boardSearch';
+import { reasonLabel, STAGES } from '@/lib/stages';
 import { board } from '@/routes';
 import { create, override, stage } from '@/routes/jobs';
 
@@ -30,14 +38,6 @@ defineOptions({
     layout: { breadcrumbs: [{ title: 'Board', href: board() }] },
 });
 
-const laneTitles: Record<string, string> = {
-    inbox: 'Inbox',
-    shortlisted: 'Shortlisted',
-    applied: 'Applied',
-    in_process: 'In process',
-    offer: 'Offer',
-    closed: 'Closed',
-};
 const label = (v: string) => v.replaceAll('_', ' ');
 
 // Local copy the drag library can mutate; refreshed whenever the server sends new props.
@@ -167,16 +167,30 @@ const restore = (id: number) =>
             class="flex flex-1 gap-3 overflow-x-auto pb-2"
         >
             <section
-                v-for="(title, key) in laneTitles"
+                v-for="{ key, title, hint } in STAGES"
                 :key="key"
                 class="flex w-64 shrink-0 flex-col gap-2 rounded-lg bg-muted/50 p-2"
             >
-                <h2 class="px-1 text-sm font-medium">
+                <h2 class="flex items-center gap-1 px-1 text-sm font-medium">
                     {{ title }}
                     <span class="text-muted-foreground"
                         >({{ searching ? `${laneShown(key)}/` : ''
                         }}{{ lanes[key]?.length ?? 0 }})</span
                     >
+                    <TooltipProvider :delay-duration="100">
+                        <Tooltip>
+                            <TooltipTrigger
+                                class="ml-auto text-muted-foreground hover:text-foreground"
+                                :aria-label="`What ${title} means`"
+                                data-test="stage-hint"
+                            >
+                                <Info class="size-3.5" />
+                            </TooltipTrigger>
+                            <TooltipContent class="max-w-64">{{
+                                hint
+                            }}</TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
                 </h2>
                 <p
                     v-if="searching && !laneShown(key)"
@@ -197,6 +211,7 @@ const restore = (id: number) =>
                         :key="card.id"
                         :card="card"
                         :highlight="marks"
+                        :stage="key"
                         class="cursor-grab"
                     />
                 </VueDraggable>
@@ -254,9 +269,10 @@ const restore = (id: number) =>
                     v-for="reason in closedReasons"
                     :key="reason"
                     variant="outline"
+                    class="capitalize"
                     @click="close(reason)"
                 >
-                    {{ label(reason) }}
+                    {{ reasonLabel(reason) }}
                 </Button>
             </div>
             <DialogFooter>

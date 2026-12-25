@@ -168,7 +168,7 @@ sequenceDiagram
     actor O as Owner
 
     S->>Sync: mail:sync
-    Sync->>App: companies of jobs in Applied, In process, Offer
+    Sync->>App: companies of jobs in Applied, Interviewing, Offer
     Sync->>G: search mail naming those companies since last check
     G-->>Sync: message ids
     Sync->>G: headers of the new ones
@@ -202,19 +202,19 @@ stateDiagram-v2
     [*] --> Inbox: found or added
     Inbox --> Skipped: fails a check
     Skipped --> Inbox: owner restores
-    Skipped --> Shortlisted: owner moves it on
-    Inbox --> Shortlisted
-    Shortlisted --> Applied
+    Skipped --> ToApply: owner moves it on
+    Inbox --> ToApply
+    ToApply --> Applied
     Inbox --> Applied
-    Applied --> InProcess: interview, test task
-    InProcess --> Offer
+    Applied --> Interviewing: interview, test task
+    Interviewing --> Offer
     Applied --> Closed: rejected, ghosted,<br/>withdrawn…
-    InProcess --> Closed
-    Offer --> Closed
+    Interviewing --> Closed
+    Offer --> Closed: hired,<br/>offer declined
     Inbox --> Closed: not interested
     Closed --> [*]
 
-    InProcess: In process
+    ToApply: To apply
     Skipped: Auto-skipped
     note right of Applied
         From here on, replies in Gmail

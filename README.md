@@ -31,8 +31,11 @@ How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](d
   line.
 - **Remembers companies.** When a posting states a company-wide rule ("we hire contractors in any country"), it is
   stored as a fact about that company and used for its later postings.
-- **Tracks applications** on a board (Inbox, Shortlisted, Applied, In process, Offer, Closed) with a timeline per job:
-  notes, files, which CV version was sent, and when.
+- **Tracks applications** on a board (Inbox, To apply, Applied, Interviewing, Offer, Closed) with a timeline per job:
+  notes, files, which CV version was sent, and when. Each column's ⓘ says what it means. A job can also be at a step
+  inside its stage (screening call, test task, technical or final interview, references; an offer received or being
+  negotiated), and a closed job says why: hired, offer declined, rejected, ghosted, withdrawn, posting closed or not
+  interested.
 - **Searches the board** as you type: company, title or place, forgiving a typo, or criteria such as `fit:>70`,
   `source:himalayas`, `has:reply` or `-elig:not_eligible`, also from filter buttons. Press `/` to start.
 - **Watches Gmail for replies** (optional, read-only). Every hour it looks for mail naming a company you applied to.
@@ -122,7 +125,7 @@ and Copy buttons for every value.
 
 What is read and kept:
 
-- **Which mail:** only mail that names a company in Applied, In process or Offer. Sent mail, chats, Promotions and
+- **Which mail:** only mail that names a company in Applied, Interviewing or Offer. Sent mail, chats, Promotions and
   Social are left out. When a company first reaches Applied, its mail is searched back to the job's posting date, or
   60 days when that is unknown; after that, each check looks only at mail since the last one. Notes in brackets and
   legal forms are dropped from the name first, so "Tailspin Travel d.o.o. (via a recruiter)" is searched as

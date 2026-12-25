@@ -386,7 +386,7 @@ function currentWordStart(query: string): number {
 }
 
 const FIXED_VALUES: Record<string, string[]> = {
-    stage: ['inbox', 'shortlisted', 'applied', 'in_process', 'offer', 'closed'],
+    stage: ['inbox', 'to_apply', 'applied', 'interviewing', 'offer', 'closed'],
     elig: ['eligible', 'likely', 'unclear', 'not_eligible'],
     fit: ['>=50', '>=60', '>=70', '>=80'],
     age: ['>7', '>14', '>30'],

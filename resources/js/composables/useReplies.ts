@@ -81,18 +81,7 @@ export const look = (r: ReplyRow): Look =>
 
 export const categoryLabel = (r: ReplyRow) => r.category ?? 'Not sorted yet';
 
-const STAGES: Record<string, string> = {
-    inbox: 'Inbox',
-    shortlisted: 'Shortlisted',
-    applied: 'Applied',
-    in_process: 'In process',
-    offer: 'Offer',
-    closed: 'Closed',
-};
-export const stageLabel = (s: string | null) =>
-    s ? (STAGES[s] ?? s.replaceAll('_', ' ')) : '';
-export const reasonLabel = (s: string | null) =>
-    s ? s.replaceAll('_', ' ') : '';
+export { reasonLabel, stageLabel } from '@/lib/stages';
 
 // A company's "logo": its initials on a colour picked from its name, the same colour on every visit.
 const AVATARS = [

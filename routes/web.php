@@ -10,6 +10,7 @@ use App\Http\Controllers\JobPostingController;
 use App\Http\Controllers\JobProfileController;
 use App\Http\Controllers\JobRecheckController;
 use App\Http\Controllers\JobStageController;
+use App\Http\Controllers\JobStepController;
 use App\Http\Controllers\MailAccountController;
 use App\Http\Controllers\RepliesController;
 use App\Http\Controllers\SourceController;
@@ -21,6 +22,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::redirect('dashboard', '/board')->name('dashboard');
     Route::get('board', [BoardController::class, 'index'])->name('board');
     Route::patch('jobs/{jobPosting}/stage', [JobStageController::class, 'update'])->name('jobs.stage');
+    Route::patch('jobs/{jobPosting}/step', [JobStepController::class, 'update'])->name('jobs.step');
     Route::post('jobs/{jobPosting}/override', [JobOverrideController::class, 'store'])->name('jobs.override');
     Route::post('jobs/{jobPosting}/events', [JobEventController::class, 'store'])->name('jobs.events.store');
     Route::post('jobs/{jobPosting}/recheck', [JobRecheckController::class, 'store'])->name('jobs.recheck');

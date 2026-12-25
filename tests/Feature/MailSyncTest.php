@@ -99,7 +99,7 @@ it('asks Gmail nothing when no job is in an active stage', function () {
     runMailSync();
 
     expect($gmail->queries)->toBe([])->and(MailAccount::sole()->last_synced_at)->not->toBeNull()
-        ->and(MailAccount::sole()->last_check_result)->toBe('No jobs in Applied, In process or Offer, so there was nothing to look for.');
+        ->and(MailAccount::sole()->last_check_result)->toBe(SyncMailbox::NOTHING_TO_WATCH);
 });
 
 it('stores new messages once, even when the search returns them again', function () {
@@ -123,9 +123,9 @@ it('stores new messages once, even when the search returns them again', function
 it('searches for every active application\'s company', function () {
     connectGmail();
     activeJob('Tailspin Travel', Stage::Applied);
-    activeJob('Fabrikam Health', Stage::InProcess);
+    activeJob('Fabrikam Health', Stage::Interviewing);
     activeJob('Northwind Payments', Stage::Offer);
-    activeJob('Contoso Logistics', Stage::Shortlisted);
+    activeJob('Contoso Logistics', Stage::ToApply);
     $gmail = fakeGmail();
 
     runMailSync();
@@ -311,7 +311,7 @@ it('says so when there is nothing to look for', function () {
     activeJob(stage: Stage::Inbox);
 
     $this->post('/mail/check')
-        ->assertInertiaFlash('toast.message', 'No jobs in Applied, In process or Offer, so there was nothing to look for.');
+        ->assertInertiaFlash('toast.message', SyncMailbox::NOTHING_TO_WATCH);
 });
 
 it('reports a refused mailbox when checking now', function () {
@@ -368,7 +368,7 @@ it('links a new message to the only company searched for', function () {
 it('links nothing when more than one job could match', function () {
     connectGmail();
     activeJob();
-    activeJob(stage: Stage::InProcess);
+    activeJob(stage: Stage::Interviewing);
     fakeGmail(['m1']);
 
     runMailSync();
