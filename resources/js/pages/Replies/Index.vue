@@ -1,9 +1,15 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
+import { RefreshCw } from '@lucide/vue';
+import { ref } from 'vue';
 import ReplySuggestion from '@/components/ReplySuggestion.vue';
 import type { ReplyRow } from '@/components/ReplySuggestion.vue';
+import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 import WaitingReplies from '@/components/WaitingReplies.vue';
+import { ago } from '@/composables/useSources';
 import { edit as editEmail } from '@/routes/email-settings';
+import { check } from '@/routes/mail';
 import { index } from '@/routes/replies';
 
 defineProps<{
@@ -11,6 +17,8 @@ defineProps<{
         email: string;
         provider: string;
         last_check_result: string | null;
+        last_synced_at: string | null;
+        last_error: string | null;
     } | null;
     pending: ReplyRow[];
     recent: ReplyRow[];
@@ -22,13 +30,41 @@ defineProps<{
 defineOptions({
     layout: { breadcrumbs: [{ title: 'Replies', href: index() }] },
 });
+
+const checking = ref(false);
+
+// The check runs while the owner waits; the answer comes back as a toast and the page reloads on Replies.
+const checkNow = () =>
+    router.post(
+        check(),
+        {},
+        {
+            preserveScroll: true,
+            onStart: () => (checking.value = true),
+            onFinish: () => (checking.value = false),
+        },
+    );
 </script>
 
 <template>
     <Head title="Replies" />
 
     <div class="flex max-w-3xl flex-col gap-6 p-4">
-        <h1 class="text-lg font-semibold">Replies</h1>
+        <div class="flex items-center justify-between gap-4">
+            <h1 class="text-lg font-semibold">Replies</h1>
+            <Button
+                v-if="account"
+                size="sm"
+                variant="outline"
+                :disabled="checking"
+                data-test="check-mail"
+                @click="checkNow"
+            >
+                <Spinner v-if="checking" />
+                <RefreshCw v-else />
+                {{ checking ? 'Checking…' : 'Check now' }}
+            </Button>
+        </div>
 
         <p v-if="!account" class="text-sm">
             No mailbox is connected.
@@ -37,11 +73,25 @@ defineOptions({
             >
             to see replies to your applications here.
         </p>
-        <p v-else class="text-sm text-muted-foreground">
-            From {{ account.email }} ({{ account.provider }}), checked every
-            hour.
-            <template v-if="account.last_check_result"
-                >Last check: {{ account.last_check_result }}</template
+        <p
+            v-else-if="account.last_error"
+            class="text-sm text-destructive"
+            data-test="mail-error"
+        >
+            Last check failed: {{ account.last_error }}
+            <Link :href="editEmail()" class="underline"
+                >Reconnect in Settings → Email</Link
+            >
+        </p>
+        <p v-else class="text-sm text-muted-foreground" data-test="mail-status">
+            From {{ account.email }} ({{ account.provider }}) ·
+            <span title="Checked every hour">{{
+                account.last_synced_at
+                    ? `checked ${ago(account.last_synced_at)}`
+                    : 'not checked yet'
+            }}</span>
+            <template v-if="account.last_check_result">
+                · {{ account.last_check_result }}</template
             >
         </p>
 

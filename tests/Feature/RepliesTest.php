@@ -130,6 +130,28 @@ it('lists pending, recent and unmatched replies', function () {
         ->where('waiting.0.running', false));
 });
 
+it('says when the mailbox was last checked, and why the last check failed', function () {
+    MailAccount::sole()->update([
+        'last_synced_at' => '2026-12-23 11:00',
+        'last_error' => 'Access to the mailbox was refused.',
+    ]);
+
+    $this->get('/replies')->assertInertia(fn (Assert $page) => $page
+        ->where('account.last_synced_at', fn (string $at) => str_starts_with($at, '2026-12-23T11:00'))
+        ->where('account.last_error', 'Access to the mailbox was refused.'));
+});
+
+it('counts the replies waiting for the owner on every page, for the sidebar', function () {
+    $job = repliedJob();
+    rejection($job); // a stage change to review
+    rejection($job)->update(['suggestion_handled_at' => now()]); // already handled
+    MailMessage::factory()->create(['status' => MailStatus::Waiting]); // for Claude Code to sort
+    MailMessage::factory()->create(['status' => MailStatus::Queued]); // the queue sorts it alone
+    MailMessage::factory()->create(['status' => MailStatus::Unrelated]);
+
+    $this->get('/board')->assertInertia(fn (Assert $page) => $page->where('repliesNeedingYou', 2));
+});
+
 it('shows an empty page when Gmail is not connected', function () {
     MailAccount::query()->delete();
 

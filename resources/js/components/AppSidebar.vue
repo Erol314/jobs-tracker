@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import {
     FileText,
     FolderGit2,
@@ -9,6 +9,7 @@ import {
     Plus,
     UserRound,
 } from '@lucide/vue';
+import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavFooter from '@/components/NavFooter.vue';
 import NavMain from '@/components/NavMain.vue';
@@ -30,7 +31,9 @@ import { index as sourcesIndex } from '@/routes/sources';
 import { edit as editJobProfile } from '@/routes/job-profile';
 import type { NavItem } from '@/types';
 
-const mainNavItems: NavItem[] = [
+const page = usePage();
+
+const mainNavItems = computed<NavItem[]>(() => [
     {
         title: 'Board',
         href: board(),
@@ -40,6 +43,7 @@ const mainNavItems: NavItem[] = [
         title: 'Replies',
         href: repliesIndex(),
         icon: Mail,
+        badge: page.props.repliesNeedingYou,
     },
     {
         title: 'Add job',
@@ -61,7 +65,7 @@ const mainNavItems: NavItem[] = [
         href: cvIndex(),
         icon: FileText,
     },
-];
+]);
 
 const footerNavItems: NavItem[] = [
     {
