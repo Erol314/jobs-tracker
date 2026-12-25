@@ -28,6 +28,11 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'himalayas' => [
+        // Optional and free (https://himalayas.app/signup/developer): 60 requests a minute instead of the shared allowance.
+        'key' => env('HIMALAYAS_API_KEY'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

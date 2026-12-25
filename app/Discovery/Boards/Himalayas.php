@@ -8,11 +8,32 @@ use App\Discovery\Html;
 use App\Discovery\Http;
 use Carbon\CarbonImmutable;
 use Closure;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Sleep;
+use RuntimeException;
 
-/** himalayas.app: remote jobs. Searched once per keyword (20 newest matches each). */
+/**
+ * himalayas.app: remote jobs, searched by keyword, newest first, 20 to a page.
+ *
+ * A keyword can match over a thousand jobs, so each search is read page by page with a pause between requests
+ * (no API key shares one public allowance with every caller). A search stops at an empty page, a page with nothing
+ * new to that search, a page whose jobs are all older than MAX_AGE_DAYS, or MAX_PAGES. The whole run stops at TIME_BUDGET seconds,
+ * or when the server keeps refusing ("too many requests", HTML instead of JSON); what was read so far is kept.
+ */
 class Himalayas implements Board
 {
     private const MAX_KEYWORDS = 5;
+
+    public const MAX_PAGES = 25;
+
+    public const MAX_AGE_DAYS = 30;
+
+    /** Seconds between requests: the documented keyed limit is 60 a minute. */
+    public const PAUSE = 1;
+
+    /** Seconds for all searches together; the queued job is killed at 300. */
+    public const TIME_BUDGET = 180;
 
     public function key(): string
     {
@@ -33,25 +54,91 @@ class Himalayas implements Board
     {
         $found = [];
         $keywords = array_slice($keywords, 0, self::MAX_KEYWORDS);
+        $deadline = CarbonImmutable::now()->addSeconds(self::TIME_BUDGET);
+        $oldest = CarbonImmutable::now()->subDays(self::MAX_AGE_DAYS);
+        $requests = 0;
+
         foreach ($keywords as $i => $keyword) {
-            $progress?->__invoke('Searching “'.$keyword.'” ('.($i + 1).' of '.count($keywords).') · '.count($found).' postings so far', $i / count($keywords));
-            $jobs = Http::client()->get('https://himalayas.app/jobs/api/search', ['q' => $keyword])->throw()->json('jobs') ?? [];
-            foreach ($jobs as $j) {
-                $regions = $j['locationRestrictions'] ?? [];
-                $found[$j['guid']] = new FoundPosting(
-                    externalId: $j['guid'],
-                    url: $j['applicationLink'] ?: $j['guid'],
-                    title: $j['title'],
-                    company: $j['companyName'] ?? null,
-                    location: 'Remote'.($regions ? ' ('.implode(', ', $regions).')' : ', worldwide'),
-                    description: Html::toText($j['description'] ?? $j['excerpt'] ?? ''),
-                    postedAt: isset($j['pubDate']) ? CarbonImmutable::createFromTimestamp((int) $j['pubDate']) : null,
-                    tags: $j['categories'] ?? [],
-                    allowedCountries: $regions,
-                );
+            $seen = []; // per search: another keyword may already have found this page's jobs
+            for ($page = 1; $page <= self::MAX_PAGES; $page++) {
+                if (CarbonImmutable::now()->gte($deadline)) {
+                    Log::warning('Himalayas: time budget used up, keeping '.count($found).' postings');
+
+                    return array_values($found);
+                }
+                $progress?->__invoke('Searching “'.$keyword.'” ('.($i + 1).' of '.count($keywords).'), page '.$page.' · '.count($found).' postings so far', $i / count($keywords));
+                if ($requests++ > 0) {
+                    Sleep::for(self::PAUSE)->seconds();
+                }
+
+                $jobs = $this->page($keyword, $page);
+                if ($jobs === null) {
+                    if ($found === []) {
+                        throw new RuntimeException('Himalayas refused the search (too many requests or not JSON); try again later.');
+                    }
+                    Log::warning('Himalayas: refused on “'.$keyword.'” page '.$page.', keeping '.count($found).' postings');
+
+                    return array_values($found);
+                }
+
+                $new = 0;
+                $recent = 0;
+                foreach ($jobs as $j) {
+                    $posting = $this->posting($j);
+                    $found[$posting->externalId] = $posting;
+                    if (! isset($seen[$posting->externalId])) {
+                        $seen[$posting->externalId] = true;
+                        $new++;
+                    }
+                    if ($posting->postedAt === null || $posting->postedAt->gte($oldest)) {
+                        $recent++;
+                    }
+                }
+                if ($new === 0 || $recent === 0) {
+                    break;
+                }
             }
         }
 
         return array_values($found);
+    }
+
+    /**
+     * One page of a search, or null when the server refused it.
+     *
+     * @return array<int, array<string, mixed>>|null
+     */
+    private function page(string $keyword, int $page): ?array
+    {
+        $client = Http::client();
+        if ($key = config('services.himalayas.key')) {
+            $client = $client->withToken($key);
+        }
+        /** @var Response $response */
+        $response = $client->get('https://himalayas.app/jobs/api/search', ['q' => $keyword, 'sort' => 'recent', 'page' => $page]);
+        if (in_array($response->status(), [429, 503], true) || ! str_contains((string) $response->header('Content-Type'), 'json')) {
+            return null;
+        }
+        $response->throw();
+
+        return $response->json('jobs') ?? [];
+    }
+
+    /** @param  array<string, mixed>  $j */
+    private function posting(array $j): FoundPosting
+    {
+        $regions = $j['locationRestrictions'] ?? [];
+
+        return new FoundPosting(
+            externalId: $j['guid'],
+            url: $j['applicationLink'] ?: $j['guid'],
+            title: $j['title'],
+            company: $j['companyName'] ?? null,
+            location: 'Remote'.($regions ? ' ('.implode(', ', $regions).')' : ', worldwide'),
+            description: Html::toText($j['description'] ?? $j['excerpt'] ?? ''),
+            postedAt: isset($j['pubDate']) ? CarbonImmutable::createFromTimestamp((int) $j['pubDate']) : null,
+            tags: $j['categories'] ?? [],
+            allowedCountries: $regions,
+        );
     }
 }
