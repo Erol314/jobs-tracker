@@ -77,7 +77,7 @@
             "@test"
         ],
         "lines:check": [
-            "scripts/check-line-length.sh"
+            "git diff -U0 origin/main -- \"*.php\" \"*.ts\" \"*.js\" \"*.vue\" \"*.css\" \":!resources/js/routes\" \":!resources/js/actions\" | grep -P \"^\\+(?!\\+\\+).{121,}\" && exit 1 || true"
         ],
         "types:check": [
             "phpstan analyse"
