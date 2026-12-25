@@ -71,9 +71,13 @@
         ],
         "ci:check": [
             "Composer\\Config::disableProcessTimeout",
+            "@lines:check",
             "npm run check",
             "npm run types:check",
             "@test"
+        ],
+        "lines:check": [
+            "scripts/check-line-length.sh"
         ],
         "types:check": [
             "phpstan analyse"
