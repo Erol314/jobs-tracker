@@ -12,8 +12,16 @@ export type ReplyRow = {
     snippet: string | null;
     received_at: string;
     category: string | null;
+    category_key: string | null;
     summary: string | null;
-    job: { id: number; title: string | null; company: string | null } | null;
+    job: {
+        id: number;
+        title: string | null;
+        company: string | null;
+        stage: string;
+        source: string;
+        source_name: string;
+    } | null;
     suggested_stage: string | null;
     suggested_closed_reason: string | null;
     web_url: string | null;

@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { Link, router, usePoll } from '@inertiajs/vue3';
-import { Clock, Mail } from '@lucide/vue';
+import { router, usePoll } from '@inertiajs/vue3';
+import { Clock, Sparkles } from '@lucide/vue';
 import { computed, watch } from 'vue';
 import CopyValue from '@/components/CopyValue.vue';
+import CompanyAvatar from '@/components/replies/CompanyAvatar.vue';
+import JobLink from '@/components/replies/JobLink.vue';
+import OpenInMail from '@/components/replies/OpenInMail.vue';
 import type { ReplyRow } from '@/components/ReplySuggestion.vue';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { show as showJob } from '@/routes/jobs';
+import { dateShort } from '@/composables/useReplies';
 import { sort } from '@/routes/replies';
 
 const props = defineProps<{
@@ -16,7 +19,6 @@ const props = defineProps<{
 }>();
 
 const running = computed(() => props.replies.some((r) => r.running));
-const date = (v: string) => new Date(v).toLocaleDateString();
 const plural = (n: number) => (n === 1 ? 'email' : 'emails');
 
 // Reload every 3 s while Claude reads them, so the verdicts show up on their own.
@@ -29,7 +31,7 @@ const sortNow = () => router.post(sort().url, {}, { preserveScroll: true });
 <template>
     <div
         v-if="replies.length"
-        class="flex gap-3 rounded-md border p-3 text-sm"
+        class="flex gap-3 rounded-2xl border p-4 text-sm shadow-sm"
         :class="
             running
                 ? 'border-sky-500/50 bg-sky-500/10'
@@ -50,35 +52,35 @@ const sortNow = () => router.post(sort().url, {}, { preserveScroll: true });
                     not read by Claude yet</template
                 >
             </p>
-            <ul class="space-y-1">
+            <ul class="grid gap-2">
                 <li
                     v-for="r in replies"
                     :key="r.id"
-                    class="flex flex-wrap items-baseline gap-x-2"
+                    class="flex items-center gap-3 rounded-lg bg-background/70 p-2"
                 >
-                    <Mail class="size-3.5 self-center text-muted-foreground" />
-                    <span class="font-medium">{{ r.from }}</span>
-                    <span class="text-muted-foreground">{{
-                        date(r.received_at)
-                    }}</span>
-                    <span>{{ r.subject ?? '(no subject)' }}</span>
-                    <Link
-                        v-if="showJobLink && r.job"
-                        :href="showJob(r.job.id)"
-                        class="text-muted-foreground underline"
-                        >probably {{ r.job.title }} at {{ r.job.company }}</Link
-                    >
-                    <a
-                        v-if="r.web_url"
-                        :href="r.web_url"
-                        target="_blank"
-                        rel="noopener"
-                        class="text-muted-foreground underline"
-                        >Open in {{ r.provider_label }}</a
-                    >
-                    <span v-if="r.error" class="basis-full text-red-600"
-                        >Last try: {{ r.error }}</span
-                    >
+                    <CompanyAvatar :name="r.job?.company ?? r.from" />
+                    <div class="grid min-w-0 flex-1 gap-0.5">
+                        <p class="flex flex-wrap items-baseline gap-x-2">
+                            <span class="font-medium">{{ r.from }}</span>
+                            <span class="text-xs text-muted-foreground">{{
+                                dateShort(r.received_at)
+                            }}</span>
+                        </p>
+                        <p class="truncate">
+                            {{ r.subject ?? '(no subject)' }}
+                        </p>
+                        <p
+                            v-if="showJobLink && r.job"
+                            class="flex items-center gap-1 text-xs"
+                        >
+                            <span class="text-muted-foreground">probably</span>
+                            <JobLink :job="r.job" with-company />
+                        </p>
+                        <p v-if="r.error" class="text-red-600">
+                            Last try: {{ r.error }}
+                        </p>
+                    </div>
+                    <OpenInMail :reply="r" compact />
                 </li>
             </ul>
             <p v-if="running" class="text-muted-foreground">
@@ -87,7 +89,7 @@ const sortNow = () => router.post(sort().url, {}, { preserveScroll: true });
             </p>
             <template v-else>
                 <Button size="sm" data-test="sort-replies" @click="sortNow"
-                    >Sort now</Button
+                    ><Sparkles />Sort now</Button
                 >
                 <p
                     v-if="assessmentMode === 'claude_code'"

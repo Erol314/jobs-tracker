@@ -1,35 +1,26 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
-import { RefreshCw } from '@lucide/vue';
+import { CircleAlert, Mail, RefreshCw } from '@lucide/vue';
 import { ref } from 'vue';
-import ReplySuggestion from '@/components/ReplySuggestion.vue';
-import type { ReplyRow } from '@/components/ReplySuggestion.vue';
+import Heading from '@/components/Heading.vue';
+import RepliesByJob from '@/components/replies/RepliesByJob.vue';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import WaitingReplies from '@/components/WaitingReplies.vue';
-import { ago } from '@/composables/useSources';
+import type { RepliesProps } from '@/composables/useReplies';
+import { ago, linkClass } from '@/composables/useSources';
 import { edit as editEmail } from '@/routes/email-settings';
 import { check } from '@/routes/mail';
 import { index } from '@/routes/replies';
 
-defineProps<{
-    account: {
-        email: string;
-        provider: string;
-        last_check_result: string | null;
-        last_synced_at: string | null;
-        last_error: string | null;
-    } | null;
-    pending: ReplyRow[];
-    recent: ReplyRow[];
-    unmatched: ReplyRow[];
-    waiting: ReplyRow[];
-    assessmentMode: 'api' | 'claude_code';
-}>();
+const props = defineProps<RepliesProps>();
 
 defineOptions({
     layout: { breadcrumbs: [{ title: 'Replies', href: index() }] },
 });
+
+const description =
+    'Emails about your applications, sorted by Claude. Nothing moves on the board until you accept it.';
 
 const checking = ref(false);
 
@@ -49,51 +40,70 @@ const checkNow = () =>
 <template>
     <Head title="Replies" />
 
-    <div class="flex max-w-3xl flex-col gap-6 p-4">
-        <div class="flex items-center justify-between gap-4">
-            <h1 class="text-lg font-semibold">Replies</h1>
-            <Button
-                v-if="account"
-                size="sm"
-                variant="outline"
-                :disabled="checking"
-                data-test="check-mail"
-                @click="checkNow"
-            >
-                <Spinner v-if="checking" />
-                <RefreshCw v-else />
-                {{ checking ? 'Checking…' : 'Check now' }}
-            </Button>
+    <div class="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+            <Heading title="Replies" :description="description" />
+            <div class="flex flex-wrap items-center gap-2">
+                <Button
+                    v-if="account"
+                    :disabled="checking"
+                    data-test="check-mail"
+                    @click="checkNow"
+                >
+                    <Spinner v-if="checking" />
+                    <RefreshCw v-else />
+                    {{ checking ? 'Checking…' : 'Check now' }}
+                </Button>
+            </div>
         </div>
 
-        <p v-if="!account" class="text-sm">
-            No mailbox is connected.
-            <Link :href="editEmail()" class="underline"
-                >Connect one in Settings → Email</Link
-            >
-            to see replies to your applications here.
-        </p>
-        <p
+        <div
+            v-if="!account"
+            class="flex items-center gap-3 rounded-2xl border border-dashed p-5 text-sm"
+        >
+            <Mail class="size-6 text-red-600" />
+            <p>
+                No mailbox is connected.
+                <Link :href="editEmail()" :class="linkClass"
+                    >Connect one in Settings → Email</Link
+                >
+                to see replies to your applications here.
+            </p>
+        </div>
+        <div
             v-else-if="account.last_error"
-            class="text-sm text-destructive"
+            class="flex items-center gap-3 rounded-xl border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm"
             data-test="mail-error"
         >
-            Last check failed: {{ account.last_error }}
-            <Link :href="editEmail()" class="underline"
-                >Reconnect in Settings → Email</Link
+            <CircleAlert class="size-5 shrink-0 text-destructive" />
+            <p class="flex-1">
+                <span class="font-medium">Last check failed:</span>
+                {{ account.last_error }}
+            </p>
+            <Link :href="editEmail()" :class="linkClass">Reconnect</Link>
+        </div>
+        <div
+            v-else
+            class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border bg-card px-4 py-2.5 text-sm shadow-xs"
+            data-test="mail-status"
+        >
+            <span class="inline-flex items-center gap-2 font-medium">
+                <Mail class="size-4 text-red-600" />{{ account.email }}
+            </span>
+            <span class="text-muted-foreground" title="Checked every hour">
+                <span
+                    class="mr-1 inline-block size-2 rounded-full bg-emerald-500"
+                    aria-hidden="true"
+                />{{
+                    account.last_synced_at
+                        ? `Checked ${ago(account.last_synced_at)}`
+                        : 'Not checked yet'
+                }}</span
             >
-        </p>
-        <p v-else class="text-sm text-muted-foreground" data-test="mail-status">
-            From {{ account.email }} ({{ account.provider }}) ·
-            <span title="Checked every hour">{{
-                account.last_synced_at
-                    ? `checked ${ago(account.last_synced_at)}`
-                    : 'not checked yet'
-            }}</span>
-            <template v-if="account.last_check_result">
-                · {{ account.last_check_result }}</template
+            <span v-if="account.last_check_result" class="text-muted-foreground"
+                >· {{ account.last_check_result }}</span
             >
-        </p>
+        </div>
 
         <WaitingReplies
             :replies="waiting"
@@ -101,35 +111,6 @@ const checkNow = () =>
             show-job-link
         />
 
-        <section class="grid gap-2">
-            <h2 class="font-medium">Waiting for you</h2>
-            <p v-if="!pending.length" class="text-sm text-muted-foreground">
-                No stage changes to review.
-            </p>
-            <ReplySuggestion
-                v-for="r in pending"
-                :key="r.id"
-                :reply="r"
-                show-job-link
-            />
-        </section>
-
-        <section class="grid gap-2">
-            <h2 class="font-medium">Recent replies</h2>
-            <p v-if="!recent.length" class="text-sm text-muted-foreground">
-                None in the last 30 days.
-            </p>
-            <ReplySuggestion
-                v-for="r in recent"
-                :key="r.id"
-                :reply="{ ...r, suggested_stage: null }"
-                show-job-link
-            />
-        </section>
-
-        <section v-if="unmatched.length" class="grid gap-2">
-            <h2 class="font-medium">Not matched to a job</h2>
-            <ReplySuggestion v-for="r in unmatched" :key="r.id" :reply="r" />
-        </section>
+        <RepliesByJob v-if="account" v-bind="props" />
     </div>
 </template>

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Discovery\Boards;
 use App\Enums\ClosedReason;
 use App\Enums\MailStatus;
 use App\Enums\ReplyCategory;
@@ -65,6 +66,7 @@ class MailMessage extends Model
     public function toRow(?MailAccount $account): array
     {
         $job = $this->jobPosting;
+        $board = $job === null ? null : (Boards::all()[$job->source] ?? null);
 
         return [
             'id' => $this->id,
@@ -73,8 +75,16 @@ class MailMessage extends Model
             'snippet' => $this->snippet,
             'received_at' => $this->received_at->toIso8601String(),
             'category' => $this->category?->label(),
+            'category_key' => $this->category?->value,
             'summary' => $this->summary,
-            'job' => $job === null ? null : ['id' => $job->id, 'title' => $job->title, 'company' => $job->company?->name],
+            'job' => $job === null ? null : [
+                'id' => $job->id,
+                'title' => $job->title,
+                'company' => $job->company?->name,
+                'stage' => $job->stage->value,
+                'source' => $job->source,
+                'source_name' => $board?->name() ?? 'added by hand',
+            ],
             'suggested_stage' => $this->hasPendingSuggestion() ? $this->suggested_stage?->value : null,
             'suggested_closed_reason' => $this->hasPendingSuggestion() ? $this->suggested_closed_reason?->value : null,
             'web_url' => $account?->provider === $this->provider ? $account->provider()->webUrl($account, $this->provider_message_id) : null,
