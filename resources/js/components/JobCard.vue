@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { Badge } from '@/components/ui/badge';
+import HighlightText from '@/components/HighlightText.vue';
 import { show } from '@/routes/jobs';
 
 export type JobCardData = {
     id: number;
     title: string | null;
     company: string | null;
+    location?: string | null;
+    source?: string | null;
     eligibility: string | null;
     fit_score: number | null;
     remote_policy_type: string | null;
@@ -22,7 +25,11 @@ export type JobCardData = {
     distance_km?: number | null;
 };
 
-defineProps<{ card: JobCardData }>();
+defineProps<{
+    card: JobCardData;
+    /** Search words to mark in the title and company. */
+    highlight?: { title: string[]; company: string[] };
+}>();
 
 const eligibilityClass: Record<string, string> = {
     eligible: 'bg-green-600 text-white',
@@ -36,9 +43,17 @@ const label = (v: string) => v.replaceAll('_', ' ');
 <template>
     <div class="rounded-md border bg-card p-3 text-sm shadow-xs">
         <Link :href="show(card.id)" class="font-medium hover:underline">
-            {{ card.title ?? 'Untitled job' }}
+            <HighlightText
+                :text="card.title ?? 'Untitled job'"
+                :terms="highlight?.title"
+            />
         </Link>
-        <div class="text-muted-foreground">{{ card.company ?? '—' }}</div>
+        <div class="text-muted-foreground">
+            <HighlightText
+                :text="card.company ?? '—'"
+                :terms="highlight?.company"
+            />
+        </div>
         <div class="mt-2 flex flex-wrap items-center gap-1">
             <Badge
                 v-if="card.eligibility"

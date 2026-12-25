@@ -82,6 +82,8 @@ class BoardController extends Controller
             'id' => $job->id,
             'title' => $job->title,
             'company' => $job->company?->name,
+            'location' => $job->location_text,
+            'source' => $job->source,
             'eligibility' => $a?->eligibility?->value,
             'fit_score' => $a?->fit_score,
             'remote_policy_type' => $a?->data['remote_policy']['type'] ?? null,
