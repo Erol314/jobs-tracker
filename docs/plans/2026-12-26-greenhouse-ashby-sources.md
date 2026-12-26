@@ -2,6 +2,9 @@
 
 > **For agentic workers:** implement this plan task by task, in order. Steps use checkbox (`- [ ]`) syntax: tick each one when done.
 
+**Next action:** built. Real-API runs on the demo database read about 470 Greenhouse and 570 Ashby companies per run and
+found a "US only" parsing bug, now fixed. Left for the owner: the first run on the live database (Task 6, step 3).
+
 **Goal:** Add Greenhouse and Ashby as job sources. The app reads the public job boards of a list of companies,
 drops jobs the owner cannot work from where they are, and stores the rest like any other board's jobs.
 
@@ -344,14 +347,14 @@ git commit -m "feat(discovery): read places from location text and drop jobs who
 - Modify: `docs/ARCHITECTURE.md` (the boards in the diagram, and a paragraph on reading company boards in turn
   within a time budget and on the place pre-check)
 
-- [ ] **Step 1: Update the docs, then run `npx vp fmt README.md docs/ARCHITECTURE.md`.**
-- [ ] **Step 2: Back up the live database, then migrate it.** Run `cp database/database.sqlite
+- [x] **Step 1: Update the docs, then run `npx vp fmt README.md docs/ARCHITECTURE.md`.**
+- [x] **Step 2: Back up the live database, then migrate it.** Run `cp database/database.sqlite
   database/database.sqlite.bak-$(date +%F)`, then `php artisan migrate`. Expected: the `ats_companies` migration
       runs.
 - [ ] **Step 3: Ask the owner first, because this stores real jobs in the live tracker and queues Claude checks.**
       Then run each board once against the real APIs: `php artisan jobs:discover greenhouse --now`, then
       `php artisan jobs:discover ashby --now`. Expected: a few hundred companies read within the budget, no error, and
       the counts show on `/sources`. Note found, matched and added for the PR description.
-- [ ] **Step 4: Run `composer test` and `npm run check` until both pass.**
-- [ ] **Step 5: Commit** with `docs: Greenhouse and Ashby sources`. Then give the owner a summary for the PR. Do not
+- [x] **Step 4: Run `composer test` and `npm run check` until both pass.**
+- [x] **Step 5: Commit** with `docs: Greenhouse and Ashby sources`. Then give the owner a summary for the PR. Do not
       push.

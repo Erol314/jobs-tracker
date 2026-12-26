@@ -28,7 +28,9 @@ class AtsCompany extends Model
 
     protected function casts(): array
     {
-        return ['enabled' => 'boolean', 'misses' => 'integer', 'last_fetched_at' => 'datetime', 'gone_at' => 'datetime'];
+        return [
+            'enabled' => 'boolean', 'misses' => 'integer', 'last_fetched_at' => 'datetime', 'gone_at' => 'datetime',
+        ];
     }
 
     /**

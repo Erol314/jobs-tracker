@@ -52,7 +52,8 @@ final class AtsCompanies
         $now = now();
         $rows = array_map(fn (array $c) => [
             'provider' => $provider, 'token' => $c['token'], 'name' => mb_substr($c['name'], 0, 200),
-            'origin' => AtsCompany::DEFAULT, 'enabled' => true, 'misses' => 0, 'created_at' => $now, 'updated_at' => $now,
+            'origin' => AtsCompany::DEFAULT, 'enabled' => true, 'misses' => 0,
+            'created_at' => $now, 'updated_at' => $now,
         ], $list);
 
         $added = 0;
