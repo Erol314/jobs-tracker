@@ -121,7 +121,7 @@ class DemoSeeder extends Seeder
         return [
             ['Senior Laravel Developer', 'Northwind Payments', 'Remote (EU)', Stage::Inbox, null],
             ['Backend Engineer (PHP/Symfony)', 'Contoso Logistics', 'Remote (Europe)', Stage::Inbox, null],
-            ['Full-Stack Developer (Laravel + Vue)', 'Fabrikam Health', 'Hybrid, Belgrade', Stage::Shortlisted, null],
+            ['Full-Stack Developer (Laravel + Vue)', 'Fabrikam Health', 'Hybrid, Belgrade', Stage::ToApply, null],
             ['Senior PHP Engineer', 'Tailspin Travel', 'Remote (worldwide)', Stage::Applied, null],
             ['WordPress Developer', 'Litware Media', 'Remote', Stage::Inbox, SkipReason::Keyword],
         ];

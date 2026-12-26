@@ -2,6 +2,8 @@
 import { Link } from '@inertiajs/vue3';
 import { Badge } from '@/components/ui/badge';
 import HighlightText from '@/components/HighlightText.vue';
+import StepPicker from '@/components/StepPicker.vue';
+import { reasonClass, reasonLabel } from '@/lib/stages';
 import { show } from '@/routes/jobs';
 
 export type JobCardData = {
@@ -15,6 +17,8 @@ export type JobCardData = {
     remote_policy_type: string | null;
     assessment_status: string | null;
     days_in_stage: number;
+    step?: string | null;
+    closed_reason?: string | null;
     posting_closed: boolean;
     skip_reason: string | null;
     eligibility_reason: string | null;
@@ -29,6 +33,8 @@ defineProps<{
     card: JobCardData;
     /** Search words to mark in the title and company. */
     highlight?: { title: string[]; company: string[] };
+    /** The lane the card sits in; on the board it shows the step picker for stages that have steps. */
+    stage?: string;
 }>();
 
 const eligibilityClass: Record<string, string> = {
@@ -52,6 +58,24 @@ const label = (v: string) => v.replaceAll('_', ' ');
             <HighlightText
                 :text="card.company ?? '—'"
                 :terms="highlight?.company"
+            />
+        </div>
+        <div v-if="stage === 'closed' && card.closed_reason" class="mt-2">
+            <Badge
+                :class="reasonClass[card.closed_reason]"
+                :variant="
+                    reasonClass[card.closed_reason] ? 'default' : 'secondary'
+                "
+                class="capitalize"
+                data-test="closed-reason"
+                >{{ reasonLabel(card.closed_reason) }}</Badge
+            >
+        </div>
+        <div v-else-if="stage" class="mt-2">
+            <StepPicker
+                :job-id="card.id"
+                :stage="stage"
+                :step="card.step ?? null"
             />
         </div>
         <div class="mt-2 flex flex-wrap items-center gap-1">

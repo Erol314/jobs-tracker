@@ -10,4 +10,5 @@ enum EventType: string
     case Contact = 'contact';
     case Interview = 'interview';
     case Email = 'email';
+    case StepChanged = 'step_changed';
 }

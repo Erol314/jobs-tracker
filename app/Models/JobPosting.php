@@ -6,6 +6,7 @@ use App\Enums\ClosedReason;
 use App\Enums\EventType;
 use App\Enums\SkipReason;
 use App\Enums\Stage;
+use App\Enums\Step;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -26,6 +27,7 @@ class JobPosting extends Model
     {
         return [
             'stage' => Stage::class,
+            'step' => Step::class,
             'closed_reason' => ClosedReason::class,
             'skip_reason' => SkipReason::class,
             'posted_at' => 'datetime',
@@ -37,17 +39,33 @@ class JobPosting extends Model
         ];
     }
 
-    public function moveTo(Stage $stage, ?ClosedReason $reason = null): void
+    /** A step that belongs to another stage is dropped: moving on starts the new stage without one. */
+    public function moveTo(Stage $stage, ?ClosedReason $reason = null, ?Step $step = null): void
     {
         $from = $this->stage;
         $this->update([
             'stage' => $stage,
+            'step' => $step?->stage() === $stage ? $step : null,
             'closed_reason' => $stage === Stage::Closed ? $reason : null,
             'stage_changed_at' => now(),
         ]);
         $this->events()->create([
             'type' => EventType::StageChanged,
             'body' => "{$from->value} → {$stage->value}",
+            'occurred_at' => now(),
+        ]);
+    }
+
+    /** Sets the step inside the current stage; null clears it. */
+    public function moveToStep(?Step $step): void
+    {
+        if ($step === $this->step) {
+            return;
+        }
+        $this->update(['step' => $step]);
+        $this->events()->create([
+            'type' => EventType::StepChanged,
+            'body' => $step === null ? "{$this->stage->value}: no step" : "{$this->stage->value}: {$step->value}",
             'occurred_at' => now(),
         ]);
     }

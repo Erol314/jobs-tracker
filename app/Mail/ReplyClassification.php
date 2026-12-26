@@ -54,7 +54,7 @@ class ReplyClassification
     /** @return list<Stage> stages whose jobs are waiting on, or in talks with, the employer */
     public static function activeStages(): array
     {
-        return [Stage::Applied, Stage::InProcess, Stage::Offer];
+        return [Stage::Applied, Stage::Interviewing, Stage::Offer];
     }
 
     /** @return Collection<int, JobPosting> the applications a reply can be about */

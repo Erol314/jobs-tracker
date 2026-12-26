@@ -5,9 +5,15 @@ namespace App\Enums;
 enum Stage: string
 {
     case Inbox = 'inbox';
-    case Shortlisted = 'shortlisted';
+    case ToApply = 'to_apply';
     case Applied = 'applied';
-    case InProcess = 'in_process';
+    case Interviewing = 'interviewing';
     case Offer = 'offer';
     case Closed = 'closed';
+
+    /** @return list<Step> the sub-steps a job can be at while in this stage */
+    public function steps(): array
+    {
+        return array_values(array_filter(Step::cases(), fn (Step $s) => $s->stage() === $this));
+    }
 }

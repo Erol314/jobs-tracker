@@ -96,7 +96,7 @@ describe('matching', () => {
             true,
         );
         expect(hit('remote:world')).toBe(true);
-        expect(hit('stage:in_pro', card({ stage: 'in_process' }))).toBe(true);
+        expect(hit('stage:interv', card({ stage: 'interviewing' }))).toBe(true);
     });
 
     it('compares numbers', () => {

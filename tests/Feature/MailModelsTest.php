@@ -35,7 +35,7 @@ it('lets two providers use the same message ID', function () {
 });
 
 it('has a pending suggestion only until handled', function () {
-    $message = MailMessage::factory()->create(['suggested_stage' => Stage::InProcess]);
+    $message = MailMessage::factory()->create(['suggested_stage' => Stage::Interviewing]);
     expect($message->hasPendingSuggestion())->toBeTrue();
 
     $message->update(['suggestion_handled_at' => now()]);

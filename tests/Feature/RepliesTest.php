@@ -85,7 +85,7 @@ it('does not move a job back when an older suggestion no longer applies', functi
     $job = repliedJob();
     $invite = MailMessage::factory()->create([
         'status' => MailStatus::Classified, 'job_posting_id' => $job->id, 'category' => ReplyCategory::Interview,
-        'suggested_stage' => Stage::InProcess, 'received_at' => now()->subDay(),
+        'suggested_stage' => Stage::Interviewing, 'received_at' => now()->subDay(),
     ]);
     $this->post(route('replies.accept', rejection($job)));
 

@@ -77,7 +77,7 @@ it('logs the reply on the job and suggests the next stage', function () {
     expect($message->status)->toBe(MailStatus::Classified)
         ->and($message->job_posting_id)->toBe($job->id)
         ->and($message->summary)->toBe('Invites to a 30-minute call next week.')
-        ->and($message->suggested_stage)->toBe(Stage::InProcess)
+        ->and($message->suggested_stage)->toBe(Stage::Interviewing)
         ->and($message->suggested_closed_reason)->toBeNull()
         ->and($message->hasPendingSuggestion())->toBeTrue();
     $event = $job->events()->sole();
