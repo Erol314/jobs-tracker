@@ -31,6 +31,18 @@ class Greenhouse extends CompanyBoard
         return 'https://boards-api.greenhouse.io/v1/boards/'.rawurlencode($token).'/jobs?content=true';
     }
 
+    public function publicUrl(string $token): string
+    {
+        return 'https://job-boards.greenhouse.io/'.rawurlencode($token);
+    }
+
+    protected function companyName(array $json): ?string
+    {
+        $name = $json['jobs'][0]['company_name'] ?? null;
+
+        return is_string($name) && trim($name) !== '' ? trim($name) : null;
+    }
+
     public static function tokenFromInput(string $input): ?string
     {
         $input = trim($input);

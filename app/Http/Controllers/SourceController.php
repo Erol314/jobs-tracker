@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Discovery\AtsCompanies;
 use App\Discovery\Boards;
+use App\Discovery\Boards\CompanyBoard;
 use App\Discovery\Boards\Himalayas;
 use App\Discovery\Discovery;
 use App\Models\AppSetting;
@@ -45,6 +47,7 @@ class SourceController extends Controller
                     && $state->status_changed_at?->lt(now()->subSeconds(20)),
                 // Only Himalayas takes an optional key; null for boards without one.
                 'api_key' => $key === 'himalayas' ? filled(AppSetting::current()->himalayas_api_key) : null,
+                'companies' => $board instanceof CompanyBoard ? self::companies($key) : null,
                 'jobs' => $count($key, 'total'),
                 'kept' => $count($key, 'kept'),
             ];
@@ -56,6 +59,14 @@ class SourceController extends Controller
             'keywords' => Profile::current()->must_have_keywords ?? [],
             'maxNew' => Discovery::MAX_NEW,
         ]);
+    }
+
+    /** @return array{total: int, enabled: int, user: int} */
+    private static function companies(string $key): array
+    {
+        AtsCompanies::ensureLoaded($key);
+
+        return AtsCompanies::counts($key);
     }
 
     public function update(Request $request, string $board): RedirectResponse

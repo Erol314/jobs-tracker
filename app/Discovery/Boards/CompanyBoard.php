@@ -51,6 +51,38 @@ abstract class CompanyBoard implements Board
     /** The board token in a board address or API address, or a bare token; null when it is neither. */
     abstract public static function tokenFromInput(string $input): ?string;
 
+    /** The company's board as people see it. */
+    abstract public function publicUrl(string $token): string;
+
+    /**
+     * The company's name as its board gives it, if it does.
+     *
+     * @param  array<string, mixed>  $json
+     */
+    protected function companyName(array $json): ?string
+    {
+        return null;
+    }
+
+    /**
+     * Whether a board exists: 'ok' with the company's name when the board gives one, 'missing' when the host says
+     * there is no such board, 'unreachable' when the host could not be asked.
+     *
+     * @return array{status: 'ok'|'missing'|'unreachable', name: string|null}
+     */
+    public function probe(string $token): array
+    {
+        $response = Http::client()->get($this->endpoint($token));
+        if ($response->status() === 404) {
+            return ['status' => 'missing', 'name' => null];
+        }
+        $json = $response->successful() ? $response->json() : null;
+
+        return is_array($json)
+            ? ['status' => 'ok', 'name' => $this->companyName($json)]
+            : ['status' => 'unreachable', 'name' => null];
+    }
+
     public function fetch(array $keywords, ?Closure $progress = null): array
     {
         if (config('services.ats.default_lists')) {

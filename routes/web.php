@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AtsCompanyController;
 use App\Http\Controllers\BoardController;
 use App\Http\Controllers\CvVersionController;
 use App\Http\Controllers\GmailConnectionController;
@@ -38,6 +39,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('sources.himalayas-key.update');
     Route::delete('sources/himalayas/api-key', [SourceController::class, 'removeHimalayasKey'])
         ->name('sources.himalayas-key.destroy');
+    Route::get('sources/{board}/companies', [AtsCompanyController::class, 'index'])->name('sources.companies.index');
+    Route::post('sources/{board}/companies', [AtsCompanyController::class, 'store'])->name('sources.companies.store');
+    Route::patch('sources/{board}/companies/{company}', [AtsCompanyController::class, 'update'])
+        ->name('sources.companies.update');
     Route::patch('sources/{board}', [SourceController::class, 'update'])->name('sources.update');
     Route::post('sources/{board}/run', [SourceController::class, 'run'])->name('sources.run');
 

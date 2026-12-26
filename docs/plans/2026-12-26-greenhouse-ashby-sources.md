@@ -293,8 +293,8 @@ git commit -m "feat(discovery): read places from location text and drop jobs who
 - Create: controller `app/Http/Controllers/AtsCompanyController.php`
 - Create: page `resources/js/pages/Sources/Companies.vue`
 - Create: link component `resources/js/components/sources/CompanyCount.vue`
-- Create: logos `public/images/sources/greenhouse.svg` and `public/images/sources/ashby.svg`, from each company's
-  own site
+- Create: logos `public/images/sources/greenhouse.png` and `public/images/sources/ashby.png`, from each company's
+  own site (their sites serve PNG icons)
 - Modify: `app/Http/Controllers/SourceController.php`, adding a `companies` prop per board
 - Modify: `routes/web.php`
 - Modify: `resources/js/components/sources/{SourcesCards,SourcesList,SourcesOverview}.vue`, replacing the
@@ -320,7 +320,7 @@ git commit -m "feat(discovery): read places from location text and drop jobs who
 - `CompanyCount.vue` takes `{ board: string; companies: { total: number; enabled: number; user: number } }`. It
   renders "{enabled} of {total} companies · Manage" and links to `sources.companies.index`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
     - `it('adds a company by board URL after checking it exists')`, with `Http::fake` returning 200.
     - `it('rejects an address that is not a board')`, giving the validation error on `input`.
     - `it('rejects a board that does not exist')`, from a faked 404.
@@ -328,13 +328,13 @@ git commit -m "feat(discovery): read places from location text and drop jobs who
     - `it('searches companies by name')`: the Inertia prop `companies.data` holds only matching names.
     - `it('shows company counts on the Sources page')`: `boards.*.companies` is set for greenhouse and ashby, null for
       remotive.
-- [ ] **Step 2: Run `php artisan test --filter=AtsCompanyController` and expect it to FAIL.**
-- [ ] **Step 3: Implement the controller and the routes.** The Vite Wayfinder plugin regenerates the route helpers
+- [x] **Step 2: Run `php artisan test --filter=AtsCompanyController` and expect it to FAIL.**
+- [x] **Step 3: Implement the controller and the routes.** The Vite Wayfinder plugin regenerates the route helpers
       in `resources/js/routes`; run `php artisan wayfinder:generate` when Vite is not running. Build the page with the existing `ui` components: search input,
       add form, a table of name, origin, last read and switch, and pagination. Add `CompanyCount` to the three layouts.
-- [ ] **Step 4: Run `composer test` and `npm run check` until both pass.** Open `/sources` and a companies page in
+- [x] **Step 4: Run `composer test` and `npm run check` until both pass.** Open `/sources` and a companies page in
       the app running on the demo database, and look at all three layouts.
-- [ ] **Step 5: Commit** with `feat(sources): manage the Greenhouse and Ashby company lists from the Sources page`.
+- [x] **Step 5: Commit** with `feat(sources): manage the Greenhouse and Ashby company lists from the Sources page`.
 
 ### Task 6: Docs, live database, final check
 

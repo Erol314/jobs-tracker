@@ -38,6 +38,11 @@ class Ashby extends CompanyBoard
         return 'https://api.ashbyhq.com/posting-api/job-board/'.rawurlencode($token);
     }
 
+    public function publicUrl(string $token): string
+    {
+        return 'https://jobs.ashbyhq.com/'.rawurlencode($token);
+    }
+
     public static function tokenFromInput(string $input): ?string
     {
         $input = trim($input);
