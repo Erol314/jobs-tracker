@@ -1,6 +1,6 @@
 # Architecture
 
-How Jobs Tracker is built, in six diagrams. Each one answers a single question, and each is followed by the places in
+How Jobs Tracker is built, in diagrams. Each one answers a single question, and each is followed by the places in
 the code where that part lives. The diagrams are [Mermaid](https://mermaid.js.org), so GitHub draws them and they are
 changed in the same pull request as the code they describe.
 
@@ -77,6 +77,39 @@ then the ones read longest ago, six at a time with a 1 s pause, for at most 150 
 over several runs. Postings older than 60 days are left out. A board that answers "not found" three runs in a row is
 marked gone. Their free-text locations ("Remote - US", "San Francisco, CA", "Remote (Europe)") are read into remote,
 hybrid or on-site, countries and regions, which feed the two "not stored" checks above.
+
+So boards are read in three ways. All three end in the same list of postings, which goes through the checks below.
+
+```mermaid
+flowchart TB
+    subgraph search["Search by keyword: Himalayas"]
+        K["Your keywords<br/>(up to 5)"] --> Q["Ask the board:<br/>jobs matching 'laravel'"]
+        Q --> PG["Next page,<br/>newest first, 1 s pause"]
+        PG --> ST{"Nothing new, only old jobs,<br/>25 pages or 3 min?"}
+        ST -- no --> PG
+    end
+    subgraph feed["Whole feed: Remotive · Remote OK · Arbeitnow"]
+        F["One request:<br/>the board's latest jobs,<br/>all trades"]
+    end
+    subgraph company["Company by company: Greenhouse · Ashby"]
+        CL[("Company list<br/>2,421 / 1,860 by default<br/>+ ones you add")] --> DUE["Pick: yours first,<br/>then read longest ago"]
+        DUE --> B6["Read 6 boards at once<br/>(every job each company has open),<br/>1 s pause"]
+        B6 --> R{"Board answered?"}
+        R -- "not found" --> MISS["Miss counted;<br/>3 in a row = gone"]
+        R -- yes --> LOC["Read location text:<br/>remote / hybrid / on-site,<br/>countries, regions"]
+        B6 --> T{"150 s used?"}
+        T -- no --> DUE
+        T -- "yes: the rest<br/>wait for the next run" --> STOP["Stop"]
+    end
+    ST -- yes --> OUT["Postings, then<br/>keyword match and<br/>the checks below"]
+    F --> OUT
+    LOC --> OUT
+    MISS -.-> CL
+```
+
+The difference that matters: a search asks the board for your keywords, so it brings few, relevant postings. A feed
+or a company board brings everything, any trade, and the keyword match happens here; that is why most of what they
+return is never stored. A company board is also only as wide as the company list: a company not on it is never seen.
 
 ```mermaid
 flowchart TD
