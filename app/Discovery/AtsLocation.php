@@ -22,7 +22,8 @@ final class AtsLocation
     private const WORLD = ['worldwide', 'world wide', 'global', 'international', 'anywhere', 'any location'];
 
     /** Lower-cased region words, as written back. */
-    private const REGIONS = ['europe' => 'Europe', 'emea' => 'EMEA', 'eu' => 'EU', 'eea' => 'EEA',
+    private const REGIONS = ['europe' => 'Europe', 'emea' => 'EMEA', 'eu' => 'EU', 'european union' => 'EU',
+        'eea' => 'EEA',
         'americas' => 'Americas', 'north america' => 'North America', 'latam' => 'LATAM',
         'latin america' => 'Latin America', 'apac' => 'APAC', 'asia' => 'Asia', 'asia pacific' => 'Asia Pacific'];
 

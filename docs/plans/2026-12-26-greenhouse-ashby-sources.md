@@ -275,16 +275,16 @@ git commit -m "feat(discovery): read places from location text and drop jobs who
   `api.ashbyhq.com/posting-api/job-board/{t}`. Tokens may hold dots, spaces encoded as `%20`, and mixed case: store
   the token decoded and as given.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
     - `it('maps an Ashby posting')`: `workplaceType` `Remote` and a secondary location.
     - `it('skips unlisted jobs')`.
     - `it('uses the structured country over the location text')`: location `Belgrade`, `addressCountry` `Serbia`,
       gives `places[0]['country']` equal to `RS`.
     - `it('reads a token from a board URL')`.
-- [ ] **Step 2: Run `php artisan test --filter=AshbyBoard` and expect it to FAIL.**
-- [ ] **Step 3: Implement `Ashby` and register it in `Boards::CLASSES`.**
-- [ ] **Step 4: Run `php artisan test --filter='AshbyBoard|Discovery'` until it passes.**
-- [ ] **Step 5: Commit** with `feat(sources): Ashby company boards`.
+- [x] **Step 2: Run `php artisan test --filter=AshbyBoard` and expect it to FAIL.**
+- [x] **Step 3: Implement `Ashby` and register it in `Boards::CLASSES`.**
+- [x] **Step 4: Run `php artisan test --filter='AshbyBoard|Discovery'` until it passes.**
+- [x] **Step 5: Commit** with `feat(sources): Ashby company boards`.
 
 ### Task 5: Manage companies from the Sources page
 
