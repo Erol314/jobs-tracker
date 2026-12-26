@@ -47,6 +47,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::put('cv/{cvVersion}', [CvVersionController::class, 'update'])->name('cv.update');
     Route::post('cv/{cvVersion}/activate', [CvVersionController::class, 'activate'])->name('cv.activate');
     Route::get('cv/{cvVersion}/file', [CvVersionController::class, 'file'])->name('cv.file');
+    Route::get('cv/{cvVersion}/preview', [CvVersionController::class, 'preview'])->name('cv.preview');
     Route::delete('cv/{cvVersion}', [CvVersionController::class, 'destroy'])->name('cv.destroy');
 
     Route::get('jobs/create', [JobPostingController::class, 'create'])->name('jobs.create');

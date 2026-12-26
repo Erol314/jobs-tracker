@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CvVersionController extends Controller
@@ -27,8 +28,10 @@ class CvVersionController extends Controller
         return Inertia::render('Cv/Index', [
             'versions' => CvVersion::withCount('events')->orderByDesc('number')->get()
                 ->map(fn (CvVersion $v) => [
-                    ...$v->only(['id', 'number', 'label', 'notes', 'original_name', 'created_at']),
+                    ...$v->only(['id', 'number', 'label', 'notes', 'original_name', 'text', 'created_at']),
                     'is_active' => $v->id === $activeId,
+                    'has_file' => $v->file_path !== null,
+                    'preview' => $v->previewKind(),
                     'sent_count' => $v->events_count,
                     'words' => str_word_count($v->text),
                 ]),
@@ -87,6 +90,7 @@ class CvVersionController extends Controller
                 ...$cvVersion->only(['id', 'number', 'label', 'notes', 'text', 'skills', 'original_name', 'created_at', 'updated_at']),
                 'is_active' => $cvVersion->isActive(),
                 'has_file' => $cvVersion->file_path !== null,
+                'preview' => $cvVersion->previewKind(),
             ],
             'versions' => CvVersion::orderByDesc('number')->get(['id', 'number', 'label']),
             'compare' => $compare && $compare !== $cvVersion->id
@@ -138,6 +142,22 @@ class CvVersionController extends Controller
         abort_unless($cvVersion->file_path && Storage::disk('local')->exists($cvVersion->file_path), 404);
 
         return Storage::disk('local')->download($cvVersion->file_path, $cvVersion->original_name);
+    }
+
+    /** The uploaded file, to be shown inside the page. Only PDF and DOCX: anything else is shown as its text. */
+    public function preview(CvVersion $cvVersion): BinaryFileResponse
+    {
+        $kind = $cvVersion->previewKind();
+        abort_unless($kind && Storage::disk('local')->exists($cvVersion->file_path), 404);
+
+        return response()->file(Storage::disk('local')->path($cvVersion->file_path), [
+            'Content-Type' => $kind === 'pdf'
+                ? 'application/pdf'
+                : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'Content-Disposition' => 'inline',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-cache',
+        ]);
     }
 
     public function destroy(CvVersion $cvVersion): RedirectResponse

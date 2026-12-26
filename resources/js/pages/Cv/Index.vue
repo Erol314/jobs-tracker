@@ -1,13 +1,19 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
+import CvPreview from '@/components/CvPreview.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from '@/components/ui/collapsible';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { activate, index, show, store } from '@/routes/cv';
+import { activate, file, index, preview, show, store } from '@/routes/cv';
 
 type Version = {
     id: number;
@@ -15,8 +21,11 @@ type Version = {
     label: string;
     notes: string | null;
     original_name: string | null;
+    text: string;
     created_at: string;
     is_active: boolean;
+    has_file: boolean;
+    preview: 'pdf' | 'docx' | null;
     sent_count: number;
     words: number;
 };
@@ -27,6 +36,22 @@ defineOptions({
     layout: { breadcrumbs: [{ title: 'CV', href: index() }] },
 });
 
+// The active version is the one Claude reads, so it is the one shown open; the rest fold away.
+const current = computed(
+    () => props.versions.find((v) => v.is_active) ?? props.versions[0] ?? null,
+);
+const others = computed(() =>
+    props.versions.filter((v) => v.id !== current.value?.id),
+);
+const othersOpen = ref(false);
+const opened = ref(new Set<number>());
+const toggle = (id: number) =>
+    opened.value.has(id) ? opened.value.delete(id) : opened.value.add(id);
+
+const intro =
+    'Every CV you upload is kept as a version. Claude judges jobs against the active one; ' +
+    'the timeline of a job records which version you sent.';
+const showForm = ref(props.versions.length === 0);
 const source = ref<'file' | 'text'>('file');
 const fileInput = ref<HTMLInputElement | null>(null);
 const form = useForm<{
@@ -50,6 +75,7 @@ const submit = () =>
             forceFormData: true,
             onSuccess: () => {
                 form.reset();
+                showForm.value = false;
                 if (fileInput.value) fileInput.value.value = '';
             },
         });
@@ -69,13 +95,16 @@ const tab = (on: boolean) =>
 <template>
     <Head title="CV" />
 
-    <div class="mx-auto flex w-full max-w-3xl flex-col gap-8 p-4">
-        <Heading
-            title="CV versions"
-            description="Every CV you upload is kept as a version. Claude judges jobs against the active one; the timeline of a job records which version you sent."
-        />
+    <div class="mx-auto flex w-full max-w-4xl flex-col gap-8 p-4">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+            <Heading title="CV versions" :description="intro" />
+            <Button v-if="!showForm" @click="showForm = true"
+                >New version</Button
+            >
+        </div>
 
         <form
+            v-if="showForm"
             class="grid gap-4 rounded-lg border bg-card p-4"
             @submit.prevent="submit"
         >
@@ -153,56 +182,143 @@ const tab = (on: boolean) =>
                 <input v-model="form.activate" type="checkbox" />
                 Make it the active CV (the one Claude judges jobs against)
             </label>
-            <div>
+            <div class="flex gap-2">
                 <Button :disabled="form.processing">Save version</Button>
+                <Button
+                    v-if="versions.length"
+                    type="button"
+                    variant="outline"
+                    @click="showForm = false"
+                    >Cancel</Button
+                >
             </div>
         </form>
 
-        <section class="grid gap-2">
-            <h2 class="font-medium">Versions</h2>
-            <ul class="divide-y rounded-lg border bg-card">
-                <li
-                    v-for="v in versions"
-                    :key="v.id"
-                    class="flex flex-wrap items-center gap-x-4 gap-y-1 p-3 text-sm"
-                >
-                    <Link
-                        :href="show(v.id)"
-                        class="min-w-0 flex-1 hover:underline"
-                    >
-                        <span class="font-medium">v{{ v.number }}</span>
-                        · {{ v.label }}
-                        <span
-                            v-if="v.notes"
-                            class="block truncate text-muted-foreground"
-                            >{{ v.notes }}</span
+        <section
+            v-if="current"
+            class="grid gap-3 rounded-lg border bg-card p-4"
+        >
+            <div class="flex flex-wrap items-start gap-x-4 gap-y-2">
+                <div class="min-w-0 flex-1">
+                    <h2 class="font-medium">
+                        v{{ current.number }} · {{ current.label }}
+                        <Badge v-if="current.is_active" class="ml-1"
+                            >Active</Badge
                         >
-                    </Link>
-                    <Badge v-if="v.is_active">Active</Badge>
-                    <span class="text-muted-foreground">
-                        {{ date(v.created_at) }} · {{ v.words }} words
-                        <template v-if="v.original_name">
-                            · {{ v.original_name }}</template
+                    </h2>
+                    <p class="text-sm text-muted-foreground">
+                        {{ date(current.created_at) }} · {{ current.words }}
+                        words
+                        <template v-if="current.sent_count">
+                            · sent {{ current.sent_count }}×</template
                         >
-                        <template v-if="v.sent_count">
-                            · sent {{ v.sent_count }}×</template
-                        >
-                    </span>
+                    </p>
+                    <p v-if="current.notes" class="mt-1 text-sm">
+                        {{ current.notes }}
+                    </p>
+                </div>
+                <div class="flex flex-wrap gap-2">
                     <Button
-                        v-if="!v.is_active"
+                        v-if="current.preview === 'pdf'"
+                        as-child
                         size="sm"
                         variant="outline"
-                        @click="makeActive(v)"
-                        >Make active</Button
                     >
-                </li>
-                <li
-                    v-if="!versions.length"
-                    class="p-3 text-sm text-muted-foreground"
-                >
-                    No CV yet. Upload one so Claude can judge jobs.
-                </li>
-            </ul>
+                        <a :href="preview(current.id).url" target="_blank"
+                            >Open full screen</a
+                        >
+                    </Button>
+                    <Button
+                        v-if="current.has_file"
+                        as-child
+                        size="sm"
+                        variant="outline"
+                    >
+                        <a :href="file(current.id).url">Download</a>
+                    </Button>
+                    <Button as-child size="sm" variant="outline">
+                        <Link :href="show(current.id)"
+                            >Details and changes</Link
+                        >
+                    </Button>
+                </div>
+            </div>
+            <p v-if="!current.is_active" class="text-sm text-muted-foreground">
+                No version is active, so Claude has no CV to judge jobs against.
+            </p>
+            <CvPreview :key="current.id" :version="current" />
         </section>
+
+        <Collapsible
+            v-if="others.length"
+            v-model:open="othersOpen"
+            class="grid gap-2"
+        >
+            <CollapsibleTrigger
+                class="flex items-center gap-2 text-left font-medium hover:underline"
+            >
+                Other versions ({{ others.length }})
+                <span class="text-sm font-normal text-muted-foreground">{{
+                    othersOpen ? 'hide' : 'show'
+                }}</span>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+                <ul class="divide-y rounded-lg border bg-card">
+                    <li v-for="v in others" :key="v.id" class="grid gap-3 p-3">
+                        <div
+                            class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm"
+                        >
+                            <Link
+                                :href="show(v.id)"
+                                class="min-w-0 flex-1 hover:underline"
+                            >
+                                <span class="font-medium">v{{ v.number }}</span>
+                                · {{ v.label }}
+                                <Badge
+                                    v-if="current && v.number > current.number"
+                                    variant="secondary"
+                                    class="ml-1"
+                                    >Newer than active</Badge
+                                >
+                                <span
+                                    v-if="v.notes"
+                                    class="block truncate text-muted-foreground"
+                                    >{{ v.notes }}</span
+                                >
+                            </Link>
+                            <span class="text-muted-foreground">
+                                {{ date(v.created_at) }} · {{ v.words }} words
+                                <template v-if="v.original_name">
+                                    · {{ v.original_name }}</template
+                                >
+                                <template v-if="v.sent_count">
+                                    · sent {{ v.sent_count }}×</template
+                                >
+                            </span>
+                            <Button
+                                size="sm"
+                                variant="ghost"
+                                :aria-expanded="opened.has(v.id)"
+                                @click="toggle(v.id)"
+                                >{{
+                                    opened.has(v.id) ? 'Hide' : 'Preview'
+                                }}</Button
+                            >
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                @click="makeActive(v)"
+                                >Make active</Button
+                            >
+                        </div>
+                        <CvPreview v-if="opened.has(v.id)" :version="v" />
+                    </li>
+                </ul>
+            </CollapsibleContent>
+        </Collapsible>
+
+        <p v-if="!versions.length" class="text-sm text-muted-foreground">
+            No CV yet. Upload one so Claude can judge jobs.
+        </p>
     </div>
 </template>
