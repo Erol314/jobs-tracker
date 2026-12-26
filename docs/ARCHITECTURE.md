@@ -30,7 +30,7 @@ flowchart LR
     end
 
     subgraph outside ["Outside the app"]
-        boards["Job boards<br/>Himalayas · Remotive<br/>Remote OK · Arbeitnow"]
+        boards["Job boards<br/>Himalayas · Remotive<br/>Remote OK · Arbeitnow<br/>Greenhouse · Ashby"]
         gmail["Gmail<br/>read-only"]
         claudeApi["Claude API<br/>your API key"]
         claudeCode["Claude Code<br/>your subscription"]
@@ -57,9 +57,10 @@ flowchart LR
 
 ## 2. From job board to Inbox
 
-The checks run cheapest first, so Claude only sees postings that can matter. Postings in another trade, and remote
-jobs limited to countries the owner can neither work from nor target, are not stored: a keyword search can return
-hundreds of those. They are found again on a later run if the profile changes. A stored job that fails a check is
+The checks run cheapest first, so Claude only sees postings that can matter. Postings in another trade, remote
+jobs limited to countries the owner can neither work from nor target, and hybrid or on-site jobs in a place the owner
+could not get to (by the same rules the place check applies after Claude reads a job) are not stored: a keyword search
+or a company's full job board can return hundreds of those. They are found again on a later run if the profile changes. A stored job that fails a check is
 never deleted: it is **auto-skipped** with the reason shown, and the owner can restore it. A job the owner adds by
 hand goes straight to Claude, because they already chose it.
 
@@ -69,13 +70,23 @@ run). A "too many requests" answer is retried once after the wait the server ask
 keeps what it already read. An optional free API key, added with a short wizard on the Sources page and
 checked with Himalayas before it is saved, raises its limit.
 
+Greenhouse and Ashby have no search across companies: each company has its own public board. The app keeps a list of
+companies per host (the default list comes from [JobSync](https://github.com/Gsync/jobsync), MIT; the owner adds
+companies by board address and switches off the ones they never want). Each run reads the owner's companies first,
+then the ones read longest ago, six at a time with a 1 s pause, for at most 150 seconds, so the whole list is read
+over several runs. Postings older than 60 days are left out. A board that answers "not found" three runs in a row is
+marked gone. Their free-text locations ("Remote - US", "San Francisco, CA", "Remote (Europe)") are read into remote,
+hybrid or on-site, countries and regions, which feed the two "not stored" checks above.
+
 ```mermaid
 flowchart TD
     A["Job board"] --> B{"Mentions a<br/>must-have<br/>keyword?"}
     B -- no --> X1["Not stored<br/>(another trade)"]
     B -- yes --> L{"Remote job open<br/>to your countries?"}
     L -- "no: limited to<br/>other countries" --> X4["Not stored<br/>(found again if your<br/>countries change)"]
-    L -- yes --> C{"Seen<br/>before?"}
+    L -- yes --> P{"Hybrid or on-site<br/>in a place you<br/>can get to?"}
+    P -- "no: too far,<br/>or a mode you don't want" --> X5["Not stored"]
+    P -- "yes, or remote,<br/>or not said" --> C{"Seen<br/>before?"}
     C -- "same board id or URL" --> X2["Ignored"]
     C -- "same company + title<br/>on another board" --> X3["Link added to<br/>the existing job"]
     C -- new --> E{"Passes the<br/>cheap checks?"}
@@ -90,7 +101,7 @@ flowchart TD
     classDef skip fill:#fef2f2,stroke:#ef4444,color:#7f1d1d
     classDef good fill:#ecfdf5,stroke:#10b981,color:#064e3b
     classDef claude fill:#fff7ed,stroke:#f97316,color:#7c2d12
-    class X1,X2,X3,X4,S1,S2 skip
+    class X1,X2,X3,X4,X5,S1,S2 skip
     class J good
     class G claude
 ```

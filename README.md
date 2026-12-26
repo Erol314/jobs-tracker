@@ -16,8 +16,9 @@ How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](d
 
 ## What it does
 
-- **Fetches jobs** from Himalayas, Remotive, Remote OK and Arbeitnow every six hours, or takes a job you add by URL
-  or pasted text.
+- **Fetches jobs** from Himalayas, Remotive, Remote OK and Arbeitnow every six hours, and from the public job boards
+  of companies hiring through Greenhouse and Ashby (a shipped list of about 4,000 companies, plus any you add by
+  board address), or takes a job you add by URL or pasted text.
 - **Filters cheaply first.** Must-have and must-not keywords, the countries a remote job is limited to, work mode,
   commute distance and working-hours window are all checked before any AI call. Remote jobs limited to countries
   you can't work from are not stored; other jobs that fail are auto-skipped with the reason shown, never deleted, and
