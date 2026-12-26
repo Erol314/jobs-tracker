@@ -21,6 +21,10 @@ it('reads remote, regions and US states', function (string $in, string $workplac
     ['Hybrid - London, UK', 'hybrid', ['GB'], []],
     ['EMEA', 'onsite', [], ['EMEA']],
     ['Remote - European Union', 'remote', [], ['EU']],
+    ['Remote - US Only', 'remote', ['US'], []],
+    ['US-based (Remote)', 'remote', ['US'], []],
+    ['Remote (Canada only)', 'remote', ['CA'], []],
+    ['Remote, EMEA time zones', 'remote', [], ['EMEA']],
 ]);
 
 it('keeps the city of each place', function () {

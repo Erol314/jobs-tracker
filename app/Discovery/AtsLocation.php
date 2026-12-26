@@ -19,6 +19,9 @@ final class AtsLocation
     /** Words that say how, not where: removed before the place is read. */
     private const MODE_WORDS = '/\b(remote|anywhere|distributed|work from home|hybrid|on-?site|in[- ]office|fully)\b/i';
 
+    /** Words that qualify a place ("US only", "US-based", "EMEA time zones"): removed before the place is read. */
+    private const QUALIFIERS = '/\b(only|based|preferred|eligible|time ?zones?)\b/i';
+
     private const WORLD = ['worldwide', 'world wide', 'global', 'international', 'anywhere', 'any location'];
 
     /** Lower-cased region words, as written back. */
@@ -100,7 +103,7 @@ final class AtsLocation
      */
     private static function place(string $part): array
     {
-        $text = preg_replace(self::MODE_WORDS, ' ', $part) ?? $part;
+        $text = preg_replace([self::MODE_WORDS, self::QUALIFIERS], ' ', $part) ?? $part;
         $text = preg_replace('/[()\[\]]|\s[-–—]\s|^\s*[-–—]|[-–—]\s*$/u', ',', $text) ?? $text;
         $tokens = array_values(array_filter(
             array_map(fn (string $t) => trim($t, " \t/.-"), explode(',', $text)),
