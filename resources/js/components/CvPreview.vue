@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue';
+import { fixDocxSymbols } from '@/lib/docxSymbols';
 import { preview as previewRoute } from '@/routes/cv';
 
 /**
@@ -31,6 +32,7 @@ const renderDocx = async () => {
             breakPages: true,
             ignoreLastRenderedPageBreak: false,
         });
+        fixDocxSymbols(docx.value);
         docxState.value = 'ready';
     } catch {
         docxState.value = 'failed';
