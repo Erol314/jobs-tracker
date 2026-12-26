@@ -11,19 +11,38 @@ final class Countries
     /** @var array<string, string>|null lower-cased name => code */
     private static ?array $codes = null;
 
+    /** @var array<string, string>|null code => its first (common) name */
+    private static ?array $names = null;
+
     public static function code(string $name): ?string
     {
-        if (self::$codes === null) {
-            self::$codes = [];
-            $data = json_decode((string) file_get_contents(resource_path('data/countries.json')), true);
-            foreach ($data as $code => $names) {
-                foreach ($names as $n) {
-                    self::$codes[mb_strtolower($n)] = $code;
-                }
-            }
-        }
+        self::load();
 
         return self::$codes[mb_strtolower(trim($name))] ?? null;
+    }
+
+    /** The common name for an ISO code: "RS" is "Serbia". */
+    public static function name(string $code): ?string
+    {
+        self::load();
+
+        return self::$names[strtoupper(trim($code))] ?? null;
+    }
+
+    private static function load(): void
+    {
+        if (self::$codes !== null) {
+            return;
+        }
+        self::$codes = [];
+        self::$names = [];
+        $data = json_decode((string) file_get_contents(resource_path('data/countries.json')), true);
+        foreach ($data as $code => $names) {
+            self::$names[$code] = $names[0];
+            foreach ($names as $n) {
+                self::$codes[mb_strtolower($n)] = $code;
+            }
+        }
     }
 
     /**

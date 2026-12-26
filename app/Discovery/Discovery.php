@@ -17,7 +17,8 @@ use Throwable;
 /**
  * Fetches one board and stores what is new, cheapest checks first, so Claude only sees postings that can matter:
  *  1. keep postings with at least one must-have keyword (the rest is another trade: not stored at all), and drop
- *     remote ones limited to countries the owner can neither work from nor target (not stored either);
+ *     remote ones limited to countries the owner can neither work from nor target, and hybrid or on-site ones in a
+ *     place they could not get to (PlaceFilter); none of these are stored;
  *  2. drop ones already stored (same board id or URL); the same job from another board only adds its link;
  *  3. a must-not keyword, or a company known not to hire people in the owner's country, files the job as
  *     auto-skipped (visible and overridable) without a check;
@@ -73,6 +74,8 @@ class Discovery
             $matched,
             fn (FoundPosting $p) => Countries::allows($p->allowedCountries ?? [], $countries) !== false,
         ));
+        // Also not stored: a hybrid or on-site job the owner could not get to (company boards list every office).
+        $matched = array_values(array_filter($matched, fn (FoundPosting $p) => PlaceFilter::keeps($p, $profile)));
         usort($matched, fn (FoundPosting $a, FoundPosting $b) => ($b->postedAt->timestamp ?? 0) <=> ($a->postedAt->timestamp ?? 0));
 
         $added = 0;

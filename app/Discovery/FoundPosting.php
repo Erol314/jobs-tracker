@@ -10,6 +10,8 @@ final readonly class FoundPosting
     /**
      * @param  list<string>  $tags
      * @param  list<string>|null  $allowedCountries  country names the job is limited to; null when the board doesn't say
+     * @param  'remote'|'hybrid'|'onsite'|null  $workplace  how the job is worked; null when the board doesn't say
+     * @param  list<array{city: string|null, country: string|null}>  $places  where it is worked (ISO country codes)
      */
     public function __construct(
         public string $externalId,
@@ -21,6 +23,8 @@ final readonly class FoundPosting
         public ?CarbonImmutable $postedAt,
         public array $tags = [],
         public ?array $allowedCountries = null,
+        public ?string $workplace = null,
+        public array $places = [],
     ) {}
 
     /** The text the keyword filter looks at. */

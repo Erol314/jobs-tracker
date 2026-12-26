@@ -61,7 +61,7 @@ It acts only on postings that say whether they are remote, hybrid or on-site, wh
 
 - Create: `app/Discovery/AtsLocation.php`, `app/Discovery/PlaceFilter.php`
 - Modify: `app/Discovery/FoundPosting.php`, `app/Discovery/Discovery.php` (`discover()`, after the country filter)
-- Test: `tests/Unit/AtsLocationTest.php`, `tests/Feature/PlaceFilterTest.php`
+- Test: `tests/Feature/AtsLocationTest.php` (needs the app for `resource_path`), `tests/Feature/PlaceFilterTest.php`
 
 **Interfaces:**
 
@@ -90,7 +90,7 @@ It acts only on postings that say whether they are remote, hybrid or on-site, wh
         - otherwise true when no place has a country, because Claude decides then;
         - otherwise false.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```php
 // tests/Unit/AtsLocationTest.php (uses Tests\TestCase for resource_path)
@@ -128,21 +128,21 @@ it('does not store postings whose place or remote limit rules the owner out', fu
 });
 ```
 
-- [ ] **Step 2: Run them to make sure they fail**
+- [x] **Step 2: Run them to make sure they fail**
 
 Run: `php artisan test --filter='AtsLocation|PlaceFilter'`
 Expected: FAIL, `Class "App\Discovery\AtsLocation" not found`.
 
-- [ ] **Step 3: Implement `AtsLocation`, `PlaceFilter` and the new `FoundPosting` fields.** In
+- [x] **Step 3: Implement `AtsLocation`, `PlaceFilter` and the new `FoundPosting` fields.** In
       `Discovery::discover()`, add `array_filter($matched, fn ($p) => PlaceFilter::keeps($p, $profile))` right after the
       country filter. It is not stored, as for the country filter. Put the state codes and names in a `private const`.
 
-- [ ] **Step 4: Run the tests until they pass**
+- [x] **Step 4: Run the tests until they pass**
 
 Run: `php artisan test --filter='AtsLocation|PlaceFilter|Discovery'`
 Expected: PASS. The existing `DiscoveryTest` keeps passing, because existing boards have a null `workplace`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add app/Discovery tests
