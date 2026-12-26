@@ -174,18 +174,18 @@ git commit -m "feat(discovery): read places from location text and drop jobs who
   `origin = 'default'` and returns how many rows were new. It never re-enables or changes an existing row, so a
   company the owner switched off stays off.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
     - `it('adds the default list once and keeps the owner's choices')`: sync on `greenhouse` returns `count(json)`.
       Set one row `enabled = false` and sync again. The second sync returns 0 and the row is still disabled.
     - `it('lists user companies first, then the ones read longest ago')`: three rows with different
       `last_fetched_at` and origins, then `AtsCompany::due('greenhouse')->pluck('token')` gives the expected order.
       A gone row and a disabled row are missing.
-- [ ] **Step 2: Run them to make sure they fail.** Run: `php artisan test --filter=AtsCompanies`. Expected: FAIL,
+- [x] **Step 2: Run them to make sure they fail.** Run: `php artisan test --filter=AtsCompanies`. Expected: FAIL,
       table missing.
-- [ ] **Step 3: Implement the migration, the model and the helper. Copy the two JSON files.** In `NOTICE.md`, add a
+- [x] **Step 3: Implement the migration, the model and the helper. Copy the two JSON files.** In `NOTICE.md`, add a
       section "JobSync company lists: MIT license" naming the files and "Copyright (c) 2024 gsync", with the MIT text.
-- [ ] **Step 4: Run the tests until they pass.** Also run `npx vp fmt NOTICE.md`.
-- [ ] **Step 5: Commit** with `feat(sources): company lists for Greenhouse and Ashby, from JobSync (MIT)`.
+- [x] **Step 4: Run the tests until they pass.** Also run `npx vp fmt NOTICE.md`.
+- [x] **Step 5: Commit** with `feat(sources): company lists for Greenhouse and Ashby, from JobSync (MIT)`.
 
 ### Task 3: `CompanyBoard` base class and the Greenhouse board
 
