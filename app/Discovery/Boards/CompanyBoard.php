@@ -1,0 +1,155 @@
+<?php
+
+namespace App\Discovery\Boards;
+
+use App\Discovery\AtsCompanies;
+use App\Discovery\Board;
+use App\Discovery\FoundPosting;
+use App\Discovery\Http;
+use App\Models\AtsCompany;
+use Carbon\CarbonImmutable;
+use Closure;
+use Illuminate\Http\Client\Pool;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Http as HttpClient;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Sleep;
+use RuntimeException;
+use Throwable;
+
+/**
+ * A job board host with one public board per company and no search across them (Greenhouse, Ashby). The companies
+ * are AtsCompany rows: the shipped default list plus the owner's own. Each run reads the owner's companies first,
+ * then the ones read longest ago, POOL at a time with a pause between batches, until TIME_BUDGET is used up, so the
+ * whole list is read over several runs. A board that answers "not found" GONE_AFTER runs in a row is marked gone.
+ */
+abstract class CompanyBoard implements Board
+{
+    /** Boards read at the same time. */
+    public const POOL = 6;
+
+    /** Seconds between batches. */
+    public const PAUSE = 1;
+
+    /** Seconds for one run; the queued job is killed at 300. */
+    public const TIME_BUDGET = 150;
+
+    /** Older postings are left out: company boards keep evergreen postings open for years. */
+    public const MAX_AGE_DAYS = 60;
+
+    public const GONE_AFTER = 3;
+
+    /** The public API address of one company's board. */
+    abstract protected function endpoint(string $token): string;
+
+    /**
+     * @param  array<string, mixed>  $json  the board's answer
+     * @return list<FoundPosting>
+     */
+    abstract protected function postings(array $json, AtsCompany $company): array;
+
+    /** The board token in a board address or API address, or a bare token; null when it is neither. */
+    abstract public static function tokenFromInput(string $input): ?string;
+
+    public function fetch(array $keywords, ?Closure $progress = null): array
+    {
+        if (config('services.ats.default_lists')) {
+            AtsCompanies::syncDefaults($this->key());
+        }
+        $start = CarbonImmutable::now();
+        $deadline = $start->addSeconds(self::TIME_BUDGET);
+        $oldest = $start->subDays(self::MAX_AGE_DAYS);
+        $due = AtsCompany::due($this->key())->get(); // a few thousand small rows at most, in reading order
+        $total = $due->count();
+
+        $found = [];
+        $read = 0;
+        $failed = 0;
+        $done = 0;
+        foreach ($due->chunk(self::POOL) as $batch) {
+            if (CarbonImmutable::now()->gte($deadline)) {
+                Log::info($this->name().': time budget used up after '.$done.' of '.$total.' companies');
+                break;
+            }
+            if ($done > 0) {
+                Sleep::for(self::PAUSE)->seconds();
+            }
+            $fraction = max($done / max(1, $total), $start->diffInSeconds(CarbonImmutable::now()) / self::TIME_BUDGET);
+            $progress?->__invoke('Reading '.$batch->first()->name.' and others ('.$done.' of '.$total.' companies) · '
+                .count($found).' postings so far', min(1, $fraction));
+
+            $responses = HttpClient::pool(fn (Pool $pool) => $batch->map(
+                fn (AtsCompany $c) => $pool->as((string) $c->id)->withUserAgent(Http::USER_AGENT)->acceptJson()
+                    ->timeout(Http::TIMEOUT)->get($this->endpoint($c->token)),
+            )->all());
+
+            $limited = false;
+            foreach ($batch as $company) {
+                $done++;
+                $response = $responses[(string) $company->id] ?? null;
+                $postings = $this->read($company, $response);
+                if ($postings === null) {
+                    $failed++;
+                    $limited = $limited || ($response instanceof Response && $response->status() === 429);
+
+                    continue;
+                }
+                $read++;
+                foreach ($postings as $p) {
+                    if ($p->postedAt === null || $p->postedAt->gte($oldest)) {
+                        $found[$this->key().':'.$p->externalId] = $p;
+                    }
+                }
+            }
+            if ($limited) {
+                Log::warning($this->name().': too many requests, stopping after '.$done.' companies');
+                break;
+            }
+        }
+
+        if ($read === 0 && $failed > 0) {
+            throw new RuntimeException(
+                $this->name().' could not be read ('.$failed.' boards failed); try again later.'
+            );
+        }
+
+        return array_values($found);
+    }
+
+    /**
+     * One company's answer: its postings, [] for a board that is gone or empty, or null when it could not be read
+     * (left unread, so the next run tries it first).
+     *
+     * @return list<FoundPosting>|null
+     */
+    private function read(AtsCompany $company, mixed $response): ?array
+    {
+        if (! $response instanceof Response) {
+            Log::warning($this->name().": {$company->token} could not be reached");
+
+            return null;
+        }
+        if ($response->status() === 404) {
+            $misses = $company->misses + 1;
+            $company->update(['misses' => $misses, 'last_fetched_at' => now(),
+                'gone_at' => $misses >= self::GONE_AFTER ? now() : null]);
+
+            return [];
+        }
+        if (! $response->successful() || ! is_array($response->json())) {
+            Log::warning($this->name().": {$company->token} answered {$response->status()}");
+
+            return null;
+        }
+        try {
+            $postings = $this->postings($response->json(), $company);
+        } catch (Throwable $e) {
+            Log::warning($this->name().": {$company->token} could not be read: {$e->getMessage()}");
+
+            return null;
+        }
+        $company->update(['misses' => 0, 'last_fetched_at' => now()]);
+
+        return $postings;
+    }
+}

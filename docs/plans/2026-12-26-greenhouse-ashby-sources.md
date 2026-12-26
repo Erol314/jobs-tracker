@@ -230,7 +230,7 @@ git commit -m "feat(discovery): read places from location text and drop jobs who
 - `tokenFromInput` accepts `boards.greenhouse.io/{t}`, `job-boards.greenhouse.io/{t}[/jobs/…]` and
   `boards-api.greenhouse.io/v1/boards/{t}`. A bare token must match `^[a-z0-9-]+$`.
 
-- [ ] **Step 1: Write the failing tests.** Use `Http::fake` on `boards-api.greenhouse.io/*` with a small fixture
+- [x] **Step 1: Write the failing tests.** Use `Http::fake` on `boards-api.greenhouse.io/*` with a small fixture
       built in the test, and `Sleep::fake(syncWithCarbon: true)`.
     - `it('maps a Greenhouse posting')`: check the fields above, `workplace` `remote`, and HTML entities decoded.
     - `it('drops postings older than 60 days')`.
@@ -243,11 +243,11 @@ git commit -m "feat(discovery): read places from location text and drop jobs who
       titled "Senior Laravel Developer", then run Greenhouse with the same company and title. Expect one
       `JobPosting` whose `also_seen` includes the Greenhouse URL.
     - `it('reads a token from a board URL')`: a dataset of the URL forms above, plus `'https://example.com'` giving null.
-- [ ] **Step 2: Run them to make sure they fail.** Run: `php artisan test --filter=GreenhouseBoard`. Expected: FAIL,
+- [x] **Step 2: Run them to make sure they fail.** Run: `php artisan test --filter=GreenhouseBoard`. Expected: FAIL,
       class missing.
-- [ ] **Step 3: Implement `CompanyBoard` and `Greenhouse`.** Register the board in `Boards::CLASSES`.
-- [ ] **Step 4: Run `php artisan test --filter='GreenhouseBoard|Discovery'` until it passes.**
-- [ ] **Step 5: Commit** with `feat(sources): Greenhouse company boards`.
+- [x] **Step 3: Implement `CompanyBoard` and `Greenhouse`.** Register the board in `Boards::CLASSES`.
+- [x] **Step 4: Run `php artisan test --filter='GreenhouseBoard|Discovery'` until it passes.**
+- [x] **Step 5: Commit** with `feat(sources): Greenhouse company boards`.
 
 ### Task 4: Ashby board
 

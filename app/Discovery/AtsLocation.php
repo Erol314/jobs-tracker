@@ -8,7 +8,7 @@ namespace App\Discovery;
  * Only what can be read for sure is kept: a place with no known country is left for Claude to judge.
  *
  * @phpstan-type Place array{city: string|null, country: string|null}
- * @phpstan-type Parsed array{workplace: string, places: list<Place>, regions: list<string>}
+ * @phpstan-type Parsed array{workplace: 'remote'|'hybrid'|'onsite', places: list<Place>, regions: list<string>}
  */
 final class AtsLocation
 {

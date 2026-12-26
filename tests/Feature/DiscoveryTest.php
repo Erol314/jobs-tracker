@@ -180,7 +180,7 @@ it('queues every enabled board on schedule', function () {
 
     $this->artisan('jobs:discover')->assertSuccessful();
 
-    Queue::assertPushed(DiscoverJobs::class, 3);
+    Queue::assertPushed(DiscoverJobs::class, count(Boards::all()) - 1);
     Queue::assertNotPushed(DiscoverJobs::class, fn ($job) => $job->board === 'arbeitnow');
 });
 
