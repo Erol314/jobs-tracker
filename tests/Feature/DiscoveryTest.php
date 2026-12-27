@@ -49,7 +49,7 @@ it('stores matching postings, drops other trades, and queues checks', function (
 
     $r = app(Discovery::class)->run(new Remotive);
 
-    expect($r)->toBe(['found' => 3, 'matched' => 1, 'added' => 1]);
+    expect($r)->toBe(['found' => 3, 'matched' => 1, 'added' => 1, 'pages' => null]);
     $job = JobPosting::sole();
     expect($job->source)->toBe('remotive')
         ->and($job->external_id)->toBe('1')
@@ -156,6 +156,17 @@ it('adds at most the per-run limit, newest first', function () {
         ->and(JobPosting::where('external_id', (string) (Discovery::MAX_NEW + 5))->exists())->toBeFalse();
 });
 
+it('leaves matches over the per-run limit for the next run', function () {
+    fakeRemotive(collect(range(1, Discovery::MAX_NEW + 5))->map(fn ($i) => [
+        ...remotiveJob($i, "Laravel dev {$i}", "Co {$i}"), 'publication_date' => now()->subHours($i)->toIso8601String(),
+    ])->all());
+
+    app(Discovery::class)->run(new Remotive);
+    $second = app(Discovery::class)->run(new Remotive);
+
+    expect($second['added'])->toBe(5)->and(JobPosting::count())->toBe(Discovery::MAX_NEW + 5);
+});
+
 it('refuses to run without must-have keywords and records errors on the board', function () {
     Profile::current()->update(['must_have_keywords' => []]);
     expect(fn () => app(Discovery::class)->run(new Remotive))->toThrow(RuntimeException::class);
@@ -241,7 +252,7 @@ it('shows a fetch as queued, then running with its steps, then idle', function (
     fakeRemotive([remotiveJob(1, 'Laravel developer')]);
     app(Discovery::class)->run(new Remotive);
 
-    expect($steps)->toContain('Downloading the Remotive feed', 'Looking for your keywords in 1 postings')
+    expect($steps)->toContain('Downloading the Remotive feed', 'Looking for your keywords in 1 new postings')
         ->and(JobBoard::for('remotive')->status)->toBe(JobBoard::IDLE)
         ->and(JobBoard::for('remotive')->progress)->toBeNull();
 });

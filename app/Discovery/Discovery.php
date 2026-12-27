@@ -9,6 +9,7 @@ use App\Models\CompanyHiringFact;
 use App\Models\JobBoard;
 use App\Models\JobPosting;
 use App\Models\Profile;
+use App\Models\SeenPosting;
 use Closure;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -16,6 +17,8 @@ use Throwable;
 
 /**
  * Fetches one board and stores what is new, cheapest checks first, so Claude only sees postings that can matter:
+ *  0. skip postings an earlier run already saw (SeenPosting, kept SEEN_DAYS); the ones that were dropped are seen
+ *     again once the profile filters they were judged by change;
  *  1. keep postings with at least one must-have keyword (the rest is another trade: not stored at all), and drop
  *     remote ones limited to countries the owner can neither work from nor target, and hybrid or on-site ones in a
  *     place they could not get to (PlaceFilter); none of these are stored;
@@ -34,14 +37,20 @@ class Discovery
 
     private const DUPLICATE_WINDOW_DAYS = 30;
 
-    /** @return array{found: int, matched: int, added: int} */
+    public const SEEN_DAYS = 45;
+
+    /** @return array{found: int, matched: int, added: int, pages: int|null} */
     public function run(Board $board): array
     {
         $state = JobBoard::for($board->key());
         $state->setStatus(JobBoard::RUNNING, 'Starting', 0);
         try {
-            $result = $this->discover($board, fn (string $step, int $percent) => $state->setStatus(JobBoard::RUNNING, $step, $percent));
-            $state->update(['last_run_at' => now(), 'last_found' => $result['found'], 'last_matched' => $result['matched'], 'last_added' => $result['added'], 'last_error' => null]);
+            $report = fn (string $step, int $percent) => $state->setStatus(JobBoard::RUNNING, $step, $percent);
+            $result = $this->discover($board, $state, $report);
+            $state->update([
+                'last_run_at' => now(), 'last_found' => $result['found'], 'last_matched' => $result['matched'],
+                'last_added' => $result['added'], 'last_pages' => $result['pages'], 'last_error' => null,
+            ]);
 
             return $result;
         } catch (Throwable $e) {
@@ -55,9 +64,9 @@ class Discovery
 
     /**
      * @param  Closure(string, int): void  $report  step text and overall percent: fetching 0-70, saving 75-100
-     * @return array{found: int, matched: int, added: int}
+     * @return array{found: int, matched: int, added: int, pages: int|null}
      */
-    private function discover(Board $board, Closure $report): array
+    private function discover(Board $board, JobBoard $state, Closure $report): array
     {
         $profile = Profile::current();
         $mustHave = $profile->must_have_keywords ?? [];
@@ -65,10 +74,19 @@ class Discovery
             throw new RuntimeException('Add must-have keywords to your job profile first; without them every posting would be kept.');
         }
 
-        $postings = $board->fetch($mustHave, fn (string $step, float $fraction) => $report($step, (int) round($fraction * 70)));
-        $report('Looking for your keywords in '.count($postings).' postings', 72);
+        $seen = $this->seenIds($board, $state, $profile);
+        $progress = fn (string $step, float $fraction) => $report($step, (int) round($fraction * 70));
+        $pages = null;
+        if ($board instanceof PagedBoard) {
+            $read = $board->fetchPages(fn (string $id) => isset($seen[$id]), $progress);
+            ['postings' => $postings, 'pages' => $pages] = $read;
+        } else {
+            $postings = $board->fetch($mustHave, $progress);
+        }
+        $fresh = array_values(array_filter($postings, fn (FoundPosting $p) => ! isset($seen[$p->externalId])));
+        $report('Looking for your keywords in '.count($fresh).' new postings', 72);
         $matched = array_values(array_filter(
-            $postings,
+            $fresh,
             fn (FoundPosting $p) => Keywords::mentionsAny($p->searchText(), $mustHave),
         ));
         $keywordMatches = count($matched);
@@ -86,18 +104,80 @@ class Discovery
         usort($matched, fn (FoundPosting $a, FoundPosting $b) => [$headline($b), $b->postedAt->timestamp ?? 0]
             <=> [$headline($a), $a->postedAt->timestamp ?? 0]);
 
+        // Seen and dropped now; a matched posting is seen once it reaches the saving step, so the ones left out by
+        // MAX_NEW are tried again next run.
+        $eligible = array_map(fn (FoundPosting $p) => $p->externalId, $matched);
+        $saved = [];
         $added = 0;
         foreach ($matched as $i => $posting) {
             if ($added >= self::MAX_NEW) {
                 break;
             }
+            $saved[] = $posting->externalId;
             $report('Saving new jobs: '.count($matched).' match, '.$added.' new so far', 75 + (int) (25 * $i / count($matched)));
             if ($this->store($board, $posting, $profile, ! $headline($posting))) {
                 $added++;
             }
         }
 
-        return ['found' => count($postings), 'matched' => $keywordMatches, 'added' => $added];
+        $this->remember($board, $fresh, $eligible, $saved);
+
+        return ['found' => count($postings), 'matched' => $keywordMatches, 'added' => $added, 'pages' => $pages];
+    }
+
+    /**
+     * External ids of the postings earlier runs saw. Prunes old ones first, and forgets the dropped ones when the
+     * profile filters changed since they were judged.
+     *
+     * @return array<string, true>
+     */
+    private function seenIds(Board $board, JobBoard $state, Profile $profile): array
+    {
+        SeenPosting::where('board', $board->key())->where('seen_at', '<', now()->subDays(self::SEEN_DAYS))->delete();
+        $hash = self::filtersHash($profile);
+        if ($state->seen_filters_hash !== $hash) {
+            SeenPosting::where('board', $board->key())->where('kept', false)->delete();
+            $state->update(['seen_filters_hash' => $hash]);
+        }
+
+        $seen = [];
+        foreach (SeenPosting::where('board', $board->key())->pluck('external_id') as $id) {
+            $seen[(string) $id] = true;
+        }
+
+        return $seen;
+    }
+
+    /** What the cheap filters above read: a posting dropped under other values might be kept now. */
+    public static function filtersHash(Profile $profile): string
+    {
+        return sha1((string) json_encode([
+            array_map('mb_strtolower', $profile->must_have_keywords ?? []), $profile->remoteCountries(),
+            $profile->work_modes, $profile->relocation_countries, $profile->places, $profile->residence_country,
+        ]));
+    }
+
+    /**
+     * @param  list<FoundPosting>  $fresh  postings this run saw first
+     * @param  list<string>  $eligible  ids that passed every cheap filter
+     * @param  list<string>  $saved  ids that reached the saving step; the other eligible ones wait for the next run
+     */
+    private function remember(Board $board, array $fresh, array $eligible, array $saved): void
+    {
+        $saved = array_flip($saved);
+        $waiting = array_diff_key(array_flip($eligible), $saved);
+        $rows = [];
+        foreach ($fresh as $p) {
+            if (! isset($waiting[$p->externalId])) {
+                $rows[$p->externalId] = [
+                    'board' => $board->key(), 'external_id' => $p->externalId,
+                    'kept' => isset($saved[$p->externalId]), 'seen_at' => now(),
+                ];
+            }
+        }
+        foreach (array_chunk(array_values($rows), 500) as $chunk) {
+            SeenPosting::insertOrIgnore($chunk);
+        }
     }
 
     /** Returns false when the posting was already known. */

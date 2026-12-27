@@ -25,6 +25,7 @@ import {
     fetchNow,
     health,
     linkClass,
+    pages,
     saved,
 } from '@/composables/useSources';
 import { board as boardPage } from '@/routes';
@@ -108,7 +109,9 @@ const stripe: Record<ReturnType<typeof health>, string> = {
                                 ><Download class="size-3" />{{
                                     b.last_found
                                 }}
-                                fetched</span
+                                fetched<template v-if="b.last_pages">
+                                    from {{ pages(b.last_pages) }}</template
+                                ></span
                             >
                             <span
                                 v-if="b.last_matched !== null"

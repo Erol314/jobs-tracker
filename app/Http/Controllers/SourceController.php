@@ -39,6 +39,7 @@ class SourceController extends Controller
                 'last_found' => $state->last_found,
                 'last_matched' => $state->last_matched,
                 'last_added' => $state->last_added,
+                'last_pages' => $state->last_pages, // null for boards read in one request
                 'last_error' => $state->last_error,
                 'status' => $state->isActive() ? $state->status : JobBoard::IDLE,
                 'progress' => $state->isActive() ? $state->progress : null,

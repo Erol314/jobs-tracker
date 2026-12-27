@@ -2,16 +2,36 @@
 
 namespace App\Discovery\Boards;
 
-use App\Discovery\Board;
 use App\Discovery\FoundPosting;
 use App\Discovery\Html;
 use App\Discovery\Http;
+use App\Discovery\PagedBoard;
 use Carbon\CarbonImmutable;
 use Closure;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Sleep;
+use RuntimeException;
+use Throwable;
 
-/** arbeitnow.com: the latest 300 jobs, mostly in Germany, remote and on-site. */
-class Arbeitnow implements Board
+/**
+ * arbeitnow.com: every trade, mostly in Germany, remote and on-site; about 1,500 new jobs a day, 300 to a page, and
+ * no search (it ignores search, tags and remote). Page 1 covers only about a day and the pages are not strictly
+ * sorted by date, so each run follows links.next with a pause between requests, until a page with nothing that
+ * earlier runs did not see, a page whose jobs are all older than MAX_AGE_DAYS, MAX_PAGES, or a refusal (Cloudflare
+ * answers HTML after about 17 quick requests); what was read so far is kept.
+ */
+class Arbeitnow implements PagedBoard
 {
+    private const URL = 'https://www.arbeitnow.com/api/job-board-api';
+
+    public const MAX_PAGES = 15;
+
+    public const MAX_AGE_DAYS = 14;
+
+    /** Seconds between pages. */
+    public const PAUSE = 1;
+
     public function key(): string
     {
         return 'arbeitnow';
@@ -29,10 +49,76 @@ class Arbeitnow implements Board
 
     public function fetch(array $keywords, ?Closure $progress = null): array
     {
-        $progress?->__invoke('Downloading the latest Arbeitnow jobs', 0);
-        $jobs = Http::client()->get('https://www.arbeitnow.com/api/job-board-api')->throw()->json('data') ?? [];
+        return $this->fetchPages(fn () => false, $progress)['postings'];
+    }
 
-        return array_values(array_map(fn (array $j) => new FoundPosting(
+    public function fetchPages(Closure $seen, ?Closure $progress = null): array
+    {
+        $found = [];
+        $oldest = CarbonImmutable::now()->subDays(self::MAX_AGE_DAYS);
+        $url = self::URL;
+        $page = 0;
+
+        while ($url !== null && $page < self::MAX_PAGES) {
+            $step = 'Reading Arbeitnow page '.($page + 1).' · '.count($found).' postings so far';
+            $progress?->__invoke($step, $page / self::MAX_PAGES);
+            if ($page > 0) {
+                Sleep::for(self::PAUSE)->seconds();
+            }
+            $response = $this->page($url, $page === 0);
+            if ($response === null) {
+                Log::warning('Arbeitnow: refused page '.($page + 1).', keeping '.count($found).' postings');
+                break;
+            }
+            $page++;
+
+            $unseen = 0;
+            $recent = 0;
+            foreach ($response->json('data') ?? [] as $j) {
+                $posting = $this->posting($j);
+                if (! isset($found[$posting->externalId]) && ! $seen($posting->externalId)) {
+                    $unseen++;
+                }
+                $found[$posting->externalId] = $posting;
+                if ($posting->postedAt === null || $posting->postedAt->gte($oldest)) {
+                    $recent++;
+                }
+            }
+            if ($unseen === 0 || $recent === 0) {
+                break;
+            }
+            $url = $response->json('links.next');
+        }
+
+        return ['postings' => array_values($found), 'pages' => $page];
+    }
+
+    /** One page, or null when a later page was refused or failed (the first one throws: the run found nothing). */
+    private function page(string $url, bool $first): ?Response
+    {
+        try {
+            $response = Http::client()->get($url);
+            $json = str_contains((string) $response->header('Content-Type'), 'json');
+            if (! $json || in_array($response->status(), [403, 429, 503], true)) {
+                throw new RuntimeException(
+                    'Arbeitnow refused the request (too many requests or not JSON); try again later.'
+                );
+            }
+
+            return $response->throw();
+        } catch (Throwable $e) {
+            if ($first) {
+                throw $e;
+            }
+
+            return null;
+        }
+    }
+
+    /** @param  array<string, mixed>  $j */
+    private function posting(array $j): FoundPosting
+    {
+        return new FoundPosting(
             externalId: $j['slug'],
             url: $j['url'],
             title: $j['title'],
@@ -41,6 +127,6 @@ class Arbeitnow implements Board
             description: Html::toText($j['description'] ?? ''),
             postedAt: isset($j['created_at']) ? CarbonImmutable::createFromTimestamp((int) $j['created_at']) : null,
             tags: array_values([...($j['tags'] ?? []), ...($j['job_types'] ?? [])]),
-        ), $jobs));
+        );
     }
 }

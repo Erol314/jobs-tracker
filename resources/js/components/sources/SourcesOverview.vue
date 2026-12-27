@@ -16,6 +16,7 @@ import {
     fetchNow,
     health,
     linkClass,
+    pages,
 } from '@/composables/useSources';
 import { board as boardPage } from '@/routes';
 import { edit as editProfile } from '@/routes/job-profile';
@@ -181,9 +182,14 @@ const dot: Record<ReturnType<typeof health>, [string, string]> = {
                             </p>
                         </div>
                     </div>
-                    <span class="text-right tabular-nums">{{
-                        b.last_found ?? '–'
-                    }}</span>
+                    <span class="text-right tabular-nums"
+                        >{{ b.last_found ?? '–'
+                        }}<span
+                            v-if="b.last_pages"
+                            class="block text-xs text-muted-foreground"
+                            >from {{ pages(b.last_pages) }}</span
+                        ></span
+                    >
                     <span class="text-right tabular-nums">{{
                         b.last_matched ?? '–'
                     }}</span>
