@@ -30,12 +30,46 @@ const TEXT: Record<string, { when: string; move: string; note?: string }> = {
         when: 'A check says likely eligible, fit ≥ {n}',
         move: 'Inbox → To apply',
     },
+    application_sent: {
+        when: 'You log "CV sent", or a "thanks for applying" email arrives',
+        move: 'Inbox / To apply → Applied',
+        note: 'While this is on, the mail check also looks for emails from companies in To apply.',
+    },
+    acknowledged: {
+        when: 'A "thanks for applying" email for a job in Applied',
+        move: 'step: Acknowledged',
+    },
+    interview: {
+        when: 'An interview or test-task email',
+        move: '→ Interviewing · Screening call / Test task',
+    },
+    offer: {
+        when: 'An offer email',
+        move: '→ Offer · Received',
+        note: 'Only suggested while the job is in Interviewing.',
+    },
+    rejection: {
+        when: 'A rejection email',
+        move: '→ Closed · rejected',
+        note: 'Only suggested while the job is in Interviewing or Offer.',
+    },
 };
 
 const GROUPS: { title: string; hint?: string; keys: string[] }[] = [
     {
         title: 'When a check finishes',
         keys: ['eligible_fit', 'likely_fit'],
+    },
+    {
+        title: 'When you apply, or an email arrives',
+        hint: 'Email rules need a connected mailbox (Settings → Email).',
+        keys: [
+            'application_sent',
+            'acknowledged',
+            'interview',
+            'offer',
+            'rejection',
+        ],
     },
 ];
 

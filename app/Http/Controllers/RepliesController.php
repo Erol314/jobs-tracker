@@ -78,8 +78,10 @@ class RepliesController extends Controller
         abort_unless($mailMessage->hasPendingSuggestion() && $job !== null, 422, 'This suggestion was already handled.');
         /** @var Stage $stage */
         $stage = $mailMessage->suggested_stage;
+        $step = $mailMessage->suggested_step;
         $stillApplies = $mailMessage->category !== null
-            && ReplySuggestion::for($mailMessage->category, $job->stage) === [$stage, $mailMessage->suggested_closed_reason];
+            && ReplySuggestion::for($mailMessage->category, $job->stage, $job->step)
+                === [$stage, $mailMessage->suggested_closed_reason, $step];
         if (! $stillApplies) {
             // The job moved on since this email was sorted (another reply was accepted, or a manual move).
             $mailMessage->update(['suggestion_handled_at' => now()]);
@@ -88,8 +90,12 @@ class RepliesController extends Controller
             return back();
         }
 
-        DB::transaction(function () use ($mailMessage, $job, $stage) {
-            $job->moveTo($stage, $mailMessage->suggested_closed_reason);
+        DB::transaction(function () use ($mailMessage, $job, $stage, $step) {
+            if ($stage === $job->stage) {
+                $job->moveToStep($step); // an acknowledgement for a job already in Applied
+            } else {
+                $job->moveTo($stage, $mailMessage->suggested_closed_reason, $step);
+            }
             $mailMessage->update(['suggestion_handled_at' => now()]);
         });
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Moved to :stage.', ['stage' => str_replace('_', ' ', $stage->value)])]);

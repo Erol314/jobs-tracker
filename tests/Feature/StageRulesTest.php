@@ -4,12 +4,18 @@ use App\Assessment\AssessmentRecorder;
 use App\Assessment\Assessments;
 use App\Board\StageRules;
 use App\Enums\AssessmentStatus;
+use App\Enums\ClosedReason;
+use App\Enums\EventType;
+use App\Enums\MailStatus;
 use App\Enums\RuleMode;
 use App\Enums\SkipReason;
 use App\Enums\Stage;
 use App\Enums\StageRule;
+use App\Enums\Step;
+use App\Mail\ReplyClassification;
 use App\Models\AppSetting;
 use App\Models\JobPosting;
+use App\Models\MailMessage;
 use App\Models\User;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -32,6 +38,16 @@ function checkedJob(string $verdict = 'eligible', int $fit = 75, array $location
     ]);
 
     return $posting;
+}
+
+/** Claude sorted an email about the job. */
+function sorted(JobPosting $job, string $category): MailMessage
+{
+    $message = MailMessage::factory()->create(['status' => MailStatus::Queued, 'received_at' => now()]);
+
+    $answer = ['job_id' => $job->id, 'category' => $category, 'summary' => 'x'];
+
+    return ReplyClassification::save($message, $answer, JobPosting::whereKey($job->id)->get());
 }
 
 describe('rule 1 and 2: a check finished', function () {
@@ -176,6 +192,93 @@ describe('suggestions on the card', function () {
         StageRules::load()->afterAssessment($job->fresh());
 
         expect($job->fresh()->suggested_stage)->toBeNull()->and($job->fresh()->stage)->toBe(Stage::Inbox);
+    });
+});
+
+describe('rule 5: application sent', function () {
+    it('moves a job to Applied when the owner logs a CV sent', function () {
+        $job = JobPosting::create(['description' => 'x', 'stage' => Stage::ToApply]);
+
+        $this->post("/jobs/{$job->id}/events", ['type' => 'cv_sent']);
+
+        expect($job->fresh()->stage)->toBe(Stage::Applied)
+            ->and($job->fresh()->stage_set_by)->toBe('rule:application_sent');
+    });
+
+    it('moves a job in To apply to Applied, acknowledged, on a thanks-for-applying email', function () {
+        $job = JobPosting::create(['description' => 'x', 'stage' => Stage::ToApply]);
+
+        $message = sorted($job, 'acknowledgement');
+
+        expect($job->fresh()->stage)->toBe(Stage::Applied)
+            ->and($job->fresh()->step)->toBe(Step::Acknowledged)
+            ->and($message->fresh()->hasPendingSuggestion())->toBeFalse();
+    });
+});
+
+describe('mail rules', function () {
+    it('rule 6: marks a job in Applied as acknowledged', function () {
+        $job = JobPosting::create(['description' => 'x', 'stage' => Stage::Applied]);
+
+        sorted($job, 'acknowledgement');
+
+        expect($job->fresh()->step)->toBe(Step::Acknowledged)
+            ->and($job->events()->where('type', EventType::StepChanged)->sole()->body)
+            ->toBe('applied: acknowledged (rule: "thanks for applying" email)');
+    });
+
+    it('rule 7: suggests Interviewing with the step', function () {
+        $job = JobPosting::create(['description' => 'x', 'stage' => Stage::Applied]);
+
+        $message = sorted($job, 'assessment');
+
+        expect($message->suggested_stage)->toBe(Stage::Interviewing)
+            ->and($message->suggested_step)->toBe(Step::TestTask)
+            ->and($job->fresh()->stage)->toBe(Stage::Applied);
+    });
+
+    it('takes the step along when the owner accepts', function () {
+        $job = JobPosting::create(['description' => 'x', 'stage' => Stage::Applied]);
+        $message = sorted($job, 'interview');
+
+        $this->post("/replies/{$message->id}/accept")->assertRedirect();
+
+        expect($job->fresh()->stage)->toBe(Stage::Interviewing)->and($job->fresh()->step)->toBe(Step::Screening);
+    });
+
+    it('rule 8 on Auto closes the job as rejected', function () {
+        rules(['rejection' => ['mode' => 'auto']]);
+        $job = JobPosting::create(['description' => 'x', 'stage' => Stage::Applied]);
+
+        sorted($job, 'rejection');
+
+        expect($job->fresh()->stage)->toBe(Stage::Closed)
+            ->and($job->fresh()->closed_reason)->toBe(ClosedReason::Rejected);
+    });
+
+    it('never moves a job out of Interviewing: rules 8 and 10 only suggest there', function (string $category) {
+        rules(['rejection' => ['mode' => 'auto'], 'offer' => ['mode' => 'auto']]);
+        $job = JobPosting::create(['description' => 'x', 'stage' => Stage::Interviewing]);
+
+        $message = sorted($job, $category);
+
+        expect($job->fresh()->stage)->toBe(Stage::Interviewing)->and($message->hasPendingSuggestion())->toBeTrue();
+    })->with(['rejection', 'offer']);
+
+    it('never moves a closed job back, even on Auto', function () {
+        rules(['offer' => ['mode' => 'auto']]);
+        $job = JobPosting::create(['description' => 'x', 'stage' => Stage::Closed, 'closed_reason' => 'ghosted']);
+
+        $message = sorted($job, 'offer');
+
+        expect($job->fresh()->stage)->toBe(Stage::Closed)->and($message->hasPendingSuggestion())->toBeTrue();
+    });
+
+    it('suggests nothing while a mail rule is off', function () {
+        rules(['interview' => ['mode' => 'off']]);
+        $job = JobPosting::create(['description' => 'x', 'stage' => Stage::Applied]);
+
+        expect(sorted($job, 'interview')->suggested_stage)->toBeNull();
     });
 });
 

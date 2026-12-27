@@ -53,7 +53,7 @@ it('stores the cv that was sent and lets the owner download it', function () {
         'file' => UploadedFile::fake()->create('CV Sezgin v2.pdf', 120, 'application/pdf'),
     ])->assertSessionHasNoErrors();
 
-    $event = JobEvent::sole();
+    $event = JobEvent::where('type', EventType::CvSent)->sole();
     Storage::disk('local')->assertExists($event->file_path);
     expect($event->file_path)->toStartWith('cv/')
         ->and($event->occurred_at->toDateTimeString())->toBe('2026-12-20 10:00:00');

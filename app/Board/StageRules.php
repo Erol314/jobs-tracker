@@ -5,20 +5,30 @@ namespace App\Board;
 use App\Enums\AssessmentStatus;
 use App\Enums\ClosedReason;
 use App\Enums\Eligibility;
+use App\Enums\EventType;
+use App\Enums\ReplyCategory;
 use App\Enums\RuleMode;
 use App\Enums\Stage;
 use App\Enums\StageRule;
+use App\Enums\Step;
+use App\Mail\ReplySuggestion;
 use App\Models\AppSetting;
+use App\Models\JobEvent;
 use App\Models\JobPosting;
+use App\Models\MailMessage;
 
 /**
  * Moves jobs between stages on their own, by the rules set in Settings → Automation. One method per trigger.
  *
  * Safety, for every rule: a rule only moves a job forward, or to Closed; it never puts a job back into a stage the
- * owner moved it out of by hand; it never touches an auto-skipped job. Each trigger matches at most one rule per job.
+ * owner moved it out of by hand; it never touches an auto-skipped job; nothing leaves Interviewing or Offer without
+ * the owner (a rejection or offer email may only suggest it). Each trigger matches at most one rule per job.
  */
 final class StageRules
 {
+    /** Stages where the owner is in talks with the employer. */
+    private const TALKS = [Stage::Interviewing, Stage::Offer];
+
     /** @param array<string, array{mode: RuleMode, fit?: int, days?: int}> $rules */
     private function __construct(private array $rules) {}
 
@@ -124,6 +134,43 @@ final class StageRules
         return $changed;
     }
 
+    /** Rule 5: the owner logged that a CV was sent. */
+    public function afterEvent(JobEvent $event): ?RuleMode
+    {
+        $job = $event->jobPosting;
+        if ($event->type !== EventType::CvSent || ! in_array($job->stage, [Stage::Inbox, Stage::ToApply], true)) {
+            return null;
+        }
+
+        return $this->apply($job, StageRule::ApplicationSent, Stage::Applied);
+    }
+
+    /**
+     * Rules 5–8 and 10: Claude sorted an email about the job. Stores the suggestion on the email, or makes the move
+     * when the rule is on Auto and allowed to.
+     */
+    public function afterReply(MailMessage $message, JobPosting $job): void
+    {
+        /** @var ReplyCategory $category */
+        $category = $message->category;
+        $target = ReplySuggestion::for($category, $job->stage, $job->step);
+        $rule = ReplySuggestion::rule($category, $job->stage);
+        if ($target === null || $rule === null || $this->mode($rule) === RuleMode::Off) {
+            $message->update(['suggested_stage' => null, 'suggested_closed_reason' => null, 'suggested_step' => null]);
+
+            return;
+        }
+        [$stage, $reason, $step] = $target;
+        $fields = ['suggested_stage' => $stage, 'suggested_closed_reason' => $reason, 'suggested_step' => $step];
+        $auto = $this->mode($rule) === RuleMode::Auto && $job->skip_reason === null && self::onward($job->stage, $stage)
+            && ! $job->ownerLeft($stage) && ! in_array($job->stage, self::TALKS, true);
+        if ($auto) {
+            $this->move($job, $rule, $stage, $reason, $step);
+            $fields['suggestion_handled_at'] = now();
+        }
+        $message->update($fields);
+    }
+
     /** Moves the job or puts a suggestion on it, as the rule's mode says. Null when nothing changed. */
     private function apply(JobPosting $job, StageRule $rule, Stage $to, ?ClosedReason $reason = null): ?RuleMode
     {
@@ -143,18 +190,19 @@ final class StageRules
         $mode = $this->mode($rule);
         $blocked = $mode === RuleMode::Off || $job->skip_reason !== null || $job->ownerLeft($to)
             || ! self::onward($job->stage, $to) || $to === $job->stage
-            || in_array($rule->value, $job->dismissed_rules ?? [], true);
+            || in_array($rule->value, $job->dismissed_rules ?? [], true)
+            || (in_array($job->stage, self::TALKS, true) && ! $rule->mayLeaveTalks());
         if ($blocked) {
             return null;
         }
-        if ($mode === RuleMode::Auto) {
+        if ($mode === RuleMode::Auto && ! in_array($job->stage, self::TALKS, true)) {
             return RuleMode::Auto;
         }
 
         return $job->suggested_rule === $rule && $job->suggested_stage === $to ? null : RuleMode::Suggest;
     }
 
-    /** Forward in the funnel, or to Closed from anywhere open. */
+    /** Forward in the funnel, or to Closed from anywhere open; staying put is for a step change. */
     private static function onward(Stage $from, Stage $to): bool
     {
         $order = Stage::cases();
@@ -163,8 +211,13 @@ final class StageRules
             && ($to === Stage::Closed || array_search($to, $order, true) >= array_search($from, $order, true));
     }
 
-    private function move(JobPosting $job, StageRule $rule, Stage $to, ?ClosedReason $reason = null): void
-    {
-        $job->moveTo($to, $reason, null, [$rule, $this->label($rule)]);
+    private function move(
+        JobPosting $job, StageRule $rule, Stage $to, ?ClosedReason $reason = null, ?Step $step = null,
+    ): void {
+        if ($to === $job->stage) {
+            $job->moveToStep($step, $this->label($rule));
+        } else {
+            $job->moveTo($to, $reason, $step, [$rule, $this->label($rule)]);
+        }
     }
 }

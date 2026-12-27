@@ -123,8 +123,8 @@ class JobPosting extends Model
         return $this->stage_set_by === 'owner' && $this->stage_before === $stage;
     }
 
-    /** Sets the step inside the current stage; null clears it. */
-    public function moveToStep(?Step $step): void
+    /** Sets the step inside the current stage; null clears it. $ruleLabel names the rule that did it, if one did. */
+    public function moveToStep(?Step $step, ?string $ruleLabel = null): void
     {
         if ($step === $this->step) {
             return;
@@ -132,7 +132,8 @@ class JobPosting extends Model
         $this->update(['step' => $step]);
         $this->events()->create([
             'type' => EventType::StepChanged,
-            'body' => $step === null ? "{$this->stage->value}: no step" : "{$this->stage->value}: {$step->value}",
+            'body' => ($step === null ? "{$this->stage->value}: no step" : "{$this->stage->value}: {$step->value}")
+                .($ruleLabel === null ? '' : " (rule: {$ruleLabel})"),
             'occurred_at' => now(),
         ]);
     }

@@ -2,10 +2,13 @@
 
 namespace App\Mail;
 
+use App\Board\StageRules;
 use App\Enums\EventType;
 use App\Enums\MailStatus;
 use App\Enums\ReplyCategory;
+use App\Enums\RuleMode;
 use App\Enums\Stage;
+use App\Enums\StageRule;
 use App\Models\JobPosting;
 use App\Models\MailMessage;
 use Illuminate\Database\Eloquent\Collection;
@@ -51,10 +54,17 @@ class ReplyClassification
         ];
     }
 
-    /** @return list<Stage> stages whose jobs are waiting on, or in talks with, the employer */
+    /**
+     * Stages whose jobs are waiting on, or in talks with, the employer. To apply too while the "application sent"
+     * rule is on, so a "thanks for applying" email can move the job to Applied.
+     *
+     * @return list<Stage>
+     */
     public static function activeStages(): array
     {
-        return [Stage::Applied, Stage::Interviewing, Stage::Offer];
+        $toApply = StageRules::load()->mode(StageRule::ApplicationSent) !== RuleMode::Off;
+
+        return [...($toApply ? [Stage::ToApply] : []), Stage::Applied, Stage::Interviewing, Stage::Offer];
     }
 
     /** @return Collection<int, JobPosting> the applications a reply can be about */
@@ -103,14 +113,11 @@ class ReplyClassification
 
                 return $message;
             }
-            [$stage, $reason] = ReplySuggestion::for($category, $job->stage) ?? [null, null];
             $message->update([
                 'status' => MailStatus::Classified,
                 'job_posting_id' => $job->id,
                 'category' => $category,
                 'summary' => $summary,
-                'suggested_stage' => $stage,
-                'suggested_closed_reason' => $reason,
                 'error' => null,
                 'run_requested_at' => null,
             ]);
@@ -119,6 +126,7 @@ class ReplyClassification
                 'body' => "{$category->label()}: {$summary}",
                 'occurred_at' => $message->received_at,
             ]);
+            StageRules::load()->afterReply($message, $job);
 
             return $message;
         });

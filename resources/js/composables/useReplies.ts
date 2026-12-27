@@ -81,7 +81,7 @@ export const look = (r: ReplyRow): Look =>
 
 export const categoryLabel = (r: ReplyRow) => r.category ?? 'Not sorted yet';
 
-export { reasonLabel, stageLabel } from '@/lib/stages';
+export { reasonLabel, stageLabel, stepLabel } from '@/lib/stages';
 
 // A company's "logo": its initials on a colour picked from its name, the same colour on every visit.
 const AVATARS = [

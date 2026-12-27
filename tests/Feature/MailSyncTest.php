@@ -131,7 +131,19 @@ it('searches for every active application\'s company', function () {
     runMailSync();
 
     expect($gmail->queries[0])->toContain('"Tailspin Travel"')->toContain('"Fabrikam Health"')->toContain('"Northwind Payments"')
-        ->not->toContain('Contoso');
+        ->toContain('"Contoso Logistics"'); // To apply: a "thanks for applying" email moves it to Applied
+});
+
+it('leaves To apply out while the application-sent rule is off', function () {
+    AppSetting::current()->update(['stage_rules' => ['application_sent' => ['mode' => 'off']]]);
+    connectGmail();
+    activeJob('Tailspin Travel', Stage::Applied);
+    activeJob('Contoso Logistics', Stage::ToApply);
+    $gmail = fakeGmail();
+
+    runMailSync();
+
+    expect($gmail->queries[0])->toContain('"Tailspin Travel"')->not->toContain('Contoso');
 });
 
 it('searches back to the earliest posting date on the first run', function () {

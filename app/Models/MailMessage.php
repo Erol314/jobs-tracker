@@ -7,6 +7,7 @@ use App\Enums\ClosedReason;
 use App\Enums\MailStatus;
 use App\Enums\ReplyCategory;
 use App\Enums\Stage;
+use App\Enums\Step;
 use Database\Factories\MailMessageFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -29,6 +30,7 @@ class MailMessage extends Model
             'category' => ReplyCategory::class,
             'suggested_stage' => Stage::class,
             'suggested_closed_reason' => ClosedReason::class,
+            'suggested_step' => Step::class,
             'suggestion_handled_at' => 'datetime',
             'run_requested_at' => 'datetime',
         ];
@@ -87,6 +89,7 @@ class MailMessage extends Model
             ],
             'suggested_stage' => $this->hasPendingSuggestion() ? $this->suggested_stage?->value : null,
             'suggested_closed_reason' => $this->hasPendingSuggestion() ? $this->suggested_closed_reason?->value : null,
+            'suggested_step' => $this->hasPendingSuggestion() ? $this->suggested_step?->value : null,
             'web_url' => $account?->provider === $this->provider ? $account->provider()->webUrl($account, $this->provider_message_id) : null,
             'provider_label' => $account?->provider()->label(),
             'error' => $this->error,
