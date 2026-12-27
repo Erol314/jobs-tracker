@@ -15,13 +15,16 @@
 import { execFileSync, spawn } from 'node:child_process';
 import {
     copyFileSync,
+    cpSync,
     existsSync,
+    lstatSync,
     mkdirSync,
     readdirSync,
     readFileSync,
     realpathSync,
     rmSync,
     symlinkSync,
+    unlinkSync,
     writeFileSync,
 } from 'node:fs';
 import { createServer } from 'node:net';
@@ -105,7 +108,31 @@ function link(from, to) {
     if (!existsSync(to)) symlinkSync(realpathSync(from), to);
 }
 
-/** The "before" tree: a cached worktree of the base commit, with vendor/node_modules linked and assets built. */
+/**
+ * The "before" tree's vendor/: this tree's packages, linked one by one, but its own composer/ autoloader. A linked
+ * vendor/ as a whole autoloads App\ from this tree's app/ (Composer resolves the link), so "before" would run the
+ * branch's PHP against the base's database.
+ */
+function vendorFor(dir) {
+    const vendor = join(dir, 'vendor');
+    if (existsSync(vendor) && lstatSync(vendor).isSymbolicLink())
+        unlinkSync(vendor); // left by an older kit
+    if (existsSync(join(vendor, 'composer/autoload_real.php'))) return;
+    const from = realpathSync(join(ROOT, 'vendor'));
+    rmSync(vendor, { recursive: true, force: true });
+    mkdirSync(vendor);
+    for (const name of readdirSync(from)) {
+        if (name !== 'composer' && name !== 'autoload.php')
+            symlinkSync(join(from, name), join(vendor, name));
+    }
+    cpSync(join(from, 'composer'), join(vendor, 'composer'), {
+        recursive: true,
+    });
+    copyFileSync(join(from, 'autoload.php'), join(vendor, 'autoload.php'));
+    sh('composer', ['dump-autoload', '--quiet'], { cwd: dir });
+}
+
+/** The "before" tree: a cached worktree of the base commit, with node_modules linked, vendor/ shared and assets built. */
 function beforeTree() {
     const sha = sh('git', ['rev-parse', base]);
     // Named after the main checkout, so every worktree of the repo shares the cache.
@@ -123,7 +150,7 @@ function beforeTree() {
         sh('git', ['worktree', 'add', '--detach', dir, sha]);
     }
     link(join(ROOT, 'node_modules'), join(dir, 'node_modules'));
-    link(join(ROOT, 'vendor'), join(dir, 'vendor'));
+    vendorFor(dir);
     if (!existsSync(join(dir, '.env')))
         copyFileSync(join(ROOT, '.env'), join(dir, '.env'));
     if (!existsSync(join(dir, 'public/build/manifest.json'))) {
