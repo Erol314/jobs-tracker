@@ -5,9 +5,11 @@ declare(strict_types=1);
 use App\Auth\CodeMail;
 use App\Auth\EmailCode;
 use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\Mailer\Exception\TransportException;
 
@@ -229,4 +231,24 @@ it('lets the owner confirm with a code while sign-in codes are locked', function
 
     $this->actingAs($user)->post('/user/confirm-code');
     $this->post('/user/confirm-code/check', ['code' => sentCode()])->assertRedirect('/settings/security');
+});
+
+it('lets an owner without a password set one by email, and sign in with it', function () {
+    Notification::fake();
+    $user = User::factory()->withoutPassword()->create();
+    $this->get('/login')->assertInertia(fn (Assert $page) => $page
+        ->where('hasPassword', false)->where('canResetPassword', true));
+
+    $this->post('/forgot-password', ['email' => $user->email])->assertSessionHasNoErrors();
+    $token = '';
+    Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $mail) use (&$token) {
+        $token = $mail->token;
+
+        return true;
+    });
+    $this->post('/reset-password', ['token' => $token, 'email' => $user->email,
+        'password' => 'new-password', 'password_confirmation' => 'new-password'])->assertSessionHasNoErrors();
+
+    $this->post('/login', ['email' => $user->email, 'password' => 'new-password']);
+    $this->assertAuthenticatedAs($user);
 });
