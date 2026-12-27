@@ -158,7 +158,7 @@ const submit = () =>
                             wrong one.</template
                         >
                     </p>
-                    <p v-else class="text-xs text-red-600">
+                    <p v-else class="text-xs text-danger">
                         Claude Code was not found. Install it, or enter the full
                         path to the <code class="font-mono">claude</code>
                         program.

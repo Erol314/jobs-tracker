@@ -13,21 +13,26 @@ const tabs = [
 
 <template>
     <div
-        class="inline-flex gap-1 rounded-lg bg-neutral-100 p-1 dark:bg-neutral-800"
+        class="inline-flex flex-wrap gap-1 rounded-lg border bg-card p-1"
+        role="radiogroup"
+        aria-label="Theme"
     >
         <button
             v-for="{ value, Icon, label } in tabs"
             :key="value"
-            @click="updateAppearance(value)"
+            type="button"
+            role="radio"
+            :aria-checked="appearance === value"
+            :data-test="`theme-${value}`"
             :class="[
-                'flex items-center rounded-md px-3.5 py-1.5 transition-colors',
+                'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
                 appearance === value
-                    ? 'bg-white shadow-xs dark:bg-neutral-700 dark:text-neutral-100'
-                    : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-black dark:text-neutral-400 dark:hover:bg-neutral-700/60',
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground',
             ]"
+            @click="updateAppearance(value)"
         >
-            <component :is="Icon" class="-ml-1 h-4 w-4" />
-            <span class="ml-1.5 text-sm">{{ label }}</span>
+            <component :is="Icon" class="size-4" />{{ label }}
         </button>
     </div>
 </template>

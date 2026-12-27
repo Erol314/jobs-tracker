@@ -46,7 +46,7 @@ const host = (url: string) => new URL(url).host.replace(/^www\./, '');
                     'shadow-sm transition-shadow hover:shadow-md',
                     {
                         'opacity-70': !b.enabled,
-                        'border-red-300': health(b) === 'error',
+                        'border-danger/50': health(b) === 'error',
                         'border-primary/50 ring-1 ring-primary/20':
                             health(b) === 'fresh',
                     },
@@ -121,7 +121,7 @@ const host = (url: string) => new URL(url).host.replace(/^www\./, '');
                     v-if="b.last_error && !active(b)"
                     :class="[
                         'flex items-start gap-2 rounded-lg p-2 text-sm',
-                        'bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300',
+                        'bg-danger-soft text-danger',
                     ]"
                 >
                     <CircleAlert class="mt-0.5 size-4 shrink-0" />{{

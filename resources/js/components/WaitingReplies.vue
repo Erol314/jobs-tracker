@@ -34,13 +34,13 @@ const sortNow = () => router.post(sort().url, {}, { preserveScroll: true });
         class="flex gap-3 rounded-2xl border p-4 text-sm shadow-sm"
         :class="
             running
-                ? 'border-sky-500/50 bg-sky-500/10'
-                : 'border-amber-500/50 bg-amber-500/10'
+                ? 'border-info/50 bg-info-soft'
+                : 'border-warning/50 bg-warning-soft'
         "
         data-test="waiting-replies"
     >
-        <Spinner v-if="running" class="mt-0.5 size-4 shrink-0 text-sky-600" />
-        <Clock v-else class="mt-0.5 size-4 shrink-0 text-amber-600" />
+        <Spinner v-if="running" class="mt-0.5 size-4 shrink-0 text-info" />
+        <Clock v-else class="mt-0.5 size-4 shrink-0 text-warning" />
         <div class="flex-1 space-y-2">
             <p class="font-medium">
                 <template v-if="running"
@@ -76,7 +76,7 @@ const sortNow = () => router.post(sort().url, {}, { preserveScroll: true });
                             <span class="text-muted-foreground">probably</span>
                             <JobLink :job="r.job" with-company />
                         </p>
-                        <p v-if="r.error" class="text-red-600">
+                        <p v-if="r.error" class="text-danger">
                             Last try: {{ r.error }}
                         </p>
                     </div>

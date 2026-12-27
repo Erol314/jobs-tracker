@@ -46,9 +46,9 @@ const fetchAll = () =>
 const dot: Record<ReturnType<typeof health>, [string, string]> = {
     off: ['bg-muted-foreground/40', 'Off'],
     busy: ['bg-primary animate-pulse', 'Fetching'],
-    error: ['bg-red-500', 'Error'],
-    fresh: ['bg-emerald-500', 'New jobs'],
-    never: ['bg-amber-400', 'Never run'],
+    error: ['bg-danger', 'Error'],
+    fresh: ['bg-success', 'New jobs'],
+    never: ['bg-warning', 'Never run'],
     ok: ['bg-primary/60', 'Up to date'],
 };
 </script>
@@ -111,7 +111,7 @@ const dot: Record<ReturnType<typeof health>, [string, string]> = {
                     <span
                         v-for="k in keywords"
                         :key="k"
-                        class="rounded-full bg-white/20 px-2.5 py-0.5 font-medium"
+                        class="rounded-full border border-primary-foreground/50 px-2.5 py-0.5 font-medium"
                         >{{ k }}</span
                     >
                 </template>
@@ -122,7 +122,7 @@ const dot: Record<ReturnType<typeof health>, [string, string]> = {
                     :href="editProfile()"
                     :class="[
                         'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-medium',
-                        'border border-white/40 hover:bg-white/15',
+                        'border border-primary-foreground/40 hover:bg-primary-foreground/15',
                     ]"
                     ><Pencil class="size-3.5" />{{
                         keywords.length ? 'Edit' : 'Add keywords'
@@ -199,8 +199,7 @@ const dot: Record<ReturnType<typeof health>, [string, string]> = {
                             :href="boardPage()"
                             :class="[
                                 'inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold',
-                                'bg-emerald-100 text-emerald-800 hover:bg-emerald-200',
-                                'dark:bg-emerald-950 dark:text-emerald-300',
+                                'bg-success-soft text-success hover:bg-success-soft/70',
                             ]"
                             >{{ b.last_added }}<ArrowRight class="size-3.5"
                         /></Link>
@@ -228,7 +227,7 @@ const dot: Record<ReturnType<typeof health>, [string, string]> = {
                 <BoardProgress v-if="active(b)" :board="b" />
                 <p
                     v-if="b.last_error && !active(b)"
-                    class="text-sm text-red-600"
+                    class="text-sm text-danger"
                 >
                     {{ b.last_error }}
                 </p>

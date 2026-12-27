@@ -91,7 +91,7 @@ const price = (p: [number, number]) =>
                     <SelectLabel>{{ g.label }}</SelectLabel>
                     <SelectItem v-for="m in g.models" :key="m.id" :value="m.id">
                         {{ m.name }}
-                        <span v-if="m.deprecated" class="text-xs text-amber-600"
+                        <span v-if="m.deprecated" class="text-xs text-warning"
                             >retiring</span
                         >
                         <span
@@ -111,7 +111,7 @@ const price = (p: [number, number]) =>
             class="font-mono text-xs"
             placeholder="claude-…"
         />
-        <p v-if="chosen?.deprecated" class="text-xs text-amber-600">
+        <p v-if="chosen?.deprecated" class="text-xs text-warning">
             Anthropic is retiring {{ chosen.name
             }}<template v-if="chosen.retires_at">
                 on {{ chosen.retires_at }}</template

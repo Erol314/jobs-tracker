@@ -22,7 +22,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { STAGES, stageLabel } from '@/lib/stages';
+import { eligibilityClass, STAGES, stageLabel } from '@/lib/stages';
 import { board } from '@/routes';
 import { show as showCv } from '@/routes/cv';
 import { checkNow, recheck, stage as moveStage } from '@/routes/jobs';
@@ -38,9 +38,9 @@ type Requirement = {
 const importanceOrder = { must: 0, important: 1, nice: 2 };
 const matchMark = { strong: '✓', partial: '◐', none: '✗' };
 const matchClass = {
-    strong: 'text-green-600',
-    partial: 'text-amber-600',
-    none: 'text-red-600',
+    strong: 'text-success',
+    partial: 'text-warning',
+    none: 'text-danger',
 };
 
 type Data = {
@@ -195,12 +195,6 @@ const salary = computed(() => {
     if (!s || (s.min === null && s.max === null)) return '—';
     return `${s.min ?? '?'}–${s.max ?? '?'} ${s.currency ?? ''} ${s.period ?? ''}`.trim();
 });
-const eligibilityClass: Record<string, string> = {
-    eligible: 'bg-green-600 text-white',
-    likely: 'bg-lime-500 text-white',
-    unclear: 'bg-amber-500 text-white',
-    not_eligible: 'bg-red-600 text-white',
-};
 
 const runCheck = (model: 'default' | 'recheck') =>
     router.post(recheck(props.job.id).url, { model }, { preserveScroll: true });
@@ -391,9 +385,9 @@ const field =
             </p>
             <div
                 v-if="latest?.running"
-                class="mt-3 flex gap-3 rounded-md border border-sky-500/50 bg-sky-500/10 p-3 text-sm"
+                class="mt-3 flex gap-3 rounded-md border border-info/50 bg-info-soft p-3 text-sm"
             >
-                <Spinner class="mt-0.5 size-4 shrink-0 text-sky-600" />
+                <Spinner class="mt-0.5 size-4 shrink-0 text-info" />
                 <div class="space-y-1">
                     <p class="font-medium">Claude Code is checking this job…</p>
                     <p class="text-muted-foreground">
@@ -404,12 +398,12 @@ const field =
             </div>
             <div
                 v-else-if="latest?.status === 'waiting'"
-                class="mt-3 flex gap-3 rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm"
+                class="mt-3 flex gap-3 rounded-md border border-warning/50 bg-warning-soft p-3 text-sm"
             >
-                <Clock class="mt-0.5 size-4 shrink-0 text-amber-600" />
+                <Clock class="mt-0.5 size-4 shrink-0 text-warning" />
                 <div class="flex-1 space-y-2">
                     <p class="font-medium">Not checked yet</p>
-                    <p v-if="latest.error" class="text-red-600">
+                    <p v-if="latest.error" class="text-danger">
                         Last try: {{ latest.error }}
                     </p>
                     <Button size="sm" @click="checkJobNow">Check now</Button>
@@ -422,7 +416,7 @@ const field =
             </div>
             <p
                 v-if="latest?.status === 'failed'"
-                class="mt-2 text-sm text-red-600"
+                class="mt-2 text-sm text-danger"
             >
                 {{ latest.error }}
             </p>
@@ -436,10 +430,7 @@ const field =
                     “{{ d.eligibility.quote }}”
                 </blockquote>
                 <p v-if="d.summary" class="mt-3 text-sm">{{ d.summary }}</p>
-                <p
-                    v-if="locationNote"
-                    class="mt-2 text-sm text-amber-700 dark:text-amber-500"
-                >
+                <p v-if="locationNote" class="mt-2 text-sm text-warning">
                     {{ locationNote }}
                 </p>
 
@@ -549,7 +540,7 @@ const field =
                 </div>
                 <ul
                     v-if="d.red_flags?.length"
-                    class="mt-3 list-disc pl-5 text-sm text-red-600"
+                    class="mt-3 list-disc pl-5 text-sm text-danger"
                 >
                     <li v-for="flag in d.red_flags" :key="flag">{{ flag }}</li>
                 </ul>
@@ -561,9 +552,7 @@ const field =
             <ul class="mt-2 space-y-1 text-sm">
                 <li v-for="fact in facts" :key="fact.id">
                     <span
-                        :class="
-                            fact.can_hire ? 'text-green-600' : 'text-red-600'
-                        "
+                        :class="fact.can_hire ? 'text-success' : 'text-danger'"
                         >{{ fact.can_hire ? 'Can' : 'Cannot' }} hire in
                         {{ fact.country }}</span
                     >

@@ -8,7 +8,7 @@ defineProps<{ board: Board }>();
     <div v-if="board.progress" class="grid gap-1.5">
         <p class="text-sm">
             {{ board.progress.step
-            }}<span v-if="board.worker_missing" class="text-amber-600">
+            }}<span v-if="board.worker_missing" class="text-warning">
                 — still waiting: is
                 <code class="font-mono">composer dev</code> running?</span
             >

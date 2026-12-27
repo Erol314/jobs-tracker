@@ -10,9 +10,9 @@ defineProps<{ keywords: string[]; maxNew: number; compact?: boolean }>();
 <template>
     <div
         v-if="!keywords.length"
-        class="flex flex-wrap items-center gap-3 rounded-lg border border-amber-500/50 bg-amber-500/10 p-3 text-sm"
+        class="flex flex-wrap items-center gap-3 rounded-lg border border-warning/50 bg-warning-soft p-3 text-sm"
     >
-        <TriangleAlert class="size-5 text-amber-600" />
+        <TriangleAlert class="size-5 text-warning" />
         <span class="flex-1"
             >Add <strong>must-have keywords</strong> first. Boards are only
             searched for postings that mention one of them; without keywords
