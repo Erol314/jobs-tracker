@@ -61,7 +61,7 @@ How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](d
 
 ## Tech stack
 
-- **Backend:** Laravel 13, PHP 8.3, SQLite, database queue, Laravel Fortify (passwords, 2FA and passkeys),
+- **Backend:** Laravel 13, PHP 8.5, SQLite, database queue, Laravel Fortify (passwords, 2FA and passkeys),
   `laravel/mcp`, the Anthropic PHP SDK
 - **Frontend:** Vue 3 with Inertia, TypeScript, Tailwind CSS, shadcn-vue components, Wayfinder typed routes
 - **Quality:** Pest (170+ tests), PHPStan/Larastan at level 7, Pint, `vue-tsc`, and GitHub Actions running all of
@@ -80,7 +80,7 @@ The full map, with a diagram for each flow, is in [docs/ARCHITECTURE.md](docs/AR
 
 ## Getting started
 
-Requirements: PHP 8.3+, Composer, Node 22+.
+Requirements: PHP 8.4+ (8.5 recommended), Composer, Node 24+ (26 recommended: `nvm use` reads `.nvmrc`).
 
 ```bash
 git clone https://github.com/Erol314/jobs-tracker.git
