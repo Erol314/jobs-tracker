@@ -25,9 +25,17 @@ class EmailCode
 
     public const RESEND_SECONDS = 30;
 
+    /** From one IP address. */
     private const SENT_PER_HOUR = 10;
 
+    /** To one address from anywhere: more than one person needs, few enough not to flood the owner's mailbox. */
+    private const SENT_PER_HOUR_TO_ONE = 30;
+
+    /** For one address from one IP: a stranger who guesses wrong locks out their own IP, not the owner. */
     private const WRONG_PER_DAY = 30;
+
+    /** For one address from anywhere: keeps guessing from many IPs at 100 in a million a day. */
+    private const WRONG_PER_DAY_FROM_ALL = 100;
 
     public function __construct(private readonly string $purpose) {}
 
@@ -48,9 +56,10 @@ class EmailCode
             return; // a double click: the code that was just sent still works
         }
 
-        foreach ([$email, 'ip '.request()->ip()] as $who) {
+        $limits = [$email => self::SENT_PER_HOUR_TO_ONE, 'ip '.request()->ip() => self::SENT_PER_HOUR];
+        foreach ($limits as $who => $max) {
             $key = "email-code-sent:{$this->purpose}:".md5($who);
-            if (RateLimiter::tooManyAttempts($key, self::SENT_PER_HOUR)) {
+            if (RateLimiter::tooManyAttempts($key, $max)) {
                 $minutes = (int) ceil(RateLimiter::availableIn($key) / 60);
                 $this->refuse('email', 'Too many codes were asked for. Try again in '
                     .$minutes.' '.Str::plural('minute', $minutes).'.');
@@ -84,17 +93,24 @@ class EmailCode
     {
         $asked = $this->asked() ?? $this->refuse('email', 'That code has expired. Get a new one.');
         ['id' => $id, 'email' => $email] = $asked;
-        $wrong = 'email-code-wrong:'.md5($email);
-        if (RateLimiter::tooManyAttempts($wrong, self::WRONG_PER_DAY)) {
-            $this->forget();
-            $this->refuse('email', 'Too many wrong codes for this address today. Try again tomorrow.');
+        $wrong = [
+            'email-code-wrong:'.md5($email.'|'.request()->ip()) => self::WRONG_PER_DAY,
+            'email-code-wrong:'.md5($email) => self::WRONG_PER_DAY_FROM_ALL,
+        ];
+        foreach ($wrong as $key => $max) {
+            if (RateLimiter::tooManyAttempts($key, $max)) {
+                $this->forget();
+                $this->refuse('email', 'Too many wrong codes for this address today. Try again tomorrow.');
+            }
         }
 
         // Counted before the look at the code, and in the cache: tries sent at the same moment count too.
         $try = RateLimiter::hit("email-code-tries:{$id}", self::MINUTES * 60);
         $hash = $try > self::TRIES ? null : Cache::get("email-code:{$id}");
         if (! is_string($hash) || ! hash_equals($hash, $this->hash($id, $email, $code))) {
-            RateLimiter::hit($wrong, 86400);
+            foreach (array_keys($wrong) as $key) {
+                RateLimiter::hit($key, 86400);
+            }
             if ($try >= self::TRIES) {
                 $this->forget();
                 $this->refuse('email', 'Too many wrong tries. Get a new code.');
@@ -105,7 +121,9 @@ class EmailCode
             $this->refuse('email', 'That code was used already. Get a new one.');
         }
         $this->forget();
-        RateLimiter::clear($wrong);
+        foreach (array_keys($wrong) as $key) {
+            RateLimiter::clear($key);
+        }
 
         return $email;
     }

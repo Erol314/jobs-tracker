@@ -137,3 +137,45 @@ it('writes the code where the app runs only when there is no mail server', funct
         ->assertDontSee(sentCode());
     unlink($log);
 })->with([['log', true], ['smtp', false]]);
+
+/** A stranger at another IP address asks for codes for the owner's address and guesses each one wrong. */
+function strangerGuesses(int $codes): void
+{
+    foreach (range(1, $codes) as $ip) {
+        test()->flushSession()->withServerVariables(['REMOTE_ADDR' => "203.0.113.{$ip}"]);
+        test()->post('/login/code', ['email' => 'owner@example.com']);
+        foreach (range(1, EmailCode::TRIES) as $try) {
+            test()->post('/login/code/check', ['code' => wrongCode()]);
+        }
+    }
+    test()->flushSession()->withServerVariables(['REMOTE_ADDR' => '198.51.100.7']);
+}
+
+it('does not let strangers elsewhere lock the owner out', function () {
+    $user = User::factory()->create(['email' => 'owner@example.com']);
+    strangerGuesses(12); // 60 wrong codes from 12 addresses, 12 codes asked for in the hour
+
+    $this->post('/login/code', ['email' => 'owner@example.com'])->assertSessionHasNoErrors();
+    $this->post('/login/code/check', ['code' => sentCode()])->assertRedirect('/board');
+    $this->assertAuthenticatedAs($user);
+});
+
+it('stops all guessing at an address after a hundred wrong codes in a day', function () {
+    User::factory()->create(['email' => 'owner@example.com']);
+    strangerGuesses(20); // 100 wrong codes
+
+    $this->post('/login/code', ['email' => 'owner@example.com']);
+    $this->post('/login/code/check', ['code' => sentCode()])
+        ->assertSessionHasErrors(['email' => 'Too many wrong codes for this address today. Try again tomorrow.']);
+    $this->assertGuest();
+});
+
+it('sends at most thirty codes an hour to one address, from anywhere', function () {
+    User::factory()->create(['email' => 'owner@example.com']);
+    foreach (range(1, 30) as $ip) {
+        $this->flushSession()->withServerVariables(['REMOTE_ADDR' => "203.0.113.{$ip}"])
+            ->post('/login/code', ['email' => 'owner@example.com'])->assertSessionHasNoErrors();
+    }
+    $this->flushSession()->post('/login/code', ['email' => 'owner@example.com'])->assertSessionHasErrors('email');
+    Mail::assertSentCount(30);
+});
