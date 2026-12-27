@@ -8,6 +8,7 @@ use App\Models\AtsCompany;
 use App\Models\JobPosting;
 use App\Models\Profile;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
@@ -37,9 +38,36 @@ function ghJob(int $id, string $title = 'Senior PHP Developer', array $overrides
     ];
 }
 
+/**
+ * Serves each board's listing as Greenhouse does without content=true (no description, departments or offices)
+ * and each job in full at its own address. A board given as an int answers with that status.
+ *
+ * @param  array<string, list<array<string, mixed>>|int>  $boards
+ */
+function fakeGreenhouse(array $boards): void
+{
+    Http::fake(function (Request $request) use ($boards) {
+        preg_match('#/v1/boards/([^/]+)/jobs(?:/(\d+))?$#', parse_url($request->url(), PHP_URL_PATH), $m);
+        $board = $boards[$m[1] ?? ''] ?? 404;
+        if (is_int($board)) {
+            return Http::response(['status' => $board], $board);
+        }
+        if (isset($m[2])) {
+            $job = collect($board)->firstWhere('id', (int) $m[2]);
+
+            return $job ? Http::response($job) : Http::response(['status' => 404], 404);
+        }
+
+        return Http::response(['jobs' => array_map(
+            fn (array $j) => array_diff_key($j, array_flip(['content', 'departments', 'offices'])),
+            $board,
+        )]);
+    });
+}
+
 it('maps a Greenhouse posting', function () {
     ghCompany('acme');
-    Http::fake(['boards-api.greenhouse.io/v1/boards/acme/jobs*' => Http::response(['jobs' => [ghJob(7)]])]);
+    fakeGreenhouse(['acme' => [ghJob(7)]]);
 
     $p = (new Greenhouse)->fetch(['php'])[0];
 
@@ -53,16 +81,17 @@ it('maps a Greenhouse posting', function () {
         ->and($p->tags)->toBe(['Engineering'])
         ->and($p->workplace)->toBe('remote')
         ->and($p->allowedCountries)->toBe(['Europe']);
-    Http::assertSent(fn ($r) => str_contains($r->url(), 'content=true')
+    Http::assertSent(fn ($r) => $r->url() === 'https://boards-api.greenhouse.io/v1/boards/acme/jobs'
         && $r->header('User-Agent')[0] === 'jobs-tracker/1.0 (personal job search)');
+    Http::assertSent(fn ($r) => $r->url() === 'https://boards-api.greenhouse.io/v1/boards/acme/jobs/7');
     expect(AtsCompany::sole()->last_fetched_at)->not->toBeNull();
 });
 
 it('reads the offices only when the posting has no location', function () {
     ghCompany('acme');
-    Http::fake(['boards-api.greenhouse.io/*' => Http::response(['jobs' => [
+    fakeGreenhouse(['acme' => [
         ghJob(1, overrides: ['location' => ['name' => ''], 'offices' => [['name' => 'Belgrade, Serbia']]]),
-    ]])]);
+    ]]);
 
     $p = (new Greenhouse)->fetch(['php'])[0];
 
@@ -72,20 +101,43 @@ it('reads the offices only when the posting has no location', function () {
 
 it('drops postings older than 60 days', function () {
     ghCompany('acme');
-    Http::fake(['boards-api.greenhouse.io/*' => Http::response(['jobs' => [
-        ghJob(1), ghJob(2, overrides: ['first_published' => '2026-09-01T10:00:00Z']),
-    ]])]);
+    fakeGreenhouse(['acme' => [ghJob(1), ghJob(2, overrides: ['first_published' => '2026-09-01T10:00:00Z'])]]);
 
     expect(array_map(fn (FoundPosting $p) => $p->externalId, (new Greenhouse)->fetch(['php'])))->toBe(['1']);
+    Http::assertNotSent(fn ($r) => str_ends_with($r->url(), '/jobs/2'));
+});
+
+it('reads in full only the jobs with a keyword in the title', function () {
+    ghCompany('acme');
+    fakeGreenhouse(['acme' => [
+        ghJob(1),
+        ghJob(2, 'Presales Engineer', ['content' => '&lt;p&gt;Our SDKs: PHP, Java, Go.&lt;/p&gt;']),
+    ]]);
+
+    $byId = collect((new Greenhouse)->fetch(['php']))->keyBy('externalId');
+
+    expect($byId['1']->description)->toBe('We use PHP & Laravel.')
+        ->and($byId['2']->description)->toBe('')
+        ->and($byId['2']->tags)->toBe([]);
+    Http::assertSentCount(2);
+});
+
+it('leaves out a job that could not be read in full, and finds it again next time', function () {
+    ghCompany('acme');
+    Http::fake([
+        'boards-api.greenhouse.io/v1/boards/acme/jobs/1' => Http::response('oops', 500),
+        'boards-api.greenhouse.io/v1/boards/acme/jobs' => Http::response(['jobs' => [['id' => 1,
+            'title' => 'PHP Developer', 'absolute_url' => 'https://job-boards.greenhouse.io/acme/jobs/1']]]),
+    ]);
+
+    expect((new Greenhouse)->fetch(['php']))->toBe([])
+        ->and(AtsCompany::sole()->last_fetched_at)->not->toBeNull();
 });
 
 it('marks a board gone after three 404s and keeps going', function () {
     ghCompany('gone', 'Gone Inc');
     ghCompany('acme');
-    Http::fake([
-        'boards-api.greenhouse.io/v1/boards/gone/*' => Http::response(['status' => 404], 404),
-        'boards-api.greenhouse.io/v1/boards/acme/*' => Http::response(['jobs' => [ghJob(1)]]),
-    ]);
+    fakeGreenhouse(['gone' => 404, 'acme' => [ghJob(1)]]);
 
     foreach ([1, 2, 3] as $run) {
         expect((new Greenhouse)->fetch(['php']))->toHaveCount(1);
@@ -128,11 +180,11 @@ it('links the same job from Himalayas instead of adding it', function () {
             'title' => 'Senior PHP Developer', 'companyName' => 'Acme', 'locationRestrictions' => [],
             'description' => 'PHP', 'pubDate' => 1798000000,
         ]]], 200, ['Content-Type' => 'application/json']),
-        'boards-api.greenhouse.io/*' => Http::response(['jobs' => [ghJob(1)]]),
     ]);
     ghCompany('acme');
 
     app(Discovery::class)->run(new Himalayas);
+    fakeGreenhouse(['acme' => [ghJob(1)]]);
     app(Discovery::class)->run(new Greenhouse);
 
     expect(JobPosting::count())->toBe(1)

@@ -39,6 +39,9 @@ abstract class CompanyBoard implements Board
 
     public const GONE_AFTER = 3;
 
+    /** @var list<string> the owner's must-have keywords for this run, for hosts that read details on demand */
+    protected array $keywords = [];
+
     /** The public API address of one company's board. */
     abstract protected function endpoint(string $token): string;
 
@@ -85,6 +88,7 @@ abstract class CompanyBoard implements Board
 
     public function fetch(array $keywords, ?Closure $progress = null): array
     {
+        $this->keywords = $keywords;
         if (config('services.ats.default_lists')) {
             AtsCompanies::syncDefaults($this->key());
         }

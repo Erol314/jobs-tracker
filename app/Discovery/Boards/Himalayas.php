@@ -2,10 +2,10 @@
 
 namespace App\Discovery\Boards;
 
-use App\Discovery\Board;
 use App\Discovery\FoundPosting;
 use App\Discovery\Html;
 use App\Discovery\Http;
+use App\Discovery\KeywordSearch;
 use App\Models\AppSetting;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -24,7 +24,7 @@ use RuntimeException;
  * TIME_BUDGET seconds, or when the server keeps refusing ("too many requests", HTML instead of JSON); what was read
  * so far is kept.
  */
-class Himalayas implements Board
+class Himalayas implements KeywordSearch
 {
     private const MAX_KEYWORDS = 5;
 

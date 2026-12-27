@@ -27,6 +27,12 @@ final readonly class FoundPosting
         public array $places = [],
     ) {}
 
+    /** Title and tags: a keyword here says what the job is, not just what it mentions. */
+    public function headline(): string
+    {
+        return $this->title."\n".implode(' ', $this->tags);
+    }
+
     /** The text the keyword filter looks at. */
     public function searchText(): string
     {

@@ -6,6 +6,9 @@ enum SkipReason: string
 {
     case Keyword = 'keyword';
 
+    /** A must-have keyword only in the description, on a board that returns every trade. */
+    case KeywordInDescription = 'keyword_only_in_description';
+
     /** A remote job limited to countries the owner can neither live nor relocate in. */
     case Location = 'location';
     case CompanyFact = 'company_fact';
