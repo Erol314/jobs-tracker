@@ -19,6 +19,12 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('settings/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('settings/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::post('settings/profile/email/code', [ProfileController::class, 'sendEmailCode'])
+        ->middleware([RequirePassword::class, 'throttle:6,1'])
+        ->name('profile.email-code');
+    Route::post('settings/profile/email', [ProfileController::class, 'confirmEmail'])
+        ->middleware(RequirePassword::class)
+        ->name('profile.email');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {

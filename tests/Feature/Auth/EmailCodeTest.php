@@ -252,3 +252,32 @@ it('lets an owner without a password set one by email, and sign in with it', fun
     $this->post('/login', ['email' => $user->email, 'password' => 'new-password']);
     $this->assertAuthenticatedAs($user);
 });
+
+it('changes the address only with a code sent to the new one, after checking it is the owner', function () {
+    $user = User::factory()->withoutPassword()->create(['email' => 'owner@example.com']);
+    $change = ['name' => $user->name, 'email' => 'new@example.com'];
+
+    $this->actingAs($user)->patch('/settings/profile', $change)->assertRedirect(route('password.confirm'));
+    Mail::assertNothingSent();
+
+    $this->withSession(['auth.password_confirmed_at' => time()])->patch('/settings/profile', $change);
+    Mail::assertSent(CodeMail::class, fn (CodeMail $mail) => $mail->hasTo('new@example.com'));
+    $this->get('/settings/profile')
+        ->assertInertia(fn (Assert $page) => $page->where('emailCode.email', 'new@example.com'));
+    expect($user->fresh()?->email)->toBe('owner@example.com');
+
+    $this->post('/settings/profile/email', ['code' => wrongCode()])->assertSessionHasErrors('code');
+    expect($user->fresh()?->email)->toBe('owner@example.com');
+    $this->post('/settings/profile/email', ['code' => sentCode()])->assertRedirect('/settings/profile');
+    expect($user->fresh()?->email)->toBe('new@example.com');
+});
+
+it('does not take an address that another account got in the meantime', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()])
+        ->patch('/settings/profile', ['name' => $user->name, 'email' => 'new@example.com']);
+    User::factory()->create(['email' => 'new@example.com']);
+
+    $this->post('/settings/profile/email', ['code' => sentCode()])->assertSessionHasErrors('email');
+    expect($user->fresh()?->email)->not->toBe('new@example.com');
+});

@@ -4,11 +4,13 @@ import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import DeleteUser from '@/components/DeleteUser.vue';
+import EmailCodeForm from '@/components/EmailCodeForm.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { codeSentTo } from '@/lib/codeSentTo';
 import { edit } from '@/routes/profile';
 import { send } from '@/routes/verification';
 
@@ -23,10 +25,21 @@ defineOptions({
     },
 });
 
-defineProps<{ hasPassword: boolean }>();
+const props = defineProps<{
+    hasPassword: boolean;
+    /** A new address waiting for its code: it replaces the current one only once the code is typed in. */
+    emailCode: { email: string; resendIn: number } | null;
+    reachesInbox: boolean;
+}>();
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
+const codeHint = computed(() =>
+    props.emailCode
+        ? `${codeSentTo(props.emailCode.email, props.reachesInbox, true)} ` +
+          `Until then you keep signing in with ${user.value.email}.`
+        : '',
+);
 </script>
 
 <template>
@@ -72,7 +85,10 @@ const user = computed(() => page.props.auth.user);
                     autocomplete="username"
                     placeholder="Email address"
                 />
-                <InputError class="mt-2" :message="errors.email" />
+                <InputError
+                    class="mt-2"
+                    :message="errors.email ?? page.props.errors.email"
+                />
             </div>
 
             <div v-if="page.props.mustVerifyEmail && !user.email_verified_at">
@@ -104,6 +120,24 @@ const user = computed(() => page.props.auth.user);
                 >
             </div>
         </Form>
+
+        <section
+            v-if="emailCode"
+            class="space-y-4 rounded-lg border p-4"
+            data-test="email-code"
+        >
+            <Heading
+                variant="small"
+                :title="`Confirm ${emailCode.email}`"
+                :description="codeHint"
+            />
+            <EmailCodeForm
+                :code="emailCode"
+                :check="ProfileController.confirmEmail()"
+                :resend="ProfileController.sendEmailCode()"
+                button="Change my address"
+            />
+        </section>
     </div>
 
     <DeleteUser :has-password="hasPassword" />
