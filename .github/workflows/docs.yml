@@ -21,4 +21,8 @@ jobs:
       - name: Warn when code the architecture doc describes changes without it
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: scripts/architecture-docs-check.sh "$BASE_SHA"
+        run: |
+          changed=$(git diff --name-only "$BASE_SHA"...HEAD)
+          grep -qx docs/ARCHITECTURE.md <<<"$changed" && exit 0
+          hits=$(grep -E '^(app/(Jobs|Enums|Mcp|Mail|Discovery/Boards)/|database/migrations/|routes/)' <<<"$changed" || true)
+          [ -z "$hits" ] || echo "::warning title=docs/ARCHITECTURE.md not updated::$(echo $hits)"

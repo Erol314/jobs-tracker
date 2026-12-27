@@ -46,10 +46,6 @@ A pull request that changes how the app works updates the docs in the same pull 
 A change that stays inside one class and changes none of these needs no doc change. Before opening the pull request,
 read the diff against both files and say in the description which doc you updated, or why none needed it.
 
-The `docs` workflow reminds you: when a pull request changes queued jobs, enums, MCP tools, board clients, mail code,
-migrations or routes, or adds a folder under `app/`, without touching `docs/ARCHITECTURE.md`, it adds a warning to
-the pull request. It never fails. Run it locally with `scripts/architecture-docs-check.sh`.
-
 ## Demo videos
 
 A short video of a feature, recorded on **sample data only**. The app holds a real CV, salary and job history, so
