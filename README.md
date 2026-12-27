@@ -108,6 +108,11 @@ claude mcp add jobs-tracker -- php /path/to/jobs-tracker/artisan mcp:start jobs-
 To fetch jobs and check Gmail on a schedule, run Laravel's scheduler (`php artisan schedule:work`, or a cron entry for
 `schedule:run`). This app has a single owner per install: public registration is disabled.
 
+### Updating
+
+After each `git pull`, run `composer update-app`: it installs new dependencies, runs new migrations and rebuilds the
+assets. Don't run `composer setup` again: it would replace the app key in `.env`.
+
 ### Signing in
 
 - **With a code (the default).** Enter your email, type in the 6 digits. A code works once, for 10 minutes, in the
