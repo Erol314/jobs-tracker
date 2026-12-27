@@ -34,6 +34,18 @@ a worker stopped with `queue:restart` does not come back by itself.
 
 Tests check the data, not only the response: assert what was stored, not just the redirect or the toast.
 
+## Docs that follow the code
+
+A pull request that changes how the app works updates the docs in the same pull request, not in a later one:
+
+- [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) when it adds or changes a flow, a queued job or scheduled command, an
+  outside service, a table, a state (stage, status, skip reason), or the folder where something lives. Its diagrams
+  are Mermaid: check they still render, in the GitHub preview of the file or on mermaid.live.
+- [`README.md`](../README.md) when a feature it describes changes.
+
+A change that stays inside one class and changes none of these needs no doc change. Before opening the pull request,
+read the diff against both files and say in the description which doc you updated, or why none needed it.
+
 ## Demo videos
 
 A short video of a feature, recorded on **sample data only**. The app holds a real CV, salary and job history, so
