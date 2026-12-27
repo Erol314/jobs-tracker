@@ -206,6 +206,7 @@ it('records which version was sent to a job', function () {
     $this->post("/jobs/{$job->id}/events", ['type' => 'note', 'cv_version_id' => $v->id])->assertSessionHasErrors('cv_version_id');
 
     $this->get("/jobs/{$job->id}")->assertInertia(fn (Assert $page) => $page
-        ->where('events.0.cv_version.number', 1)->where('activeCvId', $v->id)->has('cvVersions', 1));
+        ->where('events', fn ($events) => collect($events)->firstWhere('type', 'cv_sent')['cv_version']['number'] === 1)
+        ->where('activeCvId', $v->id)->has('cvVersions', 1));
     $this->get("/cv/{$v->id}")->assertInertia(fn (Assert $page) => $page->where('sent.0.title', 'Laravel dev'));
 });

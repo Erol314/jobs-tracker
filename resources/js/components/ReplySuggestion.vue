@@ -2,6 +2,7 @@
 import { Link, router } from '@inertiajs/vue3';
 import { Mail } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
+import { stepLabel } from '@/lib/stages';
 import { show as showJob } from '@/routes/jobs';
 import { accept, dismiss } from '@/routes/replies';
 
@@ -24,6 +25,7 @@ export type ReplyRow = {
     } | null;
     suggested_stage: string | null;
     suggested_closed_reason: string | null;
+    suggested_step: string | null;
     web_url: string | null;
     provider_label: string | null;
     error: string | null;
@@ -67,12 +69,25 @@ const post = (route: { url: string; method: 'post' }) =>
         <div class="mt-1 flex flex-wrap items-center gap-2">
             <template v-if="reply.suggested_stage">
                 <span
+                    v-if="
+                        reply.suggested_step &&
+                        reply.job?.stage === reply.suggested_stage
+                    "
+                    >Mark as
+                    <span class="font-medium">{{
+                        stepLabel(reply.suggested_step)
+                    }}</span
+                    >?</span
+                >
+                <span v-else
                     >Move to
                     <span class="font-medium">{{
                         label(reply.suggested_stage)
                     }}</span
                     ><template v-if="reply.suggested_closed_reason">
                         ({{ label(reply.suggested_closed_reason) }})</template
+                    ><template v-if="reply.suggested_step">
+                        · {{ stepLabel(reply.suggested_step) }}</template
                     >?</span
                 >
                 <Button size="sm" @click="post(accept(reply.id))"

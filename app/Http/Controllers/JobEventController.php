@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Board\StageRules;
 use App\Enums\EventType;
+use App\Enums\RuleMode;
 use App\Models\JobPosting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Inertia\Inertia;
 
 class JobEventController extends Controller
 {
@@ -20,13 +23,17 @@ class JobEventController extends Controller
             'file' => ['nullable', 'prohibited_unless:type,cv_sent', 'file', 'mimes:pdf,doc,docx', 'max:10240'],
         ]);
 
-        $jobPosting->events()->create([
+        $event = $jobPosting->events()->create([
             'type' => $data['type'],
             'body' => $data['body'] ?? null,
             'occurred_at' => $data['occurred_at'] ?? now(),
             'cv_version_id' => $data['cv_version_id'] ?? null,
             'file_path' => $request->file('file')?->store('cv', 'local'),
         ]);
+        if (StageRules::load()->afterEvent($event) === RuleMode::Auto) {
+            $message = __('Moved to Applied. Undo it on the board card.');
+            Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
+        }
 
         return back();
     }
