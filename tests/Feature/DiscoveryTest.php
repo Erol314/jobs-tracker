@@ -9,6 +9,7 @@ use App\Discovery\Countries;
 use App\Discovery\Discovery;
 use App\Discovery\Html;
 use App\Enums\AssessmentStatus;
+use App\Enums\DescriptionFormat;
 use App\Enums\SkipReason;
 use App\Jobs\DiscoverJobs;
 use App\Models\AppSetting;
@@ -56,6 +57,7 @@ it('stores matching postings, drops other trades, and queues checks', function (
         ->and($job->company->name)->toBe('Acme')
         ->and($job->location_text)->toBe('Remote (Europe)')
         ->and($job->description)->toBe('We use PHP and Laravel.')
+        ->and($job->description_format)->toBe(DescriptionFormat::Markdown)
         ->and($job->assessments()->sole()->status)->toBe(AssessmentStatus::Waiting);
     expect(JobBoard::for('remotive'))->last_found->toBe(3)->last_matched->toBe(1)->last_added->toBe(1)->last_error->toBeNull();
 });
@@ -204,9 +206,9 @@ it('reads each board\'s API format', function () {
     );
 });
 
-it('turns HTML into readable text', function () {
-    expect(Html::toText('<h2>About</h2><p>We&nbsp;build <b>apps</b>.</p><ul><li>PHP</li></ul><script>x()</script>'))
-        ->toBe("About\nWe build apps.\n\n- PHP");
+it('turns HTML into Markdown', function () {
+    expect(Html::toMarkdown('<h2>About</h2><p>We&nbsp;build <b>apps</b>.</p><ul><li>PHP</li></ul><script>x()</script>'))
+        ->toBe("## About\n\nWe build **apps**.\n\n- PHP");
 });
 
 it('shows the sources page and lets the owner fetch now or turn a board off', function () {

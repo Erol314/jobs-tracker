@@ -6,6 +6,7 @@ use App\Discovery\AtsLocation;
 use App\Discovery\Countries;
 use App\Discovery\FoundPosting;
 use App\Discovery\Html;
+use App\Ingest\PostingText;
 use App\Models\AtsCompany;
 use Carbon\CarbonImmutable;
 
@@ -82,7 +83,8 @@ class Ashby extends CompanyBoard
                 title: $j['title'],
                 company: $company->name,
                 location: implode('; ', array_filter(array_column($locations, 0))) ?: null,
-                description: ($j['descriptionPlain'] ?? null) ?: Html::toText((string) ($j['descriptionHtml'] ?? '')),
+                description: Html::toMarkdown((string) ($j['descriptionHtml'] ?? ''))
+                    ?: PostingText::plainToMarkdown((string) ($j['descriptionPlain'] ?? '')),
                 postedAt: isset($j['publishedAt']) ? CarbonImmutable::parse($j['publishedAt'])->utc() : null,
                 tags: array_values(array_filter([$j['department'] ?? null, $j['employmentType'] ?? null])),
                 allowedCountries: AtsLocation::allowedCountries($parsed),

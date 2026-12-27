@@ -124,7 +124,7 @@ class Arbeitnow implements PagedBoard
             title: $j['title'],
             company: $j['company_name'] ?? null,
             location: trim(($j['location'] ?? '').(($j['remote'] ?? false) ? ' (remote)' : '')) ?: null,
-            description: Html::toText($j['description'] ?? ''),
+            description: Html::toMarkdown($j['description'] ?? ''),
             postedAt: isset($j['created_at']) ? CarbonImmutable::createFromTimestamp((int) $j['created_at']) : null,
             tags: array_values([...($j['tags'] ?? []), ...($j['job_types'] ?? [])]),
         );
