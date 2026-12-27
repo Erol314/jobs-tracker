@@ -11,11 +11,14 @@ export default defineConfig({
         laravel({
             input: ['resources/css/app.css', 'resources/js/app.ts'],
             refresh: true,
-            fonts: [
-                bunny('Instrument Sans', {
-                    weights: [400, 500, 600],
-                }),
-            ],
+            // Not in tests: when the test runner closes, it deletes the font list that a running `composer dev` serves.
+            fonts: process.env.VITEST
+                ? []
+                : [
+                      bunny('Instrument Sans', {
+                          weights: [400, 500, 600],
+                      }),
+                  ],
         }),
         inertia(),
         tailwindcss(),
