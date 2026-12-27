@@ -55,6 +55,22 @@
     --color-info-foreground: var(--info-foreground);
     --color-info-soft: var(--info-soft);
 
+    /* Claude's verdict on a job, as a badge: each theme picks its own, so they need not follow the status colours. */
+    --color-verdict-eligible: var(--verdict-eligible);
+    --color-verdict-eligible-foreground: var(--verdict-eligible-foreground);
+    --color-verdict-eligible-border: var(--verdict-eligible-border);
+    --color-verdict-likely: var(--verdict-likely);
+    --color-verdict-likely-foreground: var(--verdict-likely-foreground);
+    --color-verdict-likely-border: var(--verdict-likely-border);
+    --color-verdict-unclear: var(--verdict-unclear);
+    --color-verdict-unclear-foreground: var(--verdict-unclear-foreground);
+    --color-verdict-unclear-border: var(--verdict-unclear-border);
+    --color-verdict-not-eligible: var(--verdict-not-eligible);
+    --color-verdict-not-eligible-foreground: var(
+        --verdict-not-eligible-foreground
+    );
+    --color-verdict-not-eligible-border: var(--verdict-not-eligible-border);
+
     --color-border: var(--border);
     --color-input: var(--input);
     --color-ring: var(--ring);
@@ -111,6 +127,20 @@
     --info: oklch(0.5 0.1 240);
     --info-foreground: oklch(0.99 0 0);
     --info-soft: oklch(0.95 0.028 235);
+    /* Verdict badges: solid, as before the theme variables. Dark text on lime and amber, as white on them is
+       hard to read; a deeper green than success, so white on it is. */
+    --verdict-eligible: oklch(0.527 0.154 150.069);
+    --verdict-eligible-foreground: oklch(0.99 0 0);
+    --verdict-eligible-border: transparent;
+    --verdict-likely: oklch(0.768 0.233 130.85);
+    --verdict-likely-foreground: oklch(0.265 0.014 67.2);
+    --verdict-likely-border: transparent;
+    --verdict-unclear: oklch(0.769 0.188 70.08);
+    --verdict-unclear-foreground: oklch(0.265 0.014 67.2);
+    --verdict-unclear-border: transparent;
+    --verdict-not-eligible: oklch(0.577 0.245 27.325);
+    --verdict-not-eligible-foreground: oklch(0.99 0 0);
+    --verdict-not-eligible-border: transparent;
     --border: oklch(0.889 0.02 77.3);
     --input: oklch(0.859 0.022 76.5);
     --ring: oklch(0.669 0.07 189.6);
@@ -162,6 +192,27 @@
     --info: oklch(0.8 0.095 235);
     --info-foreground: oklch(0.2 0.03 240);
     --info-soft: oklch(0.315 0.045 240);
+    /* Verdict badges: a sure verdict solid, an unsure one a soft panel. */
+    --verdict-eligible: var(--success);
+    --verdict-eligible-foreground: var(--success-foreground);
+    --verdict-eligible-border: transparent;
+    --verdict-likely: var(--success-soft);
+    --verdict-likely-foreground: var(--success);
+    --verdict-likely-border: color-mix(
+        in oklab,
+        var(--success) 50%,
+        transparent
+    );
+    --verdict-unclear: var(--warning-soft);
+    --verdict-unclear-foreground: var(--warning);
+    --verdict-unclear-border: color-mix(
+        in oklab,
+        var(--warning) 50%,
+        transparent
+    );
+    --verdict-not-eligible: var(--danger);
+    --verdict-not-eligible-foreground: var(--danger-foreground);
+    --verdict-not-eligible-border: transparent;
     --border: oklch(0.375 0.018 213);
     --input: oklch(0.475 0.02 212);
     --ring: oklch(0.7 0.08 189);

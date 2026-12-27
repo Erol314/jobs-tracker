@@ -1,4 +1,6 @@
+/// <reference types="node" />
 import { describe, expect, it } from 'vite-plus/test';
+import { readFileSync } from 'node:fs';
 
 // Components colour themselves through the theme variables in resources/css/app.css (text-danger, bg-card, ...), so
 // that a palette or a later theme only has to change those values. A fixed Tailwind colour (text-red-600, or
@@ -54,6 +56,19 @@ const offences = Object.entries(files).flatMap(([path, source]) => {
     return (source.match(FIXED) ?? []).map((cls) => `${file}: ${cls}`);
 });
 
+// Read from disk: Vite hands a test an empty string for a CSS import, even with ?raw.
+const css = readFileSync(new URL('../../css/app.css', import.meta.url), 'utf8');
+
+/** Each theme in app.css (a rule that sets color-scheme) and the variables it sets. */
+const themes: Record<string, string[]> = Object.fromEntries(
+    [...css.matchAll(/^(\S[^{\n]*?) \{\n([^}]*?color-scheme:[^}]*)\}/gm)].map(
+        ([, selector, body]) => [
+            selector,
+            [...body.matchAll(/^\s*(--[\w-]+):/gm)].map((m) => m[1]),
+        ],
+    ),
+);
+
 describe('theme contract', () => {
     it('finds the components', () => {
         expect(Object.keys(files).length).toBeGreaterThan(50);
@@ -61,6 +76,18 @@ describe('theme contract', () => {
 
     it('colours components only through theme variables', () => {
         expect(offences).toEqual([]);
+    });
+
+    it('has every theme set every variable the light theme sets', () => {
+        const { ':root': light, ...others } = themes;
+        expect(light).toContain('--verdict-likely');
+        expect(Object.keys(others)).toContain('.dark');
+        for (const [selector, vars] of Object.entries(others)) {
+            const missing = light.filter(
+                (v) => v !== '--radius' && !vars.includes(v),
+            );
+            expect(missing, selector).toEqual([]);
+        }
     });
 
     it('allows only files that still exist', () => {
