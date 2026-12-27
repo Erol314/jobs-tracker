@@ -18,7 +18,10 @@ defineProps<Props>();
         :tabindex="tabindex"
         :method="method"
         :as="as"
-        class="text-foreground underline decoration-muted-foreground/40 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current!"
+        :class="[
+            'text-foreground underline decoration-muted-foreground/40 underline-offset-4',
+            'transition-colors duration-300 ease-out hover:decoration-current!',
+        ]"
     >
         <slot />
     </Link>

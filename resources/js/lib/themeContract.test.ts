@@ -38,8 +38,10 @@ const ALLOWED: Record<string, string> = {
 
 const UTILITY =
     'bg|text|border|ring|fill|stroke|decoration|outline|divide|from|via|to|shadow|accent|caret|placeholder';
-const PALETTE =
-    'red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone';
+const PALETTE = [
+    'red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue',
+    'indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone',
+].join('|');
 
 const FIXED = new RegExp(
     `(?<![\\w-])(?:[\\w-]+:)*(?:${UTILITY})-(?:(?:${PALETTE})-\\d{2,3}|white|black)(?![\\w-])`,
@@ -69,8 +71,10 @@ describe('theme contract', () => {
     });
 
     it('catches fixed colours and lets theme variables through', () => {
-        const sample =
-            'text-red-600 hover:bg-amber-500/10 dark:text-red-300 bg-white dark:bg-input/30 text-danger bg-success-soft whitespace-pre';
+        const sample = [
+            'text-red-600 hover:bg-amber-500/10 dark:text-red-300 bg-white',
+            'dark:bg-input/30 text-danger bg-success-soft whitespace-pre',
+        ].join(' ');
         expect(sample.match(FIXED)).toEqual([
             'text-red-600',
             'hover:bg-amber-500',
