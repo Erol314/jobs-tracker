@@ -395,11 +395,15 @@ Tables from the Laravel starter kit (users, passkeys, cache, queue) are left out
   email bodies are never stored.
 - **One owner, one machine.** SQLite and a database queue: nothing to host, and the data stays on the owner's
   computer.
+- **An emailed code instead of a password.** It proves the address, so it signs in without anything to remember
+  ([`EmailCode`](../app/Auth/EmailCode.php)). Only a keyed hash is stored, tries are counted outside the session, and a
+  stranger's address looks the same as the owner's.
 
 ## Where things live
 
 ```
 app/
+  Auth/         the owner's account and the emailed sign-in code
   Discovery/    job board clients, keyword and location pre-filters, duplicate check
   Assessment/   prompt, JSON schema, Claude gateway, Claude Code runner, fit score, recording results
   Location/     cities, regions, distance and time zone checks

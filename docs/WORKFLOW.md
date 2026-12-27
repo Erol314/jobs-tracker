@@ -29,6 +29,9 @@ vendor/bin/phpstan analyse
 npx vp check --fix
 ```
 
+`composer dev` starts two queue workers that keep the code they started with. After changing a job, start it again:
+a worker stopped with `queue:restart` does not come back by itself.
+
 Tests check the data, not only the response: assert what was stored, not just the redirect or the toast.
 
 ## Demo videos
@@ -49,7 +52,7 @@ cursor, and writes the video and a `.results.md` with the scenario's checks. It 
 
 To look around the demo by hand: `php artisan demo:reset`, then
 `DB_CONNECTION=demo SESSION_COOKIE=jobs_tracker_demo_session php artisan serve --host=127.0.0.1 --port=8001 --no-reload`,
-and log in as `demo@example.test` / `demo-password`.
+and choose "Use your password instead": `demo@example.test` / `demo-password`.
 
 ### Writing a scenario
 

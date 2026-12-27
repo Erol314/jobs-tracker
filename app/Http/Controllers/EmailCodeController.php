@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Auth\EmailCode;
+use App\Auth\OwnerAccount;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Laravel\Fortify\Events\TwoFactorAuthenticationChallenged;
+
+/** Signing in with a code sent by email. */
+class EmailCodeController extends Controller
+{
+    public function send(Request $request): RedirectResponse
+    {
+        $request->validate(['email' => ['required', 'string', 'email', 'max:255']]);
+        $email = Str::lower($request->string('email')->toString());
+        (new EmailCode(EmailCode::SIGN_IN))->send($email, OwnerAccount::withEmail($email) !== null);
+
+        return to_route('login');
+    }
+
+    public function signIn(Request $request): RedirectResponse
+    {
+        $email = (new EmailCode(EmailCode::SIGN_IN))->check($this->code($request));
+        $user = OwnerAccount::withEmail($email)
+            ?? throw ValidationException::withMessages(['email' => 'That code has expired. Get a new one.']);
+        if (! $user->hasVerifiedEmail()) {
+            $user->markEmailAsVerified();
+        }
+
+        if ($user->hasEnabledTwoFactorAuthentication()) { // the code replaces the password, not the second step
+            $request->session()->put(['login.id' => $user->id, 'login.remember' => true]);
+            TwoFactorAuthenticationChallenged::dispatch($user);
+
+            return to_route('two-factor.login');
+        }
+
+        Auth::login($user, remember: true);
+        $request->session()->regenerate();
+        $request->session()->passwordConfirmed();
+
+        return redirect()->intended(route('board'));
+    }
+
+    private function code(Request $request): string
+    {
+        $request->validate(['code' => ['required', 'string', 'max:20']]);
+
+        return $request->string('code')->toString();
+    }
+}

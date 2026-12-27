@@ -55,8 +55,8 @@ How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](d
 
 ## Tech stack
 
-- **Backend:** Laravel 13, PHP 8.3, SQLite, database queue, Laravel Fortify (2FA and passkeys), `laravel/mcp`,
-  the Anthropic PHP SDK
+- **Backend:** Laravel 13, PHP 8.3, SQLite, database queue, Laravel Fortify (passwords, 2FA and passkeys),
+  `laravel/mcp`, the Anthropic PHP SDK
 - **Frontend:** Vue 3 with Inertia, TypeScript, Tailwind CSS, shadcn-vue components, Wayfinder typed routes
 - **Quality:** Pest (170+ tests), PHPStan/Larastan at level 7, Pint, `vue-tsc`, and GitHub Actions running all of
   them on every push
@@ -84,7 +84,8 @@ php artisan app:create-owner you@example.com --name="Your Name"
 composer dev                           # web server, queue worker and Vite
 ```
 
-Open http://localhost:8000, log in, then:
+Open http://localhost:8000 and sign in with your email: the 6-digit code is in the window where `composer dev` runs,
+until you [let the app send email](#getting-the-codes-by-email). Then:
 
 1. **Job profile:** where you live, citizenships, how you can be hired, work modes, keywords.
 2. **CV:** upload your CV.
@@ -99,6 +100,33 @@ claude mcp add jobs-tracker -- php /path/to/jobs-tracker/artisan mcp:start jobs-
 
 To fetch jobs and check Gmail on a schedule, run Laravel's scheduler (`php artisan schedule:work`, or a cron entry for
 `schedule:run`). This app has a single owner per install: public registration is disabled.
+
+### Signing in
+
+- **With a code (the default).** Enter your email, type in the 6 digits. A code works once, for 10 minutes, in the
+  browser that asked for it, and is given up after 5 wrong tries. You stay signed in until you sign out.
+- **With your password:** "Use your password instead" on the sign-in page.
+- **With a passkey** (fingerprint, face or PIN): add one under Settings → Security. The button appears once you have.
+
+Two-factor codes, when switched on, are asked after a code as well. Other addresses than the owner's get no code, but
+the page looks the same for them.
+
+### Getting the codes by email
+
+Fill in the `MAIL_` lines of `.env` with the outgoing (SMTP) server of your mail provider, then start `composer dev`
+again. For Gmail, make an [app password](https://myaccount.google.com/apppasswords) (it needs 2-Step Verification):
+
+```dotenv
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=you@gmail.com
+MAIL_PASSWORD="the app password"
+MAIL_FROM_ADDRESS="you@gmail.com"
+```
+
+If email ever stops working, sign in with your password, or set `MAIL_MAILER=log` and start the app again: the code is
+then back in that window, and at the end of `storage/logs/laravel.log`.
 
 ### Watching Gmail for replies
 
