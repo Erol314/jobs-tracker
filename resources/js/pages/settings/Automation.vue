@@ -53,6 +53,18 @@ const TEXT: Record<string, { when: string; move: string; note?: string }> = {
         move: '→ Closed · rejected',
         note: 'Only suggested while the job is in Interviewing or Offer.',
     },
+    stale_inbox: {
+        when: '{n} days untouched in the Inbox',
+        move: '→ Closed · not interested',
+    },
+    ghosted: {
+        when: '{n} days in Applied without a reply',
+        move: '→ Closed · ghosted',
+    },
+    apply_reminder: {
+        when: '{n} days in To apply',
+        move: 'a reminder on the card, nothing moves',
+    },
 };
 
 const GROUPS: { title: string; hint?: string; keys: string[] }[] = [
@@ -71,6 +83,11 @@ const GROUPS: { title: string; hint?: string; keys: string[] }[] = [
             'rejection',
         ],
     },
+    {
+        title: 'Over time',
+        hint: 'Checked once a day.',
+        keys: ['stale_inbox', 'ghosted', 'apply_reminder'],
+    },
 ];
 
 const INTRO =
@@ -82,6 +99,7 @@ const MODE_TITLE: Record<string, string> = {
     off: 'Off',
     suggest: 'Suggest',
     auto: 'Auto',
+    on: 'On',
 };
 
 const byKey = Object.fromEntries(props.rules.map((r) => [r.key, r]));

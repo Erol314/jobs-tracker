@@ -16,6 +16,7 @@ use App\Models\AppSetting;
 use App\Models\JobEvent;
 use App\Models\JobPosting;
 use App\Models\MailMessage;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Moves jobs between stages on their own, by the rules set in Settings → Automation. One method per trigger.
@@ -169,6 +170,44 @@ final class StageRules
             $fields['suggestion_handled_at'] = now();
         }
         $message->update($fields);
+    }
+
+    /**
+     * Rules 4 and 9, run once a day: jobs left in the Inbox, and applications nobody answered.
+     *
+     * @return int how many jobs were moved or got a suggestion
+     */
+    public function daily(): int
+    {
+        $n = 0;
+        $stale = now()->subDays($this->number(StageRule::StaleInbox, 'days'));
+        $inbox = JobPosting::where('stage', Stage::Inbox)->whereNull('skip_reason')
+            ->where('stage_changed_at', '<=', $stale)
+            ->whereDoesntHave('events', fn (Builder $q) => $q->where('occurred_at', '>', $stale));
+        foreach ($this->mode(StageRule::StaleInbox) === RuleMode::Off ? [] : $inbox->get() as $job) {
+            $mode = $this->apply($job, StageRule::StaleInbox, Stage::Closed, ClosedReason::NotInterested);
+            $n += $mode === null ? 0 : 1;
+        }
+
+        // An answer since applying, other than "we got it", means the employer is not silent.
+        $silent = now()->subDays($this->number(StageRule::Ghosted, 'days'));
+        $applied = JobPosting::where('stage', Stage::Applied)->where('stage_changed_at', '<=', $silent)
+            ->whereDoesntHave('mailMessages', fn (Builder $q) => $q
+                ->whereColumn('received_at', '>=', 'job_postings.stage_changed_at')
+                ->where(fn (Builder $q) => $q->whereNull('category')
+                    ->orWhere('category', '!=', ReplyCategory::Acknowledgement)));
+        foreach ($this->mode(StageRule::Ghosted) === RuleMode::Off ? [] : $applied->get() as $job) {
+            $n += $this->apply($job, StageRule::Ghosted, Stage::Closed, ClosedReason::Ghosted) === null ? 0 : 1;
+        }
+
+        return $n;
+    }
+
+    /** Rule 11: the card shows a reminder, nothing moves. */
+    public function needsReminder(JobPosting $job): bool
+    {
+        return $job->stage === Stage::ToApply && $this->mode(StageRule::ApplyReminder) === RuleMode::On
+            && $job->stage_changed_at->lte(now()->subDays($this->number(StageRule::ApplyReminder, 'days')));
     }
 
     /** Moves the job or puts a suggestion on it, as the rule's mode says. Null when nothing changed. */

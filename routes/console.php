@@ -11,5 +11,8 @@ Artisan::command('inspire', function () {
 // Job boards. Remotive asks for at most 4 requests a day; every 6 hours respects that.
 Schedule::command('jobs:discover')->everySixHours()->withoutOverlapping();
 
+// Stage rules that look at time: jobs left in the Inbox, applications nobody answered (Settings → Automation).
+Schedule::command('jobs:stage-rules')->daily();
+
 // Replies to applications in the connected Gmail. Does nothing until Gmail is connected.
 Schedule::command('mail:sync')->hourly()->withoutOverlapping();
