@@ -222,3 +222,11 @@ it('keeps an owner without a password signed in after the session ends', functio
     $this->withUnencryptedCookie($name, (string) $cookie)->get('/board')->assertOk();
     $this->assertAuthenticatedAs($user);
 });
+
+it('lets the owner confirm with a code while sign-in codes are locked', function () {
+    $user = User::factory()->withoutPassword()->create(['email' => 'owner@example.com']);
+    strangerGuesses(20); // 100 wrong sign-in codes: sign-in by code is shut for the day
+
+    $this->actingAs($user)->post('/user/confirm-code');
+    $this->post('/user/confirm-code/check', ['code' => sentCode()])->assertRedirect('/settings/security');
+});

@@ -98,8 +98,8 @@ class EmailCode
         $asked = $this->asked() ?? $this->refuse('email', 'That code has expired. Get a new one.');
         ['id' => $id, 'email' => $email] = $asked;
         $wrong = [
-            'email-code-wrong:'.md5($email.'|'.request()->ip()) => self::WRONG_PER_DAY,
-            'email-code-wrong:'.md5($email) => self::WRONG_PER_DAY_FROM_ALL,
+            "email-code-wrong:{$this->purpose}:".md5($email.'|'.request()->ip()) => self::WRONG_PER_DAY,
+            "email-code-wrong:{$this->purpose}:".md5($email) => self::WRONG_PER_DAY_FROM_ALL,
         ];
         foreach ($wrong as $key => $max) {
             if (RateLimiter::tooManyAttempts($key, $max)) {
