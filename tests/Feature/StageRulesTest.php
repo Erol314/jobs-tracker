@@ -1,0 +1,179 @@
+<?php
+
+use App\Assessment\AssessmentRecorder;
+use App\Assessment\Assessments;
+use App\Board\StageRules;
+use App\Enums\AssessmentStatus;
+use App\Enums\RuleMode;
+use App\Enums\SkipReason;
+use App\Enums\Stage;
+use App\Models\AppSetting;
+use App\Models\JobPosting;
+use App\Models\User;
+use Illuminate\Support\Facades\Queue;
+use Inertia\Testing\AssertableInertia as Assert;
+
+beforeEach(fn () => $this->actingAs(User::factory()->create()));
+
+/** Sets some rules; the others keep their defaults. */
+function rules(array $rules): void
+{
+    AppSetting::current()->update(['stage_rules' => $rules]);
+}
+
+/** A job in the Inbox whose check is done. */
+function checkedJob(string $verdict = 'eligible', int $fit = 75, array $location = [], array $job = []): JobPosting
+{
+    $posting = JobPosting::create(['title' => 'PHP developer', 'description' => 'x', ...$job]);
+    $posting->assessments()->create([
+        'model' => 'test', 'status' => AssessmentStatus::Done, 'eligibility' => $verdict, 'fit_score' => $fit,
+        'data' => ['location' => ['timezone_mismatch' => false, ...$location]],
+    ]);
+
+    return $posting;
+}
+
+describe('rule 1 and 2: a check finished', function () {
+    it('moves an eligible job with a good fit to To apply, and says why on the timeline', function () {
+        $job = checkedJob('eligible', 75);
+
+        expect(StageRules::load()->afterAssessment($job))->toBe(RuleMode::Auto);
+
+        $job->refresh();
+        expect($job->stage)->toBe(Stage::ToApply)
+            ->and($job->stage_set_by)->toBe('rule:eligible_fit')
+            ->and($job->events()->sole()->body)->toBe('inbox → to_apply (rule: eligible, fit ≥ 70, hours fit)');
+    });
+
+    it('runs from the assessment recorder', function () {
+        Queue::fake();
+        $job = JobPosting::create(['title' => 'Dev', 'description' => 'PHP']);
+        $need = fn (string $importance, string $match) => [
+            'text' => 'PHP', 'importance' => $importance, 'category' => 'skill', 'match' => $match, 'evidence' => null,
+        ];
+
+        app(AssessmentRecorder::class)->record(Assessments::queue($job), [
+            'eligibility' => ['verdict' => 'eligible', 'reason' => 'ok', 'quote' => null],
+            'requirements' => [$need('must', 'strong'), $need('nice', 'none')], // fit 75
+        ]);
+
+        expect($job->fresh()->stage)->toBe(Stage::ToApply);
+    });
+
+    it('leaves a job below the fit, outside the hours or not eligible', function (string $v, int $fit, bool $tz) {
+        $job = checkedJob($v, $fit, ['timezone_mismatch' => $tz]);
+
+        StageRules::load()->afterAssessment($job);
+
+        expect($job->fresh()->stage)->toBe(Stage::Inbox)->and($job->fresh()->suggested_stage)->toBeNull();
+    })->with([['eligible', 69, false], ['eligible', 90, true], ['unclear', 95, false], ['likely', 79, false]]);
+
+    it('uses the owner\'s fit number', function () {
+        rules(['eligible_fit' => ['mode' => 'auto', 'fit' => 80]]);
+        $job = checkedJob('eligible', 75);
+
+        StageRules::load()->afterAssessment($job);
+
+        expect($job->fresh()->stage)->toBe(Stage::Inbox);
+    });
+
+    it('only suggests a likely job with a high fit', function () {
+        $job = checkedJob('likely', 85);
+
+        expect(StageRules::load()->afterAssessment($job))->toBe(RuleMode::Suggest);
+
+        $job->refresh();
+        expect($job->stage)->toBe(Stage::Inbox)
+            ->and($job->suggested_stage)->toBe(Stage::ToApply)
+            ->and($job->suggested_rule?->value)->toBe('likely_fit');
+    });
+
+    it('does nothing while switched off', function () {
+        rules(['eligible_fit' => ['mode' => 'off']]);
+        $job = checkedJob();
+
+        expect(StageRules::load()->afterAssessment($job))->toBeNull()->and($job->fresh()->stage)->toBe(Stage::Inbox);
+    });
+
+    it('never touches an auto-skipped job, or one past the Inbox', function () {
+        $skipped = checkedJob(job: ['skip_reason' => SkipReason::NotEligible]);
+        $applied = checkedJob(job: ['stage' => Stage::Applied]);
+
+        StageRules::load()->afterAssessment($skipped);
+        StageRules::load()->afterAssessment($applied);
+
+        expect($skipped->fresh()->stage)->toBe(Stage::Inbox)->and($applied->fresh()->stage)->toBe(Stage::Applied);
+    });
+
+    it('does not move a job back after the owner took it out of To apply', function () {
+        $job = checkedJob();
+        StageRules::load()->afterAssessment($job);
+        $this->patch("/jobs/{$job->id}/stage", ['stage' => 'inbox']);
+
+        StageRules::load()->afterAssessment($job->fresh()); // a re-check
+
+        expect($job->fresh()->stage)->toBe(Stage::Inbox);
+    });
+});
+
+describe('undo', function () {
+    it('puts the job back and keeps the rule from moving it again', function () {
+        $job = checkedJob();
+        StageRules::load()->afterAssessment($job);
+
+        $this->post("/jobs/{$job->id}/undo-move")->assertRedirect();
+
+        $job->refresh();
+        expect($job->stage)->toBe(Stage::Inbox)
+            ->and($job->stage_set_by)->toBe('owner')
+            ->and($job->events()->latest('id')->first()->body)->toBe('to_apply → inbox (rule move undone)');
+        StageRules::load()->afterAssessment($job);
+        expect($job->fresh()->stage)->toBe(Stage::Inbox);
+    });
+
+    it('refuses once the job moved on by hand', function () {
+        $job = checkedJob();
+        StageRules::load()->afterAssessment($job);
+        $this->patch("/jobs/{$job->id}/stage", ['stage' => 'applied']);
+
+        $this->post("/jobs/{$job->id}/undo-move");
+
+        expect($job->fresh()->stage)->toBe(Stage::Applied);
+    });
+
+    it('shows the auto mark on the card for a day', function () {
+        $job = checkedJob();
+        StageRules::load()->afterAssessment($job);
+
+        $this->get('/board')->assertInertia(fn (Assert $page) => $page
+            ->where('lanes.to_apply.0.auto_move.from', 'inbox'));
+        $this->travel(25)->hours();
+        $this->get('/board')->assertInertia(fn (Assert $page) => $page
+            ->where('lanes.to_apply.0.auto_move', null));
+    });
+});
+
+describe('suggestions on the card', function () {
+    it('moves the job when the owner accepts', function () {
+        $job = checkedJob('likely', 85);
+        StageRules::load()->afterAssessment($job);
+        $this->get('/board')->assertInertia(fn (Assert $page) => $page
+            ->where('lanes.inbox.0.suggestion.stage', 'to_apply'));
+
+        $this->post("/jobs/{$job->id}/suggestion/accept")->assertRedirect();
+
+        expect($job->fresh()->stage)->toBe(Stage::ToApply)
+            ->and($job->fresh()->suggested_stage)->toBeNull()
+            ->and($job->fresh()->stage_set_by)->toBe('owner');
+    });
+
+    it('does not suggest it again after a dismiss', function () {
+        $job = checkedJob('likely', 85);
+        StageRules::load()->afterAssessment($job);
+
+        $this->post("/jobs/{$job->id}/suggestion/dismiss")->assertRedirect();
+        StageRules::load()->afterAssessment($job->fresh());
+
+        expect($job->fresh()->suggested_stage)->toBeNull()->and($job->fresh()->stage)->toBe(Stage::Inbox);
+    });
+});

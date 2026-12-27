@@ -2,6 +2,7 @@
 
 namespace App\Assessment;
 
+use App\Board\StageRules;
 use App\Enums\AssessmentStatus;
 use App\Enums\Eligibility;
 use App\Enums\SkipReason;
@@ -12,7 +13,8 @@ use App\Models\Profile;
 
 /**
  * Stores a finished assessment and applies it to the job: fills missing title/company/location, auto-skips a job
- * the owner cannot be hired for, and remembers a company-wide hiring fact. Shared by the API worker and Claude Code.
+ * the owner cannot be hired for, remembers a company-wide hiring fact, and runs the stage rules for checks. Shared
+ * by the API worker and Claude Code.
  */
 class AssessmentRecorder
 {
@@ -48,6 +50,7 @@ class AssessmentRecorder
             $updates['skip_reason'] = null;
         }
         $job->update($updates);
+        StageRules::load()->afterAssessment($job->fresh());
 
         $fact = $data['company_fact'] ?? null;
         if (is_array($fact) && $job->fresh()->company_id) {
