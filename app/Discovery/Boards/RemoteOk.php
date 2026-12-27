@@ -39,7 +39,7 @@ class RemoteOk implements Board
             title: $j['position'],
             company: $j['company'] ?? null,
             location: 'Remote'.(filled($j['location'] ?? null) ? " ({$j['location']})" : ''),
-            description: Html::toText($j['description'] ?? ''),
+            description: Html::toMarkdown($j['description'] ?? ''),
             postedAt: isset($j['epoch']) ? CarbonImmutable::createFromTimestamp((int) $j['epoch']) : null,
             tags: $j['tags'] ?? [],
         ), $jobs));

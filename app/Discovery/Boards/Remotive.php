@@ -38,7 +38,7 @@ class Remotive implements Board
             title: $j['title'],
             company: $j['company_name'] ?? null,
             location: 'Remote'.(filled($j['candidate_required_location'] ?? null) ? " ({$j['candidate_required_location']})" : ''),
-            description: Html::toText($j['description'] ?? ''),
+            description: Html::toMarkdown($j['description'] ?? ''),
             postedAt: isset($j['publication_date']) ? CarbonImmutable::parse($j['publication_date']) : null,
             tags: $j['tags'] ?? [],
         ), $jobs));

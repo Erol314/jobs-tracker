@@ -167,7 +167,7 @@ class Himalayas implements KeywordSearch
             title: $j['title'],
             company: $j['companyName'] ?? null,
             location: 'Remote'.($regions ? ' ('.implode(', ', $regions).')' : ', worldwide'),
-            description: Html::toText($j['description'] ?? $j['excerpt'] ?? ''),
+            description: Html::toMarkdown($j['description'] ?? $j['excerpt'] ?? ''),
             postedAt: isset($j['pubDate']) ? CarbonImmutable::createFromTimestamp((int) $j['pubDate']) : null,
             tags: $j['categories'] ?? [],
             allowedCountries: $regions,

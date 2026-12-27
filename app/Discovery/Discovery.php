@@ -3,6 +3,7 @@
 namespace App\Discovery;
 
 use App\Assessment\Assessments;
+use App\Enums\DescriptionFormat;
 use App\Enums\SkipReason;
 use App\Models\Company;
 use App\Models\CompanyHiringFact;
@@ -203,6 +204,7 @@ class Discovery
             'location_text' => $p->location ? Str::limit($p->location, 250, '') : null,
             'allowed_countries' => $p->allowedCountries,
             'description' => $p->description,
+            'description_format' => DescriptionFormat::Markdown,
             'posted_at' => $p->postedAt,
             'skip_reason' => $this->skipReason($p, $company, $profile, $passing),
         ]);

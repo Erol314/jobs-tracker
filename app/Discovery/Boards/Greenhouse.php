@@ -104,7 +104,9 @@ class Greenhouse extends CompanyBoard
                 title: $j['title'],
                 company: ($j['company_name'] ?? null) ?: $company->name,
                 location: $location ?: null,
-                description: Html::toText(html_entity_decode((string) ($j['content'] ?? ''), ENT_QUOTES | ENT_HTML5)),
+                description: Html::toMarkdown(
+                    html_entity_decode((string) ($j['content'] ?? ''), ENT_QUOTES | ENT_HTML5),
+                ),
                 postedAt: $published ? CarbonImmutable::parse($published)->utc() : null,
                 tags: array_values(array_filter(array_column($j['departments'] ?? [], 'name'))),
                 allowedCountries: AtsLocation::allowedCountries($parsed),

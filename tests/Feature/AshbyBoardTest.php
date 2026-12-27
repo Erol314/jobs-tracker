@@ -46,7 +46,7 @@ it('maps an Ashby posting', function () {
         ->and($p->url)->toBe('https://jobs.ashbyhq.com/Acme/a1')
         ->and($p->company)->toBe('Acme Labs')
         ->and($p->location)->toBe('Remote - European Union; Spain')
-        ->and($p->description)->toBe('We use PHP.')
+        ->and($p->description)->toBe('We use **PHP**.')
         ->and($p->postedAt->toIso8601String())->toBe('2026-12-18T09:00:00+00:00')
         ->and($p->tags)->toBe(['Engineering', 'FullTime'])
         ->and($p->workplace)->toBe('remote')
@@ -64,8 +64,8 @@ it('takes the workplace from the structured fields', function (array $fields, st
     [['workplaceType' => null, 'isRemote' => false], 'onsite'],
 ]);
 
-it('skips unlisted jobs and falls back to the HTML description', function () {
-    fakeAshby([ashbyJob('a1', ['isListed' => false]), ashbyJob('a2', ['descriptionPlain' => null])]);
+it('skips unlisted jobs and falls back to the plain description', function () {
+    fakeAshby([ashbyJob('a1', ['isListed' => false]), ashbyJob('a2', ['descriptionHtml' => null])]);
 
     $found = (new Ashby)->fetch(['php']);
 

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ClosedReason;
+use App\Enums\DescriptionFormat;
 use App\Enums\EventType;
 use App\Enums\SkipReason;
 use App\Enums\Stage;
@@ -22,7 +23,7 @@ class JobPosting extends Model
 {
     protected $guarded = ['id'];
 
-    protected $attributes = ['stage' => 'inbox', 'source' => 'manual'];
+    protected $attributes = ['stage' => 'inbox', 'source' => 'manual', 'description_format' => 'text'];
 
     protected function casts(): array
     {
@@ -30,6 +31,7 @@ class JobPosting extends Model
             'stage' => Stage::class,
             'step' => Step::class,
             'closed_reason' => ClosedReason::class,
+            'description_format' => DescriptionFormat::class,
             'skip_reason' => SkipReason::class,
             'posted_at' => 'datetime',
             'overridden_at' => 'datetime',
