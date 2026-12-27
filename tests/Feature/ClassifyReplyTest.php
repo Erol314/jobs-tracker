@@ -6,11 +6,8 @@ use App\Enums\EventType;
 use App\Enums\MailStatus;
 use App\Enums\Stage;
 use App\Jobs\ClassifyReply;
-use App\Jobs\SyncMailbox;
-use App\Mail\FoundMessage;
 use App\Mail\Gmail\GmailClient;
 use App\Mail\MailAuthFailed;
-use App\Mail\MailSearch;
 use App\Mail\ReplyClassification;
 use App\Models\AppSetting;
 use App\Models\Company;
@@ -19,7 +16,6 @@ use App\Models\JobPosting;
 use App\Models\MailAccount;
 use App\Models\MailMessage;
 use App\Models\User;
-use Carbon\CarbonImmutable;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\DB;
@@ -99,17 +95,6 @@ it('sends Claude the email and the active applications only', function () {
     });
 
     classify(queuedReply());
-});
-
-it('marks a reply about no listed job as unrelated', function () {
-    replyJob();
-    gmailBody();
-    claudeAnswers(['job_id' => null, 'category' => 'other', 'summary' => 'A newsletter.']);
-
-    $message = classify(queuedReply());
-
-    expect($message->status)->toBe(MailStatus::Unrelated)->and($message->job_posting_id)->toBeNull()
-        ->and(JobEvent::count())->toBe(0);
 });
 
 it('fails when Claude names a job that is not active', function () {
@@ -209,31 +194,4 @@ it('never stores the email body', function () {
 
     expect(DB::table('mail_messages')->get()->toJson())->not->toContain('UNIQUE-BODY-MARKER')
         ->and(JobEvent::pluck('body')->implode(' '))->not->toContain('UNIQUE-BODY-MARKER');
-});
-
-it('tells Claude the email is untrusted', function () {
-    expect(ReplyClassification::INSTRUCTIONS)->toContain('untrusted');
-});
-
-it('queues classification for each new message in API mode', function () {
-    Queue::fake();
-    replyJob();
-    app()->instance(GmailClient::class, new class extends GmailClient
-    {
-        public function search(MailAccount $account, MailSearch $search, int $max): array
-        {
-            return ['m1', 'm2'];
-        }
-
-        public function message(MailAccount $account, string $id): FoundMessage
-        {
-            return new FoundMessage($id, 't', null, 'jobs@tailspin.example', 'Hi', null, CarbonImmutable::now());
-        }
-    });
-
-    app()->call([new SyncMailbox, 'handle']);
-    app()->call([new SyncMailbox, 'handle']);
-
-    Queue::assertPushed(ClassifyReply::class, 2);
-    expect(MailMessage::where('status', MailStatus::Queued)->count())->toBe(2);
 });

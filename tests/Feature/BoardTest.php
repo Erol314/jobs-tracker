@@ -1,7 +1,6 @@
 <?php
 
 use App\Enums\ClosedReason;
-use App\Enums\EventType;
 use App\Enums\SkipReason;
 use App\Enums\Stage;
 use App\Models\Company;
@@ -26,20 +25,14 @@ function jobWith(?string $eligibility, ?int $score, array $attrs = []): JobPosti
 
 beforeEach(fn () => $this->actingAs(User::factory()->create()));
 
-it('redirects guests', function () {
-    auth()->logout();
-    $job = JobPosting::create(['description' => 'x']);
-    $this->get('/board')->assertRedirect('/login');
-    $this->patch("/jobs/{$job->id}/stage", ['stage' => 'applied'])->assertRedirect('/login');
-    $this->post("/jobs/{$job->id}/override")->assertRedirect('/login');
-});
-
-it('sends the dashboard to the board', function () {
+it('is where the first page and the old dashboard lead', function () {
+    $this->get('/')->assertRedirect('/board');
     $this->get('/dashboard')->assertRedirect('/board');
 });
 
 it('groups jobs by stage and orders the inbox by eligibility then score', function () {
     $unassessed = jobWith(null, null);
+    $notEligible = jobWith('not_eligible', 99, ['overridden_at' => now()]);
     $unclear = jobWith('unclear', 95);
     $likely = jobWith('likely', 90);
     $eligible = jobWith('eligible', 60);
@@ -51,7 +44,8 @@ it('groups jobs by stage and orders the inbox by eligibility then score', functi
         ->where('lanes.inbox.1.id', $eligible->id)
         ->where('lanes.inbox.2.id', $likely->id)
         ->where('lanes.inbox.3.id', $unclear->id)
-        ->where('lanes.inbox.4.id', $unassessed->id)
+        ->where('lanes.inbox.4.id', $notEligible->id)
+        ->where('lanes.inbox.5.id', $unassessed->id)
         ->where('lanes.inbox.0.eligibility', 'eligible')
         ->where('lanes.inbox.0.fit_score', 80)
         ->where('lanes.inbox.0.remote_policy_type', 'remote_regions')
@@ -71,15 +65,6 @@ it('keeps skipped jobs off the lanes and lists them in the skipped view', functi
         ->where('skipped.0.skip_reason', 'not_eligible')
         ->where('skipped.0.eligibility_reason', 'because')
         ->where('skipped.0.quote', 'q'));
-});
-
-it('moves a job to another stage', function () {
-    $job = JobPosting::create(['description' => 'x']);
-
-    $this->patch("/jobs/{$job->id}/stage", ['stage' => 'applied'])->assertRedirect();
-
-    expect($job->fresh()->stage)->toBe(Stage::Applied)
-        ->and($job->events()->first()->type)->toBe(EventType::StageChanged);
 });
 
 it('requires a reason to close a job', function () {

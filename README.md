@@ -58,7 +58,7 @@ How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](d
 - **Backend:** Laravel 13, PHP 8.3, SQLite, database queue, Laravel Fortify (passwords, 2FA and passkeys),
   `laravel/mcp`, the Anthropic PHP SDK
 - **Frontend:** Vue 3 with Inertia, TypeScript, Tailwind CSS, shadcn-vue components, Wayfinder typed routes
-- **Quality:** Pest (170+ tests), PHPStan/Larastan at level 7, Pint, `vue-tsc`, and GitHub Actions running all of
+- **Quality:** Pest and Vitest, PHPStan/Larastan at level 7, Pint, `vue-tsc`, and GitHub Actions running all of
   them on every push
 
 ```

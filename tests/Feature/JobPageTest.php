@@ -66,8 +66,10 @@ it('returns 404 for an event without a file', function () {
     $this->get("/events/{$event->id}/file")->assertNotFound();
 });
 
-it('does not accept stage changes or executables as events', function () {
-    $this->post("/jobs/{$this->job->id}/events", ['type' => 'stage_changed', 'body' => 'x'])->assertSessionHasErrors('type');
+it('does not accept what only the app may write, or executables, as events', function () {
+    foreach (['stage_changed', 'email'] as $type) {
+        $this->post("/jobs/{$this->job->id}/events", ['type' => $type, 'body' => 'x'])->assertSessionHasErrors('type');
+    }
     $this->post("/jobs/{$this->job->id}/events", [
         'type' => 'cv_sent', 'file' => UploadedFile::fake()->create('cv.exe', 10, 'application/x-msdownload'),
     ])->assertSessionHasErrors('file');
@@ -77,32 +79,16 @@ it('does not accept stage changes or executables as events', function () {
     expect(JobEvent::count())->toBe(0);
 });
 
-it('re-checks with the re-check model', function () {
+it('checks again with the model of the button', function (string $button, string $model) {
     Queue::fake();
     AppSetting::current()->update(['assessment_mode' => 'api']);
 
-    $this->post("/jobs/{$this->job->id}/recheck", ['model' => 'recheck'])->assertRedirect();
+    $this->post("/jobs/{$this->job->id}/recheck", ['model' => $button])->assertRedirect();
 
-    expect($this->job->assessments()->latest('id')->first()->model)->toBe('claude-opus-5-5');
+    expect($this->job->assessments()->latest('id')->first()->model)->toBe($model);
     Queue::assertPushed(AssessJobPosting::class);
-});
-
-it('retries with the default model', function () {
-    Queue::fake();
-    AppSetting::current()->update(['default_model' => 'claude-haiku-5-5', 'assessment_mode' => 'api']);
-
-    $this->post("/jobs/{$this->job->id}/recheck", ['model' => 'default']);
-
-    expect($this->job->assessments()->latest('id')->first()->model)->toBe('claude-haiku-5-5');
-});
+})->with([['recheck', 'claude-opus-5-5'], ['default', 'claude-haiku-5-5']]);
 
 it('rejects an unknown re-check model choice', function () {
     $this->post("/jobs/{$this->job->id}/recheck", ['model' => 'gpt'])->assertSessionHasErrors('model');
-});
-
-it('redirects guests', function () {
-    auth()->logout();
-    $this->get("/jobs/{$this->job->id}")->assertRedirect('/login');
-    $this->post("/jobs/{$this->job->id}/events", ['type' => 'note'])->assertRedirect('/login');
-    $this->post("/jobs/{$this->job->id}/recheck", ['model' => 'default'])->assertRedirect('/login');
 });

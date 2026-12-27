@@ -4,6 +4,7 @@ use App\Assessment\ClaudeGateway;
 use App\Models\JobPosting;
 use App\Models\User;
 use Illuminate\Support\Facades\Http;
+use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     // The queued assessment runs synchronously in tests; keep it off the network.
@@ -68,20 +69,8 @@ it('does not add the same url twice', function () {
     expect(JobPosting::count())->toBe(1);
 });
 
-it('requires a url or text', function () {
+it('requires a url or text, and a url of a web page', function () {
+    $this->get('/jobs/create')->assertInertia(fn (Assert $page) => $page->component('Jobs/Create'));
     $this->post('/jobs', [])->assertSessionHasErrors('text');
-});
-
-it('rejects non-http urls', function () {
     $this->post('/jobs', ['url' => 'ftp://example.com/job', 'text' => 'x'])->assertSessionHasErrors('url');
-});
-
-it('shows the add form', function () {
-    $this->get('/jobs/create')->assertOk();
-});
-
-it('redirects guests', function () {
-    auth()->logout();
-    $this->get('/jobs/create')->assertRedirect('/login');
-    $this->post('/jobs', ['text' => 'x'])->assertRedirect('/login');
 });

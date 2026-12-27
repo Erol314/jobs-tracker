@@ -105,6 +105,7 @@ it('refuses to accept a reply that suggested nothing', function () {
 
 it('lists pending, recent and unmatched replies', function () {
     $job = repliedJob();
+    $job->update(['source' => 'remotive']);
     $pending = rejection($job);
     MailMessage::factory()->create(['status' => MailStatus::Classified, 'job_posting_id' => $job->id, 'category' => ReplyCategory::Acknowledgement]);
     MailMessage::factory()->create(['status' => MailStatus::Unrelated, 'received_at' => now()->subDays(2)]);
@@ -118,9 +119,13 @@ it('lists pending, recent and unmatched replies', function () {
         ->has('pending', 1)
         ->where('pending.0.id', $pending->id)
         ->where('pending.0.category', 'Rejection')
+        ->where('pending.0.category_key', 'rejection') // its colour
         ->where('pending.0.suggested_stage', 'closed')
         ->where('pending.0.suggested_closed_reason', 'rejected')
         ->where('pending.0.job.company', 'Tailspin Travel')
+        ->where('pending.0.job.stage', 'applied')
+        ->where('pending.0.job.source', 'remotive')
+        ->where('pending.0.job.source_name', 'Remotive')
         ->where('pending.0.web_url', 'https://mail.google.com/mail/?authuser=marko%40example.test#all/'.$pending->provider_message_id)
         ->where('pending.0.provider_label', 'Gmail')
         ->has('recent', 1) // the pending one is listed once, under pending
@@ -150,18 +155,6 @@ it('counts the replies waiting for the owner on every page, for the sidebar', fu
     MailMessage::factory()->create(['status' => MailStatus::Unrelated]);
 
     $this->get('/board')->assertInertia(fn (Assert $page) => $page->where('repliesNeedingYou', 2));
-});
-
-it('gives each reply its kind, and its job\'s stage and board, for the colours and logos', function () {
-    $job = repliedJob();
-    $job->update(['source' => 'remotive']);
-    rejection($job);
-
-    $this->get('/replies')->assertInertia(fn (Assert $page) => $page
-        ->where('pending.0.category_key', 'rejection')
-        ->where('pending.0.job.stage', 'applied')
-        ->where('pending.0.job.source', 'remotive')
-        ->where('pending.0.job.source_name', 'Remotive'));
 });
 
 it('shows an empty page when Gmail is not connected', function () {
@@ -277,5 +270,6 @@ it('unlinks a reply Claude finds is about no application', function () {
     ReplyClassification::save($message, ['job_id' => null, 'category' => 'other', 'summary' => 'A newsletter.'], ReplyClassification::activeJobs());
 
     $message->refresh();
-    expect($message->status)->toBe(MailStatus::Unrelated)->and($message->job_posting_id)->toBeNull()->and($message->run_requested_at)->toBeNull();
+    expect($message->status)->toBe(MailStatus::Unrelated)->and($message->job_posting_id)->toBeNull()
+        ->and($message->run_requested_at)->toBeNull()->and($job->events()->count())->toBe(0);
 });

@@ -19,17 +19,13 @@ function claudeSettings(array $overrides = []): array
     ], $overrides);
 }
 
-it('redirects guests', function () {
-    $this->get('/settings/claude')->assertRedirect('/login');
-    $this->put('/settings/claude', claudeSettings())->assertRedirect('/login');
-});
-
 it('saves the settings', function () {
-    $this->actingAs(User::factory()->create())->put('/settings/claude', claudeSettings())
-        ->assertRedirect('/settings/claude')->assertSessionHasNoErrors();
+    $this->actingAs(User::factory()->create())->put('/settings/claude', claudeSettings([
+        'claude_cli_path' => '/opt/claude', 'auto_check_new_jobs' => false,
+    ]))->assertRedirect('/settings/claude')->assertSessionHasNoErrors();
 
-    $s = AppSetting::current();
-    expect($s->claude_api_key)->toBe('sk-ant-abc')->and($s->max_assessments_per_day)->toBe(150);
+    expect(AppSetting::current())->claude_api_key->toBe('sk-ant-abc')->max_assessments_per_day->toBe(150)
+        ->claude_cli_path->toBe('/opt/claude')->auto_check_new_jobs->toBeFalse();
 });
 
 it('keeps the existing key when the field is left empty', function () {
@@ -68,6 +64,7 @@ it('offers the built-in models without an API key', function () {
 
     $this->actingAs(User::factory()->create())->get('/settings/claude')
         ->assertInertia(fn (Assert $page) => $page
+            ->where('settings.max_assessments_per_day', 200)
             ->where('models.live', false)
             ->where('models.models.0.id', 'claude-haiku-5-5')
             ->where('models.models.0.price', [0.1, 0.5])

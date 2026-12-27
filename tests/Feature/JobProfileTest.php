@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\CvVersion;
 use App\Models\Profile;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -32,14 +33,18 @@ function validProfile(array $overrides = []): array
     ], $overrides);
 }
 
-it('redirects guests', function () {
-    $this->get('/job-profile')->assertRedirect('/login');
-    $this->put('/job-profile', validProfile())->assertRedirect('/login');
-});
+it('shows the profile with what was read out of the active CV', function () {
+    CvVersion::create([
+        'number' => 1, 'label' => 'EN', 'text' => 'CV', 'skills' => ['PHP', 'Vue'],
+        'details' => ['residence' => ['city' => 'Belgrade', 'country' => 'RS']],
+        'keyword_suggestions' => ['must_have' => [['keyword' => 'Livewire', 'reason' => null]]],
+    ])->activate();
 
-it('shows the profile page', function () {
-    $this->actingAs(User::factory()->create())->get('/job-profile')
-        ->assertInertia(fn (Assert $page) => $page->component('JobProfile/Edit')->has('profile')->has('routes', 3));
+    $this->actingAs(User::factory()->create())->get('/job-profile')->assertInertia(fn (Assert $page) => $page
+        ->component('JobProfile/Edit')->has('routes', 3)->where('assessmentMode', 'claude_code')
+        ->where('profile.active_cv.skills', ['PHP', 'Vue'])
+        ->where('profile.active_cv.details.residence.country', 'RS')
+        ->where('profile.active_cv.keyword_suggestions.must_have.0.keyword', 'Livewire'));
 });
 
 it('saves the profile', function () {
@@ -63,22 +68,11 @@ it('saves the profile', function () {
         ->and($p->isComplete())->toBeTrue();
 });
 
-it('rejects a country name instead of a code', function () {
-    $this->actingAs(User::factory()->create())
-        ->put('/job-profile', validProfile(['residence_country' => 'Serbia']))
-        ->assertSessionHasErrors('residence_country');
-});
-
-it('rejects an unknown hiring route', function () {
-    $this->actingAs(User::factory()->create())
-        ->put('/job-profile', validProfile(['hiring_routes' => [['route' => 'freelance-magic', 'notes' => '']]]))
-        ->assertSessionHasErrors('hiring_routes.0.route');
-});
-
-it('rejects an unknown work mode', function () {
-    $this->actingAs(User::factory()->create())
-        ->put('/job-profile', validProfile(['work_modes' => ['moon']]))
-        ->assertSessionHasErrors('work_modes.0');
+it('rejects a country name instead of a code, an unknown hiring route and an unknown work mode', function () {
+    $this->actingAs(User::factory()->create())->put('/job-profile', validProfile([
+        'residence_country' => 'Serbia', 'hiring_routes' => [['route' => 'freelance-magic', 'notes' => '']],
+        'work_modes' => ['moon'],
+    ]))->assertSessionHasErrors(['residence_country', 'hiring_routes.0.route', 'work_modes.0']);
 });
 
 it('rejects a home city it cannot place, and an unknown target region', function () {

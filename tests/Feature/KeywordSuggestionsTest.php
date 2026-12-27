@@ -15,7 +15,6 @@ use App\Models\CvVersion;
 use App\Models\Profile;
 use App\Models\User;
 use Illuminate\Support\Facades\Queue;
-use Inertia\Testing\AssertableInertia as Assert;
 
 function keywordAnswer(): array
 {
@@ -129,12 +128,4 @@ it('drops stale suggestions when the CV is read again, and asks again with the A
 
     expect($v->fresh()->keyword_suggestions)->toBeNull();
     Queue::assertPushed(SuggestKeywords::class, fn (SuggestKeywords $job) => $job->cvVersionId === $v->id);
-});
-
-it('shows the suggestions on the job profile page', function () {
-    KeywordSuggestions::save(cvWithDetails(), keywordAnswer());
-
-    $this->actingAs(User::factory()->create())->get('/job-profile')->assertInertia(fn (Assert $page) => $page
-        ->where('profile.active_cv.keyword_suggestions.must_have.0.keyword', 'Livewire')
-        ->where('profile.active_cv.keyword_suggestions.must_not.0.keyword', 'Drupal'));
 });

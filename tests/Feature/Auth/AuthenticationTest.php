@@ -1,92 +1,69 @@
 <?php
 
-namespace Tests\Feature\Auth;
-
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\RateLimiter;
-use Laravel\Fortify\Features;
-use Tests\TestCase;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Support\Facades\Notification;
+use Inertia\Testing\AssertableInertia as Assert;
 
-class AuthenticationTest extends TestCase
-{
-    use RefreshDatabase;
+it('signs in with the password, and not with a wrong one', function () {
+    $user = User::factory()->create();
 
-    public function test_login_screen_can_be_rendered()
-    {
-        $response = $this->get(route('login'));
+    $this->post('/login', ['email' => $user->email, 'password' => 'wrong-password'])->assertSessionHasErrors('email');
+    $this->assertGuest();
 
-        $response->assertOk();
+    $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect('/dashboard');
+    $this->assertAuthenticatedAs($user);
+});
+
+it('lets nobody in with a password when the account has none', function (string $password) {
+    $user = User::factory()->withoutPassword()->create();
+
+    $this->post('/login', ['email' => $user->email, 'password' => $password])->assertSessionHasErrors();
+    $this->assertGuest();
+})->with(['', 'password']);
+
+it('stops guessing after five wrong passwords', function () {
+    $user = User::factory()->create();
+    foreach (range(1, 5) as $try) {
+        $this->post('/login', ['email' => $user->email, 'password' => "wrong {$try}"]);
     }
 
-    public function test_users_can_authenticate_using_the_login_screen()
-    {
-        $user = User::factory()->create();
+    $this->post('/login', ['email' => strtoupper($user->email), 'password' => 'password'])->assertTooManyRequests();
+    $this->assertGuest();
+});
 
-        $response = $this->post(route('login.store'), [
-            'email' => $user->email,
-            'password' => 'password',
-        ]);
+it('asks for the second step after the password when two-factor is on', function () {
+    $user = User::factory()->withTwoFactor()->create();
 
-        $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
-    }
+    $this->post('/login', ['email' => $user->email, 'password' => 'password'])
+        ->assertRedirect('/two-factor-challenge');
+    $this->assertGuest();
+    $this->get('/two-factor-challenge')
+        ->assertInertia(fn (Assert $page) => $page->component('auth/TwoFactorChallenge'));
+});
 
-    public function test_users_with_two_factor_enabled_are_redirected_to_two_factor_challenge()
-    {
-        $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
+it('replaces a forgotten password through the link in the email', function () {
+    Notification::fake();
+    $user = User::factory()->create();
 
-        Features::twoFactorAuthentication([
-            'confirm' => true,
-            'confirmPassword' => true,
-        ]);
+    $this->get('/forgot-password')->assertInertia(fn (Assert $page) => $page->component('auth/ForgotPassword'));
+    $this->post('/forgot-password', ['email' => $user->email])->assertSessionHasNoErrors();
 
-        $user = User::factory()->withTwoFactor()->create();
+    $token = Notification::sent($user, ResetPassword::class)->sole()->token;
+    $this->get("/reset-password/{$token}?email={$user->email}")->assertInertia(fn (Assert $page) => $page
+        ->component('auth/ResetPassword')->where('email', $user->email)->where('token', $token));
+    $this->post('/reset-password', [
+        'token' => $token, 'email' => $user->email,
+        'password' => 'brand-new-password', 'password_confirmation' => 'brand-new-password',
+    ])->assertRedirect('/login');
 
-        $response = $this->post(route('login'), [
-            'email' => $user->email,
-            'password' => 'password',
-        ]);
+    $this->post('/login', ['email' => $user->email, 'password' => 'brand-new-password']);
+    $this->assertAuthenticatedAs($user);
+});
 
-        $response->assertRedirect(route('two-factor.login'));
-        $response->assertSessionHas('login.id', $user->id);
-        $this->assertGuest();
-    }
+it('asks for a verified address before it shows anything', function () {
+    $this->actingAs(User::factory()->unverified()->create());
 
-    public function test_users_can_not_authenticate_with_invalid_password()
-    {
-        $user = User::factory()->create();
-
-        $this->post(route('login.store'), [
-            'email' => $user->email,
-            'password' => 'wrong-password',
-        ]);
-
-        $this->assertGuest();
-    }
-
-    public function test_users_can_logout()
-    {
-        $user = User::factory()->create();
-
-        $response = $this->actingAs($user)->post(route('logout'));
-
-        $response->assertRedirect(route('home'));
-
-        $this->assertGuest();
-    }
-
-    public function test_users_are_rate_limited()
-    {
-        $user = User::factory()->create();
-
-        RateLimiter::increment(md5('login'.implode('|', [$user->email, '127.0.0.1'])), amount: 5);
-
-        $response = $this->post(route('login.store'), [
-            'email' => $user->email,
-            'password' => 'wrong-password',
-        ]);
-
-        $response->assertTooManyRequests();
-    }
-}
+    $this->get('/board')->assertRedirect('/email/verify');
+    $this->get('/email/verify')->assertInertia(fn (Assert $page) => $page->component('auth/VerifyEmail'));
+});

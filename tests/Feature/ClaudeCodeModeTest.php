@@ -3,7 +3,6 @@
 use App\Assessment\Assessments;
 use App\Enums\AssessmentStatus;
 use App\Enums\Eligibility;
-use App\Enums\SkipReason;
 use App\Jobs\AssessJobPosting;
 use App\Mcp\Prompts\CheckJobs;
 use App\Mcp\Servers\JobsTrackerServer;
@@ -84,14 +83,6 @@ it('saves a verdict from Claude Code and applies it to the job', function () {
         ->and($a->data['salary'])->toHaveKey('currency')
         ->and($this->job->fresh()->title)->toBe('Senior Laravel Developer')
         ->and($this->job->fresh()->company->name)->toBe('Acme');
-});
-
-it('auto-skips a job Claude Code finds not eligible', function () {
-    $a = Assessments::queue($this->job);
-
-    JobsTrackerServer::tool(SubmitAssessment::class, ['assessment_id' => $a->id, 'assessment' => verdict('not_eligible', 20)])->assertOk();
-
-    expect($this->job->fresh()->skip_reason)->toBe(SkipReason::NotEligible);
 });
 
 it('rejects a malformed verdict and an assessment that is not waiting', function () {

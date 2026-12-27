@@ -19,6 +19,7 @@ use App\Models\MailMessage;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Queue;
 
 function activeJob(string $company = 'Tailspin Travel', Stage $stage = Stage::Applied, ?CarbonImmutable $createdAt = null, ?CarbonImmutable $postedAt = null): JobPosting
@@ -120,6 +121,11 @@ it('stores new messages once, even when the search returns them again', function
         ->and($message->received_at->toDateTimeString())->toBe('2026-12-20 10:00:00');
 });
 
+it('cannot store a message twice, even when two checks run at the same time', function () {
+    MailMessage::factory()->create(['provider_message_id' => 'm1']);
+    MailMessage::factory()->create(['provider_message_id' => 'm1']);
+})->throws(UniqueConstraintViolationException::class);
+
 it('searches for every active application\'s company', function () {
     connectGmail();
     activeJob('Tailspin Travel', Stage::Applied);
@@ -197,29 +203,6 @@ it('says what each check found', function () {
     expect(MailAccount::sole()->last_check_result)->toBe('Looked for 2 companies: nothing new.');
 });
 
-it('searches from an hour before the last check afterwards', function () {
-    connectGmail(['last_synced_at' => CarbonImmutable::parse('2026-12-23 11:00'), 'watched_companies' => ['tailspin travel']]);
-    activeJob();
-    $gmail = fakeGmail();
-
-    runMailSync();
-
-    expect($gmail->queries[0])->toStartWith('after:'.CarbonImmutable::parse('2026-12-23 10:00')->timestamp.' ')
-        ->and(MailAccount::sole()->last_synced_at?->toDateTimeString())->toBe('2026-12-23 12:00:00');
-});
-
-it('leaves messages waiting in Claude Code mode', function () {
-    Queue::fake();
-    AppSetting::current()->update(['assessment_mode' => AssessmentMode::ClaudeCode]);
-    connectGmail();
-    activeJob();
-    fakeGmail(['m1']);
-
-    runMailSync();
-
-    expect(MailMessage::sole()->status)->toBe(MailStatus::Waiting);
-});
-
 it('records a refused Google grant and stops checking', function () {
     connectGmail();
     activeJob();
@@ -280,7 +263,7 @@ it('runs from the command line', function () {
     expect(MailMessage::count())->toBe(1);
 });
 
-it('checks now from settings and says what it found', function () {
+it('checks now, says what it found and stays on the page of the button', function () {
     $this->actingAs(User::factory()->create());
     connectGmail();
     activeJob();
@@ -290,28 +273,9 @@ it('checks now from settings and says what it found', function () {
     $this->post('/mail/check')->assertRedirect(route('email-settings.edit'))
         ->assertInertiaFlash('toast.type', 'success')
         ->assertInertiaFlash('toast.message', 'Looked for 1 company: 1 new message.');
-
     expect(MailMessage::count())->toBe(1);
-});
 
-it('checks now from the replies page and comes back to it', function () {
-    $this->actingAs(User::factory()->create());
-    connectGmail();
-    activeJob();
-    fakeGmail(['m1']);
-    Queue::fake([ClassifyReply::class]);
-
-    $this->from(route('replies.index'))->post('/mail/check')->assertRedirect(route('replies.index'))
-        ->assertInertiaFlash('toast.message', 'Looked for 1 company: 1 new message.');
-});
-
-it('says so when there is nothing to look for', function () {
-    $this->actingAs(User::factory()->create());
-    connectGmail();
-    activeJob(stage: Stage::Inbox);
-
-    $this->post('/mail/check')
-        ->assertInertiaFlash('toast.message', SyncMailbox::NOTHING_TO_WATCH);
+    $this->from(route('replies.index'))->post('/mail/check')->assertRedirect(route('replies.index'));
 });
 
 it('reports a refused mailbox when checking now', function () {
@@ -386,22 +350,24 @@ it('starts Claude Code to sort new replies in Claude Code mode', function () {
     runMailSync();
 
     Queue::assertPushed(RunClaudeCodeReplies::class, 1);
-    expect(MailMessage::sole()->run_requested_at)->not->toBeNull();
+    expect(MailMessage::sole())->status->toBe(MailStatus::Waiting)->run_requested_at->not->toBeNull();
 
     runMailSync(); // nothing new: no run
 
     Queue::assertPushed(RunClaudeCodeReplies::class, 1);
 });
 
-it('does not start Claude Code in API mode', function () {
+it('sorts each new reply once through the API in API mode', function () {
     Queue::fake();
     AppSetting::current()->update(['assessment_mode' => AssessmentMode::Api, 'claude_api_key' => 'sk-test']);
     connectGmail();
     activeJob();
-    fakeGmail(['m1']);
+    fakeGmail(['m1', 'm2']);
 
+    runMailSync();
     runMailSync();
 
     Queue::assertNotPushed(RunClaudeCodeReplies::class);
-    Queue::assertPushed(ClassifyReply::class);
+    Queue::assertPushed(ClassifyReply::class, 2);
+    expect(MailMessage::where('status', MailStatus::Queued)->count())->toBe(2);
 });

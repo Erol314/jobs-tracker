@@ -65,12 +65,6 @@ beforeEach(function () {
     $this->actingAs(User::factory()->create());
 });
 
-it('redirects guests', function () {
-    auth()->logout();
-    $this->get('/cv')->assertRedirect('/login');
-    $this->post('/cv', ['text' => 'x'])->assertRedirect('/login');
-});
-
 it('imports a pdf, keeps the file and makes it the active cv', function () {
     $file = UploadedFile::fake()->createWithContent('cv.pdf', cvPdf(['Senior PHP Developer', 'Laravel, Vue, React']));
 

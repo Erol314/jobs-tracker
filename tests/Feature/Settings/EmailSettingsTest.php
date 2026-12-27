@@ -22,13 +22,10 @@ it('saves the client ID and keeps the stored secret when the field is blank', fu
 
     expect(AppSetting::current()->google_client_id)->toBe('1234-new.apps.googleusercontent.com')
         ->and(AppSetting::current()->google_client_secret)->toBe('stored-secret');
-});
 
-it('saves a new client secret', function () {
-    withGoogleClient();
-
-    $this->put('/settings/email', ['google_client_id' => '1234-abc.apps.googleusercontent.com', 'google_client_secret' => 'new-secret']);
-
+    $this->put('/settings/email', [
+        'google_client_id' => '1234-new.apps.googleusercontent.com', 'google_client_secret' => 'new-secret',
+    ]);
     expect(AppSetting::current()->google_client_secret)->toBe('new-secret');
 });
 

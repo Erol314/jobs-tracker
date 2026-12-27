@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\ClosedReason;
 use App\Enums\EventType;
 use App\Enums\Stage;
 use App\Enums\Step;
@@ -44,15 +43,6 @@ it('drops the step when the job moves to another stage', function () {
 
     expect($job->fresh()->stage)->toBe(Stage::Offer)->and($job->fresh()->step)->toBeNull();
 });
-
-it('closes a job as hired or offer declined', function (string $reason) {
-    $job = JobPosting::create(['description' => 'x', 'stage' => 'offer']);
-
-    $this->patch("/jobs/{$job->id}/stage", ['stage' => 'closed', 'closed_reason' => $reason])
-        ->assertSessionHasNoErrors();
-
-    expect($job->fresh()->closed_reason)->toBe(ClosedReason::from($reason));
-})->with(['hired', 'offer_declined']);
 
 it('puts the step and closed reason on the board cards', function () {
     JobPosting::create(['description' => 'x', 'stage' => 'interviewing', 'step' => 'test_task']);

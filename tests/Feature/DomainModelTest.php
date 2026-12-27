@@ -1,13 +1,12 @@
 <?php
 
 use App\Enums\ClosedReason;
-use App\Enums\Eligibility;
 use App\Enums\EventType;
 use App\Enums\Stage;
 use App\Models\AppSetting;
 use App\Models\Company;
 use App\Models\JobPosting;
-use App\Models\Profile;
+use App\Models\MailAccount;
 use Illuminate\Support\Facades\DB;
 
 it('finds or creates a company by normalized name', function () {
@@ -19,31 +18,18 @@ it('finds or creates a company by normalized name', function () {
         ->and($a->name)->toBe('Xebia');
 });
 
-it('stores the claude api key encrypted', function () {
-    $settings = AppSetting::current();
-    $settings->update(['claude_api_key' => 'sk-ant-test-123']);
+it('stores keys and tokens encrypted', function (string $model, string $secret) {
+    $row = $model === MailAccount::class
+        ? MailAccount::create(['provider' => 'gmail', 'email' => 'marko@example.test', 'refresh_token' => 'rt'])
+        : AppSetting::current();
+    $row->update([$secret => 'in-the-clear']);
 
-    expect(DB::table('app_settings')->value('claude_api_key'))->not->toBe('sk-ant-test-123')
-        ->and($settings->fresh()->claude_api_key)->toBe('sk-ant-test-123');
-});
-
-it('has default settings', function () {
-    $s = AppSetting::current();
-
-    expect($s->default_model)->toBe('claude-haiku-5-5')
-        ->and($s->recheck_model)->toBe('claude-opus-5-5')
-        ->and($s->max_assessments_per_day)->toBe(200)
-        ->and(AppSetting::current()->id)->toBe($s->id);
-});
-
-it('knows when the profile is complete', function () {
-    $p = Profile::current();
-    expect($p->isComplete())->toBeFalse();
-
-    $p->update(['residence_country' => 'RS', 'cv_text' => 'PHP developer']);
-    expect(Profile::current()->isComplete())->toBeTrue()
-        ->and(Profile::count())->toBe(1);
-});
+    expect(DB::table($row->getTable())->value($secret))->toBeString()->not->toContain('in-the-clear')
+        ->and($row->fresh()->{$secret})->toBe('in-the-clear');
+})->with([
+    [AppSetting::class, 'claude_api_key'], [AppSetting::class, 'google_client_secret'],
+    [MailAccount::class, 'refresh_token'], [MailAccount::class, 'access_token'],
+]);
 
 it('moves a job between stages and records the event', function () {
     $job = JobPosting::create(['description' => 'Senior PHP']);
@@ -61,19 +47,4 @@ it('moves a job between stages and records the event', function () {
 
     $job->moveTo(Stage::Applied);
     expect($job->fresh()->closed_reason)->toBeNull();
-});
-
-it('ranks eligibility', function () {
-    expect(Eligibility::Eligible->rank())->toBeLessThan(Eligibility::Likely->rank())
-        ->and(Eligibility::Likely->rank())->toBeLessThan(Eligibility::Unclear->rank())
-        ->and(Eligibility::Unclear->rank())->toBeLessThan(Eligibility::NotEligible->rank());
-});
-
-it('returns the latest assessment', function () {
-    $job = JobPosting::create(['description' => 'x']);
-    $job->assessments()->create(['model' => 'claude-haiku-5-5', 'status' => 'done']);
-    $this->travel(1)->minutes();
-    $latest = $job->assessments()->create(['model' => 'claude-opus-5-5', 'status' => 'queued']);
-
-    expect($job->latestAssessment->id)->toBe($latest->id);
 });

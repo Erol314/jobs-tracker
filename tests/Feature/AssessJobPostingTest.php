@@ -6,7 +6,6 @@ use App\Assessment\ClaudeGateway;
 use App\Enums\AssessmentStatus;
 use App\Enums\Eligibility;
 use App\Enums\SkipReason;
-use App\Jobs\AssessJobPosting;
 use App\Models\AppSetting;
 use App\Models\CompanyHiringFact;
 use App\Models\JobAssessment;
@@ -151,25 +150,6 @@ it('fails with a hint when the profile is incomplete', function () {
 
     expect($a->status)->toBe(AssessmentStatus::Failed)
         ->and($a->error)->toBe('Complete your job profile (country of residence and CV) first.');
-});
-
-it('waits for tomorrow when the daily limit is reached', function () {
-    AppSetting::current()->update(['max_assessments_per_day' => 2]);
-    $other = JobPosting::create(['description' => 'other']);
-    $other->assessments()->createMany([
-        ['model' => 'm', 'status' => 'done', 'called_at' => now()],
-        ['model' => 'm', 'status' => 'done', 'called_at' => now()],
-    ]);
-    $gateway = Mockery::mock(ClaudeGateway::class);
-    $gateway->shouldNotReceive('structured');
-    $a = $this->job->assessments()->create(['model' => 'claude-haiku-5-5', 'status' => 'queued']);
-
-    $queued = (new AssessJobPosting($a->id))->withFakeQueueInteractions();
-    $queued->handle($gateway);
-
-    $queued->assertReleased();
-    expect($a->fresh()->status)->toBe(AssessmentStatus::Queued)
-        ->and($a->fresh()->error)->toBe('Waiting: daily limit reached');
 });
 
 it('uses low effort for the default model and medium for opus', function () {

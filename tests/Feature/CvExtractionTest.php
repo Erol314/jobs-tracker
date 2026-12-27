@@ -11,7 +11,6 @@ use App\Models\AppSetting;
 use App\Models\CvVersion;
 use App\Models\User;
 use Illuminate\Support\Facades\Queue;
-use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     Queue::fake();
@@ -100,14 +99,4 @@ it('lets the owner correct the skills, and empties them for a new extraction', f
     $this->put("/cv/{$v->id}", ['label' => 'EN', 'text' => 'CV', 'skills' => '']);
     expect($v->fresh()->skills)->toBeNull()->and($v->fresh()->details)->toBeNull();
     Queue::assertPushed(ExtractCv::class);
-});
-
-it('shows the active CV skills on the profile page', function () {
-    $this->post('/cv', ['text' => 'CV']);
-    CvExtraction::save(CvVersion::sole(), cvAnswer());
-
-    $this->get('/job-profile')->assertInertia(fn (Assert $page) => $page
-        ->where('profile.active_cv.skills', ['PHP', 'Laravel', 'Vue'])
-        ->where('profile.active_cv.details.residence.country', 'RS')
-        ->where('assessmentMode', 'claude_code'));
 });
