@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
+import { Check, Undo2, X, Zap } from '@lucide/vue';
 import { Badge } from '@/components/ui/badge';
 import HighlightText from '@/components/HighlightText.vue';
 import StepPicker from '@/components/StepPicker.vue';
-import { reasonClass, reasonLabel } from '@/lib/stages';
-import { show } from '@/routes/jobs';
+import { reasonClass, reasonLabel, stageLabel } from '@/lib/stages';
+import { show, undoMove } from '@/routes/jobs';
+import { accept, dismiss } from '@/routes/jobs/suggestion';
 
 export type JobCardData = {
     id: number;
@@ -27,6 +29,14 @@ export type JobCardData = {
     priority?: boolean;
     outside_hours?: boolean;
     distance_km?: number | null;
+    /** A stage rule moved the job in the last day; Undo puts it back in `from`. */
+    auto_move?: { rule: string; from: string } | null;
+    /** A stage rule in Suggest mode proposes this move. */
+    suggestion?: {
+        stage: string;
+        closed_reason: string | null;
+        rule: string;
+    } | null;
 };
 
 defineProps<{
@@ -44,6 +54,8 @@ const eligibilityClass: Record<string, string> = {
     not_eligible: 'bg-red-600 text-white',
 };
 const label = (v: string) => v.replaceAll('_', ' ');
+const post = (route: { url: string; method: 'post' }) =>
+    router.visit(route, { preserveScroll: true });
 </script>
 
 <template>
@@ -145,8 +157,59 @@ const label = (v: string) => v.replaceAll('_', ' ');
                 >reply found</Badge
             >
         </div>
-        <div class="mt-1 text-xs text-muted-foreground">
-            {{ card.days_in_stage }}d in stage
+        <div
+            v-if="card.suggestion"
+            class="mt-2 flex items-center gap-1 rounded-md border border-dashed border-primary/50 px-2 py-1 text-xs"
+            data-test="rule-suggestion"
+        >
+            <span class="flex-1" :title="`Rule: ${card.suggestion.rule}`"
+                >Suggested:
+                <span class="font-medium">{{
+                    stageLabel(card.suggestion.stage)
+                }}</span
+                ><template v-if="card.suggestion.closed_reason">
+                    · {{ reasonLabel(card.suggestion.closed_reason) }}</template
+                ></span
+            >
+            <button
+                type="button"
+                class="rounded p-0.5 text-primary hover:bg-primary/10"
+                aria-label="Accept the suggestion"
+                @pointerdown.stop
+                @click="post(accept(card.id))"
+            >
+                <Check class="size-3.5" />
+            </button>
+            <button
+                type="button"
+                class="rounded p-0.5 text-muted-foreground hover:bg-muted"
+                aria-label="Dismiss the suggestion"
+                @pointerdown.stop
+                @click="post(dismiss(card.id))"
+            >
+                <X class="size-3.5" />
+            </button>
+        </div>
+        <div class="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+            <span>{{ card.days_in_stage }}d in stage</span>
+            <template v-if="card.auto_move">
+                <span
+                    class="ml-auto inline-flex items-center gap-0.5 text-primary"
+                    :title="`Moved by rule: ${card.auto_move.rule}`"
+                    data-test="auto-moved"
+                    ><Zap class="size-3" />auto</span
+                >
+                <button
+                    type="button"
+                    class="inline-flex items-center gap-0.5 rounded px-1 hover:bg-muted hover:text-foreground"
+                    :title="`Back to ${stageLabel(card.auto_move.from)}`"
+                    data-test="undo-move"
+                    @pointerdown.stop
+                    @click="post(undoMove(card.id))"
+                >
+                    <Undo2 class="size-3" />Undo
+                </button>
+            </template>
         </div>
     </div>
 </template>

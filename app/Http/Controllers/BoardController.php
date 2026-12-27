@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Board\StageRules;
 use App\Enums\ClosedReason;
 use App\Enums\MailStatus;
 use App\Enums\Stage;
@@ -14,8 +15,14 @@ use Inertia\Response;
 
 class BoardController extends Controller
 {
+    /** How long a card shows that a rule moved it, with Undo. */
+    private const AUTO_MARK_HOURS = 24;
+
+    private StageRules $rules;
+
     public function index(Request $request): Response
     {
+        $this->rules = StageRules::load();
         $query = JobPosting::with(['company', 'latestAssessment'])->withCount([
             'mailMessages as replies_waiting' => fn (Builder $q) => $q->whereIn('status', [MailStatus::Waiting, MailStatus::Queued]),
             'mailMessages as replies_to_review' => fn (Builder $q) => $q->whereNotNull('suggested_stage')->whereNull('suggestion_handled_at'),
@@ -73,6 +80,18 @@ class BoardController extends Controller
         return $job->latestAssessment?->eligibility?->rank() ?? PHP_INT_MAX;
     }
 
+    /** @return array{rule: string, from: string}|null */
+    private function autoMove(JobPosting $job): ?array
+    {
+        $rule = $job->movedByRule();
+        $old = $job->stage_changed_at->lt(now()->subHours(self::AUTO_MARK_HOURS));
+        if ($rule === null || $job->stage_before === null || $old) {
+            return null;
+        }
+
+        return ['rule' => $this->rules->label($rule), 'from' => $job->stage_before->value];
+    }
+
     /** @return array<string, mixed> */
     private function card(JobPosting $job): array
     {
@@ -98,6 +117,12 @@ class BoardController extends Controller
             'outside_hours' => $this->outsideHours($job),
             'distance_km' => $a?->data['location']['distance_km'] ?? null,
             'quote' => $a?->data['eligibility']['quote'] ?? null,
+            'auto_move' => $this->autoMove($job),
+            'suggestion' => $job->suggested_stage === null || $job->suggested_rule === null ? null : [
+                'stage' => $job->suggested_stage->value,
+                'closed_reason' => $job->suggested_closed_reason?->value,
+                'rule' => $this->rules->label($job->suggested_rule),
+            ],
             'reply' => match (true) {
                 $job->replies_to_review > 0 => 'review',
                 $job->replies_waiting > 0 => 'waiting',

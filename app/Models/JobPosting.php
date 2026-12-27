@@ -6,6 +6,7 @@ use App\Enums\ClosedReason;
 use App\Enums\EventType;
 use App\Enums\SkipReason;
 use App\Enums\Stage;
+use App\Enums\StageRule;
 use App\Enums\Step;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -36,11 +37,23 @@ class JobPosting extends Model
             'posting_closed_at' => 'datetime',
             'also_seen' => 'array',
             'allowed_countries' => 'array',
+            'stage_before' => Stage::class,
+            'step_before' => Step::class,
+            'suggested_stage' => Stage::class,
+            'suggested_closed_reason' => ClosedReason::class,
+            'suggested_rule' => StageRule::class,
+            'dismissed_rules' => 'array',
         ];
     }
 
-    /** A step that belongs to another stage is dropped: moving on starts the new stage without one. */
-    public function moveTo(Stage $stage, ?ClosedReason $reason = null, ?Step $step = null): void
+    /**
+     * A step that belongs to another stage is dropped: moving on starts the new stage without one. $rule names the
+     * stage rule that made the move, with the label the timeline shows; null means the owner did. Any move ends a
+     * suggestion and the dismissals made in the old stage.
+     *
+     * @param  array{0: StageRule, 1: string}|null  $rule
+     */
+    public function moveTo(Stage $stage, ?ClosedReason $reason = null, ?Step $step = null, ?array $rule = null): void
     {
         $from = $this->stage;
         $this->update([
@@ -48,12 +61,66 @@ class JobPosting extends Model
             'step' => $step?->stage() === $stage ? $step : null,
             'closed_reason' => $stage === Stage::Closed ? $reason : null,
             'stage_changed_at' => now(),
+            'stage_set_by' => $rule === null ? 'owner' : 'rule:'.$rule[0]->value,
+            'stage_before' => $from,
+            'step_before' => $this->step,
+            'suggested_stage' => null,
+            'suggested_closed_reason' => null,
+            'suggested_rule' => null,
+            'dismissed_rules' => null,
         ]);
         $this->events()->create([
             'type' => EventType::StageChanged,
-            'body' => "{$from->value} → {$stage->value}",
+            'body' => "{$from->value} → {$stage->value}".($rule === null ? '' : " (rule: {$rule[1]})"),
             'occurred_at' => now(),
         ]);
+    }
+
+    /** The rule that made the last move, while the job has not moved since. */
+    public function movedByRule(): ?StageRule
+    {
+        return str_starts_with((string) $this->stage_set_by, 'rule:')
+            ? StageRule::tryFrom(substr($this->stage_set_by, 5))
+            : null;
+    }
+
+    /**
+     * Puts a job a rule moved back where it was. Counts as the owner's move, so the rule does not move it again.
+     *
+     * @return bool false when the last move was not a rule's
+     */
+    public function undoRuleMove(): bool
+    {
+        if ($this->movedByRule() === null || $this->stage_before === null) {
+            return false;
+        }
+        $from = $this->stage;
+        $this->update([
+            'stage' => $this->stage_before,
+            'step' => $this->step_before,
+            'closed_reason' => null,
+            'stage_changed_at' => now(),
+            'stage_set_by' => 'owner',
+            'stage_before' => $from,
+            'step_before' => null,
+            'suggested_stage' => null,
+            'suggested_closed_reason' => null,
+            'suggested_rule' => null,
+            'dismissed_rules' => null,
+        ]);
+        $this->events()->create([
+            'type' => EventType::StageChanged,
+            'body' => "{$from->value} → {$this->stage->value} (rule move undone)",
+            'occurred_at' => now(),
+        ]);
+
+        return true;
+    }
+
+    /** The owner moved this job out of $stage by hand: a rule must not put it back. */
+    public function ownerLeft(Stage $stage): bool
+    {
+        return $this->stage_set_by === 'owner' && $this->stage_before === $stage;
     }
 
     /** Sets the step inside the current stage; null clears it. */

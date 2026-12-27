@@ -11,6 +11,7 @@ use App\Http\Controllers\JobOverrideController;
 use App\Http\Controllers\JobPostingController;
 use App\Http\Controllers\JobProfileController;
 use App\Http\Controllers\JobRecheckController;
+use App\Http\Controllers\JobRuleMoveController;
 use App\Http\Controllers\JobStageController;
 use App\Http\Controllers\JobStepController;
 use App\Http\Controllers\MailAccountController;
@@ -30,6 +31,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('board', [BoardController::class, 'index'])->name('board');
     Route::patch('jobs/{jobPosting}/stage', [JobStageController::class, 'update'])->name('jobs.stage');
     Route::patch('jobs/{jobPosting}/step', [JobStepController::class, 'update'])->name('jobs.step');
+    Route::post('jobs/{jobPosting}/undo-move', [JobRuleMoveController::class, 'undo'])->name('jobs.undo-move');
+    Route::post('jobs/{jobPosting}/suggestion/accept', [JobRuleMoveController::class, 'accept'])
+        ->name('jobs.suggestion.accept');
+    Route::post('jobs/{jobPosting}/suggestion/dismiss', [JobRuleMoveController::class, 'dismiss'])
+        ->name('jobs.suggestion.dismiss');
     Route::post('jobs/{jobPosting}/override', [JobOverrideController::class, 'store'])->name('jobs.override');
     Route::post('jobs/{jobPosting}/events', [JobEventController::class, 'store'])->name('jobs.events.store');
     Route::post('jobs/{jobPosting}/recheck', [JobRecheckController::class, 'store'])->name('jobs.recheck');
