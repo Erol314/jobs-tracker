@@ -111,7 +111,7 @@ Requirements: PHP 8.5+, Composer, Node 24+ (26 recommended: `nvm use` reads `.nv
 git clone https://github.com/Erol314/jobs-tracker.git
 cd jobs-tracker
 composer setup                         # installs dependencies, creates .env and the SQLite database, builds assets
-php artisan app:create-owner you@example.com --name="Your Name"
+php artisan app:create-owner you@example.com --name="Your Name"   # leave the password empty to use codes only
 composer dev                           # web server, queue worker and Vite
 ```
 
@@ -141,7 +141,8 @@ assets. Don't run `composer setup` again: it would replace the app key in `.env`
 
 - **With a code (the default).** Enter your email, type in the 6 digits. A code works once, for 10 minutes, in the
   browser that asked for it, and is given up after 5 wrong tries. You stay signed in until you sign out.
-- **With your password:** "Use your password instead" on the sign-in page.
+- **With your password**, if you have one: "Use your password instead" on the sign-in page. Without one (an empty
+  password in `app:create-owner`), codes are the way in; Settings → Security can set one later.
 - **With a passkey** (fingerprint, face or PIN): add one under Settings → Security. The button appears once you have.
 
 Two-factor codes, when switched on, are asked after a code as well. Other addresses than the owner's get no code, but
@@ -161,8 +162,8 @@ MAIL_PASSWORD="the app password"
 MAIL_FROM_ADDRESS="you@gmail.com"
 ```
 
-If email ever stops working, sign in with your password, or set `MAIL_MAILER=log` and start the app again: the code is
-then back in that window, and at the end of `storage/logs/laravel.log`.
+If email ever stops working, sign in with your password or passkey if you have one, or set `MAIL_MAILER=log` and start
+the app again: the code is then back in that window, and at the end of `storage/logs/laravel.log`.
 
 ### Watching Gmail for replies
 
