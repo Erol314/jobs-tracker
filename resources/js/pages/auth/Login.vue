@@ -127,6 +127,14 @@ watchEffect(() => setLayoutProps(heading.value));
             >
                 Use your password instead
             </Button>
+            <!-- Without a password, the only other way in when codes are locked out for the day. -->
+            <TextLink
+                v-else-if="canResetPassword"
+                :href="request()"
+                class="text-center text-sm"
+            >
+                No luck with codes? Set a password by email
+            </TextLink>
         </form>
 
         <Form
