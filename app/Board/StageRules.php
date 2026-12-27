@@ -12,7 +12,7 @@ use App\Models\AppSetting;
 use App\Models\JobPosting;
 
 /**
- * Moves jobs between stages on their own, by the stage rules (App\Enums\StageRule).
+ * Moves jobs between stages on their own, by the rules set in Settings → Automation. One method per trigger.
  *
  * Safety, for every rule: a rule only moves a job forward, or to Closed; it never puts a job back into a stage the
  * owner moved it out of by hand; it never touches an auto-skipped job. Each trigger matches at most one rule per job.
@@ -65,6 +65,12 @@ final class StageRules
         return $rule->label($this->number($rule, 'fit'), $this->number($rule, 'days'));
     }
 
+    /** @return array<string, array{mode: RuleMode, fit?: int, days?: int}> */
+    public function all(): array
+    {
+        return $this->rules;
+    }
+
     /** Rules 1 and 2: a check finished. Call after the check's skip decision is saved. */
     public function afterAssessment(JobPosting $job): ?RuleMode
     {
@@ -89,6 +95,33 @@ final class StageRules
                 && $fit >= $this->number(StageRule::LikelyFit, 'fit') => StageRule::LikelyFit,
             default => null,
         };
+    }
+
+    /**
+     * The Inbox jobs the check rules would move or suggest now: for "apply to the jobs already there".
+     *
+     * @return list<JobPosting>
+     */
+    public function existingMatches(): array
+    {
+        $jobs = JobPosting::where('stage', Stage::Inbox)->whereNull('skip_reason')->orderBy('id')->get();
+
+        return array_values($jobs->filter(function (JobPosting $job) {
+            $rule = $this->assessmentRule($job);
+
+            return $rule !== null && $this->wouldAct($job, $rule, Stage::ToApply) !== null;
+        })->all());
+    }
+
+    /** @return int how many jobs were moved or got a suggestion */
+    public function applyToExisting(): int
+    {
+        $changed = 0;
+        foreach ($this->existingMatches() as $job) {
+            $changed += $this->afterAssessment($job) === null ? 0 : 1;
+        }
+
+        return $changed;
     }
 
     /** Moves the job or puts a suggestion on it, as the rule's mode says. Null when nothing changed. */

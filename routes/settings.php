@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Settings\AutomationSettingsController;
 use App\Http\Controllers\Settings\ClaudeSettingsController;
 use App\Http\Controllers\Settings\EmailSettingsController;
 use App\Http\Controllers\Settings\ProfileController;
@@ -34,6 +35,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('settings/email', [EmailSettingsController::class, 'edit'])->name('email-settings.edit');
     Route::put('settings/email', [EmailSettingsController::class, 'update'])->name('email-settings.update');
+
+    Route::get('settings/automation', [AutomationSettingsController::class, 'edit'])
+        ->name('automation-settings.edit');
+    Route::put('settings/automation', [AutomationSettingsController::class, 'update'])
+        ->name('automation-settings.update');
+    Route::post('settings/automation/apply-existing', [AutomationSettingsController::class, 'applyExisting'])
+        ->name('automation-settings.apply-existing');
 });
 
 Route::get('.well-known/passkey-endpoints', function () {
