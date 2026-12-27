@@ -8,6 +8,7 @@ import {
     RefreshCw,
 } from '@lucide/vue';
 import HimalayasKeyWizard from '@/components/HimalayasKeyWizard.vue';
+import CompanyCount from '@/components/sources/CompanyCount.vue';
 import BoardLogo from '@/components/sources/BoardLogo.vue';
 import BoardProgress from '@/components/sources/BoardProgress.vue';
 import BoardSwitch from '@/components/sources/BoardSwitch.vue';
@@ -149,6 +150,11 @@ const host = (url: string) => new URL(url).host.replace(/^www\./, '');
                     >
                 </div>
 
+                <CompanyCount
+                    v-if="b.companies"
+                    :board="b.key"
+                    :companies="b.companies"
+                />
                 <HimalayasKeyWizard
                     v-if="b.api_key !== null"
                     :has-key="b.api_key"
@@ -189,7 +195,7 @@ const host = (url: string) => new URL(url).host.replace(/^www\./, '');
         </div>
 
         <p class="text-xs text-muted-foreground">
-            Coming next: company career pages on Greenhouse, Lever and Ashby.
+            Coming next: company career pages on Lever.
         </p>
     </div>
 </template>

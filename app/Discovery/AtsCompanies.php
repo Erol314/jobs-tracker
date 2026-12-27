@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Discovery;
+
+use App\Models\AtsCompany;
+
+/** The default company lists in resources/data/ats (from JobSync, MIT; see NOTICE.md). */
+final class AtsCompanies
+{
+    /** Loads the default list the first time a provider is shown, so the Sources page has counts before any run. */
+    public static function ensureLoaded(string $provider): void
+    {
+        if (config('services.ats.default_lists')
+            && ! AtsCompany::where('provider', $provider)->where('origin', AtsCompany::DEFAULT)->exists()) {
+            self::syncDefaults($provider);
+        }
+    }
+
+    /**
+     * How many companies a provider has, how many are read (enabled and not gone), and how many the owner added.
+     *
+     * @return array{total: int, enabled: int, user: int}
+     */
+    public static function counts(string $provider): array
+    {
+        $row = AtsCompany::where('provider', $provider)->selectRaw(
+            'count(*) as total, sum(case when enabled and gone_at is null then 1 else 0 end) as enabled, '
+            .'sum(case when origin = ? then 1 else 0 end) as user', [AtsCompany::USER]
+        )->toBase()->first();
+
+        return [
+            'total' => (int) ($row->total ?? 0),
+            'enabled' => (int) ($row->enabled ?? 0),
+            'user' => (int) ($row->user ?? 0),
+        ];
+    }
+
+    /**
+     * Adds the companies of the default list that are not stored yet. A stored row is never changed, so a company
+     * the owner switched off stays off.
+     *
+     * @return int how many were added
+     */
+    public static function syncDefaults(string $provider): int
+    {
+        $path = resource_path("data/ats/{$provider}.json");
+        if (! is_file($path)) {
+            return 0;
+        }
+        /** @var list<array{name: string, token: string}> $list */
+        $list = json_decode((string) file_get_contents($path), true);
+        $now = now();
+        $rows = array_map(fn (array $c) => [
+            'provider' => $provider, 'token' => $c['token'], 'name' => mb_substr($c['name'], 0, 200),
+            'origin' => AtsCompany::DEFAULT, 'enabled' => true, 'misses' => 0,
+            'created_at' => $now, 'updated_at' => $now,
+        ], $list);
+
+        $added = 0;
+        foreach (array_chunk($rows, 500) as $chunk) {
+            $added += AtsCompany::query()->insertOrIgnore($chunk);
+        }
+
+        return $added;
+    }
+}

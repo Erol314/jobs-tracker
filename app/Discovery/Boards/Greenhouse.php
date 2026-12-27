@@ -1,0 +1,140 @@
+<?php
+
+namespace App\Discovery\Boards;
+
+use App\Discovery\AtsLocation;
+use App\Discovery\FoundPosting;
+use App\Discovery\Html;
+use App\Discovery\Http;
+use App\Discovery\Keywords;
+use App\Models\AtsCompany;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Log;
+use Throwable;
+
+/**
+ * Greenhouse: each company's public job board (boards-api.greenhouse.io). The board is read without descriptions,
+ * about 16 times less data; only a job with a must-have keyword in its title is then read in full (description,
+ * departments, offices). A job that mentions a keyword only in its description is never seen here: on a board that
+ * returns every trade it would be a passing mention anyway (see KeywordSearch).
+ */
+class Greenhouse extends CompanyBoard
+{
+    public function key(): string
+    {
+        return 'greenhouse';
+    }
+
+    public function name(): string
+    {
+        return 'Greenhouse';
+    }
+
+    public function homepage(): string
+    {
+        return 'https://www.greenhouse.com/job-board';
+    }
+
+    protected function endpoint(string $token): string
+    {
+        return 'https://boards-api.greenhouse.io/v1/boards/'.rawurlencode($token).'/jobs';
+    }
+
+    /** One job in full: description, departments and offices. */
+    private function jobEndpoint(string $token, string $id): string
+    {
+        return $this->endpoint($token).'/'.rawurlencode($id);
+    }
+
+    public function publicUrl(string $token): string
+    {
+        return 'https://job-boards.greenhouse.io/'.rawurlencode($token);
+    }
+
+    protected function companyName(array $json): ?string
+    {
+        $name = $json['jobs'][0]['company_name'] ?? null;
+
+        return is_string($name) && trim($name) !== '' ? trim($name) : null;
+    }
+
+    public static function tokenFromInput(string $input): ?string
+    {
+        $input = trim($input);
+        if (preg_match('/^[A-Za-z0-9._-]+$/', $input)) {
+            return $input;
+        }
+        $url = parse_url(str_contains($input, '://') ? $input : 'https://'.$input);
+        $host = strtolower($url['host'] ?? '');
+        $path = array_values(array_filter(explode('/', $url['path'] ?? '')));
+        parse_str($url['query'] ?? '', $query);
+
+        $token = match (true) {
+            $host === 'boards-api.greenhouse.io' => ($path[0] ?? '') === 'v1' && ($path[1] ?? '') === 'boards'
+                ? ($path[2] ?? null) : null,
+            in_array($host, ['boards.greenhouse.io', 'job-boards.greenhouse.io'], true) => ($path[0] ?? '') === 'embed'
+                ? ($query['for'] ?? null) : ($path[0] ?? null),
+            default => null,
+        };
+
+        return is_string($token) && preg_match('/^[A-Za-z0-9._-]+$/', $token) ? $token : null;
+    }
+
+    protected function postings(array $json, AtsCompany $company): array
+    {
+        $oldest = CarbonImmutable::now()->subDays(self::MAX_AGE_DAYS);
+        $postings = [];
+        foreach ($json['jobs'] ?? [] as $j) {
+            $published = $j['first_published'] ?? $j['updated_at'] ?? null;
+            $recent = ! $published || CarbonImmutable::parse($published)->gte($oldest);
+            if ($recent && Keywords::mentionsAny((string) ($j['title'] ?? ''), $this->keywords)) {
+                $j = $this->full($company, (string) $j['id']);
+                if ($j === null) {
+                    continue;
+                }
+            }
+            $location = trim((string) ($j['location']['name'] ?? ''));
+            $parsed = $location !== ''
+                ? AtsLocation::parse($location)
+                : AtsLocation::parse(...array_map(fn (array $o) => (string) ($o['name'] ?? ''), $j['offices'] ?? []));
+            $published = $j['first_published'] ?? $j['updated_at'] ?? null;
+            $postings[] = new FoundPosting(
+                externalId: (string) $j['id'],
+                url: $j['absolute_url'],
+                title: $j['title'],
+                company: ($j['company_name'] ?? null) ?: $company->name,
+                location: $location ?: null,
+                description: Html::toText(html_entity_decode((string) ($j['content'] ?? ''), ENT_QUOTES | ENT_HTML5)),
+                postedAt: $published ? CarbonImmutable::parse($published)->utc() : null,
+                tags: array_values(array_filter(array_column($j['departments'] ?? [], 'name'))),
+                allowedCountries: AtsLocation::allowedCountries($parsed),
+                workplace: $parsed['workplace'],
+                places: $parsed['places'],
+            );
+        }
+
+        return $postings;
+    }
+
+    /**
+     * A job read in full, or null when it could not be: it is left out, and found again when the company is next read.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function full(AtsCompany $company, string $id): ?array
+    {
+        try {
+            $response = Http::client()->get($this->jobEndpoint($company->token, $id));
+            $json = $response->successful() ? $response->json() : null;
+        } catch (Throwable) {
+            $json = null;
+        }
+        if (! is_array($json) || ! isset($json['id'], $json['title'], $json['absolute_url'])) {
+            Log::warning("Greenhouse: job {$id} of {$company->token} could not be read");
+
+            return null;
+        }
+
+        return $json;
+    }
+}

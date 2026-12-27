@@ -1,6 +1,6 @@
 # Architecture
 
-How Jobs Tracker is built, in six diagrams. Each one answers a single question, and each is followed by the places in
+How Jobs Tracker is built, in diagrams. Each one answers a single question, and each is followed by the places in
 the code where that part lives. The diagrams are [Mermaid](https://mermaid.js.org), so GitHub draws them and they are
 changed in the same pull request as the code they describe.
 
@@ -30,7 +30,7 @@ flowchart LR
     end
 
     subgraph outside ["Outside the app"]
-        boards["Job boards<br/>Himalayas · Remotive<br/>Remote OK · Arbeitnow"]
+        boards["Job boards<br/>Himalayas · Remotive<br/>Remote OK · Arbeitnow<br/>Greenhouse · Ashby"]
         gmail["Gmail<br/>read-only"]
         claudeApi["Claude API<br/>your API key"]
         claudeCode["Claude Code<br/>your subscription"]
@@ -57,9 +57,10 @@ flowchart LR
 
 ## 2. From job board to Inbox
 
-The checks run cheapest first, so Claude only sees postings that can matter. Postings in another trade, and remote
-jobs limited to countries the owner can neither work from nor target, are not stored: a keyword search can return
-hundreds of those. They are found again on a later run if the profile changes. A stored job that fails a check is
+The checks run cheapest first, so Claude only sees postings that can matter. Postings in another trade, remote
+jobs limited to countries the owner can neither work from nor target, and hybrid or on-site jobs in a place the owner
+could not get to (by the same rules the place check applies after Claude reads a job) are not stored: a keyword search
+or a company's full job board can return hundreds of those. They are found again on a later run if the profile changes. A stored job that fails a check is
 never deleted: it is **auto-skipped** with the reason shown, and the owner can restore it. A job the owner adds by
 hand goes straight to Claude, because they already chose it.
 
@@ -69,17 +70,66 @@ run). A "too many requests" answer is retried once after the wait the server ask
 keeps what it already read. An optional free API key, added with a short wizard on the Sources page and
 checked with Himalayas before it is saved, raises its limit.
 
+Greenhouse and Ashby have no search across companies: each company has its own public board. The app keeps a list of
+companies per host (the default list comes from [JobSync](https://github.com/Gsync/jobsync), MIT; the owner adds
+companies by board address and switches off the ones they never want). Each run reads the owner's companies first,
+then the ones read longest ago, six at a time with a 1 s pause, for at most 150 seconds, so the whole list is read
+over several runs. Postings older than 60 days are left out. Greenhouse is read without descriptions (about 16 times
+less data), and only a job with a keyword in its title is then read in full. A board that answers "not found" three runs in a row is
+marked gone. Their free-text locations ("Remote - US", "San Francisco, CA", "Remote (Europe)") are read into remote,
+hybrid or on-site, countries and regions, which feed the two "not stored" checks above.
+
+So boards are read in three ways. All three end in the same list of postings, which goes through the checks below.
+
+```mermaid
+flowchart TB
+    subgraph search["Search by keyword: Himalayas"]
+        K["Your keywords<br/>(up to 5)"] --> Q["Ask the board:<br/>jobs matching 'laravel'"]
+        Q --> PG["Next page,<br/>newest first, 1 s pause"]
+        PG --> ST{"Nothing new, only old jobs,<br/>25 pages or 3 min?"}
+        ST -- no --> PG
+    end
+    subgraph feed["Whole feed: Remotive · Remote OK · Arbeitnow"]
+        F["One request:<br/>the board's latest jobs,<br/>all trades"]
+    end
+    subgraph company["Company by company: Greenhouse · Ashby"]
+        CL[("Company list<br/>2,421 / 1,860 by default<br/>+ ones you add")] --> DUE["Pick: yours first,<br/>then read longest ago"]
+        DUE --> B6["Read 6 boards at once<br/>(every job each company has open),<br/>1 s pause"]
+        B6 -. "Greenhouse: titles only;<br/>a keyword in the title?" .-> FULL["Read that job in full"]
+        FULL -.-> LOC
+        B6 --> R{"Board answered?"}
+        R -- "not found" --> MISS["Miss counted;<br/>3 in a row = gone"]
+        R -- yes --> LOC["Read location text:<br/>remote / hybrid / on-site,<br/>countries, regions"]
+        B6 --> T{"150 s used?"}
+        T -- no --> DUE
+        T -- "yes: the rest<br/>wait for the next run" --> STOP["Stop"]
+    end
+    ST -- yes --> OUT["Postings, then<br/>keyword match and<br/>the checks below"]
+    F --> OUT
+    LOC --> OUT
+    MISS -.-> CL
+```
+
+The difference that matters: a search asks the board for your keywords, so it brings few, relevant postings. A feed
+or a company board brings everything, any trade, and the keyword match happens here; that is why most of what they
+return is never stored. There, a keyword only in the description is usually a passing mention (a presales job at a
+company whose SDKs include PHP), so such a job is filed as auto-skipped without a check; one named after the keyword
+in its title or tags is checked. A company board is also only as wide as the company list: a company not on it is
+never seen.
+
 ```mermaid
 flowchart TD
     A["Job board"] --> B{"Mentions a<br/>must-have<br/>keyword?"}
     B -- no --> X1["Not stored<br/>(another trade)"]
     B -- yes --> L{"Remote job open<br/>to your countries?"}
     L -- "no: limited to<br/>other countries" --> X4["Not stored<br/>(found again if your<br/>countries change)"]
-    L -- yes --> C{"Seen<br/>before?"}
+    L -- yes --> P{"Hybrid or on-site<br/>in a place you<br/>can get to?"}
+    P -- "no: too far,<br/>or a mode you don't want" --> X5["Not stored"]
+    P -- "yes, or remote,<br/>or not said" --> C{"Seen<br/>before?"}
     C -- "same board id or URL" --> X2["Ignored"]
     C -- "same company + title<br/>on another board" --> X3["Link added to<br/>the existing job"]
     C -- new --> E{"Passes the<br/>cheap checks?"}
-    E -- "no: must-not keyword,<br/>company can't hire you" --> S1["Auto-skipped<br/>reason shown, restorable"]
+    E -- "no: must-not keyword,<br/>keyword only in the description*,<br/>company can't hire you" --> S1["Auto-skipped<br/>reason shown, restorable"]
     M["Added by hand<br/>URL or pasted text"] --> G
     E -- yes --> G["Claude reads the posting<br/>with your profile and CV"]
     G --> H["The app records<br/>eligibility + quote<br/>fit score<br/>work mode, distance, hours<br/>company hiring fact"]
@@ -90,10 +140,12 @@ flowchart TD
     classDef skip fill:#fef2f2,stroke:#ef4444,color:#7f1d1d
     classDef good fill:#ecfdf5,stroke:#10b981,color:#064e3b
     classDef claude fill:#fff7ed,stroke:#f97316,color:#7c2d12
-    class X1,X2,X3,X4,S1,S2 skip
+    class X1,X2,X3,X4,X5,S1,S2 skip
     class J good
     class G claude
 ```
+
+\* On boards that return every trade. Himalayas searched by your keywords, so there a description match counts.
 
 - Fetching, the keyword match, the duplicate check and the cheap checks:
   [`Discovery`](../app/Discovery/Discovery.php), with one client per board in
@@ -311,7 +363,20 @@ erDiagram
         string category
         string suggested_stage
     }
+    ATS_COMPANIES {
+        string provider "greenhouse or ashby"
+        string token "the board's address"
+        string name
+        string origin "default or user"
+        bool enabled
+        datetime last_fetched_at
+        int misses "not found in a row"
+        datetime gone_at
+    }
 ```
+
+`ats_companies` is the list of company boards Greenhouse and Ashby are read from. It is linked to nothing: a job
+found there is stored like any other, under its board, and matched to `companies` by name.
 
 Tables from the Laravel starter kit (users, passkeys, cache, queue) are left out.
 

@@ -12,14 +12,18 @@ final class Http
     /** The longest Retry-After we wait for; a longer one is given up on, so a run never stalls. */
     public const MAX_RETRY_AFTER = 60;
 
+    public const USER_AGENT = 'jobs-tracker/1.0 (personal job search)';
+
+    public const TIMEOUT = 30;
+
     /**
      * A polite client for public job APIs: identifies itself, waits at most 30 s, tries twice.
      * A "too many requests" answer is retried after the wait the server asks for (Retry-After).
      */
     public static function client(): PendingRequest
     {
-        return HttpClient::withUserAgent('jobs-tracker/1.0 (personal job search)')
-            ->acceptJson()->timeout(30)
+        return HttpClient::withUserAgent(self::USER_AGENT)
+            ->acceptJson()->timeout(self::TIMEOUT)
             ->retry(2, fn (int $attempt, Throwable $e) => self::retryDelayMs($e), self::shouldRetry(...), throw: false);
     }
 

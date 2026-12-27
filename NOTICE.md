@@ -7,13 +7,33 @@ under the PolyForm Noncommercial License 1.0.0 in [LICENSE](LICENSE).
 
 Dependencies installed by Composer and npm keep their own licenses.
 
-The job board icons in `public/images/sources` (Himalayas, Remotive, Remote OK, Arbeitnow) are the marks of those
-sites, taken from their own websites. They are used only to show which board a job came from, and are not covered by
-either license here.
+The company lists in `resources/data/ats` (`greenhouse.json`, `ashby.json`) come from
+[JobSync](https://github.com/Gsync/jobsync) and remain under its MIT license below.
+
+The job board icons in `public/images/sources` (Himalayas, Remotive, Remote OK, Arbeitnow, Greenhouse, Ashby) are the
+marks of those sites, taken from their own websites. They are used only to show which board a job came from, and are
+not covered by any license here.
 
 ## Laravel Vue starter kit: MIT license
 
 Copyright (c) Taylor Otwell
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## JobSync company lists: MIT license
+
+Copyright (c) 2024 gsync
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
 documentation files (the "Software"), to deal in the Software without restriction, including without limitation the

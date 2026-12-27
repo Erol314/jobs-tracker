@@ -17,9 +17,11 @@ use Throwable;
 /**
  * Fetches one board and stores what is new, cheapest checks first, so Claude only sees postings that can matter:
  *  1. keep postings with at least one must-have keyword (the rest is another trade: not stored at all), and drop
- *     remote ones limited to countries the owner can neither work from nor target (not stored either);
+ *     remote ones limited to countries the owner can neither work from nor target, and hybrid or on-site ones in a
+ *     place they could not get to (PlaceFilter); none of these are stored;
  *  2. drop ones already stored (same board id or URL); the same job from another board only adds its link;
- *  3. a must-not keyword, or a company known not to hire people in the owner's country, files the job as
+ *  3. a must-not keyword, a must-have keyword only in the description on a board that returns every trade (a
+ *     passing mention), or a company known not to hire people in the owner's country, files the job as
  *     auto-skipped (visible and overridable) without a check;
  *  4. everything else lands in the Inbox and is queued for a check.
  */
@@ -65,7 +67,10 @@ class Discovery
 
         $postings = $board->fetch($mustHave, fn (string $step, float $fraction) => $report($step, (int) round($fraction * 70)));
         $report('Looking for your keywords in '.count($postings).' postings', 72);
-        $matched = array_values(array_filter($postings, fn (FoundPosting $p) => $this->mentionsAny($p->searchText(), $mustHave)));
+        $matched = array_values(array_filter(
+            $postings,
+            fn (FoundPosting $p) => Keywords::mentionsAny($p->searchText(), $mustHave),
+        ));
         $keywordMatches = count($matched);
         // Not stored at all: a deep search finds hundreds of these. A later profile change finds them on the next run.
         $countries = $profile->remoteCountries();
@@ -73,7 +78,13 @@ class Discovery
             $matched,
             fn (FoundPosting $p) => Countries::allows($p->allowedCountries ?? [], $countries) !== false,
         ));
-        usort($matched, fn (FoundPosting $a, FoundPosting $b) => ($b->postedAt->timestamp ?? 0) <=> ($a->postedAt->timestamp ?? 0));
+        // Also not stored: a hybrid or on-site job the owner could not get to (company boards list every office).
+        $matched = array_values(array_filter($matched, fn (FoundPosting $p) => PlaceFilter::keeps($p, $profile)));
+        // Jobs named after a keyword first, so passing mentions never take the places of real ones.
+        $headline = fn (FoundPosting $p) => $board instanceof KeywordSearch
+            || Keywords::mentionsAny($p->headline(), $mustHave);
+        usort($matched, fn (FoundPosting $a, FoundPosting $b) => [$headline($b), $b->postedAt->timestamp ?? 0]
+            <=> [$headline($a), $a->postedAt->timestamp ?? 0]);
 
         $added = 0;
         foreach ($matched as $i => $posting) {
@@ -81,7 +92,7 @@ class Discovery
                 break;
             }
             $report('Saving new jobs: '.count($matched).' match, '.$added.' new so far', 75 + (int) (25 * $i / count($matched)));
-            if ($this->store($board, $posting, $profile)) {
+            if ($this->store($board, $posting, $profile, ! $headline($posting))) {
                 $added++;
             }
         }
@@ -90,7 +101,7 @@ class Discovery
     }
 
     /** Returns false when the posting was already known. */
-    private function store(Board $board, FoundPosting $p, Profile $profile): bool
+    private function store(Board $board, FoundPosting $p, Profile $profile, bool $passing): bool
     {
         $known = JobPosting::where(fn ($q) => $q->where('source', $board->key())->where('external_id', $p->externalId))
             ->orWhere('url', $p->url)->exists();
@@ -113,7 +124,7 @@ class Discovery
             'allowed_countries' => $p->allowedCountries,
             'description' => $p->description,
             'posted_at' => $p->postedAt,
-            'skip_reason' => $this->skipReason($p, $company, $profile),
+            'skip_reason' => $this->skipReason($p, $company, $profile, $passing),
         ]);
         if ($job->skip_reason === null) {
             Assessments::queue($job);
@@ -141,10 +152,13 @@ class Discovery
         return true;
     }
 
-    private function skipReason(FoundPosting $p, ?Company $company, Profile $profile): ?SkipReason
+    private function skipReason(FoundPosting $p, ?Company $company, Profile $profile, bool $passing): ?SkipReason
     {
-        if ($this->mentionsAny($p->searchText(), $profile->must_not_keywords ?? [])) {
+        if (Keywords::mentionsAny($p->searchText(), $profile->must_not_keywords ?? [])) {
             return SkipReason::Keyword;
+        }
+        if ($passing) {
+            return SkipReason::KeywordInDescription;
         }
         if ($company && $profile->residence_country) {
             $fact = CompanyHiringFact::where('company_id', $company->id)
@@ -156,22 +170,5 @@ class Discovery
         }
 
         return null;
-    }
-
-    /**
-     * Whole-word, case-insensitive: "php" matches "PHP 8" and "php/laravel" but not "phpstorm".
-     *
-     * @param  array<int, string>  $keywords
-     */
-    private function mentionsAny(string $text, array $keywords): bool
-    {
-        foreach ($keywords as $keyword) {
-            $keyword = trim((string) $keyword);
-            if ($keyword !== '' && preg_match('/(?<![\pL\pN])'.preg_quote($keyword, '/').'(?![\pL])/iu', $text)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

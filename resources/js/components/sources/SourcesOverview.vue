@@ -3,6 +3,7 @@ import { Link, router } from '@inertiajs/vue3';
 import { ArrowRight, ExternalLink, Pencil, Plus, RefreshCw } from '@lucide/vue';
 import { computed } from 'vue';
 import HimalayasKeyWizard from '@/components/HimalayasKeyWizard.vue';
+import CompanyCount from '@/components/sources/CompanyCount.vue';
 import BoardLogo from '@/components/sources/BoardLogo.vue';
 import BoardProgress from '@/components/sources/BoardProgress.vue';
 import BoardSwitch from '@/components/sources/BoardSwitch.vue';
@@ -225,6 +226,11 @@ const dot: Record<ReturnType<typeof health>, [string, string]> = {
                 >
                     {{ b.last_error }}
                 </p>
+                <CompanyCount
+                    v-if="b.companies"
+                    :board="b.key"
+                    :companies="b.companies"
+                />
                 <HimalayasKeyWizard
                     v-if="b.api_key !== null"
                     :has-key="b.api_key"
@@ -248,7 +254,7 @@ const dot: Record<ReturnType<typeof health>, [string, string]> = {
         </div>
 
         <p class="text-xs text-muted-foreground">
-            Coming next: company career pages on Greenhouse, Lever and Ashby.
+            Coming next: company career pages on Lever.
         </p>
     </div>
 </template>

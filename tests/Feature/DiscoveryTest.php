@@ -98,6 +98,43 @@ it('files must-not keywords and companies known not to hire you as auto-skipped,
         ->and($byId['3']->assessments()->exists())->toBeTrue();
 });
 
+it('files a keyword only in the description as a passing mention, without a check', function () {
+    fakeRemotive([
+        remotiveJob(1, 'Presales Engineer', 'Twilio', '<p>Our SDKs: PHP, Java, Go.</p>'),
+        [...remotiveJob(2, 'Backend Engineer', 'Acme'), 'tags' => ['php']],
+        remotiveJob(3, 'Senior Laravel Developer', 'Beta'),
+    ]);
+
+    app(Discovery::class)->run(new Remotive);
+
+    $byId = JobPosting::all()->keyBy('external_id');
+    expect($byId['1']->skip_reason)->toBe(SkipReason::KeywordInDescription)
+        ->and($byId['1']->assessments()->exists())->toBeFalse()
+        ->and($byId['2']->skip_reason)->toBeNull()
+        ->and($byId['3']->skip_reason)->toBeNull();
+});
+
+it('keeps description matches from a board that searched by keyword', function () {
+    Http::fake(['himalayas.app/*' => Http::response(['jobs' => [himalayasJob('1', 'Backend Engineer', [])]])]);
+
+    app(Discovery::class)->run(new Himalayas);
+
+    expect(JobPosting::sole()->skip_reason)->toBeNull();
+});
+
+it('stores jobs named after a keyword before passing mentions when the run is full', function () {
+    fakeRemotive([
+        ...collect(range(1, Discovery::MAX_NEW))->map(fn ($i) => [...remotiveJob($i, "Account manager {$i}", "Co {$i}"),
+            'publication_date' => now()->subHours($i)->toIso8601String()])->all(),
+        [...remotiveJob(99, 'Laravel developer', 'Old Co'), 'publication_date' => now()->subDays(5)->toIso8601String()],
+    ]);
+
+    app(Discovery::class)->run(new Remotive);
+
+    expect(JobPosting::where('external_id', '99')->sole()->skip_reason)->toBeNull()
+        ->and(JobPosting::where('external_id', (string) Discovery::MAX_NEW)->exists())->toBeFalse();
+});
+
 it('checks a skipped job once the owner moves it back to the inbox', function () {
     fakeRemotive([remotiveJob(1, 'PHP developer for WordPress plugins')]);
     app(Discovery::class)->run(new Remotive);
@@ -180,7 +217,7 @@ it('queues every enabled board on schedule', function () {
 
     $this->artisan('jobs:discover')->assertSuccessful();
 
-    Queue::assertPushed(DiscoverJobs::class, 3);
+    Queue::assertPushed(DiscoverJobs::class, count(Boards::all()) - 1);
     Queue::assertNotPushed(DiscoverJobs::class, fn ($job) => $job->board === 'arbeitnow');
 });
 

@@ -10,6 +10,7 @@ import {
     Sparkles,
 } from '@lucide/vue';
 import HimalayasKeyWizard from '@/components/HimalayasKeyWizard.vue';
+import CompanyCount from '@/components/sources/CompanyCount.vue';
 import BoardLogo from '@/components/sources/BoardLogo.vue';
 import BoardProgress from '@/components/sources/BoardProgress.vue';
 import BoardSwitch from '@/components/sources/BoardSwitch.vue';
@@ -154,6 +155,12 @@ const stripe: Record<ReturnType<typeof health>, string> = {
                     <BoardSwitch :board="b" show-label />
                 </div>
 
+                <CompanyCount
+                    v-if="b.companies"
+                    :board="b.key"
+                    :companies="b.companies"
+                    class="sm:col-span-3"
+                />
                 <HimalayasKeyWizard
                     v-if="b.api_key !== null"
                     :has-key="b.api_key"
@@ -185,7 +192,7 @@ const stripe: Record<ReturnType<typeof health>, string> = {
         </ul>
 
         <p class="text-xs text-muted-foreground">
-            Coming next: company career pages on Greenhouse, Lever and Ashby.
+            Coming next: company career pages on Lever.
         </p>
     </div>
 </template>
