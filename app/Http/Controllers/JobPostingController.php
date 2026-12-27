@@ -10,6 +10,7 @@ use App\Enums\DescriptionFormat;
 use App\Enums\MailStatus;
 use App\Http\Requests\StoreJobPostingRequest;
 use App\Ingest\PageFetcher;
+use App\Ingest\PostingText;
 use App\Models\AppSetting;
 use App\Models\CvVersion;
 use App\Models\JobAssessment;
@@ -75,6 +76,7 @@ class JobPostingController extends Controller
                 'source' => $sourceName($jobPosting->source),
                 'also_seen' => array_map(fn (array $s) => ['source' => $sourceName($s['source']), 'url' => $s['url']], $jobPosting->also_seen ?? []),
                 'description' => $jobPosting->description,
+                'description_html' => PostingText::toHtml($jobPosting->description, $jobPosting->description_format),
                 'stage' => $jobPosting->stage->value,
                 'closed_reason' => $jobPosting->closed_reason?->value,
                 'step' => $jobPosting->step?->value,

@@ -91,7 +91,8 @@ Any shot option (`url`, `mode`, `storage`, `viewport`, `act`) can also be set pe
 
 **Marks**: prefer `p.getByTestId('…')` (it reads `data-test`): `job-card`, `verdict`, `lane-<stage>` (`lane-inbox`,
 `lane-to_apply`, …), `board-search`, `chip-<filter>`, `reply`, `reply-category`, `reply-badge`, `step-picker`,
-`layout-picker`, `waiting-replies`, `mail-account`, `last-check-result`. Otherwise `getByRole('button', { name })`
+`layout-picker`, `waiting-replies`, `mail-account`, `last-check-result`, `posting-description`,
+`posting-view` (Formatted / Original switch), `posting-formatted`, `posting-original`. Otherwise `getByRole('button', { name })`
 or `getByText`. A mark that isn't found lists what is on the page in `report.md`; add a `data-test` to the component
 when a mark needs one.
 

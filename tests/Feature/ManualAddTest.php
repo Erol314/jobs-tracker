@@ -88,3 +88,14 @@ it('redirects guests', function () {
     $this->get('/jobs/create')->assertRedirect('/login');
     $this->post('/jobs', ['text' => 'x'])->assertRedirect('/login');
 });
+
+it('shows the description formatted, next to the original text', function () {
+    $text = "Responsibilities\n\n- Build APIs\n\n- Ship fast";
+    $job = JobPosting::create(['description' => $text, 'source' => 'manual']);
+
+    $this->get("/jobs/{$job->id}")->assertInertia(fn ($page) => $page
+        ->where('job.description', $text)
+        ->where('job.description_html', implode("\n", [
+            '<h3>Responsibilities</h3>', '<ul>', '<li>Build APIs</li>', '<li>Ship fast</li>', '</ul>',
+        ])));
+});
