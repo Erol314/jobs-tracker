@@ -37,6 +37,8 @@ export type JobCardData = {
         closed_reason: string | null;
         rule: string;
     } | null;
+    /** Long in To apply (Settings → Automation). */
+    reminder?: boolean;
 };
 
 defineProps<{
@@ -155,6 +157,14 @@ const post = (route: { url: string; method: 'post' }) =>
                 title="An email that names this company, not read by Claude yet"
                 data-test="reply-badge"
                 >reply found</Badge
+            >
+            <Badge
+                v-if="card.reminder"
+                variant="outline"
+                class="border-amber-500 text-amber-600"
+                title="In To apply for a while: send the application or close it"
+                data-test="apply-reminder"
+                >apply soon</Badge
             >
         </div>
         <div

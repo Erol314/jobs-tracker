@@ -12,21 +12,28 @@ enum StageRule: string
     case EligibleFit = 'eligible_fit';
     /** A check says likely eligible, with a high fit: Inbox → To apply. */
     case LikelyFit = 'likely_fit';
+    /** Nothing happened in the Inbox for a long time: → Closed · not interested. */
+    case StaleInbox = 'stale_inbox';
     /** A "CV sent" entry or a "thanks for applying" email: → Applied. */
     case ApplicationSent = 'application_sent';
     /** A "thanks for applying" email while in Applied: step acknowledged. */
     case Acknowledged = 'acknowledged';
     /** An interview or test-task email: → Interviewing. */
     case Interview = 'interview';
+    /** No reply long after applying: → Closed · ghosted. */
+    case Ghosted = 'ghosted';
     /** An offer email: → Offer. */
     case Offer = 'offer';
     /** A rejection email: → Closed · rejected. */
     case Rejection = 'rejection';
+    /** Long in To apply: a reminder on the card, no move. */
+    case ApplyReminder = 'apply_reminder';
 
     public function defaultMode(): RuleMode
     {
         return match ($this) {
             self::EligibleFit, self::ApplicationSent, self::Acknowledged => RuleMode::Auto,
+            self::ApplyReminder => RuleMode::On,
             default => RuleMode::Suggest,
         };
     }
@@ -37,6 +44,9 @@ enum StageRule: string
         return match ($this) {
             self::EligibleFit => ['fit' => 70],
             self::LikelyFit => ['fit' => 80],
+            self::StaleInbox => ['days' => 30],
+            self::Ghosted => ['days' => 21],
+            self::ApplyReminder => ['days' => 14],
             default => [],
         };
     }
@@ -44,7 +54,9 @@ enum StageRule: string
     /** @return list<RuleMode> */
     public function modes(): array
     {
-        return [RuleMode::Off, RuleMode::Suggest, RuleMode::Auto];
+        return $this === self::ApplyReminder
+            ? [RuleMode::Off, RuleMode::On]
+            : [RuleMode::Off, RuleMode::Suggest, RuleMode::Auto];
     }
 
     /** What happens, for the settings page and the timeline, e.g. "eligible, fit ≥ 70". */
@@ -53,11 +65,14 @@ enum StageRule: string
         return match ($this) {
             self::EligibleFit => "eligible, fit ≥ {$fit}, hours fit",
             self::LikelyFit => "likely, fit ≥ {$fit}",
+            self::StaleInbox => "{$days} days untouched in Inbox",
             self::ApplicationSent => 'CV sent or "thanks for applying" email',
             self::Acknowledged => '"thanks for applying" email',
             self::Interview => 'interview or test-task email',
+            self::Ghosted => "{$days} days in Applied, no reply",
             self::Offer => 'offer email',
             self::Rejection => 'rejection email',
+            self::ApplyReminder => "{$days} days in To apply",
         };
     }
 

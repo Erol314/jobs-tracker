@@ -123,6 +123,7 @@ class BoardController extends Controller
                 'closed_reason' => $job->suggested_closed_reason?->value,
                 'rule' => $this->rules->label($job->suggested_rule),
             ],
+            'reminder' => $this->rules->needsReminder($job),
             'reply' => match (true) {
                 $job->replies_to_review > 0 => 'review',
                 $job->replies_waiting > 0 => 'waiting',

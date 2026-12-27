@@ -10,4 +10,6 @@ enum RuleMode: string
     case Suggest = 'suggest';
     /** Makes the move, logs it on the timeline and offers Undo. */
     case Auto = 'auto';
+    /** For a rule that only shows a reminder. */
+    case On = 'on';
 }

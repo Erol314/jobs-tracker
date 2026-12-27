@@ -17,6 +17,7 @@ use App\Models\AppSetting;
 use App\Models\JobPosting;
 use App\Models\MailMessage;
 use App\Models\User;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -282,6 +283,55 @@ describe('mail rules', function () {
     });
 });
 
+describe('daily rules', function () {
+    it('rule 4: suggests closing a job untouched in the Inbox', function () {
+        $old = JobPosting::create(['description' => 'x', 'stage_changed_at' => now()->subDays(31)]);
+        $fresh = JobPosting::create(['description' => 'x', 'stage_changed_at' => now()->subDays(5)]);
+        $noted = JobPosting::create(['description' => 'x', 'stage_changed_at' => now()->subDays(40)]);
+        $noted->events()->create(['type' => EventType::Note, 'occurred_at' => now()->subDays(2)]);
+
+        $this->artisan('jobs:stage-rules')->assertSuccessful();
+
+        expect($old->fresh()->suggested_stage)->toBe(Stage::Closed)
+            ->and($old->fresh()->suggested_closed_reason)->toBe(ClosedReason::NotInterested)
+            ->and($fresh->fresh()->suggested_stage)->toBeNull()
+            ->and($noted->fresh()->suggested_stage)->toBeNull();
+    });
+
+    it('rule 9 on Auto closes an application nobody answered as ghosted', function () {
+        rules(['ghosted' => ['mode' => 'auto', 'days' => 21]]);
+        $applied = fn () => JobPosting::create([
+            'description' => 'x', 'stage' => Stage::Applied, 'stage_changed_at' => now()->subDays(22),
+        ]);
+        $mail = fn (JobPosting $job, string $category, int $daysAgo) => MailMessage::factory()->create([
+            'job_posting_id' => $job->id, 'category' => $category, 'received_at' => now()->subDays($daysAgo),
+        ]);
+        $silent = $applied();
+        $mail($acked = $applied(), 'acknowledgement', 20);
+        $mail($answered = $applied(), 'question', 3);
+
+        $this->artisan('jobs:stage-rules')->assertSuccessful();
+
+        expect($silent->fresh()->closed_reason)->toBe(ClosedReason::Ghosted)
+            ->and($acked->fresh()->closed_reason)->toBe(ClosedReason::Ghosted) // "we got it" is not an answer
+            ->and($answered->fresh()->stage)->toBe(Stage::Applied);
+    });
+
+    it('rule 11: puts a reminder on a job long in To apply', function () {
+        JobPosting::create(['description' => 'x', 'stage' => Stage::ToApply, 'stage_changed_at' => now()->subDays(15)]);
+
+        $this->get('/board')->assertInertia(fn (Assert $page) => $page->where('lanes.to_apply.0.reminder', true));
+    });
+
+    it('is scheduled daily', function () {
+        $events = collect(app(Schedule::class)->events());
+
+        $daily = $events->first(fn ($e) => str_contains((string) $e->command, 'jobs:stage-rules'));
+
+        expect($daily?->expression)->toBe('0 0 * * *');
+    });
+});
+
 describe('Settings → Automation', function () {
     it('shows each rule with its mode and numbers', function () {
         $this->get('/settings/automation')->assertInertia(fn (Assert $page) => $page
@@ -303,11 +353,11 @@ describe('Settings → Automation', function () {
 
     it('refuses a mode the rule does not have, and a fit over 100', function () {
         $rules = collect(StageRules::load()->all())->map(fn ($r) => [...$r, 'mode' => $r['mode']->value])->all();
-        $rules['likely_fit']['mode'] = 'sometimes';
+        $rules['apply_reminder']['mode'] = 'auto';
         $rules['likely_fit']['fit'] = 101;
 
         $this->put('/settings/automation', ['rules' => $rules])
-            ->assertSessionHasErrors(['rules.likely_fit.mode', 'rules.likely_fit.fit']);
+            ->assertSessionHasErrors(['rules.apply_reminder.mode', 'rules.likely_fit.fit']);
     });
 
     it('applies the check rules once to the jobs already in the Inbox', function () {
