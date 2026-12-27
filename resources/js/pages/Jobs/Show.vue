@@ -4,6 +4,7 @@ import { Clock } from '@lucide/vue';
 import { computed, watch } from 'vue';
 import CopyValue from '@/components/CopyValue.vue';
 import InputError from '@/components/InputError.vue';
+import PostingDescription from '@/components/PostingDescription.vue';
 import ReplySuggestion from '@/components/ReplySuggestion.vue';
 import type { ReplyRow } from '@/components/ReplySuggestion.vue';
 import WaitingReplies from '@/components/WaitingReplies.vue';
@@ -95,6 +96,7 @@ const props = defineProps<{
         source: string;
         also_seen: { source: string; url: string }[];
         description: string;
+        description_html: string;
         stage: string;
         closed_reason: string | null;
         step: string | null;
@@ -700,11 +702,9 @@ const field =
             </ul>
         </section>
 
-        <section class="rounded-lg border bg-card p-4">
-            <h2 class="font-medium">Original description</h2>
-            <p class="mt-2 text-sm whitespace-pre-line">
-                {{ job.description }}
-            </p>
-        </section>
+        <PostingDescription
+            :html="job.description_html"
+            :text="job.description"
+        />
     </div>
 </template>
