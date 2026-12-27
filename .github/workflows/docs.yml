@@ -1,0 +1,28 @@
+name: docs
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  architecture:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # compares with the base branch
+
+      # Only warns: the job passes either way and is not a required check.
+      - name: Warn when code the architecture doc describes changes without it
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          changed=$(git diff --name-only "$BASE_SHA"...HEAD)
+          grep -qx docs/ARCHITECTURE.md <<<"$changed" && exit 0
+          hits=$(grep -E '^(app/(Jobs|Enums|Mcp|Mail|Discovery/Boards)/|database/migrations/|routes/)' <<<"$changed" || true)
+          [ -z "$hits" ] || echo "::warning title=docs/ARCHITECTURE.md not updated::$(echo $hits)"
