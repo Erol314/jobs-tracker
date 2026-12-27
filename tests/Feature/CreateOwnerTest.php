@@ -49,3 +49,12 @@ it('rejects an invalid email', function () {
     $this->artisan('app:create-owner', ['email' => 'not-an-email'])->assertExitCode(1);
     expect(User::count())->toBe(0);
 });
+
+it('rolls back the optional password without losing the owner', function () {
+    $user = User::factory()->withoutPassword()->create();
+    $migration = require database_path('migrations/2026_12_27_100000_make_password_optional.php');
+
+    $migration->down();
+    expect($user->fresh()?->password)->not->toBeNull();
+    $migration->up();
+});
