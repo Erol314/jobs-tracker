@@ -68,10 +68,13 @@ export const reasonLabel = (s: string | null | undefined) =>
 
 /** Badge colours for Claude's verdict on a job, on its card and its page. */
 export const eligibilityClass: Record<string, string> = {
-    eligible: 'bg-success text-success-foreground',
-    likely: 'border-success/50 bg-success-soft text-success',
-    unclear: 'border-warning/50 bg-warning-soft text-warning',
-    not_eligible: 'bg-danger text-danger-foreground',
+    eligible:
+        'border-verdict-eligible-border bg-verdict-eligible text-verdict-eligible-foreground',
+    likely: 'border-verdict-likely-border bg-verdict-likely text-verdict-likely-foreground',
+    unclear:
+        'border-verdict-unclear-border bg-verdict-unclear text-verdict-unclear-foreground',
+    not_eligible:
+        'border-verdict-not-eligible-border bg-verdict-not-eligible text-verdict-not-eligible-foreground',
 };
 
 /** Badge colours for a closed job: a good end in green, a bad one muted. */
