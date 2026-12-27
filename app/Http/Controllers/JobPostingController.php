@@ -6,6 +6,7 @@ use App\Assessment\Assessments;
 use App\Discovery\Boards;
 use App\Enums\AssessmentStatus;
 use App\Enums\ClosedReason;
+use App\Enums\DescriptionFormat;
 use App\Enums\MailStatus;
 use App\Http\Requests\StoreJobPostingRequest;
 use App\Ingest\PageFetcher;
@@ -37,14 +38,18 @@ class JobPostingController extends Controller
         }
 
         $text = $request->validated('text');
+        $format = DescriptionFormat::Text; // pasted by hand: formatted by guessing when shown
         if (blank($text)) {
-            $text = $fetcher->fetchText($url);
+            $text = $fetcher->fetchMarkdown($url);
             if ($text === null) {
                 return back()->withInput()->withErrors(['text' => "Couldn't read this page (login or JavaScript). Paste the job description."]);
             }
+            $format = DescriptionFormat::Markdown;
         }
 
-        $job = JobPosting::create(['url' => $url, 'description' => $text, 'source' => 'manual']);
+        $job = JobPosting::create([
+            'url' => $url, 'description' => $text, 'description_format' => $format, 'source' => 'manual',
+        ]);
         $assessment = Assessments::queue($job);
         if ($assessment->status === AssessmentStatus::Waiting && AppSetting::current()->auto_check_new_jobs) {
             Assessments::runInClaudeCode([$assessment->id]);

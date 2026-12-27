@@ -2,6 +2,7 @@
 
 use App\Discovery\Html;
 use App\Enums\DescriptionFormat;
+use App\Ingest\PageFetcher;
 use App\Ingest\PostingText;
 
 /*
@@ -72,6 +73,17 @@ it('renders pasted text safely, and Markdown it did not write itself', function 
     expectSafe(PostingText::toHtml($text, DescriptionFormat::Text));
     expectSafe(PostingText::toHtml($text, DescriptionFormat::Markdown));
 })->with([...$textPayloads, ...$htmlPayloads]);
+
+it('renders a fetched page safely', function () {
+    $posting = json_encode(['@type' => 'JobPosting', 'title' => '<img src=x onerror=alert(1)>[x](javascript:alert(1))',
+        'hiringOrganization' => ['name' => '<script>alert(1)</script>'],
+        'description' => str_repeat('<p>We build things.</p>', 30).'<img src=x onerror=alert(1)>']);
+
+    expectSafe(PostingText::toHtml(
+        PageFetcher::pageToMarkdown('<script type="application/ld+json">'.$posting.'</script>'),
+        DescriptionFormat::Markdown,
+    ));
+});
 
 it('shows an image as a link to it, so opening a job loads nothing from elsewhere', function () {
     expect(PostingText::toHtml('![logo](https://t.test/l.png) ![](https://t.test/p.gif)', DescriptionFormat::Markdown))

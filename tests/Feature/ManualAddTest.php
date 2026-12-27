@@ -1,6 +1,7 @@
 <?php
 
 use App\Assessment\ClaudeGateway;
+use App\Enums\DescriptionFormat;
 use App\Models\JobPosting;
 use App\Models\User;
 use Illuminate\Support\Facades\Http;
@@ -20,6 +21,7 @@ it('adds a job from pasted text', function () {
     $job = JobPosting::sole();
     $response->assertRedirect("/jobs/{$job->id}");
     expect($job->description)->toBe('Senior PHP developer, remote, contractors welcome.')
+        ->and($job->description_format)->toBe(DescriptionFormat::Text)
         ->and($job->source)->toBe('manual')
         ->and($job->url)->toBeNull()
         ->and($job->assessments()->count())->toBe(1);
@@ -32,7 +34,8 @@ it('adds a job from a url', function () use ($jobPage) {
 
     $job = JobPosting::sole();
     expect($job->url)->toBe('https://jobs.example.com/senior-php')
-        ->and($job->description)->toContain('Senior PHP Developer')
+        ->and($job->description)->toContain('## Senior PHP Developer')
+        ->and($job->description_format)->toBe(DescriptionFormat::Markdown)
         ->and($job->description)->not->toContain('SECRET-SCRIPT');
 });
 
