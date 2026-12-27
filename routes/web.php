@@ -3,6 +3,7 @@
 use App\Http\Controllers\AtsCompanyController;
 use App\Http\Controllers\BoardController;
 use App\Http\Controllers\CvVersionController;
+use App\Http\Controllers\EmailCodeController;
 use App\Http\Controllers\GmailConnectionController;
 use App\Http\Controllers\JobEventController;
 use App\Http\Controllers\JobEventFileController;
@@ -18,6 +19,11 @@ use App\Http\Controllers\SourceController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/board')->name('home');
+
+Route::middleware('guest')->group(function () {
+    Route::post('login/code', [EmailCodeController::class, 'send'])->name('email-code.send');
+    Route::post('login/code/check', [EmailCodeController::class, 'signIn'])->name('email-code.sign-in');
+});
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::redirect('dashboard', '/board')->name('dashboard');

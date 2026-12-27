@@ -1,6 +1,9 @@
 <script setup lang="ts">
-import { Form, Head } from '@inertiajs/vue3';
+import { Form, Head, setLayoutProps, useForm } from '@inertiajs/vue3';
+import { computed, ref, watch, watchEffect } from 'vue';
+import EmailCodeForm from '@/components/EmailCodeForm.vue';
 import InputError from '@/components/InputError.vue';
+import PasskeyVerify from '@/components/PasskeyVerify.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import TextLink from '@/components/TextLink.vue';
 import { Button } from '@/components/ui/button';
@@ -8,52 +11,141 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { codeSentTo } from '@/lib/codeSentTo';
+import { send, signIn } from '@/routes/email-code';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
-import PasskeyVerify from '@/components/PasskeyVerify.vue';
 
-defineOptions({
-    layout: {
-        title: 'Log in to your account',
-        description: 'Enter your email and password below to log in',
-    },
-});
-
-defineProps<{
+const props = defineProps<{
     status?: string;
+    code: { email: string; resendIn: number } | null;
+    /** False without a mail server: the code is then found where the app runs. */
+    reachesInbox: boolean;
+    hasPassword: boolean;
+    hasPasskeys: boolean;
     canResetPassword: boolean;
 }>();
+
+const step = ref<'email' | 'code' | 'password'>(props.code ? 'code' : 'email');
+const form = useForm({ email: props.code?.email ?? '' });
+// A code that ran out or was tried too often is gone: back to the first step, where the reason is shown.
+watch(
+    () => props.code,
+    (code) => {
+        if (step.value !== 'password') step.value = code ? 'code' : 'email';
+    },
+);
+const askForCode = () =>
+    form.submit(send(), { onSuccess: () => (step.value = 'code') });
+
+const heading = computed(() => {
+    if (step.value === 'code' && props.code)
+        return {
+            title: props.reachesInbox
+                ? 'Check your email'
+                : 'Look where the app runs',
+            description: codeSentTo(
+                props.code.email,
+                props.reachesInbox,
+                false,
+            ),
+        };
+    if (step.value === 'password')
+        return {
+            title: 'Sign in',
+            description: 'Enter your email and password.',
+        };
+
+    return {
+        title: 'Sign in',
+        description: 'Enter your email and get a 6-digit code.',
+    };
+});
+watchEffect(() => setLayoutProps(heading.value));
 </script>
 
 <template>
-    <Head title="Log in" />
+    <Head title="Sign in" />
 
     <div
         v-if="status"
-        class="mb-4 text-center text-sm font-medium text-green-600"
+        class="text-success mb-4 text-center text-sm font-medium"
     >
         {{ status }}
     </div>
 
-    <PasskeyVerify />
-
-    <Form
-        v-bind="store.form()"
-        :reset-on-success="['password']"
-        v-slot="{ errors, processing }"
-        class="flex flex-col gap-6"
+    <EmailCodeForm
+        v-if="step === 'code' && code"
+        :code="code"
+        :check="signIn()"
+        :resend="send()"
+        button="Sign in"
     >
-        <div class="grid gap-6">
+        <Button type="button" variant="ghost" size="sm" @click="step = 'email'">
+            Use another email
+        </Button>
+    </EmailCodeForm>
+
+    <template v-else>
+        <PasskeyVerify
+            v-if="hasPasskeys"
+            :separator="
+                step === 'email' ? 'Or with a code' : 'Or with a password'
+            "
+        />
+
+        <form
+            v-if="step !== 'password'"
+            class="grid gap-6"
+            @submit.prevent="askForCode"
+        >
             <div class="grid gap-2">
                 <Label for="email">Email address</Label>
                 <Input
                     id="email"
+                    v-model="form.email"
+                    v-focus
                     type="email"
                     name="email"
                     required
-                    v-focus
-                    :tabindex="1"
                     autocomplete="email"
+                    placeholder="email@example.com"
+                />
+                <InputError
+                    :message="form.errors.email ?? $page.props.errors.email"
+                />
+            </div>
+            <Button type="submit" class="w-full" :disabled="form.processing">
+                <Spinner v-if="form.processing" />
+                {{ reachesInbox ? 'Email me a code' : 'Get a code' }}
+            </Button>
+            <Button
+                v-if="hasPassword"
+                type="button"
+                variant="ghost"
+                @click="step = 'password'"
+            >
+                Use your password instead
+            </Button>
+        </form>
+
+        <Form
+            v-else
+            v-bind="store.form()"
+            :reset-on-success="['password']"
+            v-slot="{ errors, processing }"
+            class="grid gap-6"
+        >
+            <div class="grid gap-2">
+                <Label for="email">Email address</Label>
+                <Input
+                    id="email"
+                    v-model="form.email"
+                    type="email"
+                    name="email"
+                    required
+                    v-focus="!form.email"
+                    autocomplete="username"
                     placeholder="email@example.com"
                 />
                 <InputError :message="errors.email" />
@@ -66,7 +158,6 @@ defineProps<{
                         v-if="canResetPassword"
                         :href="request()"
                         class="text-sm"
-                        :tabindex="5"
                     >
                         Forgot your password?
                     </TextLink>
@@ -75,30 +166,30 @@ defineProps<{
                     id="password"
                     name="password"
                     required
-                    :tabindex="2"
+                    :autofocus="form.email !== ''"
                     autocomplete="current-password"
                     placeholder="Password"
                 />
                 <InputError :message="errors.password" />
             </div>
 
-            <div class="flex items-center justify-between">
-                <Label for="remember" class="flex items-center space-x-3">
-                    <Checkbox id="remember" name="remember" :tabindex="3" />
-                    <span>Remember me</span>
-                </Label>
-            </div>
+            <Label for="remember" class="flex items-center space-x-3">
+                <Checkbox id="remember" name="remember" />
+                <span>Remember me</span>
+            </Label>
 
             <Button
                 type="submit"
-                class="mt-4 w-full"
-                :tabindex="4"
+                class="w-full"
                 :disabled="processing"
                 data-test="login-button"
             >
                 <Spinner v-if="processing" />
-                Log in
+                Sign in
             </Button>
-        </div>
-    </Form>
+            <Button type="button" variant="ghost" @click="step = 'email'">
+                Use a code instead
+            </Button>
+        </Form>
+    </template>
 </template>

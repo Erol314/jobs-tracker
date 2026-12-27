@@ -4,6 +4,7 @@ import TextLink from '@/components/TextLink.vue';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { logout } from '@/routes';
+import { edit } from '@/routes/profile';
 import { send } from '@/routes/verification';
 
 defineOptions({
@@ -24,7 +25,7 @@ defineProps<{
 
     <div
         v-if="status === 'verification-link-sent'"
-        class="mb-4 text-center text-sm font-medium text-green-600"
+        class="text-success mb-4 text-center text-sm font-medium"
     >
         A new verification link has been sent to the email address you provided
         during registration.
@@ -40,6 +41,9 @@ defineProps<{
             Resend verification email
         </Button>
 
+        <TextLink :href="edit()" class="mx-auto block text-sm">
+            Wrong address? Change it
+        </TextLink>
         <TextLink :href="logout()" as="button" class="mx-auto block text-sm">
             Log out
         </TextLink>

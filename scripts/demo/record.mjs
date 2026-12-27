@@ -182,6 +182,7 @@ const helpers = {
 let failure = null;
 try {
     await page.goto('/login');
+    await page.click('text=Use your password instead');
     await page.fill('input[name=email]', EMAIL);
     await page.fill('input[name=password]', PASSWORD);
     await page.click('button[type=submit]');
