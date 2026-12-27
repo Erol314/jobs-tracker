@@ -64,7 +64,7 @@ const onKeydown = (e: KeyboardEvent) => {
 };
 
 // "/" anywhere on the page jumps to the search box, as on GitHub.
-useEventListener(document, 'keydown', (e: KeyboardEvent) => {
+useEventListener('keydown', (e: KeyboardEvent) => {
     const t = e.target as HTMLElement;
     if (
         e.key !== '/' ||
