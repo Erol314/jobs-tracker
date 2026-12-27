@@ -7,6 +7,7 @@ use App\Enums\AssessmentStatus;
 use App\Enums\RuleMode;
 use App\Enums\SkipReason;
 use App\Enums\Stage;
+use App\Enums\StageRule;
 use App\Models\AppSetting;
 use App\Models\JobPosting;
 use App\Models\User;
@@ -175,5 +176,47 @@ describe('suggestions on the card', function () {
         StageRules::load()->afterAssessment($job->fresh());
 
         expect($job->fresh()->suggested_stage)->toBeNull()->and($job->fresh()->stage)->toBe(Stage::Inbox);
+    });
+});
+
+describe('Settings → Automation', function () {
+    it('shows each rule with its mode and numbers', function () {
+        $this->get('/settings/automation')->assertInertia(fn (Assert $page) => $page
+            ->component('settings/Automation')
+            ->where('rules.0.key', 'eligible_fit')->where('rules.0.mode', 'auto')->where('rules.0.fit', 70)
+            ->where('existing', 0));
+    });
+
+    it('saves the modes and numbers', function () {
+        $rules = collect(StageRules::load()->all())->map(fn ($r) => [...$r, 'mode' => $r['mode']->value])->all();
+        $rules['eligible_fit'] = ['mode' => 'suggest', 'fit' => 85];
+
+        $this->put('/settings/automation', ['rules' => $rules])->assertSessionHasNoErrors();
+
+        $loaded = StageRules::load();
+        expect($loaded->mode(StageRule::EligibleFit))->toBe(RuleMode::Suggest)
+            ->and($loaded->number(StageRule::EligibleFit, 'fit'))->toBe(85);
+    });
+
+    it('refuses a mode the rule does not have, and a fit over 100', function () {
+        $rules = collect(StageRules::load()->all())->map(fn ($r) => [...$r, 'mode' => $r['mode']->value])->all();
+        $rules['likely_fit']['mode'] = 'sometimes';
+        $rules['likely_fit']['fit'] = 101;
+
+        $this->put('/settings/automation', ['rules' => $rules])
+            ->assertSessionHasErrors(['rules.likely_fit.mode', 'rules.likely_fit.fit']);
+    });
+
+    it('applies the check rules once to the jobs already in the Inbox', function () {
+        $match = checkedJob('eligible', 90);
+        $suggest = checkedJob('likely', 90);
+        checkedJob('eligible', 40);
+
+        $this->get('/settings/automation')->assertInertia(fn (Assert $page) => $page->where('existing', 2));
+        $this->post('/settings/automation/apply-existing')->assertRedirect();
+
+        expect($match->fresh()->stage)->toBe(Stage::ToApply)
+            ->and($suggest->fresh()->suggested_stage)->toBe(Stage::ToApply);
+        $this->get('/settings/automation')->assertInertia(fn (Assert $page) => $page->where('existing', 0));
     });
 });
