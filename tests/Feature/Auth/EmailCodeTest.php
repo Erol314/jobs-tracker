@@ -210,3 +210,15 @@ it('lets nobody in with a password when the account has none', function (string 
     $this->post('/login', ['email' => $user->email, 'password' => $password])->assertSessionHasErrors();
     $this->assertGuest();
 })->with(['', 'password']);
+
+it('keeps an owner without a password signed in after the session ends', function () {
+    $user = User::factory()->withoutPassword()->create();
+    $this->post('/login/code', ['email' => $user->email]);
+    $name = auth()->guard('web')->getRecallerName();
+    $cookie = $this->post('/login/code/check', ['code' => sentCode()])->getCookie($name, false)?->getValue();
+
+    $this->flushSession();
+    $this->app['auth']->forgetGuards();
+    $this->withUnencryptedCookie($name, (string) $cookie)->get('/board')->assertOk();
+    $this->assertAuthenticatedAs($user);
+});
