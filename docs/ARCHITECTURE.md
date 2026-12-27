@@ -355,7 +355,20 @@ erDiagram
         string category
         string suggested_stage
     }
+    ATS_COMPANIES {
+        string provider "greenhouse or ashby"
+        string token "the board's address"
+        string name
+        string origin "default or user"
+        bool enabled
+        datetime last_fetched_at
+        int misses "not found in a row"
+        datetime gone_at
+    }
 ```
+
+`ats_companies` is the list of company boards Greenhouse and Ashby are read from. It is linked to nothing: a job
+found there is stored like any other, under its board, and matched to `companies` by name.
 
 Tables from the Laravel starter kit (users, passkeys, cache, queue) are left out.
 
