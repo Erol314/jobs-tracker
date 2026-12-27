@@ -117,6 +117,14 @@ company whose SDKs include PHP), so such a job is filed as auto-skipped without 
 in its title or tags is checked. A company board is also only as wide as the company list: a company not on it is
 never seen.
 
+Descriptions are stored as text, so Claude and the board search read them as they are. Boards send HTML, which is
+kept as Markdown (headings, bold, lists and links survive); `description_format` says which of the two a job has. A
+job added by hand from a link reads the page's schema.org `JobPosting` (title, company, location, description),
+which most career sites carry for search engines, or else the page's main content as Firefox's Reader View would
+find it ([Readability](https://github.com/fivefilters/readability.php)); that is Markdown
+too. Text pasted by hand stays plain text, like every description saved before Markdown was kept. The job page shows
+either one formatted (plain text by guessing its headings and lists) with the original text one click away.
+
 ```mermaid
 flowchart TD
     A["Job board"] --> B{"Mentions a<br/>must-have<br/>keyword?"}
@@ -150,6 +158,11 @@ flowchart TD
 - Fetching, the keyword match, the duplicate check and the cheap checks:
   [`Discovery`](../app/Discovery/Discovery.php), with one client per board in
   [`app/Discovery/Boards`](../app/Discovery/Boards).
+- Descriptions: board HTML to Markdown in [`Html`](../app/Discovery/Html.php) (on
+  [league/html-to-markdown](https://github.com/thephpleague/html-to-markdown)); a job page read from a link in
+  [`PageFetcher`](../app/Ingest/PageFetcher.php); shown on the job page by
+  [`PostingText`](../app/Ingest/PostingText.php) and
+  [`PostingDescription.vue`](../resources/js/components/PostingDescription.vue).
 - What Claude is asked, and the shape of its answer: [`PromptBuilder`](../app/Assessment/PromptBuilder.php) and
   [`AssessmentSchema`](../app/Assessment/AssessmentSchema.php).
 - What happens with the answer: [`AssessmentRecorder`](../app/Assessment/AssessmentRecorder.php), which uses
@@ -326,6 +339,8 @@ erDiagram
         string title
         string url
         string source "board or manual"
+        text description
+        string description_format "markdown or text"
         json allowed_countries
         string stage
         string stage_set_by "owner or rule:<key>"
@@ -402,7 +417,9 @@ Tables from the Laravel starter kit (users, passkeys, cache, queue) are left out
 - **Skip, never delete.** Every automatic decision on a stored job is visible with its reason and can be undone.
   Only postings that can never fit the current profile (another trade, a country list without yours) are not stored.
 - **Posting and email text is untrusted.** It goes to Claude as data. Claude Code, when started by the app, gets only
-  this app's MCP tools: no shell, files or web.
+  this app's MCP tools: no shell, files or web. On the job page a description is HTML built by league/commonmark from
+  the stored text, with any HTML in the posting escaped, only http(s) and mailto links, and images shown as links
+  (`PostingTextSafetyTest` runs known XSS payloads through every path).
 - **Store as little mail as possible.** Read-only Gmail access, mail is searched only for companies applied to, and
   email bodies are never stored.
 - **One owner, one machine.** SQLite and a database queue: nothing to host, and the data stays on the owner's
@@ -416,7 +433,8 @@ Tables from the Laravel starter kit (users, passkeys, cache, queue) are left out
 ```
 app/
   Auth/         the owner's account and the emailed sign-in code
-  Discovery/    job board clients, keyword and location pre-filters, duplicate check
+  Discovery/    job board clients, keyword and location pre-filters, duplicate check, HTML to Markdown
+  Ingest/       a job added by hand: reading its page; formatting a description for the job page
   Assessment/   prompt, JSON schema, Claude gateway, Claude Code runner, fit score, recording results
   Location/     cities, regions, distance and time zone checks
   Cv/           CV text extraction, CV details and keyword suggestions
