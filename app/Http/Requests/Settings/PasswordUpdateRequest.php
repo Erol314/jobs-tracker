@@ -20,7 +20,7 @@ class PasswordUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'current_password' => $this->currentPasswordRules(),
+            ...($this->user()?->password === null ? [] : ['current_password' => $this->currentPasswordRules()]),
             'password' => $this->passwordRules(),
         ];
     }

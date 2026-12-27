@@ -29,22 +29,25 @@ class CreateOwner extends Command
             return self::FAILURE;
         }
 
-        $password = $this->secret('Password');
-        if ($password !== $this->secret('Confirm password')) {
-            $this->error('Passwords do not match.');
+        $password = $this->secret('Password (leave it empty to sign in with codes sent by email)');
+        if (filled($password)) {
+            if ($password !== $this->secret('Confirm password')) {
+                $this->error('Passwords do not match.');
 
-            return self::FAILURE;
-        }
-        if (! is_string($password) || strlen($password) < 8) {
-            $this->error('Password must be at least 8 characters.');
+                return self::FAILURE;
+            }
+            if (! is_string($password) || strlen($password) < 8) {
+                $this->error('Password must be at least 8 characters.');
 
-            return self::FAILURE;
+                return self::FAILURE;
+            }
         }
 
         // No mail server is assumed on a self-hosted install, so the owner starts verified.
+        $password = filled($password) ? $password : null;
         User::create(['name' => $this->option('name'), 'email' => $email, 'password' => $password])
             ->forceFill(['email_verified_at' => now()])->save();
-        $this->info("Owner {$email} created. Log in at ".url('/login'));
+        $this->info("Owner {$email} created. Sign in at ".url('/login'));
 
         return self::SUCCESS;
     }

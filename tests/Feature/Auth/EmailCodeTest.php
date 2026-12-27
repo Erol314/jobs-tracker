@@ -6,6 +6,7 @@ use App\Auth\CodeMail;
 use App\Auth\EmailCode;
 use App\Models\User;
 use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\Mailer\Exception\TransportException;
@@ -181,3 +182,31 @@ it('sends at most thirty codes an hour to one address, from anywhere', function 
     $this->flushSession()->post('/login/code', ['email' => 'owner@example.com'])->assertSessionHasErrors('email');
     Mail::assertSentCount(30);
 });
+
+it('lets an owner without a password confirm with a code, set a password and delete the account', function () {
+    $user = User::factory()->withoutPassword()->create();
+    $this->actingAs($user)->get('/settings/security')->assertRedirect(route('password.confirm'));
+    $new = ['password' => 'new-password', 'password_confirmation' => 'new-password'];
+    $this->put('/settings/password', $new)->assertRedirect(route('password.confirm'));
+    $this->delete('/settings/profile')->assertRedirect(route('password.confirm'));
+    expect($user->fresh()?->password)->toBeNull();
+
+    $this->get('/settings/security')->assertRedirect(route('password.confirm'));
+    $this->post('/user/confirm-code')->assertRedirect(route('password.confirm'));
+    Mail::assertSent(CodeMail::class, fn (CodeMail $mail) => $mail->hasTo($user->email));
+    $this->post('/user/confirm-code/check', ['code' => wrongCode()])->assertSessionHasErrors('code');
+    $this->post('/user/confirm-code/check', ['code' => sentCode()])->assertRedirect('/settings/security');
+
+    $this->put('/settings/password', $new)->assertSessionHasNoErrors();
+    expect(Hash::check('new-password', (string) $user->fresh()?->password))->toBeTrue();
+    $user->fresh()?->forceFill(['password' => null])->save();
+    $this->actingAs($user->fresh())->delete('/settings/profile')->assertRedirect('/');
+    expect(User::count())->toBe(0);
+});
+
+it('lets nobody in with a password when the account has none', function (string $password) {
+    $user = User::factory()->withoutPassword()->create();
+
+    $this->post('/login', ['email' => $user->email, 'password' => $password])->assertSessionHasErrors();
+    $this->assertGuest();
+})->with(['', 'password']);

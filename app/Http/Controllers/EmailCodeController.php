@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Auth\EmailCode;
 use App\Auth\OwnerAccount;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -13,7 +14,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Events\TwoFactorAuthenticationChallenged;
 
-/** Signing in with a code sent by email. */
+/** Signing in with a code sent by email, and confirming with one that it is still the owner at the keyboard. */
 class EmailCodeController extends Controller
 {
     public function send(Request $request): RedirectResponse
@@ -48,10 +49,33 @@ class EmailCodeController extends Controller
         return redirect()->intended(route('board'));
     }
 
+    public function sendConfirmation(Request $request): RedirectResponse
+    {
+        (new EmailCode(EmailCode::CONFIRM))->send($this->user($request)->email);
+
+        return to_route('password.confirm');
+    }
+
+    public function confirm(Request $request): RedirectResponse
+    {
+        $email = (new EmailCode(EmailCode::CONFIRM))->check($this->code($request));
+        if ($email !== $this->user($request)->email) { // changed since the code was sent
+            throw ValidationException::withMessages(['email' => 'Your address has changed. Get a new code.']);
+        }
+        $request->session()->passwordConfirmed();
+
+        return redirect()->intended(route('security.edit'));
+    }
+
     private function code(Request $request): string
     {
         $request->validate(['code' => ['required', 'string', 'max:20']]);
 
         return $request->string('code')->toString();
+    }
+
+    private function user(Request $request): User
+    {
+        return $request->user() ?? abort(401);
     }
 }
