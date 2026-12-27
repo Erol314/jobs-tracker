@@ -43,6 +43,12 @@ How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](d
 - **Watches Gmail for replies** (optional, read-only). Every hour it looks for mail naming a company you applied to.
   Claude says which application each email is about and what it is: a rejection, an interview invite, a test task,
   an offer. The reply goes on the job's timeline with a suggested stage change, which you accept with one click.
+- **Moves jobs for you** (Settings → Automation). Each rule is Off, Suggest or Auto, and you can change its numbers:
+  an eligible job with fit ≥ 70 goes to To apply, logging "CV sent" or a "thanks for applying" email moves it to
+  Applied, an interview, offer or rejection email suggests the next stage, and once a day jobs left 30 days in the
+  Inbox or 21 days in Applied without a reply are suggested for Closed. An automatic move is written on the timeline
+  and can be undone from the card. A rule never puts a job back where you moved it from, and never takes a job out of
+  Interviewing or Offer by itself.
 - **Reads your CV** (PDF, DOCX, ODT, Markdown or text), keeps versions, and extracts skills, languages and domains
   for matching.
 
