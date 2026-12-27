@@ -1,0 +1,138 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Enums\AssessmentStatus;
+use App\Enums\MailStatus;
+use App\Enums\ReplyCategory;
+use App\Mail\ReplyClassification;
+use App\Models\JobBoard;
+use App\Models\JobPosting;
+use App\Models\MailMessage;
+use InvalidArgumentException;
+
+/**
+ * Named sample states on top of the demo data, for screenshots and demo videos: `php artisan demo:state <name>`.
+ * Each state finds the demo jobs by company, so it works on any demo database the seeder made.
+ */
+final class DemoStates
+{
+    /** @var array<string, string> name => what it adds */
+    public const STATES = [
+        'verdicts' => "Claude's verdict on each demo job (the seeder adds it too)",
+        'checks' => 'a check waiting for the queue worker and one that failed',
+        'replies' => 'one sorted reply of every kind',
+        'source-error' => 'a job board whose last run failed',
+        'empty-board' => 'no jobs at all',
+    ];
+
+    public static function apply(string $name): void
+    {
+        match ($name) {
+            'verdicts' => self::verdicts(),
+            'checks' => self::checks(),
+            'replies' => self::replies(),
+            'source-error' => self::sourceError(),
+            'empty-board' => JobPosting::query()->delete(),
+            default => throw new InvalidArgumentException(
+                "Unknown demo state \"{$name}\". Known: ".implode(', ', array_keys(self::STATES)),
+            ),
+        };
+    }
+
+    /** One verdict of each kind. Jobs that already have a check keep it, so applying it twice changes nothing. */
+    private static function verdicts(): void
+    {
+        $verdicts = [
+            'Northwind Payments' => ['eligible', 86, 'Remote within the EU; contractors welcome.', 'remote_regions'],
+            'Contoso Logistics' => ['likely', 72, 'Remote in Europe, Serbia not named.', 'remote_regions'],
+            'Fabrikam Health' => ['unclear', 64, 'Hybrid in Belgrade; office days not given.', 'hybrid'],
+            'Tailspin Travel' => ['eligible', 91, 'Remote worldwide.', 'remote_worldwide'],
+            'Woodgrove Bank' => ['not_eligible', 58, 'On-site in Amsterdam, EU work permit required.', 'onsite'],
+        ];
+        foreach ($verdicts as $company => [$verdict, $fit, $reason, $remote]) {
+            $job = self::job($company);
+            if ($job === null || $job->assessments()->exists()) {
+                continue;
+            }
+            $job->assessments()->create([
+                'model' => 'claude-haiku-5-5', 'status' => AssessmentStatus::Done,
+                'eligibility' => $verdict, 'fit_score' => $fit,
+                'data' => [
+                    'eligibility' => ['verdict' => $verdict, 'reason' => $reason, 'quote' => "{$job->location_text}."],
+                    'remote_policy' => [
+                        'type' => $remote, 'allowed_regions' => $remote === 'remote_regions' ? ['EU'] : [],
+                    ],
+                    'contract_types' => ['employment', 'contractor'],
+                    'visa_sponsorship' => 'unknown', 'relocation' => 'unknown', 'languages_required' => ['English'],
+                    'salary' => ['min' => 4500, 'max' => 6000, 'currency' => 'EUR', 'period' => 'month'],
+                    'seniority' => 'senior',
+                    'requirements' => [
+                        self::requirement('PHP 8 and Laravel', 'must', 'skill', 'strong', 'Laravel 11 since 2021'),
+                        self::requirement('Vue 3', 'important', 'skill', 'strong', 'Vue 3, Inertia.js'),
+                        self::requirement('Payments domain', 'nice', 'domain', 'partial', 'invoicing and payments'),
+                    ],
+                    'domain_overlap' => [], 'red_flags' => [], 'fit_score' => $fit,
+                    'summary' => "{$job->title}: Laravel and Vue, a close match to the CV.",
+                    'company_fact' => null,
+                ],
+            ]);
+        }
+    }
+
+    private static function checks(): void
+    {
+        self::job('Northwind Payments')?->assessments()->create([
+            'model' => 'claude-haiku-5-5', 'status' => AssessmentStatus::Queued,
+        ]);
+        self::job('Contoso Logistics')?->assessments()->create([
+            'model' => 'claude-haiku-5-5', 'status' => AssessmentStatus::Failed,
+            'error' => 'Claude Code stopped after 10 minutes without an answer.',
+        ]);
+    }
+
+    private static function replies(): void
+    {
+        $jobs = ReplyClassification::activeJobs();
+        $job = fn (string $company) => $jobs->first(fn (JobPosting $j) => $j->company?->name === $company);
+        $replies = [
+            [ReplyCategory::Acknowledgement, 'Contoso Logistics', 'Application received', 'Confirms it arrived.'],
+            [ReplyCategory::Rejection, 'Fabrikam Health', 'Your application', 'Went with another candidate this time.'],
+            [ReplyCategory::Assessment, 'Northwind Payments', 'Take-home task', 'A 3-hour Laravel task.'],
+            [ReplyCategory::Offer, 'Tailspin Travel', 'Your offer', 'Offers 5,800 EUR a month, contractor.'],
+            [ReplyCategory::Question, 'Northwind Payments', 'A quick question', 'Asks for the earliest start date.'],
+        ];
+        foreach ($replies as $i => [$category, $company, $subject, $summary]) {
+            $id = 'demo-state-'.($i + 1);
+            $message = MailMessage::create([
+                'provider' => 'gmail', 'provider_message_id' => $id, 'thread_id' => $id,
+                'from_name' => "{$company} Hiring",
+                'from_email' => 'jobs@'.strtolower(strtok($company, ' ')).'.example',
+                'subject' => $subject, 'snippet' => $summary, 'received_at' => now()->subHours($i + 4),
+                'status' => MailStatus::Waiting,
+            ]);
+            $answer = ['job_id' => $job($company)?->id, 'category' => $category->value, 'summary' => $summary];
+            ReplyClassification::save($message, $answer, $jobs);
+        }
+    }
+
+    private static function sourceError(): void
+    {
+        JobBoard::for('remoteok')->update([
+            'last_run_at' => now()->subHour(), 'last_error' => 'Remote OK answered 503 Service Unavailable.',
+            'last_found' => 0, 'last_matched' => 0, 'last_added' => 0,
+        ]);
+    }
+
+    /** @return array{text: string, importance: string, category: string, match: string, evidence: string} */
+    private static function requirement(
+        string $text, string $importance, string $category, string $match, string $evidence,
+    ): array {
+        return compact('text', 'importance', 'category', 'match', 'evidence');
+    }
+
+    private static function job(string $company): ?JobPosting
+    {
+        return JobPosting::whereRelation('company', 'name', $company)->orderBy('id')->first();
+    }
+}

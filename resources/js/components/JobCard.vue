@@ -47,7 +47,10 @@ const label = (v: string) => v.replaceAll('_', ' ');
 </script>
 
 <template>
-    <div class="rounded-md border bg-card p-3 text-sm shadow-xs">
+    <div
+        class="rounded-md border bg-card p-3 text-sm shadow-xs"
+        data-test="job-card"
+    >
         <Link :href="show(card.id)" class="font-medium hover:underline">
             <HighlightText
                 :text="card.title ?? 'Untitled job'"
@@ -82,6 +85,7 @@ const label = (v: string) => v.replaceAll('_', ' ');
             <Badge
                 v-if="card.eligibility"
                 :class="eligibilityClass[card.eligibility]"
+                data-test="verdict"
                 >{{ label(card.eligibility) }}</Badge
             >
             <Badge

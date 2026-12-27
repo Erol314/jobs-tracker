@@ -1,0 +1,52 @@
+<?php
+
+use Illuminate\Support\Facades\DB;
+
+beforeEach(function () {
+    $this->demoFile = tempnam(sys_get_temp_dir(), 'demo-db-');
+    config(['database.connections.demo.database' => $this->demoFile]);
+    $this->artisan('demo:reset')->assertSuccessful();
+    $this->demo = DB::connection('demo');
+});
+
+afterEach(function () {
+    DB::purge('demo');
+    @unlink($this->demoFile);
+});
+
+it('adds named states to the demo database only', function () {
+    $default = config('database.default');
+
+    $this->artisan('demo:state', ['names' => ['checks', 'replies', 'source-error']])->assertSuccessful();
+
+    $demo = DB::connection('demo');
+    $statuses = $demo->table('job_assessments')->pluck('status')->countBy()->all();
+    $categories = $demo->table('mail_messages')->whereNotNull('category')
+        ->distinct()->pluck('category')->sort()->values();
+
+    expect($statuses)->toMatchArray(['queued' => 1, 'failed' => 1])
+        ->and($categories->all())
+        ->toBe(['acknowledgement', 'assessment', 'interview', 'offer', 'other', 'question', 'rejection'])
+        ->and($demo->table('job_boards')->where('key', 'remoteok')->value('last_error'))->toContain('503')
+        ->and(config('database.default'))->toBe($default)
+        ->and(DB::table('job_assessments')->count())->toBe(0);
+});
+
+it('keeps the verdicts the seeder made when verdicts is applied again', function () {
+    $before = DB::connection('demo')->table('job_assessments')->count();
+
+    $this->artisan('demo:state', ['names' => ['verdicts']])->assertSuccessful();
+
+    expect(DB::connection('demo')->table('job_assessments')->count())->toBe($before);
+});
+
+it('empties the board', function () {
+    $this->artisan('demo:state', ['names' => ['empty-board']])->assertSuccessful();
+
+    expect(DB::connection('demo')->table('job_postings')->count())->toBe(0);
+});
+
+it('lists the states and refuses an unknown one', function () {
+    $this->artisan('demo:state', ['--list' => true])->expectsOutputToContain('source-error')->assertSuccessful();
+    $this->artisan('demo:state', ['names' => ['nope']])->expectsOutputToContain('Unknown state: nope')->assertFailed();
+});

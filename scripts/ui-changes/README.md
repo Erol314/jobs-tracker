@@ -1,0 +1,105 @@
+# UI changes: before / after screenshots
+
+A page per UI change: the same screens on the base branch and on yours, numbered marks with notes and links to the code,
+a text report and one small contact sheet. On the demo database only: never real data.
+
+```sh
+npm run ui-changes -- <feature>              # before + after + report + contact sheet + page
+npm run ui-changes -- <feature> check        # quick: load every shot, find every mark, no screenshots
+npm run ui-changes -- <feature> check before # the same on the base branch
+npm run ui-changes -- <feature> after        # re-shoot only your side (then the page is rebuilt)
+npm run ui-changes -- <feature> build        # only rebuild report.md, contact.png and index.html
+npm run ui-changes -- clean                  # remove the cached "before" worktrees
+```
+
+Output goes to `ui-changes/<feature>/` in the repo you run it from (git-ignored): `{before,after}-<shot>.png`,
+`report.md`, `contact.png`, `index.html`. The exit code is 1 when a page fails or a mark is missing.
+
+How it runs:
+
+- **Any worktree, dirty or not.** "after" is the tree you run it from, uncommitted changes included. "before" is a
+  worktree of the spec's `base` (default `origin/main`) in `~/.cache/ui-changes/`, kept per commit (assets built once).
+  Your checkout is never switched, so it's safe while the live app or another session uses it.
+- Each side gets a free port and its own demo database (`database/demo.sqlite` of its tree): `demo:reset`, then the
+  spec's `seed` states. A base without `demo:state` gets the states from this tree's code.
+- Assets: the Vite dev server when this tree runs one (`public/hot`), otherwise `vp build`.
+
+## Spec
+
+`ui-changes/<feature>/spec.mjs`:
+
+```js
+export default {
+    title: 'Verdict badges',
+    summary: '<p>What changed and why, for the page.</p>', // HTML
+    // base: 'origin/main',
+    seed: ['checks'], // demo:state names, on both sides (php artisan demo:state --list)
+    shots: [
+        {
+            name: 'board', // file names: before-board.png, after-board.png
+            title: 'Board, dark',
+            description: 'One line under the title.',
+            url: '/board', // or (ctx) => `/jobs/${ctx.job}`
+            mode: 'dark', // light (default) | dark
+            storage: { 'sources-layout': 'overview' }, // localStorage before the page loads
+            // viewport: { width: 1400, height: 900 },
+            // act: async (page, ctx) => {},             // clicks before the shot
+            before: {
+                marks: [
+                    {
+                        n: 1,
+                        on: (p) => p.getByTestId('verdict'),
+                        title: 'Old badge',
+                        text: 'Why it matters.',
+                    },
+                ],
+            },
+            after: {
+                marks: [
+                    {
+                        n: 1,
+                        on: (p) => p.getByTestId('verdict'),
+                        title: 'New badge',
+                        text: '…',
+                        code: [
+                            {
+                                file: 'resources/js/lib/stages.ts',
+                                find: 'eligibilityClass',
+                                label: 'stages.ts',
+                            },
+                        ],
+                    },
+                ],
+            },
+            // before: null → the screen is new; give `missing: 'Not on this screen before.'` instead
+        },
+    ],
+    // setup({ tinker, fixtures, side }) { return ctx },  cleanup({ tinker, ctx, side }) {}
+};
+```
+
+Any shot option (`url`, `mode`, `storage`, `viewport`, `act`) can also be set per side, inside `before` / `after`.
+
+## What the app offers
+
+**Demo data** (`demo:reset`): demo user, CV, profile; jobs at Northwind Payments (eligible), Contoso Logistics
+(likely), Fabrikam Health (unclear, To apply), Tailspin Travel (eligible, Applied, an interview reply), Litware Media
+(skipped: keyword), Woodgrove Bank (skipped: not eligible); a Gmail account with 3 replies.
+
+**States** (`seed`, see `database/seeders/DemoStates.php`): `verdicts`, `checks` (one waiting, one failed),
+`replies` (one of every kind), `source-error` (Remote OK failed), `empty-board`.
+
+**Marks**: prefer `p.getByTestId('…')` (it reads `data-test`): `job-card`, `verdict`, `lane-<stage>` (`lane-inbox`,
+`lane-to_apply`, …), `board-search`, `chip-<filter>`, `reply`, `reply-category`, `reply-badge`, `step-picker`,
+`layout-picker`, `waiting-replies`, `mail-account`, `last-check-result`. Otherwise `getByRole('button', { name })`
+or `getByText`. A mark that isn't found lists what is on the page in `report.md`; add a `data-test` to the component
+when a mark needs one.
+
+**localStorage keys**: `appearance` (use `mode`), `sources-layout` (`cards` | `list` | `overview`),
+`himalayas-key-not-now`, `gmail-setup-step`.
+
+## Gotchas
+
+- Everything a spec's `setup` writes through `tinker` goes to that side's demo database and storage folder.
+- When `composer.lock` differs between the sides, "before" runs with your `vendor/` (a warning says so).
+- Playwright uses its own Chromium, or the newest one in `~/.cache/ms-playwright` when its version isn't installed.

@@ -47,7 +47,7 @@ return [
         // Sample data for demo videos and screenshots (php artisan demo:reset), never the owner's own data.
         'demo' => [
             'driver' => 'sqlite',
-            'database' => database_path('demo.sqlite'),
+            'database' => env('DEMO_DATABASE', database_path('demo.sqlite')),
             'prefix' => '',
             'foreign_key_constraints' => true,
         ],
