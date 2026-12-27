@@ -61,7 +61,10 @@ const post = (route: { url: string; method: 'post' }) =>
 </script>
 
 <template>
-    <div class="rounded-md border bg-card p-3 text-sm shadow-xs">
+    <div
+        class="rounded-md border bg-card p-3 text-sm shadow-xs"
+        data-test="job-card"
+    >
         <Link :href="show(card.id)" class="font-medium hover:underline">
             <HighlightText
                 :text="card.title ?? 'Untitled job'"
@@ -96,6 +99,7 @@ const post = (route: { url: string; method: 'post' }) =>
             <Badge
                 v-if="card.eligibility"
                 :class="eligibilityClass[card.eligibility]"
+                data-test="verdict"
                 >{{ label(card.eligibility) }}</Badge
             >
             <Badge

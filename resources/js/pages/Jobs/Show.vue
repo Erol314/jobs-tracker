@@ -347,6 +347,7 @@ const field =
                 <Badge
                     v-if="assessment?.eligibility"
                     :class="eligibilityClass[assessment.eligibility]"
+                    data-test="verdict"
                     >{{ label(assessment.eligibility) }}</Badge
                 >
                 <Badge

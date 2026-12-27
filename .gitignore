@@ -44,3 +44,6 @@ yarn-error.log
 /opencode.json
 /opencode.jsonc
 /.superpowers
+
+# Before/after screenshots of UI changes (scripts/ui-changes)
+/ui-changes/

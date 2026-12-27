@@ -26,7 +26,9 @@ it('fills the demo database with sample data and leaves the main one alone', fun
         ->and($demo->table('users')->pluck('email')->all())->toBe([DemoSeeder::EMAIL])
         ->and($demo->table('cv_versions')->whereNotNull('details')->whereNotNull('keyword_suggestions')->count())->toBe(1)
         ->and($demo->table('profiles')->value('residence_country'))->toBe('RS')
-        ->and($demo->table('job_postings')->count())->toBe(5);
+        ->and($demo->table('job_postings')->count())->toBe(6)
+        ->and($demo->table('job_assessments')->orderBy('eligibility')->pluck('eligibility')->unique()->values()->all())
+        ->toBe(['eligible', 'likely', 'not_eligible', 'unclear']);
 });
 
 it('refuses to run in production', function () {

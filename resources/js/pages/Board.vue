@@ -169,6 +169,7 @@ const restore = (id: number) =>
             <section
                 v-for="{ key, title, hint } in STAGES"
                 :key="key"
+                :data-test="`lane-${key}`"
                 class="flex w-64 shrink-0 flex-col gap-2 rounded-lg bg-muted/50 p-2"
             >
                 <h2 class="flex items-center gap-1 px-1 text-sm font-medium">

@@ -17,7 +17,10 @@ use App\Models\Profile;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
-/** Made-up sample data for demo videos (php artisan demo:reset): a PHP developer in Belgrade and a few jobs. */
+/**
+ * Made-up sample data for demo videos and screenshots (php artisan demo:reset): a PHP developer in Belgrade, a few jobs
+ * with Claude's verdicts, replies. More states on demand: DemoStates (php artisan demo:state).
+ */
 class DemoSeeder extends Seeder
 {
     public const EMAIL = 'demo@example.test';
@@ -112,6 +115,7 @@ class DemoSeeder extends Seeder
             ]);
         }
 
+        DemoStates::apply('verdicts');
         $this->replies();
     }
 
@@ -124,6 +128,7 @@ class DemoSeeder extends Seeder
             ['Full-Stack Developer (Laravel + Vue)', 'Fabrikam Health', 'Hybrid, Belgrade', Stage::ToApply, null],
             ['Senior PHP Engineer', 'Tailspin Travel', 'Remote (worldwide)', Stage::Applied, null],
             ['WordPress Developer', 'Litware Media', 'Remote', Stage::Inbox, SkipReason::Keyword],
+            ['PHP Developer', 'Woodgrove Bank', 'On-site, Amsterdam', Stage::Inbox, SkipReason::NotEligible],
         ];
     }
 
