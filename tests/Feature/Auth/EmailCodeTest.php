@@ -2,8 +2,10 @@
 
 use App\Auth\CodeMail;
 use App\Auth\EmailCode;
+use App\Models\AppSetting;
 use App\Models\User;
 use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\Mailer\Exception\TransportException;
@@ -21,6 +23,24 @@ function wrongCode(): string
 {
     return sentCode() === '000000' ? '000001' : '000000';
 }
+
+it('makes the account of the first person, without a password', function () {
+    $this->get('/login')->assertInertia(fn (Assert $page) => $page->component('auth/Login')
+        ->where('newOwner', 'here')->where('code', null)->where('hasPasskeys', false)->where('hasPassword', false));
+
+    $this->post('/login/code', ['email' => 'Ada.Lovelace@Example.com'])->assertRedirect('/login');
+    Mail::assertSent(CodeMail::class, fn (CodeMail $mail) => $mail->hasTo('ada.lovelace@example.com')
+        && $mail->hasSubject($mail->code.' is your '.config('app.name').' code'));
+    $this->get('/login')->assertInertia(fn (Assert $page) => $page->where('code.email', 'ada.lovelace@example.com'));
+    expect(User::count())->toBe(0);
+
+    $this->post('/login/code/check', ['code' => sentCode()])->assertRedirect('/board');
+    $user = User::sole();
+    $this->assertAuthenticatedAs($user);
+    expect($user->only('name', 'email', 'password'))
+        ->toBe(['name' => 'Ada Lovelace', 'email' => 'ada.lovelace@example.com', 'password' => null])
+        ->and($user->hasVerifiedEmail())->toBeTrue();
+});
 
 it('signs the owner in, back to the page they wanted, and keeps them signed in', function () {
     $user = User::factory()->create(['email' => 'Me@Example.com']); // as an older app:create-owner stored it
@@ -43,6 +63,23 @@ it('sends nothing to a stranger and lets nobody else in, but looks the same', fu
     $this->post('/login/code/check', ['code' => '123456'])->assertSessionHasErrors('code');
     expect(User::count())->toBe(1);
     $this->assertGuest();
+});
+
+it('makes one account when two people ask at the same time', function () {
+    $this->post('/login/code', ['email' => 'second@example.com']);
+    User::factory()->create();
+
+    $this->post('/login/code/check', ['code' => sentCode()])->assertSessionHasErrors('email');
+    expect(User::count())->toBe(1);
+    $this->assertGuest();
+});
+
+it('does not hand the data of a deleted account to the next visitor', function () {
+    AppSetting::current()->update(['claude_api_key' => 'sk-secret']);
+    $this->get('/login')->assertInertia(fn (Assert $page) => $page->where('newOwner', 'terminal'));
+
+    $this->post('/login/code', ['email' => 'next@example.com']);
+    Mail::assertNothingSent();
 });
 
 it('gives up a code after five wrong tries, and every code after thirty', function () {
@@ -137,6 +174,27 @@ it('writes the code where the app runs only when there is no mail server', funct
         ->assertDontSee(sentCode());
     unlink($log);
 })->with([['log', true], ['smtp', false]]);
+
+it('lets an owner without a password confirm with a code, set a password and delete the account', function () {
+    $user = User::factory()->withoutPassword()->create();
+    $this->actingAs($user)->get('/settings/security')->assertRedirect(route('password.confirm'));
+    $new = ['password' => 'new-password', 'password_confirmation' => 'new-password'];
+    $this->put('/settings/password', $new)->assertRedirect(route('password.confirm'));
+    $this->delete('/settings/profile')->assertRedirect(route('password.confirm'));
+    expect($user->fresh()?->password)->toBeNull();
+
+    $this->get('/settings/security')->assertRedirect(route('password.confirm'));
+    $this->post('/user/confirm-code')->assertRedirect(route('password.confirm'));
+    Mail::assertSent(CodeMail::class, fn (CodeMail $mail) => $mail->hasTo($user->email));
+    $this->post('/user/confirm-code/check', ['code' => wrongCode()])->assertSessionHasErrors('code');
+    $this->post('/user/confirm-code/check', ['code' => sentCode()])->assertRedirect('/settings/security');
+
+    $this->put('/settings/password', $new)->assertSessionHasNoErrors();
+    expect(Hash::check('new-password', (string) $user->fresh()?->password))->toBeTrue();
+    $user->fresh()?->forceFill(['password' => null])->save();
+    $this->actingAs($user->fresh())->delete('/settings/profile')->assertRedirect('/');
+    expect(User::count())->toBe(0);
+});
 
 /** A stranger at another IP address asks for codes for the owner's address and guesses each one wrong. */
 function strangerGuesses(int $codes): void

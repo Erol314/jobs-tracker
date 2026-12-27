@@ -80,12 +80,12 @@ Requirements: PHP 8.3+, Composer, Node 22+.
 git clone https://github.com/Erol314/jobs-tracker.git
 cd jobs-tracker
 composer setup                         # installs dependencies, creates .env and the SQLite database, builds assets
-php artisan app:create-owner you@example.com --name="Your Name"
 composer dev                           # web server, queue worker and Vite
 ```
 
-Open http://localhost:8000 and sign in with your email: the 6-digit code is in the window where `composer dev` runs,
-until you [let the app send email](#getting-the-codes-by-email). Then:
+Open http://localhost:8000 and enter your email: the first person to do so becomes the owner. There is no password to
+make up. The 6-digit code that signs you in is in the window where `composer dev` runs, until you
+[let the app send email](#getting-the-codes-by-email). Then:
 
 1. **Job profile:** where you live, citizenships, how you can be hired, work modes, keywords.
 2. **CV:** upload your CV.
@@ -99,17 +99,17 @@ claude mcp add jobs-tracker -- php /path/to/jobs-tracker/artisan mcp:start jobs-
 ```
 
 To fetch jobs and check Gmail on a schedule, run Laravel's scheduler (`php artisan schedule:work`, or a cron entry for
-`schedule:run`). This app has a single owner per install: public registration is disabled.
+`schedule:run`).
 
 ### Signing in
 
 - **With a code (the default).** Enter your email, type in the 6 digits. A code works once, for 10 minutes, in the
   browser that asked for it, and is given up after 5 wrong tries. You stay signed in until you sign out.
-- **With your password:** "Use your password instead" on the sign-in page.
 - **With a passkey** (fingerprint, face or PIN): add one under Settings → Security. The button appears once you have.
+- **With a password**, if you set one there. Two-factor codes, when switched on, are asked after a code as well.
 
-Two-factor codes, when switched on, are asked after a code as well. Other addresses than the owner's get no code, but
-the page looks the same for them.
+There is one owner per install, because the jobs, CV and keys in it belong to whoever signs in. After the first person,
+other addresses get no code. An owner can also be made in the terminal: `php artisan app:create-owner you@example.com`.
 
 ### Getting the codes by email
 
@@ -125,8 +125,8 @@ MAIL_PASSWORD="the app password"
 MAIL_FROM_ADDRESS="you@gmail.com"
 ```
 
-If email ever stops working, sign in with your password, or set `MAIL_MAILER=log` and start the app again: the code is
-then back in that window, and at the end of `storage/logs/laravel.log`.
+If email ever stops working and you have no passkey or password, set `MAIL_MAILER=log` and start the app again: the code
+is then back in that window, and at the end of `storage/logs/laravel.log`.
 
 ### Watching Gmail for replies
 

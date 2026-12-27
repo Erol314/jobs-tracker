@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Auth\OwnerAccount;
 use App\Models\User;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -9,7 +10,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Validator;
 
 #[Signature('app:create-owner {email} {--name=Owner}')]
-#[Description('Create the single owner account of this install (public registration is disabled)')]
+#[Description('Create the single owner account of this install in the terminal, instead of on the sign-in page')]
 class CreateOwner extends Command
 {
     public function handle(): int
@@ -27,22 +28,22 @@ class CreateOwner extends Command
             return self::FAILURE;
         }
 
-        $password = $this->secret('Password');
-        if ($password !== $this->secret('Confirm password')) {
-            $this->error('Passwords do not match.');
+        $password = $this->secret('Password (leave it empty to sign in with codes sent by email)');
+        if (filled($password)) {
+            if ($password !== $this->secret('Confirm password')) {
+                $this->error('Passwords do not match.');
 
-            return self::FAILURE;
+                return self::FAILURE;
+            }
+            if (strlen((string) $password) < 8) {
+                $this->error('Password must be at least 8 characters.');
+
+                return self::FAILURE;
+            }
         }
-        if (strlen((string) $password) < 8) {
-            $this->error('Password must be at least 8 characters.');
 
-            return self::FAILURE;
-        }
-
-        // No mail server is assumed on a self-hosted install, so the owner starts verified.
-        User::create(['name' => $this->option('name'), 'email' => $email, 'password' => $password])
-            ->forceFill(['email_verified_at' => now()])->save();
-        $this->info("Owner {$email} created. Log in at ".url('/login'));
+        OwnerAccount::create($email, $this->option('name'), $password ?: null);
+        $this->info("Owner {$email} created. Sign in at ".url('/login'));
 
         return self::SUCCESS;
     }

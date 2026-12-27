@@ -23,6 +23,8 @@ defineOptions({
     },
 });
 
+defineProps<{ hasPassword: boolean }>();
+
 const page = usePage();
 const user = computed(() => page.props.auth.user);
 </script>
@@ -101,5 +103,5 @@ const user = computed(() => page.props.auth.user);
         </Form>
     </div>
 
-    <DeleteUser />
+    <DeleteUser :has-password="hasPassword" />
 </template>

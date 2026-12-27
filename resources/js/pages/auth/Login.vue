@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Form, Head, setLayoutProps, useForm } from '@inertiajs/vue3';
 import { computed, ref, watch, watchEffect } from 'vue';
+import CopyValue from '@/components/CopyValue.vue';
 import EmailCodeForm from '@/components/EmailCodeForm.vue';
 import InputError from '@/components/InputError.vue';
 import PasskeyVerify from '@/components/PasskeyVerify.vue';
@@ -21,6 +22,8 @@ const props = defineProps<{
     code: { email: string; resendIn: number } | null;
     /** False without a mail server: the code is then found where the app runs. */
     reachesInbox: boolean;
+    /** Set while the app has no account: made "here" with a code, or only in the "terminal". */
+    newOwner: 'here' | 'terminal' | null;
     hasPassword: boolean;
     hasPasskeys: boolean;
     canResetPassword: boolean;
@@ -39,6 +42,12 @@ const askForCode = () =>
     form.submit(send(), { onSuccess: () => (step.value = 'code') });
 
 const heading = computed(() => {
+    if (props.newOwner === 'terminal')
+        return {
+            title: 'This app has no account',
+            description:
+                'It still holds the data of the one that was deleted. To make a new one, run this in the app’s folder:',
+        };
     if (step.value === 'code' && props.code)
         return {
             title: props.reachesInbox
@@ -47,7 +56,7 @@ const heading = computed(() => {
             description: codeSentTo(
                 props.code.email,
                 props.reachesInbox,
-                false,
+                props.newOwner === 'here',
             ),
         };
     if (step.value === 'password')
@@ -56,16 +65,22 @@ const heading = computed(() => {
             description: 'Enter your email and password.',
         };
 
-    return {
-        title: 'Sign in',
-        description: 'Enter your email and get a 6-digit code.',
-    };
+    return props.newOwner === 'here'
+        ? {
+              title: 'Welcome',
+              description:
+                  'Enter your email to make your account. A 6-digit code proves that it is yours, so no password.',
+          }
+        : {
+              title: 'Sign in',
+              description: 'Enter your email and get a 6-digit code.',
+          };
 });
 watchEffect(() => setLayoutProps(heading.value));
 </script>
 
 <template>
-    <Head title="Sign in" />
+    <Head :title="newOwner ? 'Welcome' : 'Sign in'" />
 
     <div
         v-if="status"
@@ -74,12 +89,16 @@ watchEffect(() => setLayoutProps(heading.value));
         {{ status }}
     </div>
 
+    <p v-if="newOwner === 'terminal'" class="text-center">
+        <CopyValue value="php artisan app:create-owner you@example.com" />
+    </p>
+
     <EmailCodeForm
-        v-if="step === 'code' && code"
+        v-else-if="step === 'code' && code"
         :code="code"
         :check="signIn()"
         :resend="send()"
-        button="Sign in"
+        :button="newOwner ? 'Make my account' : 'Sign in'"
     >
         <Button type="button" variant="ghost" size="sm" @click="step = 'email'">
             Use another email

@@ -36,6 +36,12 @@ class UserFactory extends Factory
         ];
     }
 
+    /** Made with an emailed code. */
+    public function withoutPassword(): static
+    {
+        return $this->state(['password' => null]);
+    }
+
     /**
      * Indicate that the model's email address should be unverified.
      */

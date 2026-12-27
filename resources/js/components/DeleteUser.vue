@@ -18,6 +18,8 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 
+defineProps<{ hasPassword: boolean }>();
+
 const passwordInput = useTemplateRef('passwordInput');
 </script>
 
@@ -26,7 +28,7 @@ const passwordInput = useTemplateRef('passwordInput');
         <Heading
             variant="small"
             title="Delete account"
-            description="Delete your account and all of its resources"
+            description="Delete your sign-in"
         />
         <div
             class="space-y-4 rounded-lg border border-red-100 bg-red-50 p-4 dark:border-red-200/10 dark:bg-red-700/10"
@@ -34,7 +36,9 @@ const passwordInput = useTemplateRef('passwordInput');
             <div class="relative space-y-0.5 text-red-600 dark:text-red-100">
                 <p class="font-medium">Warning</p>
                 <p class="text-sm">
-                    Please proceed with caution, this cannot be undone.
+                    This cannot be undone. Your jobs, CV, keys and emails stay
+                    in the database on the computer the app runs on, so a new
+                    account can then only be made there, in the terminal.
                 </p>
             </div>
             <Dialog>
@@ -60,15 +64,15 @@ const passwordInput = useTemplateRef('passwordInput');
                                 account?</DialogTitle
                             >
                             <DialogDescription>
-                                Once your account is deleted, all of its
-                                resources and data will also be permanently
-                                deleted. Please enter your password to confirm
-                                you would like to permanently delete your
-                                account.
+                                You will be signed out, and nobody can sign in
+                                until a new account is made in the terminal.
+                                <template v-if="hasPassword"
+                                    >Enter your password to go on.</template
+                                >
                             </DialogDescription>
                         </DialogHeader>
 
-                        <div class="grid gap-2">
+                        <div v-if="hasPassword" class="grid gap-2">
                             <Label for="password" class="sr-only"
                                 >Password</Label
                             >

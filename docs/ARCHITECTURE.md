@@ -394,8 +394,9 @@ Tables from the Laravel starter kit (users, passkeys, cache, queue) are left out
 - **Store as little mail as possible.** Read-only Gmail access, mail is searched only for companies applied to, and
   email bodies are never stored.
 - **One owner, one machine.** SQLite and a database queue: nothing to host, and the data stays on the owner's
-  computer.
-- **An emailed code instead of a password.** It proves the address, so it signs in without anything to remember
+  computer. The data has no user of its own, so there is never a second account
+  ([`OwnerAccount`](../app/Auth/OwnerAccount.php)), and deleting the account does not open the app to the next visitor.
+- **An emailed code instead of a password.** It proves the address, so it makes the account and signs in alike
   ([`EmailCode`](../app/Auth/EmailCode.php)). Only a keyed hash is stored, tries are counted outside the session, and a
   stranger's address looks the same as the owner's.
 

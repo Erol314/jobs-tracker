@@ -19,6 +19,8 @@ class EmailCode
 {
     public const SIGN_IN = 'sign-in';
 
+    public const CONFIRM = 'confirm';
+
     public const MINUTES = 10;
 
     public const TRIES = 5;

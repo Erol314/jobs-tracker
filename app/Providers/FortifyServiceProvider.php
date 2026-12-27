@@ -2,9 +2,9 @@
 
 namespace App\Providers;
 
-use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Auth\EmailCode;
+use App\Auth\OwnerAccount;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -43,7 +43,6 @@ class FortifyServiceProvider extends ServiceProvider
     private function configureActions(): void
     {
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
-        Fortify::createUsersUsing(CreateNewUser::class);
     }
 
     /**
@@ -54,6 +53,12 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::loginView(fn (Request $request) => Inertia::render('auth/Login', [
             'code' => (new EmailCode(EmailCode::SIGN_IN))->pending(),
             'reachesInbox' => EmailCode::reachesInbox(),
+            // Without an owner, the first person here becomes one, or has to use the terminal.
+            'newOwner' => match (true) {
+                User::exists() => null,
+                OwnerAccount::open() => 'here',
+                default => 'terminal',
+            },
             'hasPassword' => User::whereNotNull('password')->exists(),
             'hasPasskeys' => Passkey::exists(),
             'canResetPassword' => Features::enabled(Features::resetPasswords()),
@@ -74,13 +79,14 @@ class FortifyServiceProvider extends ServiceProvider
             'status' => $request->session()->get('status'),
         ]));
 
-        Fortify::registerView(fn () => Inertia::render('auth/Register', [
-            'passwordRules' => Password::defaults()->toPasswordRulesString(),
-        ]));
-
         Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/TwoFactorChallenge'));
 
-        Fortify::confirmPasswordView(fn () => Inertia::render('auth/ConfirmPassword'));
+        Fortify::confirmPasswordView(fn (Request $request) => Inertia::render('auth/ConfirmPassword', [
+            'code' => (new EmailCode(EmailCode::CONFIRM))->pending(),
+            'reachesInbox' => EmailCode::reachesInbox(),
+            'hasPassword' => $request->user()?->password !== null,
+            'hasPasskeys' => (bool) $request->user()?->passkeys()->exists(),
+        ]));
     }
 
     /**

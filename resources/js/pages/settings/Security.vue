@@ -15,6 +15,7 @@ import ManageTwoFactor from '@/components/ManageTwoFactor.vue';
 // oxfmt-ignore
 type Props = {
     passwordRules: string;
+    hasPassword: boolean;
 } & ManagePasskeysProps &
     ManageTwoFactorProps;
 
@@ -40,8 +41,12 @@ defineOptions({
     <div class="space-y-6">
         <Heading
             variant="small"
-            title="Update password"
-            description="Ensure your account is using a long, random password to stay secure"
+            :title="hasPassword ? 'Update password' : 'Set a password'"
+            :description="
+                hasPassword
+                    ? 'Use a long, random one. You can always sign in with a code sent by email instead.'
+                    : 'Not needed: a code by email signs you in. A password is a second way in, for when email fails.'
+            "
         />
 
         <Form
@@ -58,7 +63,7 @@ defineOptions({
             class="space-y-6"
             v-slot="{ errors, processing }"
         >
-            <div class="grid gap-2">
+            <div v-if="hasPassword" class="grid gap-2">
                 <Label for="current_password">Current password</Label>
                 <PasswordInput
                     id="current_password"

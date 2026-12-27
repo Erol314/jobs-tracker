@@ -24,6 +24,11 @@ Route::middleware('guest')->group(function () {
     Route::post('login/code', [EmailCodeController::class, 'send'])->name('email-code.send');
     Route::post('login/code/check', [EmailCodeController::class, 'signIn'])->name('email-code.sign-in');
 });
+Route::middleware('auth')->group(function () {
+    Route::post('user/confirm-code', [EmailCodeController::class, 'sendConfirmation'])
+        ->name('email-code.send-confirmation');
+    Route::post('user/confirm-code/check', [EmailCodeController::class, 'confirm'])->name('email-code.confirm');
+});
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::redirect('dashboard', '/board')->name('dashboard');
