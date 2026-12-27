@@ -206,8 +206,9 @@ tools, because posting text is untrusted.
 
 ## 4. Replies from Gmail
 
-Once a job is marked Applied, the app watches the mailbox for mail that names its company. Only the headers and a
-short snippet are stored; the body is fetched again for the one Claude call that reads it.
+Once a job is marked Applied, the app watches the mailbox for mail that names its company (from To apply already,
+while the "application sent" rule is on). Only the headers and a short snippet are stored; the body is fetched again
+for the one Claude call that reads it.
 
 ```mermaid
 sequenceDiagram
@@ -220,7 +221,7 @@ sequenceDiagram
     actor O as Owner
 
     S->>Sync: mail:sync
-    Sync->>App: companies of jobs in Applied, Interviewing, Offer
+    Sync->>App: companies of jobs in (To apply,) Applied, Interviewing, Offer
     Sync->>G: search mail naming those companies since last check
     G-->>Sync: message ids
     Sync->>G: headers of the new ones
@@ -228,7 +229,7 @@ sequenceDiagram
     Sync->>C: sort the new replies
     G-->>C: the body, fetched for this call only (never stored)
     C-->>App: which application, and what it is:<br/>rejection, interview, test task, offer…
-    App->>App: email added to the job's timeline,<br/>with a suggested stage change
+    App->>App: email added to the job's timeline,<br/>the stage rule decides: suggest, move or nothing
     O->>App: Replies page: accept or dismiss
     App->>App: on accept, the job moves stage
 ```
@@ -237,7 +238,7 @@ sequenceDiagram
 - Sorting: [`ClassifyReply`](../app/Jobs/ClassifyReply.php) in API mode, or
   [`RunClaudeCodeReplies`](../app/Jobs/RunClaudeCodeReplies.php) with the `list-waiting-replies` and
   `submit-reply-verdict` tools; both save through [`ReplyClassification`](../app/Mail/ReplyClassification.php).
-- Which stage to suggest for which kind of reply: [`ReplySuggestion`](../app/Mail/ReplySuggestion.php).
+- Which stage and step a reply points to, and which rule decides: [`ReplySuggestion`](../app/Mail/ReplySuggestion.php).
 - Gmail sits behind the [`MailProvider`](../app/Mail/MailProvider.php) interface; nothing after the sync knows which
   provider is used.
 
@@ -248,6 +249,14 @@ runs in the background. Auto-skipped jobs keep their stage and are hidden from t
 or moves them to an open stage; after that they are never auto-skipped again. The diagram shows the usual path: the
 owner can move a job to any stage, from the board or from the job's own page.
 
+**Stage rules** ([`StageRules`](../app/Board/StageRules.php), set in Settings → Automation) can make some moves
+themselves; ⚡ marks them in the diagram. Each rule is Off, Suggest (a chip on the card, or on the reply) or Auto (the
+move, a timeline entry naming the rule, and Undo on the card). A job remembers who set its stage
+(`stage_set_by`: `owner` or `rule:<key>`) and where it was before, so a rule never puts a job back into a stage the
+owner moved it out of, and Undo knows where to go. Rules only move forward or to Closed, never touch auto-skipped
+jobs, and never take a job out of Interviewing or Offer (a rejection or offer email there is only suggested). The
+time rules run daily (`jobs:stage-rules`).
+
 ```mermaid
 stateDiagram-v2
     direction LR
@@ -255,15 +264,15 @@ stateDiagram-v2
     Inbox --> Skipped: fails a check
     Skipped --> Inbox: owner restores
     Skipped --> ToApply: owner moves it on
-    Inbox --> ToApply
-    ToApply --> Applied
-    Inbox --> Applied
-    Applied --> Interviewing: interview, test task
-    Interviewing --> Offer
-    Applied --> Closed: rejected, ghosted,<br/>withdrawn…
+    Inbox --> ToApply: ⚡ eligible, fit ≥ 70<br/>⚡ likely, fit ≥ 80
+    ToApply --> Applied: ⚡ CV sent,<br/>"thanks for applying"
+    Inbox --> Applied: ⚡ CV sent
+    Applied --> Interviewing: ⚡ interview, test task
+    Interviewing --> Offer: ⚡ offer
+    Applied --> Closed: ⚡ rejected, ⚡ ghosted,<br/>withdrawn…
     Interviewing --> Closed
     Offer --> Closed: hired,<br/>offer declined
-    Inbox --> Closed: not interested
+    Inbox --> Closed: ⚡ not interested (30 days)
     Closed --> [*]
 
     ToApply: To apply
@@ -319,6 +328,8 @@ erDiagram
         string source "board or manual"
         json allowed_countries
         string stage
+        string stage_set_by "owner or rule:<key>"
+        string suggested_stage "from a rule"
         string skip_reason
     }
     JOB_ASSESSMENTS {
@@ -362,6 +373,7 @@ erDiagram
         string status
         string category
         string suggested_stage
+        string suggested_step
     }
     ATS_COMPANIES {
         string provider "greenhouse or ashby"
@@ -411,13 +423,14 @@ app/
   Mail/         mail provider interface, Gmail client, reply sorting and stage suggestions
   Mcp/          MCP server, tools and prompts for Claude Code
   Jobs/         queued work: discover, assess, classify reply, sync mailbox, run Claude Code
-  Enums/        stages, statuses, verdicts, skip reasons
+  Board/        stage rules: moves and suggestions made by Settings → Automation
+  Enums/        stages, statuses, verdicts, skip reasons, stage rules
   Http/         controllers for the pages
 resources/js/
   pages/        Board, Jobs, Cv, JobProfile, Replies, Sources, settings
   components/   shared Vue components (shadcn-vue)
 routes/
   web.php, settings.php   pages
-  console.php             schedule
+  console.php             schedule (boards, mail, daily stage rules)
   ai.php                  MCP server
 ```
