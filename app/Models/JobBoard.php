@@ -25,7 +25,8 @@ class JobBoard extends Model
     {
         return [
             'enabled' => 'boolean', 'last_run_at' => 'datetime', 'last_found' => 'integer', 'last_matched' => 'integer',
-            'last_added' => 'integer', 'progress' => 'array', 'status_changed_at' => 'datetime',
+            'last_added' => 'integer', 'last_pages' => 'integer', 'progress' => 'array',
+            'status_changed_at' => 'datetime',
         ];
     }
 

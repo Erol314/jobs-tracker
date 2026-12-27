@@ -22,6 +22,7 @@ import {
     fetchNow,
     health,
     linkClass,
+    pages,
     saved,
 } from '@/composables/useSources';
 import { board as boardPage } from '@/routes';
@@ -80,6 +81,12 @@ const host = (url: string) => new URL(url).host.replace(/^www\./, '');
                         <dt class="text-xs text-muted-foreground">Fetched</dt>
                         <dd class="text-xl font-semibold tabular-nums">
                             {{ b.last_found ?? '–' }}
+                        </dd>
+                        <dd
+                            v-if="b.last_pages"
+                            class="text-xs text-muted-foreground"
+                        >
+                            from {{ pages(b.last_pages) }}
                         </dd>
                     </div>
                     <div class="rounded-xl bg-muted/60 p-2">

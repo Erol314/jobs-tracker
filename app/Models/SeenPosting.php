@@ -1,0 +1,18 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+/** A posting a board returned on an earlier run: skipped by the next runs until pruned. */
+class SeenPosting extends Model
+{
+    public $timestamps = false;
+
+    protected $guarded = ['id'];
+
+    protected function casts(): array
+    {
+        return ['kept' => 'boolean', 'seen_at' => 'datetime'];
+    }
+}

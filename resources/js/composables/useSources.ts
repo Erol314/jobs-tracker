@@ -9,6 +9,7 @@ export type Board = {
     last_run_at: string | null;
     last_found: number | null;
     last_matched: number | null;
+    last_pages: number | null;
     last_added: number | null;
     last_error: string | null;
     jobs: number;
@@ -46,6 +47,9 @@ export const ago = (v: string) => {
     const hours = Math.round(minutes / 60);
     return hours < 48 ? `${hours} h ago` : `${Math.round(hours / 24)} days ago`;
 };
+
+/** "1 page" / "15 pages", for boards read page by page. */
+export const pages = (n: number) => `${n} ${n === 1 ? 'page' : 'pages'}`;
 
 export const saved = (s: { jobs: number; kept: number }) =>
     `${s.jobs} jobs saved` +
