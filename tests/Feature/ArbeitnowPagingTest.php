@@ -27,7 +27,9 @@ function arbeitnowPage(int $from, int $count = 5, int $daysAgo = 1): array
     return array_map(fn (int $n) => arbeitnowJob($n, daysAgo: $daysAgo), range($from, $from + $count - 1));
 }
 
-/** @param  array<int, list<array<string, mixed>>>  $pages  page number => jobs; links.next points on while pages follow */
+/**
+ * @param  array<int, list<array<string, mixed>>>  $pages  page number => jobs; links.next points on while pages follow
+ */
 function fakeArbeitnowPages(array $pages): void
 {
     Http::swap(new Factory); // a fresh fake: Laravel answers with the first stub that matches
@@ -43,7 +45,9 @@ function fakeArbeitnowPages(array $pages): void
 beforeEach(function () {
     Queue::fake();
     Sleep::fake(syncWithCarbon: true);
-    Profile::current()->update(['residence_country' => 'RS', 'must_have_keywords' => ['php'], 'must_not_keywords' => []]);
+    Profile::current()->update([
+        'residence_country' => 'RS', 'must_have_keywords' => ['php'], 'must_not_keywords' => [],
+    ]);
 });
 
 it('reads Arbeitnow page by page, pausing between pages, and shows how many pages it read', function () {
@@ -98,12 +102,15 @@ it('keeps what Arbeitnow gave when Cloudflare steps in, and fails when it refuse
     expect($r['pages'])->toBe(2)->and($r['added'])->toBe(1)->and(JobBoard::for('arbeitnow')->last_error)->toBeNull();
 
     Http::swap(new Factory);
-    Http::fake(['www.arbeitnow.com/*' => Http::response('<html>Just a moment...</html>', 200, ['Content-Type' => 'text/html'])]);
+    $page = Http::response('<html>Just a moment...</html>', 200, ['Content-Type' => 'text/html']);
+    Http::fake(['www.arbeitnow.com/*' => $page]);
     expect(fn () => (new Arbeitnow)->fetchPages(fn () => false))->toThrow(RuntimeException::class, 'Arbeitnow refused');
 });
 
 it('skips postings seen before, and looks at the dropped ones again when the keywords change', function () {
-    fakeArbeitnowPages([1 => [arbeitnowJob(1, 'PHP Developer'), arbeitnowJob(2, 'Laravel Developer'), arbeitnowJob(3)]]);
+    fakeArbeitnowPages([
+        1 => [arbeitnowJob(1, 'PHP Developer'), arbeitnowJob(2, 'Laravel Developer'), arbeitnowJob(3)],
+    ]);
     app(Discovery::class)->run(new Arbeitnow);
     expect(SeenPosting::orderBy('external_id')->pluck('kept', 'external_id')->all())
         ->toBe(['job-1' => true, 'job-2' => false, 'job-3' => false]);
