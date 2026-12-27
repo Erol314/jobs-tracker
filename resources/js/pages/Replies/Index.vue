@@ -61,7 +61,7 @@ const checkNow = () =>
             v-if="!account"
             class="flex items-center gap-3 rounded-2xl border border-dashed p-5 text-sm"
         >
-            <Mail class="size-6 text-red-600" />
+            <Mail class="size-6 text-danger" />
             <p>
                 No mailbox is connected.
                 <Link :href="editEmail()" :class="linkClass"
@@ -88,11 +88,11 @@ const checkNow = () =>
             data-test="mail-status"
         >
             <span class="inline-flex items-center gap-2 font-medium">
-                <Mail class="size-4 text-red-600" />{{ account.email }}
+                <Mail class="size-4 text-danger" />{{ account.email }}
             </span>
             <span class="text-muted-foreground" title="Checked every hour">
                 <span
-                    class="mr-1 inline-block size-2 rounded-full bg-emerald-500"
+                    class="mr-1 inline-block size-2 rounded-full bg-success"
                     aria-hidden="true"
                 />{{
                     account.last_synced_at

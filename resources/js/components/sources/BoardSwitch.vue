@@ -30,7 +30,7 @@ defineProps<{ board: Board; showLabel?: boolean }>();
                 :class="
                     board.enabled
                         ? 'translate-x-5 bg-primary-foreground'
-                        : 'translate-x-0.5 bg-white'
+                        : 'translate-x-0.5 bg-foreground/70'
                 "
             />
         </span>

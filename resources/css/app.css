@@ -41,6 +41,20 @@
     --color-destructive: var(--destructive);
     --color-destructive-foreground: var(--destructive-foreground);
 
+    /* Status colours. The plain one is for text, icons and solid fills (with its -foreground); -soft is a panel. */
+    --color-success: var(--success);
+    --color-success-foreground: var(--success-foreground);
+    --color-success-soft: var(--success-soft);
+    --color-warning: var(--warning);
+    --color-warning-foreground: var(--warning-foreground);
+    --color-warning-soft: var(--warning-soft);
+    --color-danger: var(--danger);
+    --color-danger-foreground: var(--danger-foreground);
+    --color-danger-soft: var(--danger-soft);
+    --color-info: var(--info);
+    --color-info-foreground: var(--info-foreground);
+    --color-info-soft: var(--info-soft);
+
     --color-border: var(--border);
     --color-input: var(--input);
     --color-ring: var(--ring);
@@ -61,8 +75,14 @@
     --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/* The colour contract. Components colour themselves only through the variables below (bg-card, text-danger,
+   border-warning/50, ...), never through Tailwind's fixed palette (text-red-600) or dark: overrides. So a palette, or a
+   later theme, is just a new set of these values: no component needs to know which one is on.
+   resources/js/lib/themeContract.test.ts keeps it that way. */
+
 /* Sand + teal: warm sand ground, near-white cards, deep teal for actions. */
 :root {
+    color-scheme: light;
     --background: oklch(0.965 0.007 80.7);
     --foreground: oklch(0.265 0.014 67.2);
     --card: oklch(0.994 0.006 84.6);
@@ -78,7 +98,19 @@
     --accent: oklch(0.924 0.017 79.3);
     --accent-foreground: oklch(0.265 0.014 67.2);
     --destructive: oklch(0.577 0.245 27.325);
-    --destructive-foreground: oklch(0.577 0.245 27.325);
+    --destructive-foreground: oklch(0.99 0 0);
+    --success: oklch(0.5 0.12 150);
+    --success-foreground: oklch(0.99 0 0);
+    --success-soft: oklch(0.95 0.04 150);
+    --warning: oklch(0.52 0.115 62);
+    --warning-foreground: oklch(0.99 0 0);
+    --warning-soft: oklch(0.955 0.045 85);
+    --danger: oklch(0.53 0.2 27);
+    --danger-foreground: oklch(0.99 0 0);
+    --danger-soft: oklch(0.95 0.028 20);
+    --info: oklch(0.5 0.1 240);
+    --info-foreground: oklch(0.99 0 0);
+    --info-soft: oklch(0.95 0.028 235);
     --border: oklch(0.889 0.02 77.3);
     --input: oklch(0.859 0.022 76.5);
     --ring: oklch(0.669 0.07 189.6);
@@ -98,39 +130,54 @@
     --sidebar-ring: oklch(0.669 0.07 189.6);
 }
 
+/* Night + teal: the same teal on a deep blue-grey ground. Each surface is a step lighter than the one below it
+   (sidebar, page, card, menu), so cards and menus stand out without heavy borders. */
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.145 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.145 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.985 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.396 0.141 25.723);
-    --destructive-foreground: oklch(0.637 0.237 25.331);
-    --border: oklch(0.269 0 0);
-    --input: oklch(0.269 0 0);
-    --ring: oklch(0.439 0 0);
-    --chart-1: oklch(0.488 0.243 264.376);
-    --chart-2: oklch(0.696 0.17 162.48);
-    --chart-3: oklch(0.769 0.188 70.08);
-    --chart-4: oklch(0.627 0.265 303.9);
-    --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.985 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(0.269 0 0);
-    --sidebar-ring: oklch(0.439 0 0);
+    color-scheme: dark;
+    --background: oklch(0.21 0.012 215);
+    --foreground: oklch(0.95 0.006 90);
+    --card: oklch(0.255 0.014 215);
+    --card-foreground: oklch(0.95 0.006 90);
+    --popover: oklch(0.285 0.016 215);
+    --popover-foreground: oklch(0.95 0.006 90);
+    --primary: oklch(0.78 0.095 188);
+    --primary-foreground: oklch(0.2 0.03 200);
+    --secondary: oklch(0.335 0.02 212);
+    --secondary-foreground: oklch(0.95 0.006 90);
+    --muted: oklch(0.315 0.017 215);
+    --muted-foreground: oklch(0.775 0.014 210);
+    --accent: oklch(0.35 0.028 205);
+    --accent-foreground: oklch(0.97 0.006 90);
+    --destructive: oklch(0.7 0.17 23);
+    --destructive-foreground: oklch(0.99 0 0);
+    --success: oklch(0.8 0.14 155);
+    --success-foreground: oklch(0.2 0.04 155);
+    --success-soft: oklch(0.315 0.05 160);
+    --warning: oklch(0.83 0.13 80);
+    --warning-foreground: oklch(0.22 0.04 75);
+    --warning-soft: oklch(0.32 0.045 78);
+    --danger: oklch(0.76 0.135 22);
+    --danger-foreground: oklch(0.2 0.04 22);
+    --danger-soft: oklch(0.31 0.06 20);
+    --info: oklch(0.8 0.095 235);
+    --info-foreground: oklch(0.2 0.03 240);
+    --info-soft: oklch(0.315 0.045 240);
+    --border: oklch(0.375 0.018 213);
+    --input: oklch(0.475 0.02 212);
+    --ring: oklch(0.7 0.08 189);
+    --chart-1: oklch(0.7 0.15 45);
+    --chart-2: oklch(0.72 0.11 186);
+    --chart-3: oklch(0.66 0.1 235);
+    --chart-4: oklch(0.83 0.15 86);
+    --chart-5: oklch(0.76 0.15 65);
+    --sidebar: oklch(0.175 0.011 215);
+    --sidebar-foreground: oklch(0.93 0.006 90);
+    --sidebar-primary: oklch(0.78 0.095 188);
+    --sidebar-primary-foreground: oklch(0.2 0.03 200);
+    --sidebar-accent: oklch(0.3 0.024 208);
+    --sidebar-accent-foreground: oklch(0.97 0.006 90);
+    --sidebar-border: oklch(0.34 0.017 213);
+    --sidebar-ring: oklch(0.7 0.08 189);
 }
 
 @layer base {

@@ -69,7 +69,7 @@ watchEffect(() => setLayoutProps(heading.value));
 
     <div
         v-if="status"
-        class="text-success mb-4 text-center text-sm font-medium"
+        class="mb-4 text-center text-sm font-medium text-success"
     >
         {{ status }}
     </div>

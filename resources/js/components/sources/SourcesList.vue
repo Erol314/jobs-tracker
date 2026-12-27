@@ -37,9 +37,9 @@ defineProps<SourcesProps>();
 const stripe: Record<ReturnType<typeof health>, string> = {
     off: 'before:bg-muted-foreground/30',
     busy: 'before:bg-primary before:animate-pulse',
-    error: 'before:bg-red-500',
-    fresh: 'before:bg-emerald-500',
-    never: 'before:bg-amber-400',
+    error: 'before:bg-danger',
+    fresh: 'before:bg-success',
+    never: 'before:bg-warning',
     ok: 'before:bg-primary/60',
 };
 </script>
@@ -80,7 +80,7 @@ const stripe: Record<ReturnType<typeof health>, string> = {
                         >
                         <Badge
                             v-else-if="health(b) === 'never'"
-                            class="border-amber-300 bg-amber-100 text-amber-900"
+                            class="border-warning/50 bg-warning-soft text-warning"
                             >never run</Badge
                         >
                         <Link
@@ -88,8 +88,7 @@ const stripe: Record<ReturnType<typeof health>, string> = {
                             :href="boardPage()"
                             :class="[
                                 'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-sm font-medium',
-                                'bg-emerald-100 text-emerald-800 hover:bg-emerald-200',
-                                'dark:bg-emerald-950 dark:text-emerald-300',
+                                'bg-success-soft text-success hover:bg-success-soft/70',
                             ]"
                             ><CircleCheck class="size-4" />{{
                                 b.last_added
@@ -140,7 +139,7 @@ const stripe: Record<ReturnType<typeof health>, string> = {
                                 · last run {{ ago(b.last_run_at) }}</template
                             >
                         </p>
-                        <p v-if="b.last_error" class="text-sm text-red-600">
+                        <p v-if="b.last_error" class="text-sm text-danger">
                             {{ b.last_error }}
                         </p>
                     </template>

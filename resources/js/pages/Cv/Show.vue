@@ -226,12 +226,8 @@ const field =
                     Changes from v{{ diff.older.number }} to v{{
                         diff.newer.number
                     }}:
-                    <span
-                        class="bg-green-100 px-1 text-green-900 dark:bg-green-900/40 dark:text-green-200"
-                        >added</span
-                    >
-                    <span
-                        class="bg-red-100 px-1 text-red-900 line-through dark:bg-red-900/40 dark:text-red-200"
+                    <span class="bg-success-soft px-1 text-success">added</span>
+                    <span class="bg-danger-soft px-1 text-danger line-through"
                         >removed</span
                     >
                 </h2>
@@ -240,10 +236,10 @@ const field =
                     :key="i"
                 ><ins
                     v-if="part.added"
-                    class="bg-green-100 text-green-900 no-underline dark:bg-green-900/40 dark:text-green-200"
+                    class="bg-success-soft text-success no-underline"
                 >{{ part.value }}</ins><del
                     v-else-if="part.removed"
-                    class="bg-red-100 text-red-900 dark:bg-red-900/40 dark:text-red-200"
+                    class="bg-danger-soft text-danger"
                 >{{ part.value }}</del><span v-else>{{ part.value }}</span></template></pre>
             </section>
 

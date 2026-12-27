@@ -4,7 +4,12 @@ import { Check, Undo2, X, Zap } from '@lucide/vue';
 import { Badge } from '@/components/ui/badge';
 import HighlightText from '@/components/HighlightText.vue';
 import StepPicker from '@/components/StepPicker.vue';
-import { reasonClass, reasonLabel, stageLabel } from '@/lib/stages';
+import {
+    eligibilityClass,
+    reasonClass,
+    reasonLabel,
+    stageLabel,
+} from '@/lib/stages';
 import { show, undoMove } from '@/routes/jobs';
 import { accept, dismiss } from '@/routes/jobs/suggestion';
 
@@ -49,12 +54,6 @@ defineProps<{
     stage?: string;
 }>();
 
-const eligibilityClass: Record<string, string> = {
-    eligible: 'bg-green-600 text-white',
-    likely: 'bg-lime-500 text-white',
-    unclear: 'bg-amber-500 text-white',
-    not_eligible: 'bg-red-600 text-white',
-};
 const label = (v: string) => v.replaceAll('_', ' ');
 const post = (route: { url: string; method: 'post' }) =>
     router.visit(route, { preserveScroll: true });
@@ -140,7 +139,7 @@ const post = (route: { url: string; method: 'post' }) =>
             <Badge
                 v-if="card.outside_hours"
                 variant="outline"
-                class="border-amber-500 text-amber-600"
+                class="border-warning/60 text-warning"
                 title="Working hours outside your timezone window"
                 >outside hours</Badge
             >
@@ -157,7 +156,7 @@ const post = (route: { url: string; method: 'post' }) =>
             <Badge
                 v-else-if="card.reply === 'waiting'"
                 variant="outline"
-                class="border-amber-500 text-amber-600"
+                class="border-warning/60 text-warning"
                 title="An email that names this company, not read by Claude yet"
                 data-test="reply-badge"
                 >reply found</Badge
@@ -165,7 +164,7 @@ const post = (route: { url: string; method: 'post' }) =>
             <Badge
                 v-if="card.reminder"
                 variant="outline"
-                class="border-amber-500 text-amber-600"
+                class="border-warning/60 text-warning"
                 title="In To apply for a while: send the application or close it"
                 data-test="apply-reminder"
                 >apply soon</Badge

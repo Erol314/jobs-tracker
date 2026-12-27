@@ -66,8 +66,16 @@ export const stepLabel = (s: string | null | undefined) =>
 export const reasonLabel = (s: string | null | undefined) =>
     s ? words(s) : '';
 
+/** Badge colours for Claude's verdict on a job, on its card and its page. */
+export const eligibilityClass: Record<string, string> = {
+    eligible: 'bg-success text-success-foreground',
+    likely: 'border-success/50 bg-success-soft text-success',
+    unclear: 'border-warning/50 bg-warning-soft text-warning',
+    not_eligible: 'bg-danger text-danger-foreground',
+};
+
 /** Badge colours for a closed job: a good end in green, a bad one muted. */
 export const reasonClass: Record<string, string> = {
-    hired: 'bg-green-600 text-white',
-    offer_declined: 'bg-sky-600 text-white',
+    hired: 'bg-success text-success-foreground',
+    offer_declined: 'bg-info text-info-foreground',
 };
