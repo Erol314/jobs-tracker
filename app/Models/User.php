@@ -50,4 +50,14 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'two_factor_confirmed_at' => 'datetime',
         ];
     }
+
+    /**
+     * An empty string for an owner without a password: Laravel ignores the remember cookie of a user whose password is
+     * not a string, so that owner would be signed out whenever the session ends. An empty password still never matches.
+     */
+    #[\Override]
+    public function getAuthPassword(): string
+    {
+        return $this->password ?? '';
+    }
 }
