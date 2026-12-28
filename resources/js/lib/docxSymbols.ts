@@ -30,11 +30,11 @@ export const fixSymbols = (text: string): string =>
 /** Fixes what docx-preview drew in `root`: the list bullets (in its <style>) and inline symbols (w:sym spans). */
 export function fixDocxSymbols(root: HTMLElement): void {
     for (const style of root.querySelectorAll('style')) {
-        const text = style.textContent ?? '';
+        const text = style.textContent;
         if (HAS_PRIVATE.test(text)) style.textContent = fixSymbols(text);
     }
     for (const span of root.querySelectorAll<HTMLElement>('span')) {
-        const text = span.textContent ?? '';
+        const text = span.textContent;
         if (span.childElementCount === 0 && HAS_PRIVATE.test(text)) {
             span.textContent = fixSymbols(text);
         }

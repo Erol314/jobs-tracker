@@ -6,7 +6,8 @@ import { pathToFileURL } from 'node:url';
 
 /** Runs a command and returns its output, trimmed. */
 export const sh = (cmd, args, opts = {}) =>
-    (execFileSync(cmd, args, { encoding: 'utf8', ...opts }) ?? '').trim();
+    // With stdio: 'ignore' there is no output and execFileSync returns null, though its types say string.
+    (execFileSync(cmd, args, { encoding: 'utf8', ...opts }) || '').trim();
 
 /** The tree the kit runs from (any worktree): its ui-changes/ holds the pages, and it is the "after" side. */
 export const repoRoot = () => sh('git', ['rev-parse', '--show-toplevel']);
