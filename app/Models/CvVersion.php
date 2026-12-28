@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Cv\CvExtraction;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
@@ -9,6 +10,10 @@ use Illuminate\Support\Facades\Storage;
 /**
  * One saved version of the CV. Its text is what Claude reads; the uploaded file, if any, is kept as sent.
  * The profile points at the active version and keeps a copy of its text in cv_text for the prompt.
+ *
+ * @phpstan-import-type CvDetails from CvExtraction
+ *
+ * @property CvDetails|null $details written only through CvExtraction::normalize() and withSkills()
  */
 class CvVersion extends Model
 {
@@ -38,7 +43,7 @@ class CvVersion extends Model
 
     public static function nextNumber(): int
     {
-        return (int) self::max('number') + 1;
+        return (self::query()->latest('number')->first()->number ?? 0) + 1;
     }
 
     public function isActive(): bool

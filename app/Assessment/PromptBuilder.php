@@ -2,11 +2,13 @@
 
 namespace App\Assessment;
 
+use App\Cv\CvExtraction;
 use App\Models\CompanyHiringFact;
 use App\Models\JobPosting;
 use App\Models\Profile;
 use Illuminate\Support\Collection;
 
+/** @phpstan-import-type CvDetails from CvExtraction */
 class PromptBuilder
 {
     /** Identical for every job of this profile, so it is cached. No dates or ids here. */
@@ -106,7 +108,7 @@ class PromptBuilder
     /**
      * What was read out of the CV (CvExtraction), as compact lines; empty when the CV was not read yet.
      *
-     * @param  array<string, mixed>|null  $d
+     * @param  CvDetails|null  $d
      */
     public function cvDetails(?array $d): string
     {
@@ -115,11 +117,11 @@ class PromptBuilder
         }
         $skills = implode(', ', array_map(
             fn (array $s) => $s['name'].' ('.$s['level'].($s['years'] ? ", {$s['years']} yr" : '').')',
-            $d['skills'] ?? [],
+            $d['skills'],
         ));
         $domains = implode('; ', array_map(
             fn (array $x) => $x['name'].($x['evidence'] ? " ({$x['evidence']})" : ''),
-            $d['domains'] ?? [],
+            $d['domains'],
         ));
         $lines = array_filter([
             $d['years_experience'] ? "- Years of experience: {$d['years_experience']}" : null,

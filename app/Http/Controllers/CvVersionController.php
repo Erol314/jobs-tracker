@@ -129,12 +129,16 @@ class CvVersionController extends Controller
             'skills' => ['nullable', 'string', 'max:3000'],
         ]);
         // Emptying the skills asks for a fresh read of the whole CV; editing them keeps the details of the rest.
-        $data['skills'] = filled($data['skills'] ?? null)
-            ? CvExtraction::clean(explode(',', $data['skills']))
-            : null;
-        $data['details'] = $data['skills'] === null ? null : CvExtraction::withSkills($cvVersion->details, $data['skills']);
-        $cvVersion->update($data);
-        if ($data['skills'] === null) {
+        $skills = $request->string('skills')->trim()->value();
+        $skills = $skills !== '' ? CvExtraction::clean(explode(',', $skills)) : null;
+        $cvVersion->update([
+            'label' => $data['label'],
+            'notes' => $data['notes'] ?? null,
+            'text' => $data['text'],
+            'skills' => $skills,
+            'details' => $skills === null ? null : CvExtraction::withSkills($cvVersion->details, $skills),
+        ]);
+        if ($skills === null) {
             ExtractCv::queueIfApi($cvVersion);
         }
         Inertia::flash('toast', ['type' => 'success', 'message' => __('CV v:n updated.', ['n' => $cvVersion->number])]);

@@ -8,6 +8,20 @@ use App\Models\CvVersion;
  * What Claude reads out of a CV: where the person lives, languages, seniority, skills with depth and evidence,
  * domain experience. Shared by the API job and Claude Code. The answer is suggestions: the owner confirms them on
  * the job profile page, and job checks use them to match requirements against the CV.
+ *
+ * @phpstan-type Skill array{name: string, category: string, level: string, years: int|null, evidence: string|null}
+ * @phpstan-type CvDetails array{
+ *     residence: array{city: string|null, country: string|null},
+ *     timezone: string|null,
+ *     languages: list<array{language: string, level: string|null}>,
+ *     seniority: string|null,
+ *     years_experience: int|null,
+ *     target_roles: list<string>,
+ *     skills: list<Skill>,
+ *     domains: list<array{name: string, evidence: string|null}>,
+ *     remote_work: string|null,
+ *     education: list<string>,
+ * }
  */
 final class CvExtraction
 {
@@ -67,7 +81,7 @@ final class CvExtraction
     }
 
     /** Stores an answer on the version: the cleaned details, and the skill names as its editable skill list. */
-    /** @param  array<string, mixed>  $answer */
+    /** @param  array<mixed>  $answer */
     public static function save(CvVersion $version, array $answer): CvVersion
     {
         $details = self::normalize($answer);
@@ -80,16 +94,19 @@ final class CvExtraction
     /**
      * The answer with every key present, values trimmed and checked, skills de-duplicated and capped.
      *
-     * @param  array<string, mixed>  $a
-     * @return array<string, mixed>
+     * @param  array<mixed>  $a  Claude's answer, as sent: any key may be missing or of another type
+     * @return CvDetails
      */
     public static function normalize(array $a): array
     {
-        $text = fn ($v, int $max = 200) => is_scalar($v) && trim((string) $v) !== '' ? mb_substr(trim((string) $v), 0, $max) : null;
-        $list = fn ($v) => is_array($v) ? array_values(array_filter($v, 'is_array')) : [];
-        $int = fn ($v) => is_numeric($v) && $v >= 0 && $v <= 60 ? (int) $v : null;
+        $text = fn (mixed $v, int $max = 200) => is_scalar($v) && trim((string) $v) !== ''
+            ? mb_substr(trim((string) $v), 0, $max) : null;
+        /** @return list<array<mixed>> */
+        $list = fn (mixed $v): array => is_array($v) ? array_values(array_filter($v, is_array(...))) : [];
+        $int = fn (mixed $v) => is_numeric($v) && $v >= 0 && $v <= 60 ? (int) $v : null;
+        $residence = is_array($a['residence'] ?? null) ? $a['residence'] : [];
 
-        $country = strtoupper((string) $text($a['residence']['country'] ?? null));
+        $country = strtoupper((string) $text($residence['country'] ?? null));
         $timezone = $text($a['timezone'] ?? null);
 
         $skills = [];
@@ -98,10 +115,12 @@ final class CvExtraction
             if ($name === null || isset($skills[mb_strtolower($name)])) {
                 continue;
             }
+            $category = $s['category'] ?? null;
+            $level = $s['level'] ?? null;
             $skills[mb_strtolower($name)] = [
                 'name' => $name,
-                'category' => in_array($s['category'] ?? null, self::SKILL_CATEGORIES, true) ? $s['category'] : 'other',
-                'level' => in_array($s['level'] ?? null, self::SKILL_LEVELS, true) ? $s['level'] : 'familiar',
+                'category' => in_array($category, self::SKILL_CATEGORIES, true) ? $category : 'other',
+                'level' => in_array($level, self::SKILL_LEVELS, true) ? $level : 'familiar',
                 'years' => $int($s['years'] ?? null),
                 'evidence' => $text($s['evidence'] ?? null),
             ];
@@ -109,7 +128,7 @@ final class CvExtraction
 
         return [
             'residence' => [
-                'city' => $text($a['residence']['city'] ?? null, 100),
+                'city' => $text($residence['city'] ?? null, 100),
                 'country' => preg_match('/^[A-Z]{2}$/', $country) ? $country : null,
             ],
             'timezone' => $timezone !== null && in_array($timezone, timezone_identifiers_list(), true) ? $timezone : null,
@@ -130,9 +149,9 @@ final class CvExtraction
      * The owner corrected the skill list by hand: keep the details of the skills still there, add bare entries for
      * new ones, in the owner's order.
      *
-     * @param  array<string, mixed>|null  $details
+     * @param  CvDetails|null  $details
      * @param  list<string>  $names
-     * @return array<string, mixed>|null
+     * @return CvDetails|null
      */
     public static function withSkills(?array $details, array $names): ?array
     {
@@ -140,7 +159,7 @@ final class CvExtraction
             return null;
         }
         $known = [];
-        foreach ($details['skills'] ?? [] as $s) {
+        foreach ($details['skills'] as $s) {
             $known[mb_strtolower($s['name'])] = $s;
         }
         $details['skills'] = array_map(fn (string $n) => $known[mb_strtolower($n)] ?? [
