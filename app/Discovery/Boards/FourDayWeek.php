@@ -2,18 +2,14 @@
 
 namespace App\Discovery\Boards;
 
-use App\Discovery\BoardJson;
 use App\Discovery\FoundPosting;
 use App\Discovery\Http;
 use App\Discovery\Json\FourDayWeekJob;
 use App\Discovery\PagedBoard;
+use App\Discovery\PagedFeed;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Http\Client\Response;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Sleep;
-use RuntimeException;
-use Throwable;
 
 /**
  * 4dayweek.io: an official, documented API (https://4dayweek.io/openapi.yaml), no key, 60 requests a minute. Asked
@@ -32,9 +28,6 @@ class FourDayWeek implements PagedBoard
     public const MAX_AGE_DAYS = 14;
 
     public const LATE_DAYS = 2;
-
-    /** Seconds between pages. */
-    public const PAUSE = 1;
 
     public function key(): string
     {
@@ -58,77 +51,26 @@ class FourDayWeek implements PagedBoard
 
     public function fetchPages(Closure $seen, ?Closure $progress = null): array
     {
-        $found = [];
-        $oldest = CarbonImmutable::now()->subDays(self::MAX_AGE_DAYS);
-        $late = CarbonImmutable::now()->subDays(self::LATE_DAYS);
-        $page = 0;
+        $page = 1;
 
-        while ($page < self::MAX_PAGES) {
-            $progress?->__invoke(
-                'Reading 4dayweek.io page '.($page + 1).' · '.count($found).' postings so far', $page / self::MAX_PAGES
-            );
-            if ($page > 0) {
-                Sleep::for(self::PAUSE)->seconds();
-            }
-            $response = $this->page($page + 1);
-            if ($response === null) {
-                Log::warning('4dayweek.io: refused page '.($page + 1).', keeping '.count($found).' postings');
-                break;
-            }
-            $page++;
-
-            $unseen = 0;
-            $recent = 0;
-            $settled = true; // every job on the page is older than LATE_DAYS
-            foreach (BoardJson::items($this->name(), FourDayWeekJob::class, $response->json('data')) as $j) {
-                $posting = $this->posting($j);
-                if (! isset($found[$posting->externalId]) && ! $seen($posting->externalId)) {
-                    $unseen++;
-                }
-                $found[$posting->externalId] = $posting;
-                if ($posting->postedAt === null || $posting->postedAt->gte($oldest)) {
-                    $recent++;
-                }
-                if ($posting->postedAt === null || $posting->postedAt->gte($late)) {
-                    $settled = false;
-                }
-            }
-            if (($unseen === 0 && $settled) || $recent === 0 || $response->json('has_more') !== true) {
-                break;
-            }
-        }
-
-        return ['postings' => array_values($found), 'pages' => $page];
-    }
-
-    /** One page, or null when a later page was refused or failed (the first one throws: the run found nothing). */
-    private function page(int $page): ?Response
-    {
-        try {
-            $response = Http::client()->get(self::URL, [
+        return (new PagedFeed($this->name(), self::MAX_PAGES))->read(
+            request: fn (?string $next) => Http::client()->get(self::URL, [
                 'category' => 'engineering', 'work_arrangement' => 'remote', 'sort' => 'date',
-                'limit' => 100, 'page' => $page,
-            ]);
-            $json = str_contains((string) $response->header('Content-Type'), 'json');
-            if (! $json || in_array($response->status(), [403, 429, 503], true)) {
-                throw new RuntimeException(
-                    '4dayweek.io refused the request (too many requests or not JSON); try again later.'
-                );
-            }
-
-            $data = $response->throw()->json('data');
-            if (! is_array($data) || ! array_is_list($data)) {
-                throw new RuntimeException('4dayweek.io answered without a list of jobs.');
-            }
-
-            return $response;
-        } catch (Throwable $e) {
-            if ($page === 1) {
-                throw $e;
-            }
-
-            return null;
-        }
+                'limit' => 100, 'page' => (int) ($next ?? 1),
+            ]),
+            list: 'data',
+            class: FourDayWeekJob::class,
+            posting: $this->posting(...),
+            next: function (Response $r) use (&$page): ?string {
+                return $r->json('has_more') === true ? (string) ++$page : null;
+            },
+            // A new listing can appear up to LATE_DAYS late, behind jobs seen before: a page with nothing unseen
+            // still leads deeper while its jobs are that young.
+            deeper: fn (int $unseen, array $jobs) => ($unseen > 0 || PagedFeed::anyNewerThan($jobs, self::LATE_DAYS))
+                && PagedFeed::anyNewerThan($jobs, self::MAX_AGE_DAYS),
+            seen: $seen,
+            progress: $progress,
+        );
     }
 
     private function posting(FourDayWeekJob $j): FoundPosting
