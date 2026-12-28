@@ -40,6 +40,15 @@ it('keeps the verdicts the seeder made when verdicts is applied again', function
     expect(DB::connection('demo')->table('job_assessments')->count())->toBe($before);
 });
 
+it('makes the verdicts outdated with a newer CV', function () {
+    $this->artisan('demo:state', ['names' => ['new-cv']])->assertSuccessful();
+
+    $demo = DB::connection('demo');
+    $active = $demo->table('profiles')->value('active_cv_version_id');
+    expect($demo->table('cv_versions')->where('id', $active)->value('number'))->toBe(2)
+        ->and($demo->table('job_assessments')->where('status', 'done')->whereNull('profile_hash')->count())->toBe(0);
+});
+
 it('empties the board', function () {
     $this->artisan('demo:state', ['names' => ['empty-board']])->assertSuccessful();
 
