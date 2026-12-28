@@ -16,7 +16,8 @@ use App\Models\Profile;
  * past the Inbox are left alone.
  * - Not checked yet: a job limited to countries they can neither work from nor target is auto-skipped (and its
  *   waiting check dropped); one that fits again comes back and is checked.
- * - Checked: the place, timezone and priority rules (LocationCheck) run again on what Claude read.
+ * - Checked: the place, timezone and priority rules (LocationCheck) and the cap on a board-limited "likely" run
+ *   again on what Claude read.
  */
 class LocationRule
 {
@@ -53,8 +54,9 @@ class LocationRule
                     return;
                 }
                 $data = $a->data;
+                [$eligibility, $data['eligibility_cap']] = AssessmentRecorder::eligibility($data, $job, $profile);
                 $data['location'] = LocationCheck::evaluate($profile, $data, $job);
-                $a->update(['data' => $data]);
+                $a->update(['eligibility' => $eligibility, 'data' => $data]);
 
                 $skip = AssessmentRecorder::skipReason($a->eligibility, $data['location']);
                 if ($skip && $job->skip_reason === null) {

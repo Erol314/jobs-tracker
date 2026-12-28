@@ -28,7 +28,8 @@ How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](d
   to the AI. Jobs that fail are auto-skipped with the reason shown, never deleted, and can be restored.
 - **Asks Claude the hard question:** given where you live, your citizenships and how you can be hired (local
   employee, contractor/B2B, employer-of-record), can this company hire you for this role? The answer is a structured
-  verdict (eligible, likely, unclear or not eligible) with a quote from the posting as evidence.
+  verdict (eligible, likely, unclear or not eligible) with a quote from the posting as evidence. When the board
+  limits the job to countries you cannot work from, a "likely" guessed from the posting counts as unclear.
 - **Computes a fit score you can check.** Claude lists every requirement in the posting and matches each one against
   your CV. The score comes from fixed weights in [`FitScore`](app/Assessment/FitScore.php) (must, important,
   nice to have; strong, partial, none), so every job is scored by the same rule and the breakdown is shown line by

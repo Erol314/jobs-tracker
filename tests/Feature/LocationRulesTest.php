@@ -5,7 +5,9 @@ use App\Assessment\Assessments;
 use App\Assessment\PromptBuilder;
 use App\Discovery\Countries;
 use App\Discovery\LocationRule;
+use App\Enums\Eligibility;
 use App\Enums\SkipReason;
+use App\Enums\Stage;
 use App\Location\Cities;
 use App\Location\LocationCheck;
 use App\Location\Regions;
@@ -126,6 +128,31 @@ it('lets remote jobs limited to a target region through to the check', function 
 
     $p->update(['target_regions' => ['EU']]);
     expect(Countries::allows(['Germany'], $p->fresh()->remoteCountries()))->toBeTrue();
+});
+
+it('caps a "likely" at unclear when the board limits the job to countries the owner cannot work from', function () {
+    Queue::fake();
+    belgradeProfile(['target_regions' => ['EU']]);
+    $check = function (array $countries, string $verdict) {
+        $job = JobPosting::create(['title' => 'Dev', 'description' => 'x', 'allowed_countries' => $countries]);
+        $reason = 'Pay bands for the rest of the world.';
+        $data = placed('remote', null, null, ['eligibility' => ['verdict' => $verdict, 'reason' => $reason]]);
+        app(AssessmentRecorder::class)->record(Assessments::queue($job), $data);
+
+        return $job->latestAssessment()->first();
+    };
+
+    $capped = $check(['Croatia'], 'likely');
+    expect($capped->eligibility)->toBe(Eligibility::Unclear)
+        ->and($capped->data['eligibility_cap'])->toContain('limits this job to Croatia')->toContain('rest of the world')
+        ->and($capped->jobPosting->fresh()->stage)->toBe(Stage::Inbox);
+    expect($check(['Croatia'], 'eligible')->eligibility)->toBe(Eligibility::Eligible)
+        ->and($check(['Serbia', 'Croatia'], 'likely')->eligibility)->toBe(Eligibility::Likely);
+
+    Profile::current()->update(['relocation_countries' => ['HR']]);
+    app(LocationRule::class)->apply();
+    expect($capped->fresh()->eligibility)->toBe(Eligibility::Likely)
+        ->and($capped->fresh()->data['eligibility_cap'])->toBeNull();
 });
 
 it('puts jobs outside the working hours last on the board, and priority ones higher', function () {

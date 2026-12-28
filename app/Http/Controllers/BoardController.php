@@ -139,7 +139,8 @@ class BoardController extends Controller
             'closed_reason' => $job->closed_reason?->value,
             'posting_closed' => $job->posting_closed_at !== null,
             'skip_reason' => $job->skip_reason?->value,
-            'eligibility_reason' => $a?->data['location']['reason'] ?? $a?->data['eligibility']['reason'] ?? null,
+            'eligibility_reason' => $a?->data['location']['reason'] ?? $a?->data['eligibility_cap']
+                ?? $a?->data['eligibility']['reason'] ?? null,
             'priority' => (bool) ($a?->data['location']['priority'] ?? false),
             'outside_hours' => $this->outsideHours($job),
             'distance_km' => $a?->data['location']['distance_km'] ?? null,

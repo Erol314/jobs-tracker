@@ -169,7 +169,9 @@ flowchart TD
 - What Claude is asked, and the shape of its answer: [`PromptBuilder`](../app/Assessment/PromptBuilder.php) and
   [`AssessmentSchema`](../app/Assessment/AssessmentSchema.php).
 - What happens with the answer: [`AssessmentRecorder`](../app/Assessment/AssessmentRecorder.php), which uses
-  [`FitScore`](../app/Assessment/FitScore.php) and [`LocationCheck`](../app/Location/LocationCheck.php).
+  [`FitScore`](../app/Assessment/FitScore.php) and [`LocationCheck`](../app/Location/LocationCheck.php). When the
+  board limits a job to countries the owner can neither work from nor relocate to (only a target region let it in),
+  a "likely" from Claude is capped at "unclear", so the job waits in the Inbox instead of moving to To apply.
 - A company-wide rule ("we hire contractors anywhere") is stored as a `CompanyHiringFact` and used for that company's
   later postings, both in the cheap checks and in the prompt.
 
