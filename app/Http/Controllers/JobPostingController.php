@@ -9,6 +9,7 @@ use App\Enums\ClosedReason;
 use App\Enums\DescriptionFormat;
 use App\Enums\MailStatus;
 use App\Http\Requests\StoreJobPostingRequest;
+use App\Http\UploadError;
 use App\Ingest\PageFetcher;
 use App\Ingest\PostingText;
 use App\Models\AppSetting;
@@ -96,6 +97,8 @@ class JobPostingController extends Controller
             'closedReasons' => array_column(ClosedReason::cases(), 'value'),
             'cvVersions' => CvVersion::orderByDesc('number')->get(['id', 'number', 'label']),
             'activeCvId' => Profile::current()->active_cv_version_id,
+            'maxFileBytes' => UploadError::MAX_CV_BYTES,
+            'serverMaxBytes' => UploadError::serverLimitBytes(),
             'assessmentMode' => AppSetting::current()->assessment_mode->value,
             'pendingReplies' => $jobPosting->mailMessages()->whereNotNull('suggested_stage')->whereNull('suggestion_handled_at')
                 ->with('jobPosting.company')->latest('received_at')->get()
