@@ -17,8 +17,15 @@ final class Boards
 {
     /** @var list<class-string<Board>> */
     private const CLASSES = [
-        Himalayas::class, Remotive::class, RemoteOk::class, Arbeitnow::class, FourDayWeek::class, Jobicy::class,
-        WeWorkRemotely::class, Greenhouse::class, Ashby::class,
+        Himalayas::class,
+        Remotive::class,
+        RemoteOk::class,
+        Arbeitnow::class,
+        FourDayWeek::class,
+        Jobicy::class,
+        WeWorkRemotely::class,
+        Greenhouse::class,
+        Ashby::class,
     ];
 
     /** @return array<string, Board> keyed by board key */
