@@ -89,7 +89,8 @@ class JobPosting extends Model
     }
 
     /**
-     * Puts a job a rule moved back where it was. Counts as the owner's move, so the rule does not move it again.
+     * Puts a job a rule moved back where it was. Counts as the owner's move, so the rule does not move it again; on
+     * an auto-skipped job it also means the owner disagrees with the skip, as when they move it on by hand.
      *
      * @return bool false when the last move was not a rule's
      */
@@ -111,6 +112,7 @@ class JobPosting extends Model
             'suggested_closed_reason' => null,
             'suggested_rule' => null,
             'dismissed_rules' => null,
+            ...($this->skip_reason === null ? [] : ['skip_reason' => null, 'overridden_at' => now()]),
         ]);
         $this->events()->create([
             'type' => EventType::StageChanged,

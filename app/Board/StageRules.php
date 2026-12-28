@@ -8,6 +8,7 @@ use App\Enums\Eligibility;
 use App\Enums\EventType;
 use App\Enums\ReplyCategory;
 use App\Enums\RuleMode;
+use App\Enums\SkipReason;
 use App\Enums\Stage;
 use App\Enums\StageRule;
 use App\Enums\Step;
@@ -21,7 +22,8 @@ use Illuminate\Database\Eloquent\Builder;
 /**
  * Moves jobs between stages on their own, by the rules set in Settings → Automation. One method per trigger.
  *
- * Safety, for every rule: a rule only moves a job forward, or to Closed; it never puts a job back into a stage the
+ * Safety, for every rule: a rule only moves a job forward, or to Closed (the one way back: a check rule takes back
+ * its own move when a new check no longer passes the job, see takeBack()); it never puts a job back into a stage the
  * owner moved it out of by hand; it never touches an auto-skipped job; nothing leaves Interviewing or Offer without
  * the owner (a rejection or offer email may only suggest it). Each trigger matches at most one rule per job.
  */
@@ -106,6 +108,23 @@ final class StageRules
                 && $fit >= $this->number(StageRule::LikelyFit, 'fit') => StageRule::LikelyFit,
             default => null,
         };
+    }
+
+    /**
+     * A new check would skip a job that a check rule moved to To apply, and the owner has not moved it since: the
+     * rule's reason is gone, so the rule takes its move back and the job goes back to the Inbox, to be skipped there.
+     * A job the owner moved stays where it is.
+     */
+    public function takeBack(JobPosting $job, SkipReason $skip): bool
+    {
+        $rule = $job->movedByRule();
+        if (! in_array($rule, [StageRule::EligibleFit, StageRule::LikelyFit], true)
+            || $job->stage !== Stage::ToApply || $job->stage_before !== Stage::Inbox) {
+            return false;
+        }
+        $job->moveTo(Stage::Inbox, rule: [$rule, 'the new check skips it, '.str_replace('_', ' ', $skip->value)]);
+
+        return true;
     }
 
     /**

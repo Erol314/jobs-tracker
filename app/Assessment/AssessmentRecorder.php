@@ -46,6 +46,9 @@ class AssessmentRecorder
             'company_id' => $job->company_id || blank($data['company_name'] ?? null) ? null : Company::findOrCreateByName($data['company_name'])->id,
         ]);
         $skip = self::skipReason($eligibility, $data['location']);
+        if ($skip && $job->overridden_at === null && $job->stage !== Stage::Inbox) {
+            StageRules::load()->takeBack($job, $skip); // a rule's move whose reason is gone
+        }
         // Only from the Inbox: a job the owner already works on must not vanish because it was checked again.
         if ($skip && $job->overridden_at === null && $job->stage === Stage::Inbox) {
             $updates['skip_reason'] = $skip;

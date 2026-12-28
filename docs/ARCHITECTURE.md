@@ -266,15 +266,16 @@ A job has a **stage** on the board, which the owner moves (or accepts from a rep
 runs in the background. Auto-skipped jobs keep their stage and are hidden from the board until the owner restores them
 or moves them to an open stage; after that they are never auto-skipped again. Only a job still in the Inbox is
 auto-skipped: a check that runs again on a job the owner already works on updates its verdict but leaves it on the
-board. While a check runs again, the card keeps its last verdict and says "checking again…". The diagram shows the
+board. A job in To apply that a check rule put there (below) is not yet the owner's: when a new check would skip it,
+the rule takes back its move and the job is skipped in the Inbox. While a check runs again, the card keeps its last verdict and says "checking again…". The diagram shows the
 usual path: the owner can move a job to any stage, from the board or from the job's own page.
 
 **Stage rules** ([`StageRules`](../app/Board/StageRules.php), set in Settings → Automation) can make some moves
 themselves; ⚡ marks them in the diagram. Each rule is Off, Suggest (a chip on the card, or on the reply) or Auto (the
 move, a timeline entry naming the rule, and Undo on the card). A job remembers who set its stage
 (`stage_set_by`: `owner` or `rule:<key>`) and where it was before, so a rule never puts a job back into a stage the
-owner moved it out of, and Undo knows where to go. Rules only move forward or to Closed, never touch auto-skipped
-jobs, and never take a job out of Interviewing or Offer (a rejection or offer email there is only suggested). The
+owner moved it out of, and Undo knows where to go. Rules only move forward or to Closed (except a check rule taking
+back its own move, above; Undo then also ends the skip), never touch auto-skipped jobs, and never take a job out of Interviewing or Offer (a rejection or offer email there is only suggested). The
 time rules run daily (`jobs:stage-rules`).
 
 ```mermaid
@@ -285,6 +286,7 @@ stateDiagram-v2
     Skipped --> Inbox: owner restores
     Skipped --> ToApply: owner moves it on
     Inbox --> ToApply: ⚡ eligible, fit ≥ 70<br/>⚡ likely, fit ≥ 80
+    ToApply --> Skipped: ⚡ a new check fails it<br/>(only after a ⚡ move)
     ToApply --> Applied: ⚡ CV sent,<br/>"thanks for applying"
     Inbox --> Applied: ⚡ CV sent
     Applied --> Interviewing: ⚡ interview, test task
