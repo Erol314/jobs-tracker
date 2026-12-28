@@ -56,7 +56,7 @@ How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](d
   and can be undone from the card. A rule never puts a job back where you moved it from, and never takes a job out of
   Interviewing or Offer by itself.
 - **Reads your CV** (PDF, DOCX, ODT, Markdown or text), keeps versions, and extracts skills, languages and domains
-  for matching.
+  for matching. If Claude can't read it, the CV page says why and reads it again on a click.
 - **Writes cover letters** from the job page, with your notes, in the posting's language or one you pick. Claude
   writes from the posting, your CV and the requirements the check found, and may only claim what your CV shows:
   each claim comes with the CV line behind it, and requirements your CV lacks are listed instead of glossed over.

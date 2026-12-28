@@ -414,6 +414,7 @@ erDiagram
         string label
         text text
         json details "skills, languages, domains"
+        text read_error "why Claude could not read it"
     }
     PROFILES {
         json citizenships

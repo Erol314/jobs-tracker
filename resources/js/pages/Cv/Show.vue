@@ -3,6 +3,8 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { diffWordsWithSpace } from 'diff';
 import { computed, ref } from 'vue';
 import CvPreview from '@/components/CvPreview.vue';
+import CvUnread from '@/components/CvUnread.vue';
+import type { Unread } from '@/components/CvUnread.vue';
 import InputError from '@/components/InputError.vue';
 import RecheckJobs from '@/components/RecheckJobs.vue';
 import type { RecheckSummary } from '@/components/RecheckJobs.vue';
@@ -26,6 +28,7 @@ const props = defineProps<{
         is_active: boolean;
         has_file: boolean;
         preview: 'pdf' | 'docx' | null;
+        unread: Unread | null;
     };
     versions: Ref[];
     compare: (Ref & { text: string }) | null;
@@ -153,6 +156,13 @@ const field =
             </div>
         </header>
         <InputError :message="errors.version" />
+
+        <section
+            v-if="version.unread && !editing"
+            class="rounded-lg border bg-card p-4"
+        >
+            <CvUnread :cv-id="version.id" :unread="version.unread" />
+        </section>
 
         <section
             v-if="recheck?.outdated && !editing"
