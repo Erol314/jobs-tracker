@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Board\StageRules;
 use App\Enums\EventType;
 use App\Enums\RuleMode;
+use App\Http\UploadError;
 use App\Models\JobPosting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,6 +22,8 @@ class JobEventController extends Controller
             'occurred_at' => ['nullable', 'date'],
             'cv_version_id' => ['nullable', 'prohibited_unless:type,cv_sent', 'exists:cv_versions,id'],
             'file' => ['nullable', 'prohibited_unless:type,cv_sent', 'file', 'mimes:pdf,doc,docx', 'max:10240'],
+        ], [
+            'file.uploaded' => UploadError::message($request->file('file')),
         ]);
 
         $event = $jobPosting->events()->create([

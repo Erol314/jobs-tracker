@@ -240,6 +240,17 @@ const pickFile = (e: Event) =>
 const eventTypes = ['note', 'cv_sent', 'contact', 'interview'];
 const field =
     'w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-xs';
+const fileField = [
+    'block w-full cursor-pointer rounded-md border border-dashed border-input',
+    'bg-background/50 p-2 text-sm text-muted-foreground transition-colors',
+    'hover:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
+    'focus-visible:outline-none',
+    'file:mr-3 file:cursor-pointer file:rounded-md file:border',
+    'file:border-input file:bg-secondary file:px-3 file:py-1.5 file:text-sm',
+    'file:font-medium file:text-secondary-foreground file:shadow-xs',
+    'file:transition-colors hover:file:bg-accent',
+    'hover:file:text-accent-foreground',
+].join(' ');
 </script>
 
 <template>
@@ -651,7 +662,7 @@ const field =
                         id="event-file"
                         type="file"
                         accept=".pdf,.doc,.docx"
-                        class="text-sm"
+                        :class="fileField"
                         @change="pickFile"
                     />
                     <InputError :message="eventForm.errors.file" />

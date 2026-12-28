@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\UploadError;
 use App\Models\CvVersion;
 use App\Models\JobPosting;
 use App\Models\Profile;
@@ -209,4 +210,31 @@ it('records which version was sent to a job', function () {
         ->where('events', fn ($events) => collect($events)->firstWhere('type', 'cv_sent')['cv_version']['number'] === 1)
         ->where('activeCvId', $v->id)->has('cvVersions', 1));
     $this->get("/cv/{$v->id}")->assertInertia(fn (Assert $page) => $page->where('sent.0.title', 'Laravel dev'));
+});
+
+it('reports the specific PHP upload error instead of a generic message', function () {
+    $path = tempnam(sys_get_temp_dir(), 'cv-err');
+    file_put_contents($path, 'x');
+
+    $iniSize = new UploadedFile($path, 'Resume.pdf', 'application/pdf', UPLOAD_ERR_INI_SIZE, true);
+    $this->post('/cv', ['file' => $iniSize])->assertSessionHasErrors([
+        'file' => UploadError::message($iniSize),
+    ]);
+    expect(session('errors')->first('file'))
+        ->toContain('too large')
+        ->not->toBe('The file failed to upload.')
+        ->not->toContain('php.ini');
+
+    $partial = new UploadedFile($path, 'Resume.pdf', 'application/pdf', UPLOAD_ERR_PARTIAL, true);
+    $this->post('/cv', ['file' => $partial])->assertSessionHasErrors('file');
+    expect(session('errors')->first('file'))->toContain('interrupted');
+
+    @unlink($path);
+});
+
+it('shares the upload size limits with the cv index page', function () {
+    $this->get('/cv')->assertInertia(fn (Assert $page) => $page
+        ->component('Cv/Index')
+        ->where('maxFileBytes', UploadError::MAX_CV_BYTES)
+        ->where('serverMaxBytes', UploadError::serverLimitBytes()));
 });
