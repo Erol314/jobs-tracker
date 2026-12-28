@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Assessment\ClaudeError;
 use App\Discovery\LocationRule;
 use App\Enums\AssessmentMode;
 use App\Enums\HiringRoute;
@@ -63,7 +64,8 @@ class JobProfileController extends Controller
                 Inertia::flash('toast', ['type' => 'success', 'message' => __('New keyword suggestions from Claude.')]);
             } catch (Throwable $e) {
                 report($e);
-                Inertia::flash('toast', ['type' => 'error', 'message' => __('Claude could not suggest keywords: :error', ['error' => $e->getMessage()])]);
+                $message = __('Claude could not suggest keywords: :error', ['error' => ClaudeError::explain($e)]);
+                Inertia::flash('toast', ['type' => 'error', 'message' => $message]);
             }
         } elseif (AppSetting::current()->assessment_mode === AssessmentMode::Api) {
             Inertia::flash('toast', ['type' => 'error', 'message' => __('Add a Claude API key in Settings first.')]);
