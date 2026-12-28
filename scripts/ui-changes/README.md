@@ -9,11 +9,17 @@ npm run ui-changes -- <feature> check        # quick: load every shot, find ever
 npm run ui-changes -- <feature> check before # the same on the base branch
 npm run ui-changes -- <feature> after        # re-shoot only your side (then the page is rebuilt)
 npm run ui-changes -- <feature> build        # only rebuild report.md, contact.png and index.html
+npm run ui-changes -- <feature> pr           # screenshots to a secret gist, prints a PR body section
 npm run ui-changes -- clean                  # remove the cached "before" worktrees
 ```
 
 Output goes to `ui-changes/<feature>/` in the repo you run it from (git-ignored): `{before,after}-<shot>.png`,
 `report.md`, `contact.png`, `index.html`. The exit code is 1 when a page fails or a mark is missing.
+
+For a pull request, `pr` puts `contact.png` and the full-size pairs in a new secret gist (not in the repo, so clones
+don't grow) and prints a "Before / after" section: the contact sheet, then the pairs in a collapsed block. Paste it
+into the PR body after "What changes". It needs `gh` signed in with the `gist` scope (`gh auth refresh -s gist`). The
+images show demo data only. A later run makes a new gist: replace the section rather than adding a second one.
 
 How it runs:
 
