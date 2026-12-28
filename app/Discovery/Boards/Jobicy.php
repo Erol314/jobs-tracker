@@ -2,9 +2,11 @@
 
 namespace App\Discovery\Boards;
 
+use App\Discovery\BoardJson;
 use App\Discovery\FoundPosting;
 use App\Discovery\Html;
 use App\Discovery\Http;
+use App\Discovery\Json\JobicyJob;
 use App\Discovery\PagedBoard;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -70,14 +72,15 @@ class Jobicy implements PagedBoard
             $page++;
 
             $unseen = 0;
-            foreach ($response->json('jobs') ?? [] as $j) {
+            foreach (BoardJson::items($this->name(), JobicyJob::class, $response->json('jobs')) as $j) {
                 $posting = $this->posting($j);
                 if (! isset($found[$posting->externalId]) && ! $seen($posting->externalId)) {
                     $unseen++;
                 }
                 $found[$posting->externalId] = $posting;
             }
-            $cursor = $response->json('nextCursor');
+            $next = $response->json('nextCursor');
+            $cursor = is_string($next) ? $next : null;
             if ($unseen === 0 || ! filled($cursor)) {
                 break;
             }
@@ -100,7 +103,12 @@ class Jobicy implements PagedBoard
                 );
             }
 
-            return $response->throw();
+            $jobs = $response->throw()->json('jobs');
+            if (! is_array($jobs) || ! array_is_list($jobs)) {
+                throw new RuntimeException('Jobicy answered without a list of jobs.');
+            }
+
+            return $response;
         } catch (Throwable $e) {
             if ($first) {
                 throw $e;
@@ -110,26 +118,25 @@ class Jobicy implements PagedBoard
         }
     }
 
-    /** @param  array<string, mixed>  $j */
-    private function posting(array $j): FoundPosting
+    private function posting(JobicyJob $j): FoundPosting
     {
         // jobGeo: "USA", "Canada,  USA", "Europe", "Anywhere": countries, or regions left for Claude to judge.
-        $where = array_values(array_filter(array_map('trim', explode(',', (string) ($j['jobGeo'] ?? '')))));
+        $where = array_values(array_filter(array_map('trim', explode(',', $j->jobGeo ?? ''))));
         $worldwide = in_array('Anywhere', $where, true);
 
         return new FoundPosting(
-            externalId: (string) $j['id'],
-            url: $j['url'],
-            title: html_entity_decode($j['jobTitle'], ENT_QUOTES),
-            company: isset($j['companyName']) ? html_entity_decode($j['companyName'], ENT_QUOTES) : null,
+            externalId: (string) $j->id,
+            url: $j->url,
+            title: html_entity_decode($j->jobTitle, ENT_QUOTES),
+            company: $j->companyName !== null ? html_entity_decode($j->companyName, ENT_QUOTES) : null,
             location: 'Remote'.match (true) {
                 $worldwide => ', worldwide',
                 $where !== [] => ' ('.implode(', ', $where).')',
                 default => '',
             },
-            description: Html::toMarkdown($j['jobDescription'] ?? $j['jobExcerpt'] ?? ''),
-            postedAt: isset($j['pubDate']) ? CarbonImmutable::parse($j['pubDate']) : null,
-            tags: $j['jobIndustry'] ?? [],
+            description: Html::toMarkdown($j->jobDescription ?? $j->jobExcerpt ?? ''),
+            postedAt: $j->pubDate !== null ? CarbonImmutable::parse($j->pubDate) : null,
+            tags: $j->jobIndustry,
             allowedCountries: $worldwide || $where === [] ? null : $where,
             workplace: 'remote',
         );
