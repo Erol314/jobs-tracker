@@ -61,7 +61,7 @@ class AssessJobPosting implements ShouldQueue
         $prompts = new PromptBuilder;
         $effort = $assessment->model === $settings->default_model ? 'low' : 'medium';
 
-        $assessment->update(['called_at' => now(), 'error' => null]);
+        $assessment->update(['called_at' => now(), 'error' => null, 'profile_hash' => $profile->verdictHash()]);
         try {
             $result = $gateway->structured(
                 $settings->claude_api_key, $assessment->model, $effort,

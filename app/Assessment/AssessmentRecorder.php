@@ -37,6 +37,7 @@ class AssessmentRecorder
             'eligibility' => $eligibility,
             'fit_score' => $data['fit']['score'],
             'data' => $data,
+            'profile_hash' => $assessment->profile_hash ?? $profile->verdictHash(),
             ...($model ? ['model' => $model] : []),
         ]);
 
@@ -91,6 +92,7 @@ class AssessmentRecorder
             'status' => AssessmentStatus::Done,
             'eligibility' => Eligibility::Unclear,
             'data' => ['eligibility' => ['verdict' => 'unclear', 'reason' => $reason, 'quote' => null]],
+            'profile_hash' => $assessment->profile_hash ?? Profile::current()->verdictHash(),
         ]);
     }
 }

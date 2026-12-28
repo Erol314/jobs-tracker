@@ -4,15 +4,15 @@ namespace App\Mcp\Tools;
 
 use App\Assessment\AssessmentSchema;
 use App\Assessment\PromptBuilder;
+use App\Enums\AssessmentStatus;
+use App\Models\JobAssessment;
 use App\Models\Profile;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
-use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
-#[IsReadOnly]
 #[Description('The rules for judging a job, the owner\'s profile and CV, and the JSON shape of an assessment. Call once before judging jobs.')]
 class GetAssessmentInstructions extends Tool
 {
@@ -22,6 +22,10 @@ class GetAssessmentInstructions extends Tool
         if (! $profile->isComplete()) {
             return Response::error('The job profile is incomplete: the owner must set the country of residence and upload a CV in the app first.');
         }
+
+        // These are judged with the profile and CV as they are now, whatever the owner changes before the verdicts.
+        JobAssessment::where('status', AssessmentStatus::Waiting)->toBase()
+            ->update(['profile_hash' => $profile->verdictHash()]);
 
         // The same text the API path sends as its system prompt, so both modes judge alike.
         return Response::text($prompts->system($profile)
