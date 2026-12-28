@@ -8,6 +8,7 @@ use App\Discovery\Html;
 use App\Discovery\Http;
 use Carbon\CarbonImmutable;
 use Closure;
+use Illuminate\Support\Str;
 use RuntimeException;
 use SimpleXMLElement;
 
@@ -52,7 +53,7 @@ class WeWorkRemotely implements Board
             if ($xml === false || ! isset($xml->channel)) {
                 throw new RuntimeException('We Work Remotely sent something that is not an RSS feed; try again later.');
             }
-            foreach ($xml->channel->item as $item) {
+            foreach ($xml->channel->item ?? [] as $item) {
                 $posting = $this->posting($item);
                 $found[$posting->externalId] = $posting;
             }
@@ -71,7 +72,8 @@ class WeWorkRemotely implements Board
         if ($where === [] && $region !== '' && $region !== 'Anywhere in the World') {
             $where = [preg_replace('/\s+Only$/i', '', $region) ?? $region];
         }
-        $url = (string) ($item->guid ?: strtok((string) $item->link, '?'));
+        $guid = (string) $item->guid;
+        $url = $guid !== '' ? $guid : (string) strtok((string) $item->link, '?');
 
         return new FoundPosting(
             externalId: $url,
@@ -81,7 +83,9 @@ class WeWorkRemotely implements Board
             location: 'Remote'.($where !== [] ? ' ('.implode(', ', $where).')' : ', worldwide'),
             description: Html::toMarkdown((string) $item->description),
             postedAt: filled((string) $item->pubDate) ? CarbonImmutable::parse((string) $item->pubDate) : null,
-            tags: array_values(array_filter([(string) $item->category, ...self::split((string) $item->skills)])),
+            tags: array_values(
+                array_filter([(string) $item->category, ...self::split((string) $item->skills)], filled(...)),
+            ),
             allowedCountries: $where !== [] ? $where : null,
             workplace: 'remote',
         );
@@ -96,7 +100,7 @@ class WeWorkRemotely implements Board
     private static function countries(string $text): array
     {
         $names = [];
-        foreach (preg_split('/[\x{1F1E6}-\x{1F1FF}]{2}/u', $text) ?: [] as $piece) {
+        foreach (Str::of($text)->split('/[\x{1F1E6}-\x{1F1FF}]{2}/u') as $piece) {
             $name = trim((string) preg_replace('/[\s,]+and\s*$/', '', $piece), " ,\u{A0}");
             if ($name !== '') {
                 $names[] = $name;
@@ -113,7 +117,7 @@ class WeWorkRemotely implements Board
      */
     private static function split(string $list): array
     {
-        $items = preg_split('/\s*,\s*(?:and\s+)?|\s+and\s+/', trim($list)) ?: [];
+        $items = Str::of($list)->trim()->split('/\s*,\s*(?:and\s+)?|\s+and\s+/')->all();
 
         return array_values(array_filter(array_map('trim', $items), fn (string $s) => $s !== ''));
     }

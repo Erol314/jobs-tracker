@@ -12,8 +12,8 @@ final class Keywords
     public static function mentionsAny(string $text, array $keywords): bool
     {
         foreach ($keywords as $keyword) {
-            $keyword = trim((string) $keyword);
-            if ($keyword !== '' && preg_match('/(?<![\pL\pN])'.preg_quote($keyword, '/').'(?![\pL])/iu', $text)) {
+            $keyword = trim($keyword);
+            if ($keyword !== '' && preg_match('/(?<![\pL\pN])'.preg_quote($keyword, '/').'(?![\pL])/iu', $text) === 1) {
                 return true;
             }
         }

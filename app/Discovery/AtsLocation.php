@@ -2,6 +2,8 @@
 
 namespace App\Discovery;
 
+use Illuminate\Support\Str;
+
 /**
  * Reads the free-text location of a company board posting ("Remote - US", "San Francisco, CA", "Remote (Europe)",
  * "Belgrade, Serbia; Remote, Germany") into whether it is remote, hybrid or on-site, its places and its regions.
@@ -56,12 +58,16 @@ final class AtsLocation
     {
         $parts = [];
         foreach ($locations as $location) {
-            array_push($parts, ...preg_split('/\s*(?:;|\||\bor\b|\s\/\s)\s*/i', $location) ?: []);
+            array_push($parts, ...Str::of($location)->split('/\s*(?:;|\||\bor\b|\s\/\s)\s*/i')->all());
         }
         $parts = array_values(array_filter(array_map('trim', $parts), fn (string $p) => $p !== ''));
 
         $all = implode(' ', $parts);
-        $workplace = preg_match(self::REMOTE, $all) ? 'remote' : (preg_match(self::HYBRID, $all) ? 'hybrid' : 'onsite');
+        $workplace = match (true) {
+            preg_match(self::REMOTE, $all) === 1 => 'remote',
+            preg_match(self::HYBRID, $all) === 1 => 'hybrid',
+            default => 'onsite',
+        };
 
         $places = [];
         $regions = [];
@@ -90,7 +96,7 @@ final class AtsLocation
         $names = array_filter(array_map(
             fn (array $p) => $p['country'] === null ? null : Countries::name($p['country']),
             $parsed['places'],
-        ));
+        ), filled(...));
         $allowed = array_values(array_unique([...$names, ...$parsed['regions']]));
 
         return $allowed === [] ? null : $allowed;
@@ -137,7 +143,8 @@ final class AtsLocation
     /** The ISO code a token stands for: a country, a US state, or a Canadian province. */
     private static function country(string $token): ?string
     {
-        $bare = strtoupper(str_replace('.', '', strtok($token, ' ') ?: $token));
+        $first = strtok($token, ' ');
+        $bare = strtoupper(str_replace('.', '', $first === false ? $token : $first));
         if (strlen($bare) === 2 && $token === strtoupper($token) || $bare === 'DC') {
             if (in_array($bare, self::STATE_CODES, true)) {
                 return 'US';

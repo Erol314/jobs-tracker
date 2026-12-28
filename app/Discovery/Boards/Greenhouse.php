@@ -10,6 +10,7 @@ use App\Discovery\Http;
 use App\Discovery\Json\GreenhouseJob;
 use App\Discovery\Keywords;
 use App\Models\AtsCompany;
+use App\Support\Text;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -72,12 +73,12 @@ class Greenhouse extends CompanyBoard
     public static function tokenFromInput(string $input): ?string
     {
         $input = trim($input);
-        if (preg_match('/^[A-Za-z0-9._-]+$/', $input)) {
+        if (preg_match('/^[A-Za-z0-9._-]+$/', $input) === 1) {
             return $input;
         }
         $url = parse_url(str_contains($input, '://') ? $input : 'https://'.$input);
         $host = strtolower($url['host'] ?? '');
-        $path = array_values(array_filter(explode('/', $url['path'] ?? '')));
+        $path = array_values(array_filter(explode('/', $url['path'] ?? ''), filled(...)));
         parse_str($url['query'] ?? '', $query);
 
         $token = match (true) {
@@ -88,7 +89,7 @@ class Greenhouse extends CompanyBoard
             default => null,
         };
 
-        return is_string($token) && preg_match('/^[A-Za-z0-9._-]+$/', $token) ? $token : null;
+        return is_string($token) && preg_match('/^[A-Za-z0-9._-]+$/', $token) === 1 ? $token : null;
     }
 
     #[\Override]
@@ -114,11 +115,13 @@ class Greenhouse extends CompanyBoard
                 externalId: (string) $j->id,
                 url: $j->absoluteUrl,
                 title: $j->title,
-                company: $j->companyName ?: $company->name,
-                location: $location ?: null,
+                company: filled($j->companyName) ? $j->companyName : $company->name,
+                location: Text::orNull($location),
                 description: Html::toMarkdown(html_entity_decode($j->content ?? '', ENT_QUOTES | ENT_HTML5)),
                 postedAt: $published !== null ? CarbonImmutable::parse($published)->utc() : null,
-                tags: array_values(array_filter(array_map(fn (array $d) => $d['name'] ?? null, $j->departments))),
+                tags: array_values(
+                    array_filter(array_map(fn (array $d) => $d['name'] ?? null, $j->departments), filled(...)),
+                ),
                 allowedCountries: AtsLocation::allowedCountries($parsed),
                 workplace: $parsed['workplace'],
                 places: $parsed['places'],

@@ -11,6 +11,7 @@ use App\Discovery\Json\WorkableJob;
 use App\Discovery\Json\WorkableModesPage;
 use App\Discovery\Keywords;
 use App\Models\AtsCompany;
+use App\Support\Text;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -71,12 +72,12 @@ class Workable extends CompanyBoard
     public static function tokenFromInput(string $input): ?string
     {
         $input = trim($input);
-        if (preg_match('/^[A-Za-z0-9._-]+$/', $input)) {
+        if (preg_match('/^[A-Za-z0-9._-]+$/', $input) === 1) {
             return $input;
         }
         $url = parse_url(str_contains($input, '://') ? $input : 'https://'.$input);
         $host = strtolower($url['host'] ?? '');
-        $path = array_values(array_filter(explode('/', $url['path'] ?? '')));
+        $path = array_values(array_filter(explode('/', $url['path'] ?? ''), filled(...)));
 
         $token = match (true) {
             $host === 'apply.workable.com' => match ($path[0] ?? null) {
@@ -90,7 +91,7 @@ class Workable extends CompanyBoard
             default => null,
         };
 
-        return is_string($token) && preg_match('/^[A-Za-z0-9._-]+$/', $token) ? $token : null;
+        return is_string($token) && preg_match('/^[A-Za-z0-9._-]+$/', $token) === 1 ? $token : null;
     }
 
     #[\Override]
@@ -115,12 +116,12 @@ class Workable extends CompanyBoard
                     continue;
                 }
                 $texts[] = implode(', ', array_unique(array_filter([$l['city'] ?? null, $l['region'] ?? null,
-                    $l['country'] ?? null])));
+                    $l['country'] ?? null], filled(...))));
                 $countryCode = $l['countryCode'] ?? '';
                 $code = strlen($countryCode) === 2 ? strtoupper($countryCode) : null;
                 $place = $code !== null
-                    ? ['city' => ($l['city'] ?? null) ?: null, 'country' => $code]
-                    : (AtsLocation::parse((string) end($texts))['places'][0] ?? null);
+                    ? ['city' => filled($l['city'] ?? null) ? $l['city'] : null, 'country' => $code]
+                    : (AtsLocation::parse(end($texts))['places'][0] ?? null);
                 if ($place !== null && ! in_array($place, $places, true)) {
                     $places[] = $place;
                 }
@@ -134,10 +135,11 @@ class Workable extends CompanyBoard
                 url: $j->url ?? $j->shortlink ?? 'https://apply.workable.com/j/'.$shortcode,
                 title: $j->title,
                 company: $company->name,
-                location: implode('; ', array_filter($texts)) ?: null,
+                location: Text::orNull(implode('; ', array_filter($texts, filled(...)))),
                 description: Html::toMarkdown($j->description ?? ''),
-                postedAt: ($date = $j->publishedOn ?? $j->createdAt) ? CarbonImmutable::parse($date, 'UTC') : null,
-                tags: array_values(array_unique(array_filter([$j->department, $j->employmentType]))),
+                postedAt: filled($date = $j->publishedOn ?? $j->createdAt)
+                    ? CarbonImmutable::parse($date, 'UTC') : null,
+                tags: array_values(array_unique(array_filter([$j->department, $j->employmentType], filled(...)))),
                 allowedCountries: AtsLocation::allowedCountries($parsed),
                 workplace: $workplace,
                 places: $places,

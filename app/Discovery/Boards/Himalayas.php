@@ -132,7 +132,7 @@ class Himalayas implements KeywordSearch
                 'Himalayas no longer accepts your API key. Replace or remove it on this page.'
             );
         }
-        $json = str_contains((string) $response->header('Content-Type'), 'json');
+        $json = str_contains($response->header('Content-Type'), 'json');
         if (in_array($response->status(), [429, 503], true) || ! $json) {
             return null;
         }
@@ -170,7 +170,7 @@ class Himalayas implements KeywordSearch
 
         return new FoundPosting(
             externalId: $j->guid,
-            url: $j->applicationLink ?: $j->guid,
+            url: filled($j->applicationLink) ? $j->applicationLink : $j->guid,
             title: $j->title,
             company: $j->companyName,
             location: 'Remote'.($regions !== [] ? ' ('.implode(', ', $regions).')' : ', worldwide'),

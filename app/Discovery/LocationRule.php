@@ -49,7 +49,7 @@ class LocationRule
             ->whereHas('assessments', fn ($q) => $q->where('status', AssessmentStatus::Done))
             ->each(function (JobPosting $job) use ($profile, &$result) {
                 $a = $job->latestVerdict;
-                if (! $a || $a->status !== AssessmentStatus::Done || ! is_array($a->data)) {
+                if ($a === null || $a->status !== AssessmentStatus::Done || ! is_array($a->data)) {
                     return;
                 }
                 $data = $a->data;
@@ -57,12 +57,12 @@ class LocationRule
                 $a->update(['data' => $data]);
 
                 $skip = AssessmentRecorder::skipReason($a->eligibility, $data['location']);
-                if ($skip && $job->skip_reason === null) {
+                if ($skip !== null && $job->skip_reason === null) {
                     $job->update(['skip_reason' => $skip]);
                     $result['skipped']++;
-                } elseif ($skip && $job->skip_reason->fromCheck()) {
+                } elseif ($skip !== null && $job->skip_reason->fromCheck()) {
                     $job->update(['skip_reason' => $skip]);
-                } elseif (! $skip && $job->skip_reason?->fromCheck()) {
+                } elseif ($skip === null && $job->skip_reason?->fromCheck() === true) {
                     $job->update(['skip_reason' => null]);
                     $result['restored']++;
                 }

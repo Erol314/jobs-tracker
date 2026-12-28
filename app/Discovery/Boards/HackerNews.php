@@ -11,6 +11,7 @@ use App\Discovery\Json\HackerNewsPost;
 use App\Discovery\Json\HackerNewsStory;
 use Carbon\CarbonImmutable;
 use Closure;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -83,12 +84,14 @@ class HackerNews implements Board
     {
         $text = $post->text ?? '';
         $first = trim(html_entity_decode(strip_tags((string) preg_replace('/<p>.*/s', '', $text)), ENT_QUOTES), " *\n");
-        $parts = array_values(array_filter(array_map('trim', preg_split(self::SEPARATOR, $first) ?: [])));
+        $parts = array_map(trim(...), Str::of($first)->split(self::SEPARATOR)->all());
+        $parts = array_values(array_filter($parts, filled(...)));
         if (count($parts) < 2) {
             return null;
         }
 
-        $company = trim((string) preg_replace('/\s*\([^)]*\)\s*$/', '', $parts[0])) ?: $parts[0];
+        $company = trim((string) preg_replace('/\s*\([^)]*\)\s*$/', '', $parts[0]));
+        $company = $company !== '' ? $company : $parts[0];
         $rest = array_slice($parts, 1);
         $title = collect($rest)->first(fn (string $p) => preg_match(self::ROLE, $p) === 1) ?? 'Open roles';
         $others = array_values(array_filter($rest, fn (string $p) => $p !== $title && ! str_contains($p, '://')));

@@ -42,7 +42,7 @@ final class PlaceFilter
             return true;
         }
         $city = $place['city'] === null ? null : Cities::find($place['city'], $country);
-        if ($city !== null && $profile->places) {
+        if ($city !== null && ($profile->places ?? []) !== []) {
             foreach ($profile->places as $home) {
                 $km = Cities::distanceKm($home['lat'], $home['lng'], $city['lat'], $city['lng']);
                 if ($km <= $home['radius_km']) {

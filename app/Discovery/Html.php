@@ -2,6 +2,7 @@
 
 namespace App\Discovery;
 
+use Illuminate\Support\Str;
 use League\HTMLToMarkdown\HtmlConverter;
 
 /**
@@ -59,7 +60,7 @@ final class Html
         $markdown = preg_replace('/(?<=[\p{L}\p{N}])\\\\_(?=[\p{L}\p{N}])/u', '_', $markdown) ?? $markdown;
         // "<https://…>" as a bare address: the page links it anyway, and it reads better as text.
         $markdown = preg_replace('#<(https?://[^\s<>]+)>#i', '$1', $markdown) ?? $markdown;
-        $blocks = preg_split('/\n{2,}/', trim($markdown)) ?: [];
+        $blocks = Str::of($markdown)->trim()->split('/\n{2,}/')->all();
         $out = [];
         $fenced = false;
         foreach ($blocks as $block) {
@@ -70,7 +71,7 @@ final class Html
                 continue;
             }
             // A paragraph that is only bold text is a heading in all but name: "**What you will do:**".
-            if (preg_match('/^\*\*([^*\n]+?):?\*\*:?$/u', $block, $m) && mb_strlen($m[1]) <= 80) {
+            if (preg_match('/^\*\*([^*\n]+?):?\*\*:?$/u', $block, $m) === 1 && mb_strlen($m[1]) <= 80) {
                 $out[] = '### '.trim($m[1]);
 
                 continue;
@@ -78,7 +79,7 @@ final class Html
             $lines = [];
             foreach (explode("\n", $block) as $line) {
                 $line = rtrim($line);
-                if (preg_match('/^\s*(?:-|\d+\.)$/', $line)) {
+                if (preg_match('/^\s*(?:-|\d+\.)$/', $line) === 1) {
                     continue; // an empty list item
                 }
                 $line = preg_replace('/^#{1,2} /', '## ', $line) ?? $line; // two heading levels are enough
