@@ -4,6 +4,7 @@ use App\Http\Controllers\AtsCompanyController;
 use App\Http\Controllers\BoardController;
 use App\Http\Controllers\BoardRecheckController;
 use App\Http\Controllers\BoardSearchController;
+use App\Http\Controllers\CoverLetterController;
 use App\Http\Controllers\CvVersionController;
 use App\Http\Controllers\EmailCodeController;
 use App\Http\Controllers\GmailConnectionController;
@@ -44,6 +45,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('jobs/{jobPosting}/events', [JobEventController::class, 'store'])->name('jobs.events.store');
     Route::post('jobs/{jobPosting}/recheck', [JobRecheckController::class, 'store'])->name('jobs.recheck');
     Route::post('jobs/{jobPosting}/check-now', [JobRecheckController::class, 'now'])->name('jobs.check-now');
+    Route::post('jobs/{jobPosting}/cover-letters', [CoverLetterController::class, 'store'])
+        ->name('jobs.cover-letters.store');
+    Route::patch('cover-letters/{coverLetter}', [CoverLetterController::class, 'update'])->name('cover-letters.update');
     Route::get('events/{jobEvent}/file', [JobEventFileController::class, 'show'])->name('jobs.events.file');
 
     Route::get('job-profile', [JobProfileController::class, 'edit'])->name('job-profile.edit');

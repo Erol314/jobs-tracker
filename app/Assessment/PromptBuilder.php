@@ -108,7 +108,7 @@ class PromptBuilder
      *
      * @param  array<string, mixed>|null  $d
      */
-    private function cvDetails(?array $d): string
+    public function cvDetails(?array $d): string
     {
         if (! $d) {
             return '';

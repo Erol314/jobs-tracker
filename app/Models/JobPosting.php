@@ -156,6 +156,12 @@ class JobPosting extends Model
         return $this->hasMany(JobAssessment::class);
     }
 
+    /** @return HasMany<CoverLetter, $this> */
+    public function coverLetters(): HasMany
+    {
+        return $this->hasMany(CoverLetter::class);
+    }
+
     /** @return HasOne<JobAssessment, $this> */
     public function latestAssessment(): HasOne
     {

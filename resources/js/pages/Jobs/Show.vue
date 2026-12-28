@@ -3,6 +3,8 @@ import { Head, Link, router, useForm, usePoll } from '@inertiajs/vue3';
 import { Clock } from '@lucide/vue';
 import { computed, watch } from 'vue';
 import CopyValue from '@/components/CopyValue.vue';
+import CoverLetterPanel from '@/components/CoverLetterPanel.vue';
+import type { CoverLetter } from '@/components/CoverLetterPanel.vue';
 import InputError from '@/components/InputError.vue';
 import PostingDescription from '@/components/PostingDescription.vue';
 import ReplySuggestion from '@/components/ReplySuggestion.vue';
@@ -132,6 +134,7 @@ const props = defineProps<{
         cv_version: { id: number; number: number; label: string } | null;
     }[];
     cvVersions: { id: number; number: number; label: string }[];
+    coverLetter: CoverLetter | null;
     assessmentMode: 'api' | 'claude_code';
     activeCvId: number | null;
     maxFileBytes: number;
@@ -581,6 +584,13 @@ const field =
                 </ul>
             </template>
         </section>
+
+        <CoverLetterPanel
+            v-if="job.stage !== 'closed' || coverLetter"
+            :job-id="job.id"
+            :letter="coverLetter"
+            :highlight="job.stage === 'to_apply'"
+        />
 
         <section v-if="facts.length" class="rounded-lg border bg-card p-4">
             <h2 class="font-medium">What we know about {{ job.company }}</h2>

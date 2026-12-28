@@ -94,6 +94,8 @@ class JobPostingController extends Controller
                     'has_file' => $e->file_path !== null,
                     'cv_version' => $e->cvVersion?->only(['id', 'number', 'label']),
                 ]),
+            'coverLetter' => $jobPosting->coverLetters()->with('cvVersion:id,number,label')->latest('id')->first()
+                ?->toPage(),
             'closedReasons' => array_column(ClosedReason::cases(), 'value'),
             'cvVersions' => CvVersion::orderByDesc('number')->get(['id', 'number', 'label']),
             'activeCvId' => Profile::current()->active_cv_version_id,
