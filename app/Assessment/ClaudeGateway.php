@@ -8,12 +8,23 @@ use Anthropic\Client;
 use Anthropic\Core\Exceptions\AnthropicException;
 use GuzzleHttp\Client as GuzzleClient;
 
-/** The one place that talks to the Claude API. Swapped for a fake in tests. */
+/**
+ * The one place that talks to the Claude API. Swapped for a fake in tests.
+ *
+ * @phpstan-type Model array{
+ *     id: string,
+ *     name: string,
+ *     line: string|null,
+ *     deprecated: bool,
+ *     retires_at: string|null,
+ *     created_at: string,
+ * }
+ */
 class ClaudeGateway
 {
     /**
      * @param  array<string, mixed>  $schema
-     * @return array{stop_reason: string, data: array<string, mixed>|null}
+     * @return array{stop_reason: string, data: array<mixed>|null} data: the decoded JSON, which the schema asked for
      *
      * @throws AnthropicException
      */
@@ -43,16 +54,15 @@ class ClaudeGateway
             }
         }
 
-        return [
-            'stop_reason' => (string) $message->stopReason,
-            'data' => $text === null ? null : json_decode($text, true),
-        ];
+        $data = $text === null ? null : json_decode($text, true);
+
+        return ['stop_reason' => (string) $message->stopReason, 'data' => is_array($data) ? $data : null];
     }
 
     /**
      * The models this key can use: active and deprecated ones, not retired ones.
      *
-     * @return list<array{id: string, name: string, line: string|null, deprecated: bool, retires_at: string|null, created_at: string}>
+     * @return list<Model>
      *
      * @throws AnthropicException
      */

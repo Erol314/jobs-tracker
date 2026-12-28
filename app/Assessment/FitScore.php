@@ -28,7 +28,7 @@ final class FitScore
     private const RED_FLAG_MAX = 15;
 
     /**
-     * @param  array<string, mixed>  $data  an assessment (AssessmentSchema)
+     * @param  array<mixed>  $data  an assessment (AssessmentSchema)
      * @return array{score: int, source: string, base: int|null, domain_bonus: int, red_flag_penalty: int, missing_must: int, cap: int|null}
      */
     public static function compute(array $data): array
@@ -37,7 +37,11 @@ final class FitScore
         $redFlags = min(self::RED_FLAG_MAX, count((array) ($data['red_flags'] ?? [])) * self::RED_FLAG_POINTS);
 
         if ($requirements === []) {
-            return ['score' => self::clamp((int) ($data['fit_score'] ?? 0)), 'source' => 'claude', 'base' => null,
+            $claude = $data['fit_score'] ?? null;
+
+            $score = self::clamp(is_numeric($claude) ? (int) $claude : 0);
+
+            return ['score' => $score, 'source' => 'claude', 'base' => null,
                 'domain_bonus' => 0, 'red_flag_penalty' => 0, 'missing_must' => 0, 'cap' => null];
         }
 
@@ -77,11 +81,13 @@ final class FitScore
             if ($text === '') {
                 continue;
             }
+            [$importance, $category, $match] = [$r['importance'] ?? null, $r['category'] ?? null, $r['match'] ?? null];
             $out[] = [
                 'text' => mb_substr($text, 0, 300),
-                'importance' => isset(self::IMPORTANCE[$r['importance'] ?? '']) ? $r['importance'] : 'important',
-                'category' => in_array($r['category'] ?? null, self::CATEGORIES, true) ? $r['category'] : 'other',
-                'match' => isset(self::MATCH[$r['match'] ?? '']) ? $r['match'] : 'none',
+                'importance' => is_string($importance) && isset(self::IMPORTANCE[$importance])
+                    ? $importance : 'important',
+                'category' => in_array($category, self::CATEGORIES, true) ? $category : 'other',
+                'match' => is_string($match) && isset(self::MATCH[$match]) ? $match : 'none',
                 'evidence' => is_string($r['evidence'] ?? null) && trim($r['evidence']) !== '' ? mb_substr(trim($r['evidence']), 0, 300) : null,
             ];
         }

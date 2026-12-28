@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Log;
 /**
  * The models the settings page offers. With an API key it is Anthropic's live list (cached for a day), so new
  * models appear and retired ones go by themselves; without one, or when the API cannot be reached, the built-in list.
+ *
+ * @phpstan-import-type Model from ClaudeGateway
  */
 class ClaudeModels
 {
@@ -77,9 +79,14 @@ class ClaudeModels
     /** A model's name as people say it: from the list when it is known here, else made from the id. Asks nobody. */
     public static function nameOf(string $id): string
     {
-        $known = [...array_values((array) Cache::get(self::CACHE_KEY)), ...self::BUILT_IN];
+        $cached = Cache::get(self::CACHE_KEY);
+        foreach ([...(is_array($cached) ? $cached : []), ...self::BUILT_IN] as $model) {
+            if (is_array($model) && ($model['id'] ?? null) === $id && is_string($model['name'] ?? null)) {
+                return $model['name'];
+            }
+        }
 
-        return array_column($known, 'name', 'id')[$id] ?? $id;
+        return $id;
     }
 
     /** Ask the API again on the next page load: after the key changed, or when the owner asks. */
@@ -88,24 +95,21 @@ class ClaudeModels
         Cache::forget(self::CACHE_KEY);
     }
 
-    /** @return list<array<string, mixed>>|null null when the API cannot be reached */
+    /** @return list<Model>|null null when the API cannot be reached */
     private function fetch(string $apiKey): ?array
     {
-        $cached = Cache::get(self::CACHE_KEY);
-        if (is_array($cached)) {
-            return array_values($cached);
-        }
         try {
-            $models = $this->gateway->models($apiKey);
+            $models = Cache::remember(self::CACHE_KEY, now()->addDay(), fn () => $this->gateway->models($apiKey));
         } catch (AnthropicException $e) {
             Log::warning('Could not list Claude models: '.$e->getMessage());
 
             return null; // not cached: the next page load tries again
         }
         if ($models === []) {
+            self::forget(); // nor is an empty list
+
             return null;
         }
-        Cache::put(self::CACHE_KEY, $models, now()->addDay());
 
         return $models;
     }

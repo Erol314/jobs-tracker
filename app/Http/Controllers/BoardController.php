@@ -91,14 +91,14 @@ class BoardController extends Controller
     /** Jobs with working hours outside the owner's window go to the bottom of the Inbox. */
     private function outsideHours(JobPosting $job): bool
     {
-        return (bool) ($job->latestVerdict?->data['location']['timezone_mismatch'] ?? false);
+        return (bool) data_get($job->latestVerdict?->data, 'location.timezone_mismatch', false);
     }
 
     private function sortScore(JobPosting $job): int
     {
         $a = $job->latestVerdict;
 
-        return ($a->fit_score ?? -1) + (($a?->data['location']['priority'] ?? false) ? self::PRIORITY_POINTS : 0);
+        return ($a->fit_score ?? -1) + (data_get($a?->data, 'location.priority', false) ? self::PRIORITY_POINTS : 0);
     }
 
     /** Assessed jobs by eligibility; not yet assessed ones last. */
@@ -132,18 +132,18 @@ class BoardController extends Controller
             'source' => $job->source,
             'eligibility' => $a?->eligibility?->value,
             'fit_score' => $a?->fit_score,
-            'remote_policy_type' => $a?->data['remote_policy']['type'] ?? null,
+            'remote_policy_type' => data_get($a?->data, 'remote_policy.type'),
             'assessment_status' => $job->latestAssessment?->status->value,
             'days_in_stage' => (int) $job->stage_changed_at->diffInDays(now()),
             'step' => $job->step?->value,
             'closed_reason' => $job->closed_reason?->value,
             'posting_closed' => $job->posting_closed_at !== null,
             'skip_reason' => $job->skip_reason?->value,
-            'eligibility_reason' => $a?->data['location']['reason'] ?? $a?->data['eligibility']['reason'] ?? null,
-            'priority' => (bool) ($a?->data['location']['priority'] ?? false),
+            'eligibility_reason' => data_get($a?->data, 'location.reason') ?? data_get($a?->data, 'eligibility.reason'),
+            'priority' => (bool) data_get($a?->data, 'location.priority', false),
             'outside_hours' => $this->outsideHours($job),
-            'distance_km' => $a?->data['location']['distance_km'] ?? null,
-            'quote' => $a?->data['eligibility']['quote'] ?? null,
+            'distance_km' => data_get($a?->data, 'location.distance_km'),
+            'quote' => data_get($a?->data, 'eligibility.quote'),
             'auto_move' => $this->autoMove($job),
             'suggestion' => $job->suggested_stage === null || $job->suggested_rule === null ? null : [
                 'stage' => $job->suggested_stage->value,
