@@ -45,9 +45,12 @@ class AutomationSettingsController extends Controller
                     : ['required', 'integer', 'min:1', 'max:365'];
             }
         }
-        $data = $request->validate($validation);
+        $request->validate($validation);
 
-        $rules = array_map(fn (array $r) => array_map(fn ($v) => is_numeric($v) ? (int) $v : $v, $r), $data['rules']);
+        $rules = array_map(
+            fn (mixed $r) => is_array($r) ? array_map(fn (mixed $v) => is_numeric($v) ? (int) $v : $v, $r) : [],
+            $request->array('rules'),
+        );
         AppSetting::current()->update(['stage_rules' => $rules]);
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Automation saved.')]);
 

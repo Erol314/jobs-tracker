@@ -18,6 +18,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * @property list<string>|null $allowed_countries
+ * @property list<array{source: string, url: string}>|null $also_seen the same job on other boards (Discovery)
+ * @property list<string>|null $dismissed_rules StageRule values the owner said no to while the job is in its stage
  * @property-read int|null $replies_waiting from withCount on the board
  * @property-read int|null $replies_to_review from withCount on the board
  */

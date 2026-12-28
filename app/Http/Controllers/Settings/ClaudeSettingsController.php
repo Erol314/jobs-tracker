@@ -43,7 +43,7 @@ class ClaudeSettingsController extends Controller
 
     public function update(Request $request): RedirectResponse
     {
-        $data = $request->validate([
+        $request->validate([
             'claude_api_key' => ['nullable', 'string', 'max:500'],
             'default_model' => ['required', 'string', 'max:100'],
             'recheck_model' => ['required', 'string', 'max:100'],
@@ -53,14 +53,26 @@ class ClaudeSettingsController extends Controller
             'auto_check_new_jobs' => ['sometimes', 'boolean'],
             'claude_code_batch_size' => ['sometimes', 'integer', 'min:1', 'max:'.RunClaudeCodeCheck::MAX_BATCH_SIZE],
         ]);
-        if (blank($data['claude_api_key'] ?? null)) {
-            unset($data['claude_api_key']); // empty field = keep the stored key
-        } else {
+        $settings = AppSetting::current();
+        $settings->fill([
+            'default_model' => $request->string('default_model')->value(),
+            'recheck_model' => $request->string('recheck_model')->value(),
+            'max_assessments_per_day' => $request->integer('max_assessments_per_day'),
+            'assessment_mode' => $request->enum('assessment_mode', AssessmentMode::class) ?? abort(422),
+            'claude_cli_path' => $request->filled('claude_cli_path')
+                ? $request->string('claude_cli_path')->value() : null,
+        ]);
+        if ($request->has('auto_check_new_jobs')) {
+            $settings->auto_check_new_jobs = $request->boolean('auto_check_new_jobs');
+        }
+        if ($request->has('claude_code_batch_size')) {
+            $settings->claude_code_batch_size = max(1, $request->integer('claude_code_batch_size'));
+        }
+        if ($request->filled('claude_api_key')) { // empty field = keep the stored key
+            $settings->claude_api_key = $request->string('claude_api_key')->value();
             ClaudeModels::forget(); // another key may see other models
         }
-
-        $settings = AppSetting::current();
-        $settings->update($data);
+        $settings->save();
         Replies::resume();
         $sent = 0;
         if ($settings->assessment_mode === AssessmentMode::Api && filled($settings->claude_api_key)) {

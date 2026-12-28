@@ -62,8 +62,8 @@ class AtsCompanyController extends Controller
     public function store(Request $request, string $board): RedirectResponse
     {
         $b = $this->board($board);
-        $input = $request->validate(['input' => ['required', 'string', 'max:500']])['input'];
-        $token = $b::tokenFromInput($input);
+        $request->validate(['input' => ['required', 'string', 'max:500']]);
+        $token = $b::tokenFromInput($request->string('input')->value());
         if ($token === null) {
             throw ValidationException::withMessages(['input' => __(
                 "Paste the company's :name board address, such as :example.",
@@ -90,7 +90,8 @@ class AtsCompanyController extends Controller
     {
         $b = $this->board($board);
         abort_unless($company->provider === $b->key(), 404);
-        $company->update($request->validate(['enabled' => ['required', 'boolean']]));
+        $request->validate(['enabled' => ['required', 'boolean']]);
+        $company->update(['enabled' => $request->boolean('enabled')]);
 
         return back();
     }
