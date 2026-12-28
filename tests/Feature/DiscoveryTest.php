@@ -20,10 +20,8 @@ use App\Models\JobPosting;
 use App\Models\Profile;
 use App\Models\User;
 use Illuminate\Http\Client\Factory;
-use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -483,10 +481,7 @@ it('does not save a Himalayas key it could not check', function () {
 });
 
 it('leaves out a Remotive or Remote OK posting whose JSON does not fit', function () {
-    $warnings = [];
-    Log::listen(function (MessageLogged $e) use (&$warnings) {
-        $warnings[] = $e->message;
-    });
+    $warnings = logWarnings();
     fakeRemotive([remotiveJob(1, 'PHP Developer'), [...remotiveJob(2, 'PHP Developer'), 'tags' => 'php']]);
     $remotive = (new Remotive)->fetch([]);
     Http::swap(new Factory);
@@ -502,22 +497,19 @@ it('leaves out a Remotive or Remote OK posting whose JSON does not fit', functio
 
     expect(array_map(fn (FoundPosting $p) => $p->externalId, $remotive))->toBe(['1'])
         ->and(array_map(fn (FoundPosting $p) => $p->externalId, $remoteOk))->toBe(['78'])
-        ->and($warnings)->toHaveCount(2)
+        ->and($warnings->getArrayCopy())->toHaveCount(2)
         ->and($warnings[0])->toStartWith('Remotive: posting 1 left out: tags: ')
         ->and($warnings[1])->toStartWith('Remote OK: posting 0 left out: epoch: ');
 });
 
 it('leaves out a Himalayas posting whose JSON does not fit', function () {
-    $warnings = [];
-    Log::listen(function (MessageLogged $e) use (&$warnings) {
-        $warnings[] = $e->message;
-    });
+    $warnings = logWarnings();
     Http::fake(['himalayas.app/*' => Http::response(['jobs' => [
         himalayasJob('1', 'PHP Developer', []), [...himalayasJob('2', 'PHP Developer', []), 'pubDate' => 'today'],
     ]])]);
 
     expect(array_map(fn (FoundPosting $p) => $p->externalId, (new Himalayas)->fetch(['php'])))
         ->toBe(['https://himalayas.app/companies/c1/jobs/1'])
-        ->and($warnings)->not->toBeEmpty()
+        ->and($warnings->getArrayCopy())->not->toBeEmpty()
         ->each->toStartWith('Himalayas: posting 1 left out: pubDate: '); // once per page read
 });

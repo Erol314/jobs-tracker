@@ -8,9 +8,7 @@ use App\Models\JobPosting;
 use App\Models\Profile;
 use App\Models\SeenPosting;
 use Illuminate\Http\Client\Factory;
-use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
 
@@ -141,16 +139,13 @@ it('forgets postings seen more than the keeping period ago', function () {
 });
 
 it('leaves out a posting whose JSON does not fit, and keeps reading', function () {
-    $warnings = [];
-    Log::listen(function (MessageLogged $e) use (&$warnings) {
-        $warnings[] = $e->message;
-    });
+    $warnings = logWarnings();
     fakeArbeitnowPages([1 => [arbeitnowJob(1), [...arbeitnowJob(2), 'remote' => 'no'], arbeitnowJob(3)]]);
 
     $found = (new Arbeitnow)->fetch([]);
 
     expect(array_map(fn (FoundPosting $p) => $p->externalId, $found))->toBe(['job-1', 'job-3'])
-        ->and($warnings)->toHaveCount(1)
+        ->and($warnings->getArrayCopy())->toHaveCount(1)
         ->and($warnings[0])->toStartWith('Arbeitnow: posting 1 left out: remote: ');
 });
 

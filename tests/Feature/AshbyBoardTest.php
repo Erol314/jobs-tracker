@@ -4,9 +4,7 @@ use App\Discovery\Boards\Ashby;
 use App\Discovery\FoundPosting;
 use App\Models\AtsCompany;
 use Carbon\CarbonImmutable;
-use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
 
 beforeEach(function () {
@@ -96,13 +94,10 @@ it('reads a token from a board URL', function (string $input, ?string $token) {
 ]);
 
 it('leaves out a posting whose JSON does not fit', function () {
-    $warnings = [];
-    Log::listen(function (MessageLogged $e) use (&$warnings) {
-        $warnings[] = $e->message;
-    });
+    $warnings = logWarnings();
     fakeAshby([ashbyJob('a1'), ashbyJob('a2', ['isRemote' => 'yes'])]);
 
     expect(array_map(fn (FoundPosting $p) => $p->externalId, (new Ashby)->fetch(['php'])))->toBe(['a1'])
-        ->and($warnings)->toHaveCount(1)
+        ->and($warnings->getArrayCopy())->toHaveCount(1)
         ->and($warnings[0])->toStartWith('Ashby: posting 1 left out: isRemote: ');
 });

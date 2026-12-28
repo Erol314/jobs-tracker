@@ -9,9 +9,7 @@ use App\Models\JobPosting;
 use App\Models\Profile;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
-use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
 
@@ -208,10 +206,7 @@ it('reads a token from a board URL', function (string $input, ?string $token) {
 ]);
 
 it('leaves out a posting whose JSON does not fit, and reads the rest', function () {
-    $warnings = [];
-    Log::listen(function (MessageLogged $e) use (&$warnings) {
-        $warnings[] = $e->message;
-    });
+    $warnings = logWarnings();
     ghCompany('acme');
     fakeGreenhouse(['acme' => [
         ghJob(7), ghJob(8, overrides: ['title' => 123]), ghJob(9, overrides: ['absolute_url' => null]),
@@ -221,7 +216,7 @@ it('leaves out a posting whose JSON does not fit, and reads the rest', function 
 
     expect(array_map(fn (FoundPosting $p) => $p->externalId, $found))->toBe(['7'])
         ->and(AtsCompany::sole()->last_fetched_at)->not->toBeNull()
-        ->and($warnings)->toHaveCount(2)
+        ->and($warnings->getArrayCopy())->toHaveCount(2)
         ->and($warnings[0])->toStartWith('Greenhouse: posting 1 left out: title: ')
         ->and($warnings[1])->toStartWith('Greenhouse: posting 2 left out: absolute_url: ');
 });
