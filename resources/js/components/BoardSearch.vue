@@ -44,12 +44,13 @@ const apply = (s: Suggestion) => {
 
 const onKeydown = (e: KeyboardEvent) => {
     const n = suggestions.value.length;
+    const picked = suggestions.value[active.value];
     if (e.key === 'ArrowDown' && n) {
         active.value = (active.value + 1) % n;
     } else if (e.key === 'ArrowUp' && n) {
         active.value = (active.value - 1 + n) % n;
-    } else if ((e.key === 'Enter' || e.key === 'Tab') && active.value >= 0) {
-        apply(suggestions.value[active.value]);
+    } else if ((e.key === 'Enter' || e.key === 'Tab') && picked) {
+        apply(picked);
     } else if (e.key === 'Escape') {
         if (n) {
             dismissed.value = true;
