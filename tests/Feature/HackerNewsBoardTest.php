@@ -2,9 +2,12 @@
 
 use App\Discovery\Boards\HackerNews;
 use App\Discovery\Discovery;
+use App\Discovery\FoundPosting;
 use App\Models\JobPosting;
 use App\Models\Profile;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 
 /** @return array<string, mixed> one top-level comment of the thread */
@@ -83,4 +86,18 @@ it('fails clearly when there is no hiring thread', function () {
     Http::fake(['hn.algolia.com/*' => Http::response(['hits' => []])]);
 
     expect(fn () => (new HackerNews)->fetch([]))->toThrow(RuntimeException::class, 'No “Who is hiring?” thread');
+});
+
+it('leaves out a post whose JSON does not fit', function () {
+    $warnings = [];
+    Log::listen(function (MessageLogged $e) use (&$warnings) {
+        $warnings[] = $e->message;
+    });
+    fakeHn([
+        hnPost(11, 'Acme | PHP Developer | Remote'), [...hnPost(12, 'Beta | PHP Developer | Remote'), 'id' => 'x'],
+    ]);
+
+    expect(array_map(fn (FoundPosting $p) => $p->externalId, (new HackerNews)->fetch([])))->toBe(['11'])
+        ->and($warnings)->toHaveCount(1)
+        ->and($warnings[0])->toStartWith('HN: Who is hiring?: posting 1 left out: id: ');
 });
