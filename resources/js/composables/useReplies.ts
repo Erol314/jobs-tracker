@@ -10,7 +10,7 @@ import {
     Trophy,
 } from '@lucide/vue';
 import type { Component } from 'vue';
-import type { ReplyRow } from '@/components/ReplySuggestion.vue';
+import type { ReplyRow } from '@/types';
 import { accept, dismiss } from '@/routes/replies';
 
 export type { ReplyRow };
