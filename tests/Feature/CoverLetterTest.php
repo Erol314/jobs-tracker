@@ -1,10 +1,15 @@
 <?php
 
+use App\Assessment\ClaudeCodeCli;
 use App\Assessment\ClaudeGateway;
 use App\CoverLetter\CoverLetterPrompt;
 use App\Enums\AssessmentMode;
 use App\Enums\AssessmentStatus;
+use App\Jobs\RunClaudeCodeCoverLetter;
 use App\Jobs\WriteCoverLetter;
+use App\Mcp\Servers\JobsTrackerServer;
+use App\Mcp\Tools\ListWaitingCoverLetters;
+use App\Mcp\Tools\SubmitCoverLetter;
 use App\Models\AppSetting;
 use App\Models\Company;
 use App\Models\CoverLetter;
@@ -12,6 +17,8 @@ use App\Models\CvVersion;
 use App\Models\JobPosting;
 use App\Models\Profile;
 use App\Models\User;
+use Illuminate\Process\PendingProcess;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -130,4 +137,54 @@ it('shows the latest letter on the job page and keeps the owner\'s edits', funct
         ->assertRedirect("/jobs/{$job->id}")->assertInertiaFlash('toast.message', 'Letter saved.');
 
     expect($letter->fresh()->only(['text', 'generated_text']))->toBe(['text' => 'Edited', 'generated_text' => 'Draft']);
+});
+
+it('starts Claude Code for the letter in Claude Code mode', function () {
+    Queue::fake();
+    AppSetting::current()->update(['assessment_mode' => AssessmentMode::ClaudeCode, 'claude_api_key' => null]);
+
+    $this->post('/jobs/'.letterJob()->id.'/cover-letters', ['length' => 'short'])->assertRedirect();
+
+    $letter = CoverLetter::sole();
+    expect($letter->status)->toBe(AssessmentStatus::Waiting)->and($letter->isRunning())->toBeTrue();
+    Queue::assertPushed(RunClaudeCodeCoverLetter::class,
+        fn ($j) => $j->coverLetterId === $letter->id && $j->model === 'claude-haiku-5-5');
+});
+
+it('gives Claude Code the rules, the CV and the waiting letters, and saves its letter', function () {
+    $job = letterJob();
+    $letter = $job->coverLetters()->create(['model' => 'claude-code', 'status' => 'waiting',
+        'notes' => 'keep it warm']);
+    $job->coverLetters()->create(['model' => 'claude-code', 'status' => 'done']);
+
+    JobsTrackerServer::tool(ListWaitingCoverLetters::class)->assertOk()
+        ->assertSee(['Never invent', 'Laravel REST APIs, 6 years', "cover_letter_id: {$letter->id}", 'keep it warm']);
+
+    JobsTrackerServer::tool(SubmitCoverLetter::class, [
+        'cover_letter_id' => $letter->id, 'cover_letter' => letterAnswer(), 'model' => 'claude-opus-5-5',
+    ])->assertOk()->assertSee('0 letter(s) still waiting');
+
+    $letter->refresh();
+    expect($letter->status)->toBe(AssessmentStatus::Done)->and($letter->model)->toBe('claude-code · claude-opus-5-5')
+        ->and($letter->data['gaps'])->toBe(['Go']);
+
+    JobsTrackerServer::tool(SubmitCoverLetter::class, ['cover_letter_id' => $letter->id,
+        'cover_letter' => letterAnswer()])
+        ->assertHasErrors(['is not waiting']);
+});
+
+it('marks the letter failed when the Claude Code run saves none', function () {
+    $bin = tempnam(sys_get_temp_dir(), 'claude');
+    chmod($bin, 0755);
+    AppSetting::current()->update(['claude_cli_path' => $bin]);
+    Process::fake(['*' => Process::result(json_encode(['is_error' => false, 'result' => 'done']))]);
+    $letter = letterJob()->coverLetters()->create(['model' => 'claude-code', 'status' => 'waiting',
+        'run_requested_at' => now()]);
+
+    (new RunClaudeCodeCoverLetter($letter->id, 'claude-sonnet-5-5'))->handle(app(ClaudeCodeCli::class));
+
+    Process::assertRan(fn (PendingProcess $p) => str_contains($p->command[2], "cover_letter_ids [{$letter->id}]")
+        && in_array('claude-sonnet-5-5', $p->command, true));
+    expect($letter->fresh()->status)->toBe(AssessmentStatus::Failed)
+        ->and($letter->fresh()->error)->toBe('Claude Code finished without saving the letter.');
 });

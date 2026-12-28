@@ -2,8 +2,10 @@
 
 namespace App\CoverLetter;
 
+use App\Assessment\Assessments;
 use App\Enums\AssessmentMode;
 use App\Enums\AssessmentStatus;
+use App\Jobs\RunClaudeCodeCoverLetter;
 use App\Jobs\WriteCoverLetter;
 use App\Models\AppSetting;
 use App\Models\CoverLetter;
@@ -14,22 +16,28 @@ use App\Models\Profile;
 class CoverLetters
 {
     /**
-     * A new letter for this job, sent to the API worker.
+     * A new letter for this job: sent to the API worker, or to Claude Code on this machine.
      *
      * @param  array{notes?: string|null, language?: string|null, length?: string|null}  $wishes
      */
     public static function request(JobPosting $job, array $wishes): CoverLetter
     {
         $settings = AppSetting::current();
+        $claudeCode = $settings->assessment_mode === AssessmentMode::ClaudeCode;
         $letter = $job->coverLetters()->create([
             'cv_version_id' => Profile::current()->active_cv_version_id,
-            'model' => $settings->default_model,
-            'status' => AssessmentStatus::Queued,
+            'model' => $claudeCode ? Assessments::CLAUDE_CODE : $settings->default_model,
+            'status' => $claudeCode ? AssessmentStatus::Waiting : AssessmentStatus::Queued,
+            'run_requested_at' => $claudeCode ? now() : null,
             'notes' => $wishes['notes'] ?? null,
             'language' => $wishes['language'] ?? null,
             'length' => $wishes['length'] ?? 'short',
         ]);
-        WriteCoverLetter::dispatch($letter->id);
+        if ($claudeCode) {
+            RunClaudeCodeCoverLetter::dispatch($letter->id, $settings->default_model);
+        } else {
+            WriteCoverLetter::dispatch($letter->id);
+        }
 
         return $letter;
     }
@@ -41,10 +49,7 @@ class CoverLetters
         if (blank(Profile::current()->cv_text)) {
             return __('Add your CV first: the letter is written from it.');
         }
-        if ($settings->assessment_mode !== AssessmentMode::Api) {
-            return __('Cover letters need API mode for now (Settings → Claude).');
-        }
-        if (blank($settings->claude_api_key)) {
+        if ($settings->assessment_mode === AssessmentMode::Api && blank($settings->claude_api_key)) {
             return __('Add your Claude API key in Settings → Claude.');
         }
 
