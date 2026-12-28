@@ -3,9 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Board\StageRules;
+use App\Enums\AssessmentMode;
+use App\Enums\AssessmentStatus;
 use App\Enums\ClosedReason;
 use App\Enums\MailStatus;
 use App\Enums\Stage;
+use App\Models\AppSetting;
+use App\Models\JobAssessment;
 use App\Models\JobPosting;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -54,8 +58,22 @@ class BoardController extends Controller
             'view' => 'board',
             'lanes' => $lanes,
             'skipped_count' => JobPosting::whereNotNull('skip_reason')->count(),
+            'waiting_count' => $this->waitingCount(),
             'closedReasons' => array_column(ClosedReason::cases(), 'value'),
         ]);
+    }
+
+    /** Claude Code mode: checks still waiting with no run started for them, for the "Check waiting" button. */
+    private function waitingCount(): int
+    {
+        if (AppSetting::current()->assessment_mode !== AssessmentMode::ClaudeCode) {
+            return 0;
+        }
+
+        return JobAssessment::where('status', AssessmentStatus::Waiting)
+            ->where(fn (Builder $q) => $q->whereNull('run_requested_at')
+                ->orWhere('run_requested_at', '<=', now()->subMinutes(30)))
+            ->count();
     }
 
     /** Points a priority country adds when ranking, as if the fit were that much higher. */

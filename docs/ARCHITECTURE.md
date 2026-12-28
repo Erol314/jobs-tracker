@@ -196,7 +196,7 @@ sequenceDiagram
     rect rgba(249, 115, 22, 0.08)
     Note over App,MCP: Claude Code mode: covered by your subscription
     App->>App: check waits (status: waiting)
-    App->>Q: "Check now", or a job added by hand
+    App->>Q: "Check now" (job, board or settings), or a job added by hand
     Q->>CC: claude -p, headless, only this app's MCP tools
     CC->>MCP: get-assessment-instructions
     CC->>MCP: list-waiting-jobs
