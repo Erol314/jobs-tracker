@@ -280,7 +280,9 @@ sequenceDiagram
   `submit-reply-verdict` tools; both save through [`ReplyClassification`](../app/Mail/ReplyClassification.php).
 - Which stage and step a reply points to, and which rule decides: [`ReplySuggestion`](../app/Mail/ReplySuggestion.php).
 - Gmail sits behind the [`MailProvider`](../app/Mail/MailProvider.php) interface; nothing after the sync knows which
-  provider is used.
+  provider is used. Gmail's answers are checked against the typed classes in
+  [`app/Mail/Gmail/Json`](../app/Mail/Gmail/Json) by [`ApiJson`](../app/Support/ApiJson.php), the job boards'
+  mapper; an answer in another shape fails the sync run with the reason, instead of storing empty fields.
 
 ## 5. Life of a job
 
@@ -467,7 +469,10 @@ Tables from the Laravel starter kit (users, passkeys, cache, queue) are left out
   they run first. A board run stores at most 30 new jobs, and only those that pass are sent to Claude.
 - **Untrusted JSON is checked where it comes in.** PHPStan proves the code agrees with its types, but it cannot see
   what a board sends. Each posting is mapped to a typed class at the edge (Valinor), so a changed or broken API shows
-  up as one logged, skipped posting instead of a crash or a wrong value further on.
+  up as one logged, skipped posting instead of a crash or a wrong value further on. Gmail's answers are mapped the
+  same way. Claude's answers are read leniently instead (Claude Code may send a key of the wrong type, and old stored
+  verdicts differ): each value is checked where it is used. PHPStan runs at its highest level, so no untyped value
+  is used without such a check.
 - **Claude reads, the app decides.** Claude extracts facts (eligibility with a quote, each requirement, where and
   when the job is worked). The fit score and the location rule are computed by the app with fixed rules, so every
   job is judged the same way and a profile change applies at once.

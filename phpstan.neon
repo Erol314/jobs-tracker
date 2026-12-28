@@ -13,7 +13,12 @@ parameters:
         - database/
         - routes/
 
-    level: 8
+    level: max
 
     # Read the types from each model's casts() method (off by default in Larastan).
     parseModelCastsMethod: true
+
+    # Larastan's stricter checks (off by default).
+    checkConfigTypes: true
+    generalizeEnvReturnType: true
+    checkModelProperties: true

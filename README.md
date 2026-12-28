@@ -72,10 +72,10 @@ How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](d
 ## Tech stack
 
 - **Backend:** Laravel 13, PHP 8.5, SQLite, database queue, Laravel Fortify (passwords, 2FA and passkeys),
-  `laravel/mcp`, the Anthropic PHP SDK, Valinor (checks job-board JSON against typed classes)
+  `laravel/mcp`, the Anthropic PHP SDK, Valinor (checks job-board and Gmail JSON against typed classes)
 - **Frontend:** Vue 3 with Inertia, TypeScript, Tailwind CSS, shadcn-vue components, Wayfinder typed routes
-- **Quality:** Pest (170+ tests), PHPStan/Larastan at level 8 with bleedingEdge, Pint, `vue-tsc`, and GitHub Actions running all of
-  them on every push
+- **Quality:** Pest (170+ tests), PHPStan/Larastan at the highest level (10) with bleedingEdge, Pint, `vue-tsc`,
+  and GitHub Actions running all of them on every push
 
 ```
 app/
