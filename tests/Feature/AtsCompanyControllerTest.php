@@ -11,7 +11,10 @@ beforeEach(function () {
 
 it('adds a company by board URL after checking it exists', function () {
     Http::fake([
-        'boards-api.greenhouse.io/v1/boards/acme/*' => Http::response(['jobs' => [['company_name' => 'Acme Corp']]]),
+        'boards-api.greenhouse.io/v1/boards/acme/*' => Http::response(['jobs' => [[
+            'id' => 1, 'title' => 'Developer', 'absolute_url' => 'https://job-boards.greenhouse.io/acme/jobs/1',
+            'company_name' => 'Acme Corp',
+        ]]]),
     ]);
 
     $this->post('/sources/greenhouse/companies', ['input' => 'https://job-boards.greenhouse.io/acme/jobs/1'])

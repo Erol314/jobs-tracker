@@ -3,9 +3,11 @@
 namespace App\Discovery\Boards;
 
 use App\Discovery\AtsLocation;
+use App\Discovery\BoardJson;
 use App\Discovery\FoundPosting;
 use App\Discovery\Html;
 use App\Discovery\Http;
+use App\Discovery\Json\GreenhouseJob;
 use App\Discovery\Keywords;
 use App\Models\AtsCompany;
 use Carbon\CarbonImmutable;
@@ -53,9 +55,11 @@ class Greenhouse extends CompanyBoard
 
     protected function companyName(array $json): ?string
     {
-        $name = $json['jobs'][0]['company_name'] ?? null;
+        $first = data_get($json, 'jobs.0');
+        $job = $first === null ? null : BoardJson::one($this->name(), GreenhouseJob::class, $first);
+        $name = trim($job->companyName ?? '');
 
-        return is_string($name) && trim($name) !== '' ? trim($name) : null;
+        return $name !== '' ? $name : null;
     }
 
     public static function tokenFromInput(string $input): ?string
@@ -84,31 +88,29 @@ class Greenhouse extends CompanyBoard
     {
         $oldest = CarbonImmutable::now()->subDays(self::MAX_AGE_DAYS);
         $postings = [];
-        foreach ($json['jobs'] ?? [] as $j) {
-            $published = $j['first_published'] ?? $j['updated_at'] ?? null;
-            $recent = ! $published || CarbonImmutable::parse($published)->gte($oldest);
-            if ($recent && Keywords::mentionsAny((string) ($j['title'] ?? ''), $this->keywords)) {
-                $j = $this->full($company, (string) $j['id']);
+        foreach (BoardJson::items($this->name(), GreenhouseJob::class, $json['jobs'] ?? null) as $j) {
+            $published = $j->published();
+            $recent = $published === null || CarbonImmutable::parse($published)->gte($oldest);
+            if ($recent && Keywords::mentionsAny($j->title, $this->keywords)) {
+                $j = $this->full($company, (string) $j->id);
                 if ($j === null) {
                     continue;
                 }
             }
-            $location = trim((string) ($j['location']['name'] ?? ''));
+            $location = trim($j->location['name'] ?? '');
             $parsed = $location !== ''
                 ? AtsLocation::parse($location)
-                : AtsLocation::parse(...array_map(fn (array $o) => (string) ($o['name'] ?? ''), $j['offices'] ?? []));
-            $published = $j['first_published'] ?? $j['updated_at'] ?? null;
+                : AtsLocation::parse(...array_map(fn (array $o) => $o['name'] ?? '', $j->offices));
+            $published = $j->published();
             $postings[] = new FoundPosting(
-                externalId: (string) $j['id'],
-                url: $j['absolute_url'],
-                title: $j['title'],
-                company: ($j['company_name'] ?? null) ?: $company->name,
+                externalId: (string) $j->id,
+                url: $j->absoluteUrl,
+                title: $j->title,
+                company: $j->companyName ?: $company->name,
                 location: $location ?: null,
-                description: Html::toMarkdown(
-                    html_entity_decode((string) ($j['content'] ?? ''), ENT_QUOTES | ENT_HTML5),
-                ),
-                postedAt: $published ? CarbonImmutable::parse($published)->utc() : null,
-                tags: array_values(array_filter(array_column($j['departments'] ?? [], 'name'))),
+                description: Html::toMarkdown(html_entity_decode($j->content ?? '', ENT_QUOTES | ENT_HTML5)),
+                postedAt: $published !== null ? CarbonImmutable::parse($published)->utc() : null,
+                tags: array_values(array_filter(array_map(fn (array $d) => $d['name'] ?? null, $j->departments))),
                 allowedCountries: AtsLocation::allowedCountries($parsed),
                 workplace: $parsed['workplace'],
                 places: $parsed['places'],
@@ -119,11 +121,10 @@ class Greenhouse extends CompanyBoard
     }
 
     /**
-     * A job read in full, or null when it could not be: it is left out, and found again when the company is next read.
-     *
-     * @return array<string, mixed>|null
+     * A job read in full, or null when it could not be: it is left out, and found again when the company is next
+     * read.
      */
-    private function full(AtsCompany $company, string $id): ?array
+    private function full(AtsCompany $company, string $id): ?GreenhouseJob
     {
         try {
             $response = Http::client()->get($this->jobEndpoint($company->token, $id));
@@ -131,12 +132,11 @@ class Greenhouse extends CompanyBoard
         } catch (Throwable) {
             $json = null;
         }
-        if (! is_array($json) || ! isset($json['id'], $json['title'], $json['absolute_url'])) {
+        $job = $json === null ? null : BoardJson::one($this->name(), GreenhouseJob::class, $json);
+        if ($job === null) {
             Log::warning("Greenhouse: job {$id} of {$company->token} could not be read");
-
-            return null;
         }
 
-        return $json;
+        return $job;
     }
 }
