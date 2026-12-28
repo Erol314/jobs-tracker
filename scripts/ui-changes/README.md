@@ -115,6 +115,27 @@ when a mark needs one.
 **localStorage keys**: `appearance` (use `mode`), `sources-layout` (`cards` | `list` | `overview`),
 `himalayas-key-not-now`, `gmail-setup-step`.
 
+## Layout
+
+`capture.mjs` only picks the step; each part of the work is a module in `lib/`, and every step gets the page as one
+object (`loadFeature`: `root`, `name`, `dir`, `spec`, `base`) instead of shared settings.
+
+| File                | What it does                                                         |
+| ------------------- | -------------------------------------------------------------------- |
+| `lib/feature.mjs`   | `sh`, the repo root, the cache folder, loading a page and its spec   |
+| `lib/trees.mjs`     | the "before" worktree (vendor, assets) and the "after" tree; `clean` |
+| `lib/server.mjs`    | free port, demo database and states, `php artisan serve`             |
+| `lib/browser.mjs`   | Playwright, loaded only by the steps that need a browser             |
+| `lib/shoot.mjs`     | login, each screen, marks, screenshots; writes `<side>.json`         |
+| `lib/report.mjs`    | `report.md` and `contact.png` from `<side>.json`                     |
+| `lib/page.mjs`      | `index.html`                                                         |
+| `lib/pr-images.mjs` | step `pr`: the gist and the PR body section                          |
+| `lib/prune.mjs`     | step `prune`                                                         |
+
+`before.json` / `after.json` are the link between shooting and every output: `{ side, ref, at, results }`, where
+`ref` is the branch (or base) and short commit it was shot on, and each result is
+`{ shot, side, skipped?, errors[], marks[{ n, title, box?, colours?, missing? }], candidates? }`.
+
 ## Gotchas
 
 - Everything a spec's `setup` writes through `tinker` goes to that side's demo database and storage folder.
