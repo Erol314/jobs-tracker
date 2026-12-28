@@ -60,6 +60,13 @@ it('lists the states and refuses an unknown one', function () {
     $this->artisan('demo:state', ['names' => ['nope']])->expectsOutputToContain('Unknown state: nope')->assertFailed();
 });
 
+it('adds a written cover letter to the job in To apply', function () {
+    $this->artisan('demo:state', ['names' => ['cover-letter']])->assertSuccessful();
+
+    expect($this->demo->table('cover_letters')->where('status', 'done')->value('text'))
+        ->toStartWith('Dear Fabrikam Health team');
+});
+
 it('leaves two checks waiting for Claude Code', function () {
     $this->artisan('demo:state', ['names' => ['waiting-checks']])->assertSuccessful();
 

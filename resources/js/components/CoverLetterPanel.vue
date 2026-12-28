@@ -208,11 +208,19 @@ const when = (v: string) => new Date(v).toLocaleString();
                     Not done in the letter: add it yourself if you want to.
                 </p>
             </div>
-            <p v-if="letter.data?.gaps.length" class="text-sm">
+            <p
+                v-if="letter.data?.gaps.length"
+                class="text-sm"
+                data-test="letter-gaps"
+            >
                 <span class="font-medium">Not in your CV, so not claimed:</span>
                 {{ letter.data.gaps.join(', ') }}
             </p>
-            <details v-if="letter.data?.claims.length" class="text-sm">
+            <details
+                v-if="letter.data?.claims.length"
+                class="text-sm"
+                data-test="letter-claims"
+            >
                 <summary class="cursor-pointer">
                     Where each claim comes from ({{
                         letter.data.claims.length
