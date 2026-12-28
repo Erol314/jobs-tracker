@@ -120,6 +120,11 @@ company whose SDKs include PHP), so such a job is filed as auto-skipped without 
 in its title or tags is checked. A company board is also only as wide as the company list: a company not on it is
 never seen.
 
+A board's answer is checked against a small typed class per board while it is read
+([Valinor](https://github.com/CuyZ/Valinor)): a posting whose JSON does not fit (a missing title, a date that is not
+a date) is logged with the field and left out, and the rest of the board is still read. An answer without a list of
+postings counts as a failed read. From there on the code works with typed objects, not `array<string, mixed>`.
+
 Descriptions are stored as text, so Claude and the board search read them as they are. Boards send HTML, which is
 kept as Markdown (headings, bold, lists and links survive); `description_format` says which of the two a job has. A
 job added by hand from a link reads the page's schema.org `JobPosting` (title, company, location, description),
@@ -161,6 +166,8 @@ flowchart TD
 - Fetching, the keyword match, the duplicate check and the cheap checks:
   [`Discovery`](../app/Discovery/Discovery.php), with one client per board in
   [`app/Discovery/Boards`](../app/Discovery/Boards).
+- Each board's JSON, as typed classes: [`app/Discovery/Json`](../app/Discovery/Json), checked while it is read by
+  [`BoardJson`](../app/Discovery/BoardJson.php).
 - Descriptions: board HTML to Markdown in [`Html`](../app/Discovery/Html.php) (on
   [league/html-to-markdown](https://github.com/thephpleague/html-to-markdown)); a job page read from a link in
   [`PageFetcher`](../app/Ingest/PageFetcher.php); shown on the job page by
@@ -455,6 +462,9 @@ Tables from the Laravel starter kit (users, passkeys, cache, queue) are left out
 
 - **Cheap checks before Claude.** Keywords, duplicates, allowed countries and known company facts cost nothing, so
   they run first. A board run stores at most 30 new jobs, and only those that pass are sent to Claude.
+- **Untrusted JSON is checked where it comes in.** PHPStan proves the code agrees with its types, but it cannot see
+  what a board sends. Each posting is mapped to a typed class at the edge (Valinor), so a changed or broken API shows
+  up as one logged, skipped posting instead of a crash or a wrong value further on.
 - **Claude reads, the app decides.** Claude extracts facts (eligibility with a quote, each requirement, where and
   when the job is worked). The fit score and the location rule are computed by the app with fixed rules, so every
   job is judged the same way and a profile change applies at once.

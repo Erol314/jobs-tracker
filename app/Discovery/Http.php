@@ -24,7 +24,7 @@ final class Http
     {
         return HttpClient::withUserAgent(self::USER_AGENT)
             ->acceptJson()->timeout(self::TIMEOUT)
-            ->retry(2, fn (int $attempt, Throwable $e) => self::retryDelayMs($e), self::shouldRetry(...), throw: false);
+            ->retry(2, fn (int $attempt, mixed $e) => self::retryDelayMs($e), self::shouldRetry(...), throw: false);
     }
 
     private static function shouldRetry(Throwable $e): bool
@@ -34,13 +34,13 @@ final class Http
         return $wait === null || $wait <= self::MAX_RETRY_AFTER;
     }
 
-    private static function retryDelayMs(Throwable $e): int
+    private static function retryDelayMs(mixed $e): int
     {
         return (self::retryAfter($e) ?? 2) * 1000;
     }
 
     /** Seconds from a Retry-After header in seconds (the date form is rare and treated as absent). */
-    private static function retryAfter(Throwable $e): ?int
+    private static function retryAfter(mixed $e): ?int
     {
         $header = $e instanceof RequestException ? $e->response->header('Retry-After') : '';
 

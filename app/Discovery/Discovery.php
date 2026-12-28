@@ -142,8 +142,8 @@ class Discovery
         }
 
         $seen = [];
-        foreach (SeenPosting::where('board', $board->key())->pluck('external_id') as $id) {
-            $seen[(string) $id] = true;
+        foreach (SeenPosting::where('board', $board->key())->get(['external_id']) as $row) {
+            $seen[$row->external_id] = true;
         }
 
         return $seen;
