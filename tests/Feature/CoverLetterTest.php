@@ -1,5 +1,6 @@
 <?php
 
+use Anthropic\Core\Exceptions\APIConnectionException;
 use App\Assessment\ClaudeCodeCli;
 use App\Assessment\ClaudeGateway;
 use App\CoverLetter\CoverLetterPrompt;
@@ -17,6 +18,7 @@ use App\Models\CvVersion;
 use App\Models\JobPosting;
 use App\Models\Profile;
 use App\Models\User;
+use GuzzleHttp\Psr7\Request;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Queue;
@@ -196,4 +198,15 @@ it('asks Claude to match the voice of the owner\'s own letter', function () {
 
     expect(CoverLetterPrompt::system(Profile::current()))
         ->toContain('Match its voice')->toContain("<sample>\nHi! I am Mara and I like tidy code.\n</sample>");
+});
+
+it('says in plain words why the API call failed', function () {
+    $letter = letterJob()->coverLetters()->create(['model' => 'claude-sonnet-5-5', 'status' => 'queued']);
+    $this->mock(ClaudeGateway::class)->shouldReceive('structured')
+        ->andThrow(new APIConnectionException(new Request('POST', 'https://api.anthropic.com/v1/messages')));
+
+    app()->call([new WriteCoverLetter($letter->id), 'handle']);
+
+    expect($letter->fresh()->status)->toBe(AssessmentStatus::Failed)
+        ->and($letter->fresh()->error)->toContain('internet connection');
 });
