@@ -18,10 +18,10 @@ use RuntimeException;
 use Throwable;
 
 /**
- * A job board host with one public board per company and no search across them (Greenhouse, Ashby). The companies
- * are AtsCompany rows: the shipped default list plus the owner's own. Each run reads the owner's companies first,
- * then the ones read longest ago, POOL at a time with a pause between batches, until TIME_BUDGET is used up, so the
- * whole list is read over several runs. A board that answers "not found" GONE_AFTER runs in a row is marked gone.
+ * A job board host with one public board per company and no search across them (Greenhouse, Ashby, Lever). The
+ * companies are AtsCompany rows: the shipped default list plus the owner's own. Each run reads the owner's companies
+ * first, then the ones read longest ago, POOL at a time with a pause between batches, until TIME_BUDGET is used up, so
+ * the whole list is read over several runs. A board that answers "not found" GONE_AFTER runs in a row is marked gone.
  */
 abstract class CompanyBoard implements Board
 {

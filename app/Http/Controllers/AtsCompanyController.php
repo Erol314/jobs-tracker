@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** The companies a company board source (Greenhouse, Ashby) reads: search them, add one, switch one off. */
+/** The companies a company board source (Greenhouse, Ashby, Lever) reads: search them, add one, switch one off. */
 class AtsCompanyController extends Controller
 {
     private const PER_PAGE = 50;
@@ -20,6 +20,7 @@ class AtsCompanyController extends Controller
     private const EXAMPLES = [
         'greenhouse' => 'https://job-boards.greenhouse.io/acme',
         'ashby' => 'https://jobs.ashbyhq.com/acme',
+        'lever' => 'https://jobs.lever.co/acme',
     ];
 
     public function index(Request $request, string $board): Response

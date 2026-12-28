@@ -38,4 +38,4 @@ it('ships a default list for each provider', function (string $provider) {
 
     expect($list)->not->toBeEmpty()
         ->and(array_keys($list[0]))->toBe(['name', 'token']);
-})->with(['greenhouse', 'ashby']);
+})->with(['greenhouse', 'ashby', 'lever']);

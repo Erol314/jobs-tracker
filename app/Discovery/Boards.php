@@ -9,6 +9,7 @@ use App\Discovery\Boards\Greenhouse;
 use App\Discovery\Boards\HackerNews;
 use App\Discovery\Boards\Himalayas;
 use App\Discovery\Boards\Jobicy;
+use App\Discovery\Boards\Lever;
 use App\Discovery\Boards\RemoteOk;
 use App\Discovery\Boards\Remotive;
 use App\Discovery\Boards\WeWorkRemotely;
@@ -28,6 +29,7 @@ final class Boards
         HackerNews::class,
         Greenhouse::class,
         Ashby::class,
+        Lever::class,
     ];
 
     /** @return array<string, Board> keyed by board key */
