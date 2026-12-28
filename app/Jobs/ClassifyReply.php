@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use Anthropic\Core\Exceptions\AnthropicException;
+use App\Assessment\ClaudeError;
 use App\Assessment\ClaudeGateway;
 use App\Enums\MailStatus;
 use App\Mail\MailAuthFailed;
@@ -61,7 +62,7 @@ class ClassifyReply implements ShouldQueue
             }
             ReplyClassification::save($message, $result['data'], $jobs);
         } catch (MailAuthFailed|InvalidArgumentException|AnthropicException|RequestException $e) {
-            $this->markFailed($message, $e->getMessage());
+            $this->markFailed($message, ClaudeError::explain($e));
         }
     }
 
@@ -69,7 +70,7 @@ class ClassifyReply implements ShouldQueue
     {
         $message = MailMessage::find($this->mailMessageId);
         if ($message !== null && $message->status === MailStatus::Queued) {
-            $this->markFailed($message, $e?->getMessage() ?? 'The job stopped.');
+            $this->markFailed($message, ClaudeError::explain($e));
         }
     }
 

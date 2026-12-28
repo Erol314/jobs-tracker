@@ -5,6 +5,7 @@ namespace App\Jobs;
 use Anthropic\Core\Exceptions\AnthropicException;
 use App\Assessment\AssessmentRecorder;
 use App\Assessment\AssessmentSchema;
+use App\Assessment\ClaudeError;
 use App\Assessment\ClaudeGateway;
 use App\Assessment\PromptBuilder;
 use App\Enums\AssessmentStatus;
@@ -68,7 +69,7 @@ class AssessJobPosting implements ShouldQueue
                 $prompts->system($profile), $prompts->user($job, $facts), AssessmentSchema::schema(),
             );
         } catch (AnthropicException $e) {
-            $this->markFailed($assessment, $e->getMessage());
+            $this->markFailed($assessment, ClaudeError::explain($e));
 
             return;
         }
@@ -87,7 +88,7 @@ class AssessJobPosting implements ShouldQueue
     {
         $assessment = JobAssessment::find($this->assessmentId);
         if ($assessment && $assessment->status === AssessmentStatus::Queued) {
-            $this->markFailed($assessment, 'The check stopped unexpectedly: '.($e?->getMessage() ?: 'unknown error'));
+            $this->markFailed($assessment, 'The check stopped unexpectedly: '.ClaudeError::explain($e));
         }
     }
 
