@@ -22,14 +22,14 @@ final class LocationCheck
     public const TIMEZONE_MIN_FIT = 70;
 
     /**
-     * @param  array<string, mixed>  $data  an assessment, with its computed fit
+     * @param  array<mixed>  $data  an assessment, with its computed fit
      * @return array{skip: string|null, reason: string|null, distance_km: int|null, timezone_mismatch: bool, priority: bool}
      */
     public static function evaluate(Profile $profile, array $data, ?JobPosting $job = null): array
     {
         [$skip, $reason, $distance] = self::place($profile, $data);
         $mismatch = self::timezoneMismatch($profile, $data);
-        if ($skip === null && $mismatch && ($data['fit']['score'] ?? 0) < self::TIMEZONE_MIN_FIT) {
+        if ($skip === null && $mismatch && data_get($data, 'fit.score', 0) < self::TIMEZONE_MIN_FIT) {
             [$skip, $reason] = [SkipReason::Timezone, 'Working hours outside your timezone window, and the fit is below '.self::TIMEZONE_MIN_FIT.'.'];
         }
 
@@ -43,12 +43,12 @@ final class LocationCheck
     }
 
     /**
-     * @param  array<string, mixed>  $data
+     * @param  array<mixed>  $data
      * @return array{0: SkipReason|null, 1: string|null, 2: int|null}
      */
     private static function place(Profile $profile, array $data): array
     {
-        $mode = $data['remote_policy']['type'] ?? null;
+        $mode = data_get($data, 'remote_policy.type');
         if (! in_array($mode, ['hybrid', 'onsite'], true)) {
             return [null, null, null];
         }
@@ -57,12 +57,13 @@ final class LocationCheck
             return [SkipReason::WorkMode, "{$label} work, which you do not want.", null];
         }
 
-        $country = strtoupper((string) ($data['work_location']['country'] ?? '')) ?: null;
+        $country = data_get($data, 'work_location.country');
+        $country = is_string($country) && $country !== '' ? strtoupper($country) : null;
         if ($country && in_array($country, $profile->relocation_countries ?? [], true)) {
             return [null, null, null];
         }
 
-        $cityName = $data['work_location']['city'] ?? null;
+        $cityName = data_get($data, 'work_location.city');
         $city = is_string($cityName) ? Cities::find($cityName, $country) : null;
         if ($city && $profile->places) {
             $nearest = collect($profile->places)
@@ -84,12 +85,12 @@ final class LocationCheck
         return [null, null, null]; // somewhere in the home country, or not said: Claude's verdict stands
     }
 
-    /** @param  array<string, mixed>  $data */
+    /** @param  array<mixed>  $data */
     private static function timezoneMismatch(Profile $profile, array $data): bool
     {
         $window = $profile->timezoneWindow();
-        $from = $data['timezone_requirement']['utc_from'] ?? null;
-        $to = $data['timezone_requirement']['utc_to'] ?? null;
+        $from = data_get($data, 'timezone_requirement.utc_from');
+        $to = data_get($data, 'timezone_requirement.utc_to');
         if (! $window || ! is_numeric($from) || ! is_numeric($to)) {
             return false;
         }
@@ -97,7 +98,7 @@ final class LocationCheck
         return max((float) $from, (float) $to) < $window[0] || min((float) $from, (float) $to) > $window[1];
     }
 
-    /** @param  array<string, mixed>  $data */
+    /** @param  array<mixed>  $data */
     private static function priority(Profile $profile, array $data, ?JobPosting $job): bool
     {
         $wanted = $profile->priority_countries ?? [];
@@ -105,9 +106,10 @@ final class LocationCheck
             return false;
         }
         // A short country list ties the job to those countries; "anywhere in the EU" names every one of them.
-        $allowed = array_filter([...(array) ($data['remote_policy']['allowed_regions'] ?? []), ...($job->allowed_countries ?? [])], 'is_string');
+        $regions = (array) data_get($data, 'remote_policy.allowed_regions', []);
+        $allowed = array_filter([...$regions, ...($job->allowed_countries ?? [])], 'is_string');
         $allowed = count($allowed) <= 3 ? array_map(Countries::code(...), $allowed) : [];
-        $countries = [$data['company_country'] ?? null, $data['work_location']['country'] ?? null, ...$allowed];
+        $countries = [$data['company_country'] ?? null, data_get($data, 'work_location.country'), ...$allowed];
         $countries = array_map(fn ($c) => is_string($c) ? strtoupper($c) : null, $countries);
 
         return array_intersect($wanted, $countries) !== [];

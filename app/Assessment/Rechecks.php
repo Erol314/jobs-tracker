@@ -79,7 +79,8 @@ final class Rechecks
             ->groupBy('job_posting_id');
 
         $jobs = collect();
-        foreach (self::open()->pluck('id') as $id) {
+        foreach (self::open()->get() as $job) {
+            $id = $job->id;
             /** @var Collection<int, JobAssessment> $own */
             $own = $checks->get($id, collect());
             $latest = $own->last();

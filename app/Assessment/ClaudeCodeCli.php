@@ -31,7 +31,7 @@ class ClaudeCodeCli
         }
 
         $home = getenv('HOME') ?: ($_SERVER['HOME'] ?? null) ?: getenv('USERPROFILE');
-        if (! $home) {
+        if (! is_string($home) || $home === '') {
             return null;
         }
         $claude = windows_os() ? 'claude.exe' : 'claude';
@@ -100,7 +100,7 @@ class ClaudeCodeCli
         if (is_array($out) && ! ($out['is_error'] ?? false) && $result->successful()) {
             return null;
         }
-        $reason = is_array($out) && filled($out['result'] ?? null)
+        $reason = is_array($out) && is_string($out['result'] ?? null) && trim($out['result']) !== ''
             ? $out['result']
             : (trim($result->errorOutput()) ?: trim($result->output()));
 

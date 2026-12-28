@@ -19,13 +19,14 @@ use App\Models\Profile;
  */
 class AssessmentRecorder
 {
-    /** @param array<string, mixed> $data an object matching AssessmentSchema */
+    /** @param array<mixed> $data Claude's answer, as sent: an object meant to match AssessmentSchema */
     public function record(JobAssessment $assessment, array $data, ?string $model = null): void
     {
         // As it is now: the owner may have moved the job while Claude was reading it.
         $job = $assessment->jobPosting->refresh();
         $profile = Profile::current();
-        $eligibility = Eligibility::tryFrom($data['eligibility']['verdict'] ?? '') ?? Eligibility::Unclear;
+        $verdict = data_get($data, 'eligibility.verdict');
+        $eligibility = (is_string($verdict) ? Eligibility::tryFrom($verdict) : null) ?? Eligibility::Unclear;
 
         $data['requirements'] = FitScore::requirements($data['requirements'] ?? null);
         $data['fit'] = FitScore::compute($data);
@@ -41,10 +42,12 @@ class AssessmentRecorder
             ...($model ? ['model' => $model] : []),
         ]);
 
+        $company = $data['company_name'] ?? null;
         $updates = array_filter([
             'title' => $job->title ? null : ($data['job_title'] ?? null),
             'location_text' => $job->location_text ? null : ($data['location_text'] ?? null),
-            'company_id' => $job->company_id || blank($data['company_name'] ?? null) ? null : Company::findOrCreateByName($data['company_name'])->id,
+            'company_id' => $job->company_id || ! is_string($company) || blank($company)
+                ? null : Company::findOrCreateByName($company)->id,
         ]);
         $skip = self::skipReason($eligibility, $data['location']);
         if ($skip && $job->overridden_at === null && $job->stage !== Stage::Inbox) {

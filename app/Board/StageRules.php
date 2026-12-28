@@ -43,7 +43,7 @@ final class StageRules
     /**
      * Each rule's stored settings over its defaults, with unknown keys and values dropped.
      *
-     * @param  array<string, mixed>  $stored
+     * @param  array<mixed>  $stored  as saved in app settings; any key may be missing or of another type
      * @return array<string, array{mode: RuleMode, fit?: int, days?: int}>
      */
     public static function merge(array $stored): array
@@ -51,7 +51,7 @@ final class StageRules
         $rules = [];
         foreach (StageRule::cases() as $rule) {
             $saved = is_array($stored[$rule->value] ?? null) ? $stored[$rule->value] : [];
-            $mode = RuleMode::tryFrom((string) ($saved['mode'] ?? ''));
+            $mode = is_string($saved['mode'] ?? null) ? RuleMode::tryFrom($saved['mode']) : null;
             $rules[$rule->value] = ['mode' => in_array($mode, $rule->modes(), true) ? $mode : $rule->defaultMode()];
             foreach ($rule->defaultNumbers() as $key => $default) {
                 $rules[$rule->value][$key] = is_numeric($saved[$key] ?? null) ? (int) $saved[$key] : $default;
@@ -103,7 +103,7 @@ final class StageRules
 
         return match (true) {
             $a->eligibility === Eligibility::Eligible && $fit >= $this->number(StageRule::EligibleFit, 'fit')
-                && ! ($a->data['location']['timezone_mismatch'] ?? false) => StageRule::EligibleFit,
+                && ! data_get($a->data, 'location.timezone_mismatch', false) => StageRule::EligibleFit,
             $a->eligibility === Eligibility::Likely
                 && $fit >= $this->number(StageRule::LikelyFit, 'fit') => StageRule::LikelyFit,
             default => null,

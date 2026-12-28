@@ -43,7 +43,7 @@ class Assessments
     {
         $ids = JobAssessment::where('status', AssessmentStatus::Waiting)->oldest('id')
             ->when($assessmentIds, fn ($q, array $ids) => $q->whereIn('id', $ids))
-            ->pluck('id')->map(intval(...))->all();
+            ->get(['id'])->map(fn (JobAssessment $a) => $a->id)->all();
         if ($ids === []) {
             return 0;
         }
