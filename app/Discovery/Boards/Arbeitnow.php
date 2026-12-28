@@ -2,19 +2,15 @@
 
 namespace App\Discovery\Boards;
 
-use App\Discovery\BoardJson;
 use App\Discovery\FoundPosting;
 use App\Discovery\Html;
 use App\Discovery\Http;
 use App\Discovery\Json\ArbeitnowJob;
 use App\Discovery\PagedBoard;
+use App\Discovery\PagedFeed;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Http\Client\Response;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Sleep;
-use RuntimeException;
-use Throwable;
 
 /**
  * arbeitnow.com: every trade, mostly in Germany, remote and on-site; about 1,500 new jobs a day, 300 to a page, and
@@ -30,9 +26,6 @@ class Arbeitnow implements PagedBoard
     public const MAX_PAGES = 15;
 
     public const MAX_AGE_DAYS = 14;
-
-    /** Seconds between pages. */
-    public const PAUSE = 1;
 
     public function key(): string
     {
@@ -56,71 +49,16 @@ class Arbeitnow implements PagedBoard
 
     public function fetchPages(Closure $seen, ?Closure $progress = null): array
     {
-        $found = [];
-        $oldest = CarbonImmutable::now()->subDays(self::MAX_AGE_DAYS);
-        $url = self::URL;
-        $page = 0;
-
-        while ($url !== null && $page < self::MAX_PAGES) {
-            $step = 'Reading Arbeitnow page '.($page + 1).' · '.count($found).' postings so far';
-            $progress?->__invoke($step, $page / self::MAX_PAGES);
-            if ($page > 0) {
-                Sleep::for(self::PAUSE)->seconds();
-            }
-            $response = $this->page($url, $page === 0);
-            if ($response === null) {
-                Log::warning('Arbeitnow: refused page '.($page + 1).', keeping '.count($found).' postings');
-                break;
-            }
-            $page++;
-
-            $unseen = 0;
-            $recent = 0;
-            foreach (BoardJson::items($this->name(), ArbeitnowJob::class, $response->json('data')) as $j) {
-                $posting = $this->posting($j);
-                if (! isset($found[$posting->externalId]) && ! $seen($posting->externalId)) {
-                    $unseen++;
-                }
-                $found[$posting->externalId] = $posting;
-                if ($posting->postedAt === null || $posting->postedAt->gte($oldest)) {
-                    $recent++;
-                }
-            }
-            if ($unseen === 0 || $recent === 0) {
-                break;
-            }
-            $next = $response->json('links.next');
-            $url = is_string($next) ? $next : null;
-        }
-
-        return ['postings' => array_values($found), 'pages' => $page];
-    }
-
-    /** One page, or null when a later page was refused or failed (the first one throws: the run found nothing). */
-    private function page(string $url, bool $first): ?Response
-    {
-        try {
-            $response = Http::client()->get($url);
-            $json = str_contains((string) $response->header('Content-Type'), 'json');
-            if (! $json || in_array($response->status(), [403, 429, 503], true)) {
-                throw new RuntimeException(
-                    'Arbeitnow refused the request (too many requests or not JSON); try again later.'
-                );
-            }
-
-            $data = $response->throw()->json('data');
-            if (! is_array($data) || ! array_is_list($data)) {
-                throw new RuntimeException('Arbeitnow answered without a list of jobs.');
-            }
-
-            return $response;
-        } catch (Throwable $e) {
-            if ($first) {
-                throw $e;
-            }
-
-            return null;
-        }
+        return (new PagedFeed($this->name(), self::MAX_PAGES))->read(
+            request: fn (?string $next) => Http::client()->get($next ?? self::URL),
+            list: 'data',
+            class: ArbeitnowJob::class,
+            posting: $this->posting(...),
+            next: fn (Response $r) => is_string($link = $r->json('links.next')) ? $link : null,
+            deeper: fn (int $unseen, array $page) => $unseen > 0 && PagedFeed::anyNewerThan($page, self::MAX_AGE_DAYS),
+            seen: $seen,
+            progress: $progress,
+        );
     }
 
     private function posting(ArbeitnowJob $j): FoundPosting
