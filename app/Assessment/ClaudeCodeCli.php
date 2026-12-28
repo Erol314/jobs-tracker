@@ -22,7 +22,7 @@ class ClaudeCodeCli
     {
         $configured = AppSetting::current()->claude_cli_path;
         if (filled($configured)) {
-            return is_file($configured) && is_executable($configured) ? $configured : null;
+            return $this->runs($configured) ? $configured : null;
         }
 
         $onPath = (new ExecutableFinder)->find('claude');
@@ -30,12 +30,13 @@ class ClaudeCodeCli
             return $onPath;
         }
 
-        $home = getenv('HOME') ?: ($_SERVER['HOME'] ?? null);
+        $home = getenv('HOME') ?: ($_SERVER['HOME'] ?? null) ?: getenv('USERPROFILE');
         if (! $home) {
             return null;
         }
-        foreach (["{$home}/.local/bin/claude", "{$home}/.claude/local/claude"] as $path) {
-            if (is_file($path) && is_executable($path)) {
+        $claude = windows_os() ? 'claude.exe' : 'claude';
+        foreach (["{$home}/.local/bin/{$claude}", "{$home}/.claude/local/{$claude}"] as $path) {
+            if ($this->runs($path)) {
                 return $path;
             }
         }
@@ -43,12 +44,19 @@ class ClaudeCodeCli
         // The copy inside an editor extension (VS Code, Cursor...): the newest version wins.
         $bundled = [];
         foreach (['.vscode', '.vscode-server', '.cursor', '.windsurf'] as $editor) {
-            $bundled = [...$bundled, ...(glob("{$home}/{$editor}/extensions/anthropic.claude-code-*/resources/native-binary/claude") ?: [])];
+            $extension = "{$home}/{$editor}/extensions/anthropic.claude-code-*";
+            $bundled = [...$bundled, ...(glob("{$extension}/resources/native-binary/{$claude}") ?: [])];
         }
-        $bundled = array_values(array_filter($bundled, fn (string $p) => is_executable($p)));
+        $bundled = array_values(array_filter($bundled, $this->runs(...)));
         usort($bundled, fn (string $a, string $b) => strnatcmp($b, $a));
 
         return $bundled[0] ?? null;
+    }
+
+    /** Windows has no such mark on a file, and PHP then says no to claude.cmd, which is what npm installs. */
+    private function runs(string $path): bool
+    {
+        return is_file($path) && (windows_os() || is_executable($path));
     }
 
     /** Runs one prompt to the end. Returns null on success, otherwise what went wrong, in a line the owner can act on. */
@@ -62,7 +70,7 @@ class ClaudeCodeCli
         }
 
         $command = [
-            $binary, '-p', $prompt,
+            $binary, '-p',
             '--mcp-config', json_encode(['mcpServers' => ['jobs-tracker' => [
                 'command' => PHP_BINARY,
                 'args' => [base_path('artisan'), 'mcp:start', 'jobs-tracker'],
@@ -83,7 +91,7 @@ class ClaudeCodeCli
         File::ensureDirectoryExists($dir);
 
         try {
-            $result = Process::path($dir)->timeout(self::TIMEOUT)->input('')->run($command);
+            $result = Process::path($dir)->timeout(self::TIMEOUT)->input($prompt)->run($command);
         } catch (ProcessTimedOutException) {
             return 'Claude Code took longer than '.intdiv(self::TIMEOUT, 60).' minutes and was stopped.';
         }
