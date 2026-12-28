@@ -7,6 +7,7 @@ use App\Discovery\Boards\Ashby;
 use App\Discovery\Boards\FourDayWeek;
 use App\Discovery\Boards\Greenhouse;
 use App\Discovery\Boards\Himalayas;
+use App\Discovery\Boards\Jobicy;
 use App\Discovery\Boards\RemoteOk;
 use App\Discovery\Boards\Remotive;
 use InvalidArgumentException;
@@ -15,8 +16,8 @@ final class Boards
 {
     /** @var list<class-string<Board>> */
     private const CLASSES = [
-        Himalayas::class, Remotive::class, RemoteOk::class, Arbeitnow::class, FourDayWeek::class, Greenhouse::class,
-        Ashby::class,
+        Himalayas::class, Remotive::class, RemoteOk::class, Arbeitnow::class, FourDayWeek::class, Jobicy::class,
+        Greenhouse::class, Ashby::class,
     ];
 
     /** @return array<string, Board> keyed by board key */
