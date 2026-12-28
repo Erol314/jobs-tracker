@@ -257,9 +257,5 @@ const dot: Record<ReturnType<typeof health>, [string, string]> = {
                 >
             </div>
         </div>
-
-        <p class="text-xs text-muted-foreground">
-            Coming next: company career pages on Lever.
-        </p>
     </div>
 </template>

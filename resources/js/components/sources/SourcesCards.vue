@@ -201,9 +201,5 @@ const host = (url: string) => new URL(url).host.replace(/^www\./, '');
                 </div>
             </article>
         </div>
-
-        <p class="text-xs text-muted-foreground">
-            Coming next: company career pages on Lever.
-        </p>
     </div>
 </template>

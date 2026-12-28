@@ -6,8 +6,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A company whose public job board a company board source (Greenhouse, Ashby) reads. "default" rows come from the
- * list shipped in resources/data/ats, "user" rows were added by the owner from a board address.
+ * A company whose public job board a company board source (Greenhouse, Ashby, Lever) reads. "default" rows come from
+ * the list shipped in resources/data/ats, "user" rows were added by the owner from a board address.
  *
  * @property string $provider
  * @property string $token
