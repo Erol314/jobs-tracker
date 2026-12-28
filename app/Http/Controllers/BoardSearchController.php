@@ -35,9 +35,10 @@ class BoardSearchController extends Controller
             ->get();
 
         return response()->json(['matches' => $rows->map(fn (object $r) => [
-            'id' => (int) $r->id,
+            'id' => is_numeric($r->id) ? (int) $r->id : 0,
             // Markdown marks and line breaks do not belong in a one-line preview.
-            'snippet' => trim((string) preg_replace(['/[*#`]+/', '/\s+/'], ['', ' '], (string) $r->snippet)),
+            'snippet' => is_string($r->snippet)
+                ? trim((string) preg_replace(['/[*#`]+/', '/\s+/'], ['', ' '], $r->snippet)) : '',
         ])]);
     }
 }

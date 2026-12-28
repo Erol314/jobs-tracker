@@ -25,7 +25,11 @@ class SourceController extends Controller
         $counts = JobPosting::query()->select('source', DB::raw('count(*) as total'),
             DB::raw('sum(case when skip_reason is null then 1 else 0 end) as kept'))
             ->groupBy('source')->get()->keyBy('source');
-        $count = fn (string $key, string $col) => (int) ($counts[$key]->{$col} ?? 0);
+        $count = function (string $key, string $col) use ($counts): int {
+            $n = $counts[$key]->{$col} ?? 0;
+
+            return is_numeric($n) ? (int) $n : 0;
+        };
 
         $boards = collect(Boards::all())->map(function ($board, string $key) use ($count) {
             $state = JobBoard::for($key);
@@ -73,7 +77,8 @@ class SourceController extends Controller
     public function update(Request $request, string $board): RedirectResponse
     {
         Boards::get($board);
-        JobBoard::for($board)->update($request->validate(['enabled' => ['required', 'boolean']]));
+        $request->validate(['enabled' => ['required', 'boolean']]);
+        JobBoard::for($board)->update(['enabled' => $request->boolean('enabled')]);
 
         return back();
     }
@@ -81,7 +86,8 @@ class SourceController extends Controller
     /** Saves the owner's free Himalayas API key, once Himalayas has accepted it. */
     public function saveHimalayasKey(Request $request): RedirectResponse
     {
-        $key = trim($request->validate(['api_key' => ['required', 'string', 'max:255']])['api_key']);
+        $request->validate(['api_key' => ['required', 'string', 'max:255']]);
+        $key = $request->string('api_key')->trim()->value();
         $accepted = Himalayas::acceptsKey($key);
         if ($accepted === false) {
             throw ValidationException::withMessages([

@@ -27,15 +27,23 @@ class JobProfileRequest extends FormRequest
         $data = [];
         foreach (self::COMMA_LISTS as $field) {
             $value = $this->input($field, []);
-            $list = is_array($value) ? $value : array_values(array_filter(array_map('trim', explode(',', (string) $value)), fn (string $item) => $item !== ''));
-            $data[$field] = in_array($field, self::COUNTRY_LISTS, true) ? array_map('strtoupper', $list) : $list;
+            $list = is_array($value) ? $value : array_values(array_filter(
+                array_map(trim(...), explode(',', is_string($value) ? $value : '')),
+                fn (string $item) => $item !== '',
+            ));
+            // Anything but a string is left as sent, for the rules to reject.
+            $data[$field] = in_array($field, self::COUNTRY_LISTS, true)
+                ? array_map(fn (mixed $c) => is_string($c) ? strtoupper($c) : $c, $list)
+                : $list;
         }
         foreach (['residence_country', 'salary_currency'] as $field) {
-            if (is_string($this->input($field))) {
-                $data[$field] = strtoupper(trim($this->input($field)));
+            $value = $this->input($field);
+            if (is_string($value)) {
+                $data[$field] = strtoupper(trim($value));
             }
         }
-        $data['hiring_routes'] = array_values($this->input('hiring_routes', []));
+        $routes = $this->input('hiring_routes', []);
+        $data['hiring_routes'] = is_array($routes) ? array_values($routes) : $routes;
         $data['work_modes'] = $this->input('work_modes', []);
         $this->merge($data);
     }
@@ -91,18 +99,21 @@ class JobProfileRequest extends FormRequest
     public function after(): array
     {
         return [function (Validator $validator) {
-            $city = $this->input('home_city');
-            if (! filled($city) || $validator->errors()->isNotEmpty()) {
+            // Runs after the rules: both fields are strings or empty by now.
+            $city = $this->string('home_city')->value();
+            $country = $this->string('residence_country')->value();
+            if ($city === '' || $validator->errors()->isNotEmpty()) {
                 return;
             }
-            if (! filled($this->input('residence_country'))) {
+            if ($country === '') {
                 $validator->errors()->add('home_city', 'Set your country of residence first.');
 
                 return;
             }
-            $this->homeCity = Cities::find($city, $this->input('residence_country'));
+            $this->homeCity = Cities::find($city, $country);
             if (! $this->homeCity) {
-                $validator->errors()->add('home_city', "\"{$city}\" is not in the list of cities over 15,000 people in {$this->input('residence_country')}. Enter the nearest bigger one.");
+                $validator->errors()->add('home_city', "\"{$city}\" is not in the list of cities over 15,000 people in "
+                    ."{$country}. Enter the nearest bigger one.");
             }
         }];
     }
@@ -117,7 +128,11 @@ class JobProfileRequest extends FormRequest
         $others = array_slice(Profile::current()->places ?? [], 1);
         $data['places'] = $this->homeCity ? [[...$this->homeCity, 'radius_km' => $radius], ...$others] : $others;
         unset($data['home_city'], $data['commute_radius_km']);
-        $data['hiring_routes'] = array_map(fn ($r) => ['route' => $r['route'], 'notes' => (string) ($r['notes'] ?? '')], $data['hiring_routes']);
+        $data['hiring_routes'] = array_map(function (mixed $r) {
+            $notes = data_get($r, 'notes');
+
+            return ['route' => data_get($r, 'route'), 'notes' => is_string($notes) ? $notes : ''];
+        }, (array) ($data['hiring_routes'] ?? []));
 
         return $data;
     }

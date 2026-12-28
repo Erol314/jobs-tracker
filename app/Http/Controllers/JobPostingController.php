@@ -32,17 +32,17 @@ class JobPostingController extends Controller
 
     public function store(StoreJobPostingRequest $request, PageFetcher $fetcher): RedirectResponse
     {
-        $url = $request->validated('url');
-        if ($url && $existing = JobPosting::firstWhere('url', $url)) {
+        $url = $request->postingUrl();
+        if ($url !== null && $existing = JobPosting::firstWhere('url', $url)) {
             Inertia::flash('toast', ['type' => 'info', 'message' => 'Already on your board']);
 
             return to_route('jobs.show', $existing);
         }
 
-        $text = $request->validated('text');
+        $text = $request->postingText();
         $format = DescriptionFormat::Text; // pasted by hand: formatted by guessing when shown
-        if (blank($text)) {
-            $text = $fetcher->fetchMarkdown($url);
+        if ($text === null) {
+            $text = $url === null ? null : $fetcher->fetchMarkdown($url);
             if ($text === null) {
                 return back()->withInput()->withErrors(['text' => "Couldn't read this page (login or JavaScript). Paste the job description."]);
             }

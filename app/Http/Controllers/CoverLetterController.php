@@ -16,7 +16,7 @@ class CoverLetterController extends Controller
     /** Ask Claude for a new letter for this job. */
     public function store(Request $request, JobPosting $jobPosting): RedirectResponse
     {
-        $wishes = $request->validate([
+        $request->validate([
             'notes' => ['nullable', 'string', 'max:2000'],
             'language' => ['nullable', 'string', 'max:40'],
             'length' => ['required', Rule::in(CoverLetter::LENGTHS)],
@@ -28,7 +28,11 @@ class CoverLetterController extends Controller
 
             return back();
         }
-        CoverLetters::request($jobPosting, $wishes);
+        CoverLetters::request($jobPosting, [
+            'notes' => $request->filled('notes') ? $request->string('notes')->value() : null,
+            'language' => $request->filled('language') ? $request->string('language')->value() : null,
+            'length' => $request->string('length')->value(),
+        ]);
 
         return back();
     }
@@ -37,7 +41,8 @@ class CoverLetterController extends Controller
     public function update(Request $request, CoverLetter $coverLetter): RedirectResponse
     {
         abort_unless($coverLetter->status === AssessmentStatus::Done, 422);
-        $coverLetter->update($request->validate(['text' => ['required', 'string', 'max:20000']]));
+        $request->validate(['text' => ['required', 'string', 'max:20000']]);
+        $coverLetter->update(['text' => $request->string('text')->value()]);
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Letter saved.')]);
 
         return back();
