@@ -30,6 +30,7 @@ import {
 } from '@/lib/boardSearch';
 import { reasonLabel, STAGES } from '@/lib/stages';
 import { board } from '@/routes';
+import { checkWaiting } from '@/routes/claude-settings';
 import { search as searchRoute } from '@/routes/board';
 import { create, override, stage } from '@/routes/jobs';
 
@@ -38,12 +39,17 @@ const props = defineProps<{
     lanes?: Record<string, JobCardData[]>;
     skipped?: JobCardData[];
     skipped_count?: number;
+    waiting_count?: number;
     closedReasons: string[];
 }>();
 
 defineOptions({
     layout: { breadcrumbs: [{ title: 'Board', href: board() }] },
 });
+
+// Starts Claude Code on every waiting job; results land on the cards as they are saved.
+const checkAll = () =>
+    router.post(checkWaiting().url, {}, { preserveScroll: true });
 
 const label = (v: string) => v.replaceAll('_', ' ');
 
@@ -199,9 +205,19 @@ const restore = (id: number) =>
                 class="text-sm text-muted-foreground hover:underline"
                 >Back to board</Link
             >
-            <Button as-child size="sm" class="ml-auto">
-                <Link :href="create()">Add job</Link>
-            </Button>
+            <div class="ml-auto flex gap-2">
+                <Button
+                    v-if="view === 'board' && waiting_count"
+                    size="sm"
+                    variant="outline"
+                    data-test="check-waiting"
+                    @click="checkAll"
+                    >Check {{ waiting_count }} waiting</Button
+                >
+                <Button as-child size="sm">
+                    <Link :href="create()">Add job</Link>
+                </Button>
+            </div>
         </div>
 
         <BoardSearch v-if="view === 'board'" v-model="query" :cards="cards">

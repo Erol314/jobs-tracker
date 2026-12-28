@@ -1,14 +1,17 @@
 <?php
 
+use App\Assessment\Assessments;
 use App\Enums\ClosedReason;
 use App\Enums\EventType;
 use App\Enums\SkipReason;
 use App\Enums\Stage;
+use App\Models\AppSetting;
 use App\Models\Company;
 use App\Models\CompanyHiringFact;
 use App\Models\JobPosting;
 use App\Models\Profile;
 use App\Models\User;
+use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 
 function jobWith(?string $eligibility, ?int $score, array $attrs = []): JobPosting
@@ -137,4 +140,16 @@ it('overrides without recording a fact', function () {
     $this->post("/jobs/{$job->id}/override", ['record_company_fact' => false]);
 
     expect($job->fresh()->skip_reason)->toBeNull()->and(CompanyHiringFact::count())->toBe(0);
+});
+
+it('counts the waiting checks that no Claude Code run has started for', function () {
+    Queue::fake();
+    $jobs = collect(range(1, 3))->map(fn () => JobPosting::create(['description' => 'x']));
+    $jobs->each(fn (JobPosting $j) => Assessments::queue($j));
+    Assessments::runInClaudeCode([$jobs[0]->latestAssessment->id]);
+
+    $this->get('/board')->assertInertia(fn (Assert $page) => $page->where('waiting_count', 2));
+
+    AppSetting::current()->update(['assessment_mode' => 'api']);
+    $this->get('/board')->assertInertia(fn (Assert $page) => $page->where('waiting_count', 0));
 });
