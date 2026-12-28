@@ -57,6 +57,10 @@ How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](d
   Interviewing or Offer by itself.
 - **Reads your CV** (PDF, DOCX, ODT, Markdown or text), keeps versions, and extracts skills, languages and domains
   for matching.
+- **Writes cover letters** from the job page, with your notes, in the posting's language or one you pick. Claude
+  writes from the posting, your CV and the requirements the check found, and may only claim what your CV shows:
+  each claim comes with the CV line behind it, and requirements your CV lacks are listed instead of glossed over.
+  Paste a letter of your own in the job profile and new letters follow its voice. Edit, copy or download the result.
 
 ## Two ways to run the assessments
 
