@@ -17,6 +17,8 @@ use Laravel\Mcp\Server\Tool;
 #[Description('Save the verdict for one waiting email reply: which application it is about (or null) and what kind of reply it is. The job page shows it at once; stage changes stay suggestions for the owner.')]
 class SubmitReplyVerdict extends Tool
 {
+    use ExactProperty;
+
     public function handle(Request $request): Response
     {
         $input = $request->validate([
@@ -26,9 +28,10 @@ class SubmitReplyVerdict extends Tool
             'summary' => ['required', 'string', 'max:300'],
         ]);
 
-        $message = MailMessage::whereKey($input['message_id'])->first();
+        $id = $request->integer('message_id');
+        $message = MailMessage::whereKey($id)->first();
         if ($message === null || $message->status !== MailStatus::Waiting) {
-            return Response::error("Reply {$input['message_id']} is not waiting. Call list-waiting-replies for the current ones.");
+            return Response::error("Reply {$id} is not waiting. Call list-waiting-replies for the current ones.");
         }
         try {
             ReplyClassification::save($message, $input, ReplyClassification::activeJobs());
@@ -36,7 +39,9 @@ class SubmitReplyVerdict extends Tool
             return Response::error($e->getMessage().' Use a job id from the list, or null.');
         }
         $left = MailMessage::where('status', MailStatus::Waiting)->count();
-        $saved = $message->job_posting_id === null ? 'not about an active application' : "job #{$message->job_posting_id}, {$input['category']}";
+        $saved = $message->job_posting_id === null
+            ? 'not about an active application'
+            : "job #{$message->job_posting_id}, {$message->category?->value}";
 
         return Response::text("Saved: {$saved}. {$left} reply(ies) still waiting.");
     }
@@ -55,8 +60,10 @@ class SubmitReplyVerdict extends Tool
     public function toArray(): array
     {
         $tool = parent::toArray();
-        $tool['inputSchema']['properties']['job_id'] = ReplyClassification::schema()['properties']['job_id']
-            + ['description' => 'The application\'s id from the list, or null when the email is about none of them.'];
+        $tool['inputSchema'] = self::withProperty($tool['inputSchema'] ?? [], 'job_id', [
+            ...ReplyClassification::JOB_ID,
+            'description' => 'The application\'s id from the list, or null when the email is about none of them.',
+        ]);
 
         return $tool;
     }

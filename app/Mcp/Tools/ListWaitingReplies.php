@@ -22,7 +22,8 @@ class ListWaitingReplies extends Tool
 {
     public function handle(Request $request): Response
     {
-        $limit = (int) ($request->validate(['limit' => ['nullable', 'integer', 'between:1,25']])['limit'] ?? 10);
+        $request->validate(['limit' => ['nullable', 'integer', 'between:1,25']]);
+        $limit = $request->integer('limit', 10);
         $waiting = MailMessage::where('status', MailStatus::Waiting)->orderBy('received_at')->limit($limit)->get();
         if ($waiting->isEmpty()) {
             return Response::text('No email replies are waiting.');

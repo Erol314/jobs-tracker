@@ -13,14 +13,17 @@ use Laravel\Mcp\Server\Tool;
 #[Description('Save the search keywords you suggest for a CV version (see how_to_suggest_keywords in get-cv). The owner picks from them on the job profile page.')]
 class SaveKeywordSuggestions extends Tool
 {
+    use ExactProperty;
+
     public function handle(Request $request): Response
     {
         $input = $request->validate([
             'cv_version_id' => ['required', 'integer', 'exists:cv_versions,id'],
             'suggestions' => ['required', 'array'],
         ]);
-        $version = KeywordSuggestions::save(CvVersion::whereKey($input['cv_version_id'])->firstOrFail(), (array) $request->get('suggestions'));
-        $s = $version->keyword_suggestions ?? [];
+        $version = CvVersion::whereKey($input['cv_version_id'])->firstOrFail();
+        $version = KeywordSuggestions::save($version, $request->array('suggestions'));
+        $s = $version->keyword_suggestions ?? KeywordSuggestions::normalize([]);
 
         return Response::text('Saved: '.count($s['must_have']).' must-have ('.implode(', ', array_column($s['must_have'], 'keyword')).'), '
             .count($s['too_broad']).' too broad, '.count($s['must_not']).' must-not ('.implode(', ', array_column($s['must_not'], 'keyword')).').');
@@ -38,7 +41,10 @@ class SaveKeywordSuggestions extends Tool
     public function toArray(): array
     {
         $tool = parent::toArray();
-        $tool['inputSchema']['properties']['suggestions'] = [...KeywordSuggestions::schema(), 'description' => 'The suggested keywords.'];
+        $tool['inputSchema'] = self::withProperty($tool['inputSchema'] ?? [], 'suggestions', [
+            ...KeywordSuggestions::schema(),
+            'description' => 'The suggested keywords.',
+        ]);
 
         return $tool;
     }

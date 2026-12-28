@@ -59,26 +59,29 @@ class CoverLetters
     /**
      * Saves Claude's answer, keeping only the fields the app knows.
      *
-     * @param  array<string, mixed>  $data
+     * @param  array<mixed>  $data  Claude's answer, as sent: any key may be missing or of another type
      */
     public static function save(CoverLetter $letter, array $data, ?string $model = null): void
     {
-        $strings = fn ($list) => array_values(array_filter(array_map(
-            fn ($s) => is_string($s) ? trim($s) : null, is_array($list) ? $list : []), fn ($s) => filled($s)));
+        $text = fn (mixed $s): string => is_string($s) ? trim($s) : '';
+        $strings = fn (mixed $list) => array_values(array_filter(
+            array_map($text, is_array($list) ? $list : []),
+            fn (string $s) => $s !== '',
+        ));
         $claims = [];
         foreach (is_array($data['claims'] ?? null) ? $data['claims'] : [] as $c) {
-            if (is_array($c) && filled($c['sentence'] ?? null)) {
-                $evidence = trim((string) ($c['cv_evidence'] ?? ''));
-                $claims[] = ['sentence' => trim((string) $c['sentence']), 'cv_evidence' => $evidence];
+            $sentence = is_array($c) ? $text($c['sentence'] ?? null) : '';
+            if ($sentence !== '') {
+                $claims[] = ['sentence' => $sentence, 'cv_evidence' => $text($c['cv_evidence'] ?? null)];
             }
         }
-        $text = trim((string) ($data['letter'] ?? ''));
+        $letterText = $text($data['letter'] ?? null);
 
         $letter->update([
             'status' => AssessmentStatus::Done,
             'model' => $model ?? $letter->model,
-            'generated_text' => $text,
-            'text' => $text,
+            'generated_text' => $letterText,
+            'text' => $letterText,
             'data' => [
                 'language' => is_string($data['language'] ?? null) ? $data['language'] : null,
                 'claims' => $claims,

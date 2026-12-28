@@ -13,6 +13,8 @@ use Laravel\Mcp\Server\Tool;
 #[Description('Save what you read out of a CV version (from get-cv). It shows on the owner\'s job profile page as suggestions, and job checks match requirements against it.')]
 class SaveCvDetails extends Tool
 {
+    use ExactProperty;
+
     public function handle(Request $request): Response
     {
         $input = $request->validate([
@@ -22,8 +24,8 @@ class SaveCvDetails extends Tool
         ]);
 
         // validate() keeps only the checked keys; normalize() checks every one of them instead.
-        $cv = $request->get('cv');
-        $version = CvExtraction::save(CvVersion::whereKey($input['cv_version_id'])->firstOrFail(), is_array($cv) ? $cv : []);
+        $version = CvVersion::whereKey($input['cv_version_id'])->firstOrFail();
+        $version = CvExtraction::save($version, $request->array('cv'));
         $d = $version->details;
         $skills = array_column($d['skills'] ?? [], 'name');
 
@@ -44,7 +46,10 @@ class SaveCvDetails extends Tool
     public function toArray(): array
     {
         $tool = parent::toArray();
-        $tool['inputSchema']['properties']['cv'] = [...CvExtraction::schema(), 'description' => 'What the CV says.'];
+        $tool['inputSchema'] = self::withProperty($tool['inputSchema'] ?? [], 'cv', [
+            ...CvExtraction::schema(),
+            'description' => 'What the CV says.',
+        ]);
 
         return $tool;
     }

@@ -20,13 +20,14 @@ class ListWaitingCoverLetters extends Tool
 {
     public function handle(Request $request): Response
     {
-        $input = $request->validate([
+        $request->validate([
             'cover_letter_ids' => ['nullable', 'array', 'max:20'],
             'cover_letter_ids.*' => ['integer'],
         ]);
 
         $letters = CoverLetter::with('jobPosting.company')->where('status', AssessmentStatus::Waiting)->oldest('id')
-            ->when($input['cover_letter_ids'] ?? null, fn ($q, array $ids) => $q->whereIn('id', $ids))
+            ->when(array_map(intval(...), array_filter($request->array('cover_letter_ids'), is_numeric(...))),
+                fn ($q, array $ids) => $q->whereIn('id', $ids))
             ->limit(5)->get();
         if ($letters->isEmpty()) {
             return Response::text('No cover letters are waiting to be written.');

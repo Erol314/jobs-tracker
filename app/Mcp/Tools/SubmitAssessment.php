@@ -18,9 +18,11 @@ use Laravel\Mcp\Server\Tool;
 #[Description('Save the verdict for one waiting job. The board updates at once: a job the owner cannot be hired for is auto-skipped.')]
 class SubmitAssessment extends Tool
 {
+    use ExactProperty;
+
     public function handle(Request $request, AssessmentRecorder $recorder): Response
     {
-        $input = $request->validate([
+        $request->validate([
             'assessment_id' => ['required', 'integer'],
             'model' => ['nullable', 'string', 'max:100'],
             'assessment' => ['required', 'array'],
@@ -39,20 +41,23 @@ class SubmitAssessment extends Tool
             'assessment.company_fact.can_hire' => ['required_with:assessment.company_fact', 'boolean'],
         ]);
 
-        $assessment = JobAssessment::with('jobPosting')->whereKey($input['assessment_id'])->first();
+        $id = $request->integer('assessment_id');
+        $assessment = JobAssessment::with('jobPosting')->whereKey($id)->first();
         if (! $assessment || $assessment->status !== AssessmentStatus::Waiting) {
-            return Response::error("Assessment {$input['assessment_id']} is not waiting for a check. Call list-waiting-jobs for the current ones.");
+            return Response::error("Assessment {$id} is not waiting for a check. "
+                .'Call list-waiting-jobs for the current ones.');
         }
 
         // Keep only the keys the app knows, so stray output never reaches the job page.
         // validate() returns only the keys it has rules for, so read the whole answer; then keep the known keys.
-        $data = array_intersect_key((array) $request->get('assessment'), AssessmentSchema::schema()['properties']);
-        $model = Assessments::CLAUDE_CODE.(filled($input['model'] ?? null) ? ' · '.$input['model'] : '');
-        $recorder->record($assessment, $data, $model);
+        $data = array_intersect_key($request->array('assessment'), array_flip(AssessmentSchema::keys()));
+        $model = $request->string('model')->trim()->value();
+        $recorder->record($assessment, $data, Assessments::CLAUDE_CODE.($model !== '' ? " · {$model}" : ''));
 
         $left = JobAssessment::where('status', AssessmentStatus::Waiting)->count();
 
-        return Response::text("Saved: {$data['eligibility']['verdict']}, fit {$assessment->fit_score} (computed from the requirements). {$left} job(s) still waiting.");
+        return Response::text("Saved: {$assessment->eligibility?->value}, fit {$assessment->fit_score} "
+            ."(computed from the requirements). {$left} job(s) still waiting.");
     }
 
     public function schema(JsonSchema $schema): array
@@ -68,10 +73,10 @@ class SubmitAssessment extends Tool
     public function toArray(): array
     {
         $tool = parent::toArray();
-        $tool['inputSchema']['properties']['assessment'] = [
+        $tool['inputSchema'] = self::withProperty($tool['inputSchema'] ?? [], 'assessment', [
             ...AssessmentSchema::schema(),
             'description' => 'The assessment of this job.',
-        ];
+        ]);
 
         return $tool;
     }
