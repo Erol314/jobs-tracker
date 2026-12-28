@@ -3,8 +3,10 @@
 namespace App\Discovery\Boards;
 
 use App\Discovery\AtsLocation;
+use App\Discovery\BoardJson;
 use App\Discovery\FoundPosting;
 use App\Discovery\Html;
+use App\Discovery\Json\LeverPosting;
 use App\Models\AtsCompany;
 use Carbon\CarbonImmutable;
 
@@ -84,21 +86,20 @@ class Lever extends CompanyBoard
     protected function postings(array $json, AtsCompany $company): array
     {
         $postings = [];
-        foreach ($json as $j) {
-            $categories = $j['categories'] ?? [];
-            $locations = array_values(array_filter(array_map('strval', $categories['allLocations'] ?? [])))
-                ?: array_filter([(string) ($categories['location'] ?? '')]);
+        foreach (BoardJson::items($this->name(), LeverPosting::class, $json) as $j) {
+            $categories = $j->categories;
+            $locations = array_values(array_filter($categories['allLocations'] ?? []))
+                ?: array_filter([$categories['location'] ?? '']);
             $parsed = $this->places($locations, $j);
 
             $postings[] = new FoundPosting(
-                externalId: (string) $j['id'],
-                url: $j['hostedUrl'],
-                title: $j['text'],
+                externalId: $j->id,
+                url: $j->hostedUrl,
+                title: $j->text,
                 company: $company->name,
                 location: implode('; ', $locations) ?: null,
                 description: Html::toMarkdown($this->descriptionHtml($j)),
-                postedAt: isset($j['createdAt'])
-                    ? CarbonImmutable::createFromTimestampMs($j['createdAt'])->utc() : null,
+                postedAt: $j->createdAt !== null ? CarbonImmutable::createFromTimestampMs($j->createdAt)->utc() : null,
                 tags: array_values(array_unique(array_filter([
                     $categories['department'] ?? null, $categories['team'] ?? null, $categories['commitment'] ?? null,
                 ]))),
@@ -117,36 +118,33 @@ class Lever extends CompanyBoard
      * The workplace comes from workplaceType, else the text.
      *
      * @param  list<string>  $locations
-     * @param  array<string, mixed>  $j
      * @return Parsed
      */
-    private function places(array $locations, array $j): array
+    private function places(array $locations, LeverPosting $j): array
     {
         $parsed = AtsLocation::parse(...$locations);
-        $code = is_string($j['country'] ?? null) && strlen($j['country']) === 2 ? strtoupper($j['country']) : null;
+        $code = $j->country !== null && strlen($j->country) === 2 ? strtoupper($j->country) : null;
         if ($code !== null && count($locations) <= 1 && $parsed['regions'] === []) {
             $parsed['places'] = $parsed['places'] === []
                 ? [['city' => null, 'country' => $code]]
                 : array_map(fn (array $p) => ['city' => $p['city'], 'country' => $p['country'] ?? $code],
                     $parsed['places']);
         }
-        $parsed['workplace'] = self::WORKPLACES[$j['workplaceType'] ?? ''] ?? $parsed['workplace'];
+        $parsed['workplace'] = self::WORKPLACES[$j->workplaceType ?? ''] ?? $parsed['workplace'];
 
         return $parsed;
     }
 
     /**
      * The whole posting as HTML: the description, then each list under its heading, then the closing text.
-     *
-     * @param  array<string, mixed>  $j
      */
-    private function descriptionHtml(array $j): string
+    private function descriptionHtml(LeverPosting $j): string
     {
-        $html = (string) ($j['description'] ?? '');
-        foreach ($j['lists'] ?? [] as $list) {
-            $html .= '<h3>'.e((string) ($list['text'] ?? '')).'</h3><ul>'.($list['content'] ?? '').'</ul>';
+        $html = $j->description ?? '';
+        foreach ($j->lists as $list) {
+            $html .= '<h3>'.e($list['text'] ?? '').'</h3><ul>'.($list['content'] ?? '').'</ul>';
         }
 
-        return $html.($j['additional'] ?? '');
+        return $html.($j->additional ?? '');
     }
 }
