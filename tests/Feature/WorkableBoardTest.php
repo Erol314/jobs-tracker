@@ -1,10 +1,13 @@
 <?php
 
 use App\Discovery\Boards\Workable;
+use App\Discovery\FoundPosting;
 use App\Models\AtsCompany;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
 
 beforeEach(function () {
@@ -92,3 +95,15 @@ it('reads the token from a board address', function (string $input, ?string $tok
     ['https://www.workable.com/', null],
     ['https://example.com/acme', null],
 ]);
+
+it('leaves out a posting whose JSON does not fit', function () {
+    $warnings = [];
+    Log::listen(function (MessageLogged $e) use (&$warnings) {
+        $warnings[] = $e->message;
+    });
+    fakeWorkable([workableJob('AB12'), workableJob('CD34', ['locations' => 'Belgrade'])]);
+
+    expect(array_map(fn (FoundPosting $p) => $p->externalId, (new Workable)->fetch(['php'])))->toBe(['AB12'])
+        ->and($warnings)->toHaveCount(1)
+        ->and($warnings[0])->toStartWith('Workable: posting 1 left out: locations: ');
+});

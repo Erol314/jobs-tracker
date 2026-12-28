@@ -3,9 +3,12 @@
 namespace App\Discovery\Boards;
 
 use App\Discovery\AtsLocation;
+use App\Discovery\BoardJson;
 use App\Discovery\FoundPosting;
 use App\Discovery\Html;
 use App\Discovery\Http;
+use App\Discovery\Json\WorkableJob;
+use App\Discovery\Json\WorkableModesPage;
 use App\Discovery\Keywords;
 use App\Models\AtsCompany;
 use Carbon\CarbonImmutable;
@@ -53,9 +56,9 @@ class Workable extends CompanyBoard
 
     protected function companyName(array $json): ?string
     {
-        $name = trim((string) ($json['name'] ?? ''));
+        $name = $json['name'] ?? null;
 
-        return $name === '' ? null : $name;
+        return is_string($name) && trim($name) !== '' ? trim($name) : null;
     }
 
     public static function tokenFromInput(string $input): ?string
@@ -85,11 +88,10 @@ class Workable extends CompanyBoard
 
     protected function postings(array $json, AtsCompany $company): array
     {
-        $jobs = $json['jobs'] ?? [];
+        $jobs = BoardJson::items($this->name(), WorkableJob::class, $json['jobs'] ?? null);
         $modes = null;
         foreach ($jobs as $j) {
-            $title = (string) ($j['title'] ?? '');
-            if (! ($j['telecommuting'] ?? false) && Keywords::mentionsAny($title, $this->keywords)) {
+            if (! $j->telecommuting && Keywords::mentionsAny($j->title, $this->keywords)) {
                 $modes = $this->workModes($company->token);
                 break;
             }
@@ -97,18 +99,17 @@ class Workable extends CompanyBoard
 
         $postings = [];
         foreach ($jobs as $j) {
-            $shortcode = (string) $j['shortcode'];
+            $shortcode = $j->shortcode;
             $places = [];
             $texts = [];
-            foreach ($j['locations'] ?? [['city' => $j['city'] ?? null, 'countryCode' => null,
-                'country' => $j['country'] ?? null, 'region' => $j['state'] ?? null]] as $l) {
+            foreach ($j->locations() as $l) {
                 if ($l['hidden'] ?? false) {
                     continue;
                 }
                 $texts[] = implode(', ', array_unique(array_filter([$l['city'] ?? null, $l['region'] ?? null,
                     $l['country'] ?? null])));
-                $code = is_string($l['countryCode'] ?? null) && strlen($l['countryCode']) === 2
-                    ? strtoupper($l['countryCode']) : null;
+                $countryCode = $l['countryCode'] ?? '';
+                $code = strlen($countryCode) === 2 ? strtoupper($countryCode) : null;
                 $place = $code !== null
                     ? ['city' => ($l['city'] ?? null) ?: null, 'country' => $code]
                     : (AtsLocation::parse((string) end($texts))['places'][0] ?? null);
@@ -116,22 +117,19 @@ class Workable extends CompanyBoard
                     $places[] = $place;
                 }
             }
-            $workplace = ($j['telecommuting'] ?? false) ? 'remote' : ($modes[$shortcode] ?? null);
+            $workplace = $j->telecommuting ? 'remote' : ($modes[$shortcode] ?? null);
             /** @var Parsed $parsed */
             $parsed = ['workplace' => $workplace ?? 'onsite', 'places' => $places, 'regions' => []];
 
             $postings[] = new FoundPosting(
                 externalId: $shortcode,
-                url: (string) ($j['url'] ?? $j['shortlink'] ?? 'https://apply.workable.com/j/'.$shortcode),
-                title: $j['title'],
+                url: $j->url ?? $j->shortlink ?? 'https://apply.workable.com/j/'.$shortcode,
+                title: $j->title,
                 company: $company->name,
                 location: implode('; ', array_filter($texts)) ?: null,
-                description: Html::toMarkdown((string) ($j['description'] ?? '')),
-                postedAt: ($date = $j['published_on'] ?? $j['created_at'] ?? null)
-                    ? CarbonImmutable::parse($date, 'UTC') : null,
-                tags: array_values(array_unique(array_filter([
-                    $j['department'] ?? null, $j['employment_type'] ?? null,
-                ]))),
+                description: Html::toMarkdown($j->description ?? ''),
+                postedAt: ($date = $j->publishedOn ?? $j->createdAt) ? CarbonImmutable::parse($date, 'UTC') : null,
+                tags: array_values(array_unique(array_filter([$j->department, $j->employmentType]))),
                 allowedCountries: AtsLocation::allowedCountries($parsed),
                 workplace: $workplace,
                 places: $places,
@@ -156,16 +154,17 @@ class Workable extends CompanyBoard
                 $json = Http::client()->post(
                     'https://apply.workable.com/api/v3/accounts/'.rawurlencode($token).'/jobs', $body,
                 )->json();
-                foreach (is_array($json) ? $json['results'] ?? [] : [] as $r) {
+                $answer = BoardJson::one($this->name(), WorkableModesPage::class, $json);
+                foreach ($answer->results ?? [] as $r) {
                     $mode = self::WORKPLACES[$r['workplace'] ?? ''] ?? null;
                     if ($mode !== null && isset($r['shortcode'])) {
-                        $modes[(string) $r['shortcode']] = $mode;
+                        $modes[$r['shortcode']] = $mode;
                     }
                 }
-                if (! is_array($json) || empty($json['nextPage'])) {
+                if ($answer === null || blank($answer->nextPage)) {
                     break;
                 }
-                $body = ['token' => $json['nextPage']];
+                $body = ['token' => $answer->nextPage];
             }
         } catch (Throwable $e) {
             Log::warning("Workable: work modes of {$token} could not be read: {$e->getMessage()}");
