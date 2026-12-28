@@ -50,3 +50,10 @@ it('lists the states and refuses an unknown one', function () {
     $this->artisan('demo:state', ['--list' => true])->expectsOutputToContain('source-error')->assertSuccessful();
     $this->artisan('demo:state', ['names' => ['nope']])->expectsOutputToContain('Unknown state: nope')->assertFailed();
 });
+
+it('leaves two checks waiting for Claude Code', function () {
+    $this->artisan('demo:state', ['names' => ['waiting-checks']])->assertSuccessful();
+
+    expect($this->demo->table('job_assessments')->where('status', 'waiting')->count())->toBe(2)
+        ->and($this->demo->table('app_settings')->value('assessment_mode'))->toBe('claude_code');
+});
