@@ -93,7 +93,7 @@ Any shot option (`url`, `mode`, `storage`, `viewport`, `act`) can also be set pe
 (likely), Fabrikam Health (unclear, To apply), Tailspin Travel (eligible, Applied, an interview reply), Litware Media
 (skipped: keyword), Woodgrove Bank (skipped: not eligible); a Gmail account with 3 replies.
 
-**States** (`seed`, see `database/seeders/DemoStates.php`): `verdicts`, `checks` (one waiting, one failed),
+**States** (`seed`, see `database/seeders/DemoStates.php`): `verdicts`, `checks` (one waiting, one failed), `waiting-checks` (two waiting for Claude Code),
 `replies` (one of every kind), `source-error` (Remote OK failed), `empty-board`.
 
 **Marks**: prefer `p.getByTestId('…')` (it reads `data-test`): `job-card`, `verdict`, `lane-<stage>` (`lane-inbox`,

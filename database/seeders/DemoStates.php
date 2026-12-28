@@ -2,10 +2,12 @@
 
 namespace Database\Seeders;
 
+use App\Enums\AssessmentMode;
 use App\Enums\AssessmentStatus;
 use App\Enums\MailStatus;
 use App\Enums\ReplyCategory;
 use App\Mail\ReplyClassification;
+use App\Models\AppSetting;
 use App\Models\JobBoard;
 use App\Models\JobPosting;
 use App\Models\MailMessage;
@@ -21,6 +23,7 @@ final class DemoStates
     public const STATES = [
         'verdicts' => "Claude's verdict on each demo job (the seeder adds it too)",
         'checks' => 'a check waiting for the queue worker and one that failed',
+        'waiting-checks' => 'Claude Code mode with two checks waiting to be run',
         'replies' => 'one sorted reply of every kind',
         'source-error' => 'a job board whose last run failed',
         'empty-board' => 'no jobs at all',
@@ -31,6 +34,7 @@ final class DemoStates
         match ($name) {
             'verdicts' => self::verdicts(),
             'checks' => self::checks(),
+            'waiting-checks' => self::waitingChecks(),
             'replies' => self::replies(),
             'source-error' => self::sourceError(),
             'empty-board' => JobPosting::query()->delete(),
@@ -89,6 +93,16 @@ final class DemoStates
             'model' => 'claude-haiku-5-5', 'status' => AssessmentStatus::Failed,
             'error' => 'Claude Code stopped after 10 minutes without an answer.',
         ]);
+    }
+
+    private static function waitingChecks(): void
+    {
+        AppSetting::current()->update(['assessment_mode' => AssessmentMode::ClaudeCode]);
+        foreach (['Fabrikam Health', 'Tailspin Travel'] as $company) {
+            self::job($company)?->assessments()->create([
+                'model' => 'claude-haiku-5-5', 'status' => AssessmentStatus::Waiting,
+            ]);
+        }
     }
 
     private static function replies(): void
