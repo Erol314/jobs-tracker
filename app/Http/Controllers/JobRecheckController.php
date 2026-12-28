@@ -14,7 +14,8 @@ class JobRecheckController extends Controller
     /** A new check of the job. In Claude Code mode, Claude Code starts on it at once. */
     public function store(Request $request, JobPosting $jobPosting): RedirectResponse
     {
-        $choice = $request->validate(['model' => ['required', 'in:default,recheck']])['model'];
+        $request->validate(['model' => ['required', 'in:default,recheck']]);
+        $choice = $request->string('model')->value();
         $settings = AppSetting::current();
         $model = $choice === 'recheck' ? $settings->recheck_model : $settings->default_model;
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Mail\Gmail\GmailClient;
 use App\Mail\MailAuthFailed;
 use App\Models\AppSetting;
+use App\Support\Text;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -19,7 +20,7 @@ class GmailConnectionController extends Controller
     {
         $settings = AppSetting::current();
         if (blank($settings->google_client_id) || blank($settings->google_client_secret)) {
-            return $this->back('error', __('Save the Google client ID and secret first.'));
+            return $this->back('error', Text::t('Save the Google client ID and secret first.'));
         }
         $state = Str::random(40);
         $request->session()->put(self::STATE_KEY, $state);
@@ -30,18 +31,21 @@ class GmailConnectionController extends Controller
     public function callback(Request $request, GmailClient $gmail): RedirectResponse
     {
         $expected = $request->session()->pull(self::STATE_KEY);
-        abort_unless(is_string($expected) && hash_equals($expected, (string) $request->query('state')), 403);
+        $state = $request->string('state', '', strict: true)->value();
+        abort_unless(is_string($expected) && hash_equals($expected, $state), 403);
 
         if ($request->filled('error') || ! $request->filled('code')) {
-            return $this->back('error', __('Google did not connect Gmail (:error).', ['error' => $request->query('error', 'no code')]));
+            return $this->back('error', Text::t('Google did not connect Gmail (:error).', [
+                'error' => $request->string('error', 'no code', strict: true)->value(),
+            ]));
         }
         try {
-            $account = $gmail->connect((string) $request->query('code'));
+            $account = $gmail->connect($request->string('code', '', strict: true)->value());
         } catch (MailAuthFailed $e) {
-            return $this->back('error', __('Gmail was not connected: :reason', ['reason' => $e->getMessage()]));
+            return $this->back('error', Text::t('Gmail was not connected: :reason', ['reason' => $e->getMessage()]));
         }
 
-        return $this->back('success', __('Gmail connected: :email', ['email' => $account->email]));
+        return $this->back('success', Text::t('Gmail connected: :email', ['email' => $account->email]));
     }
 
     private function back(string $type, string $message): RedirectResponse

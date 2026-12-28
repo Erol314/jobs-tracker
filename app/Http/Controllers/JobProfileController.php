@@ -36,7 +36,7 @@ class JobProfileController extends Controller
         Profile::current()->update($request->profileData());
         $moved = $locationRule->apply();
         $message = __('Job profile saved.');
-        if ($moved['skipped'] || $moved['restored']) {
+        if ($moved['skipped'] > 0 || $moved['restored'] > 0) {
             $message .= ' '.__(':s job(s) auto-skipped and :r brought back by their location requirements.', ['s' => $moved['skipped'], 'r' => $moved['restored']]);
         }
         Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
@@ -51,7 +51,7 @@ class JobProfileController extends Controller
     public function suggestKeywords(): RedirectResponse
     {
         $cv = Profile::current()->activeCv;
-        if (! $cv || $cv->details === null) {
+        if ($cv === null || $cv->details === null) {
             Inertia::flash('toast', ['type' => 'error', 'message' => __('Claude has to read your CV first.')]);
 
             return to_route('job-profile.edit');

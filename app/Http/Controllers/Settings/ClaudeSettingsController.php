@@ -97,7 +97,7 @@ class ClaudeSettingsController extends Controller
     public function checkWaiting(): RedirectResponse
     {
         $n = Assessments::runInClaudeCode();
-        Inertia::flash('toast', ['type' => $n ? 'success' : 'info', 'message' => $n
+        Inertia::flash('toast', ['type' => $n > 0 ? 'success' : 'info', 'message' => $n > 0
             ? __('Claude Code is checking :n waiting job(s). Results appear on the board as they are saved.', ['n' => $n])
             : __('No jobs are waiting.')]);
 

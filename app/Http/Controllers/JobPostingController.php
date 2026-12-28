@@ -33,7 +33,7 @@ class JobPostingController extends Controller
     public function store(StoreJobPostingRequest $request, PageFetcher $fetcher): RedirectResponse
     {
         $url = $request->postingUrl();
-        if ($url !== null && $existing = JobPosting::firstWhere('url', $url)) {
+        if ($url !== null && ($existing = JobPosting::firstWhere('url', $url)) !== null) {
             Inertia::flash('toast', ['type' => 'info', 'message' => 'Already on your board']);
 
             return to_route('jobs.show', $existing);

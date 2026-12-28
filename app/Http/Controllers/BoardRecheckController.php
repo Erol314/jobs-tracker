@@ -13,7 +13,8 @@ class BoardRecheckController extends Controller
 {
     public function store(Request $request): RedirectResponse
     {
-        $scope = $request->validate(['scope' => ['required', 'in:outdated,all']])['scope'];
+        $request->validate(['scope' => ['required', 'in:outdated,all']]);
+        $scope = $request->string('scope')->value();
         $n = Rechecks::start($scope === 'outdated');
         Inertia::flash('toast', $n === 0
             ? [

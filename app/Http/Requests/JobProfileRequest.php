@@ -72,7 +72,7 @@ class JobProfileRequest extends FormRequest
             'commute_radius_km' => ['nullable', 'integer', 'min:0', 'max:500'],
             'target_regions' => ['array'],
             'target_regions.*' => ['string', function (string $attribute, string $value, Closure $fail) {
-                if (! preg_match('/^[A-Z]{2}$/', $value) && ! Regions::isGroup($value)) {
+                if (preg_match('/^[A-Z]{2}$/', $value) !== 1 && ! Regions::isGroup($value)) {
                     $fail("\"{$value}\" is neither a 2-letter country code nor one of: ".implode(', ', array_keys(Regions::GROUPS)).'.');
                 }
             }],
@@ -96,7 +96,7 @@ class JobProfileRequest extends FormRequest
     }
 
     /** The home city must be a known city in the country of residence, so its distance to a job can be measured. */
-    /** @return list<callable> */
+    /** @return list<callable(Validator): void> */
     public function after(): array
     {
         return [function (Validator $validator) {
@@ -112,7 +112,7 @@ class JobProfileRequest extends FormRequest
                 return;
             }
             $this->homeCity = Cities::find($city, $country);
-            if (! $this->homeCity) {
+            if ($this->homeCity === null) {
                 $validator->errors()->add('home_city', "\"{$city}\" is not in the list of cities over 15,000 people in "
                     ."{$country}. Enter the nearest bigger one.");
             }
@@ -127,7 +127,8 @@ class JobProfileRequest extends FormRequest
         $radius = $data['commute_radius_km'] ?? Profile::DEFAULT_RADIUS_KM;
         // The form edits the home place only; any further places are kept as they are.
         $others = array_slice(Profile::current()->places ?? [], 1);
-        $data['places'] = $this->homeCity ? [[...$this->homeCity, 'radius_km' => $radius], ...$others] : $others;
+        $data['places'] = $this->homeCity !== null
+            ? [[...$this->homeCity, 'radius_km' => $radius], ...$others] : $others;
         unset($data['home_city'], $data['commute_radius_km']);
         $data['hiring_routes'] = array_map(function (mixed $r) {
             $notes = data_get($r, 'notes');

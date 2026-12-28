@@ -9,7 +9,6 @@ use App\Discovery\Boards\Himalayas;
 use App\Discovery\Discovery;
 use App\Models\AppSetting;
 use App\Models\JobBoard;
-use App\Models\JobPosting;
 use App\Models\Profile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,7 +21,7 @@ class SourceController extends Controller
 {
     public function index(): Response
     {
-        $counts = JobPosting::query()->select('source', DB::raw('count(*) as total'),
+        $counts = DB::table('job_postings')->select('source', DB::raw('count(*) as total'),
             DB::raw('sum(case when skip_reason is null then 1 else 0 end) as kept'))
             ->groupBy('source')->get()->keyBy('source');
         $count = function (string $key, string $col) use ($counts): int {
@@ -49,7 +48,7 @@ class SourceController extends Controller
                 'progress' => $state->isActive() ? $state->progress : null,
                 // Queued for a while and never started: the queue worker is probably not running.
                 'worker_missing' => $state->isActive() && $state->status === JobBoard::QUEUED
-                    && $state->status_changed_at?->lt(now()->subSeconds(20)),
+                    && $state->status_changed_at?->lt(now()->subSeconds(20)) === true,
                 // Only Himalayas takes an optional key; null for boards without one.
                 'api_key' => $key === 'himalayas' ? filled(AppSetting::current()->himalayas_api_key) : null,
                 'companies' => $board instanceof CompanyBoard ? self::companies($key) : null,
