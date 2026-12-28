@@ -38,6 +38,9 @@ return new class extends Migration
             // Timeline entries read "shortlisted → applied".
             $events = DB::table('job_events')->where('type', 'stage_changed')->where('body', 'like', "%{$from}%");
             foreach ($events->get(['id', 'body']) as $e) {
+                if (! is_string($e->body)) {
+                    continue;
+                }
                 $body = preg_replace('/\b'.$from.'\b/', $to, $e->body);
                 DB::table('job_events')->where('id', $e->id)->update(['body' => $body]);
             }

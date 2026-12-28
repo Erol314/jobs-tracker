@@ -33,7 +33,7 @@ class CreateOwner extends Command
 
             return self::FAILURE;
         }
-        if (strlen((string) $password) < 8) {
+        if (! is_string($password) || strlen($password) < 8) {
             $this->error('Password must be at least 8 characters.');
 
             return self::FAILURE;

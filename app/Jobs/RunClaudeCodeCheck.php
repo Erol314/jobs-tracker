@@ -31,7 +31,7 @@ class RunClaudeCodeCheck implements ShouldQueue
     {
         $pending = fn () => JobAssessment::where('status', AssessmentStatus::Waiting)
             ->when($this->assessmentIds, fn ($q, array $ids) => $q->whereIn('id', $ids));
-        $ids = array_values($pending()->pluck('id')->map(intval(...))->all());
+        $ids = array_values($pending()->get(['id'])->map(fn (JobAssessment $a) => $a->id)->all());
         if ($ids === []) {
             return; // an earlier run already checked them
         }

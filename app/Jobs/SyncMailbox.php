@@ -45,7 +45,7 @@ class SyncMailbox implements ShouldBeUnique, ShouldQueue
         }
 
         $jobs = JobPosting::whereIn('stage', ReplyClassification::activeStages())->whereNotNull('company_id')->with('company')->get();
-        $names = MailSearch::make($jobs->pluck('company.name'), now())->companyNames;
+        $names = MailSearch::make($jobs->map(fn (JobPosting $job) => $job->company?->name), now())->companyNames;
         if ($names === []) {
             $account->update(['last_synced_at' => now(), 'watched_companies' => [], 'last_check_result' => self::NOTHING_TO_WATCH]);
 
@@ -61,7 +61,7 @@ class SyncMailbox implements ShouldBeUnique, ShouldQueue
             }
             $ids = array_values(array_unique($ids));
             $known = MailMessage::where('provider', $account->provider)->whereIn('provider_message_id', $ids)
-                ->pluck('provider_message_id')->all();
+                ->get(['provider_message_id'])->map(fn (MailMessage $m) => $m->provider_message_id)->all();
             // Providers list newest first: store the oldest new ones first, so a capped run leaves only newer mail
             // for the next run, which starts from the same point because last_synced_at does not move.
             $new = array_reverse(array_values(array_diff($ids, $known)));
@@ -165,9 +165,10 @@ class SyncMailbox implements ShouldBeUnique, ShouldQueue
         if ($named->isEmpty() && $byCompany->count() === 1) {
             $named = $byCompany;
         }
-        $candidates = $named->flatten(1);
+        // One company named, with one active application: groups are never empty, so that is one job.
+        $only = $named->count() === 1 ? $named->first() : null;
 
-        return $candidates->count() === 1 ? $candidates->first()?->id : null;
+        return $only?->count() === 1 ? $only->first()?->id : null;
     }
 
     /**
