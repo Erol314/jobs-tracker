@@ -67,7 +67,8 @@ class UploadError
         );
     }
 
-    public static function postTooLargeMessage(): string
+    /** The limit shown is the one the upload forms show, so the error and the label agree. */
+    public static function tooLargeMessage(): string
     {
         $limit = self::serverLimitBytes();
         if ($limit === null) {
@@ -101,7 +102,7 @@ class UploadError
         }
 
         return match ($file->getError()) {
-            UPLOAD_ERR_INI_SIZE => self::iniSizeMessage(),
+            UPLOAD_ERR_INI_SIZE => self::tooLargeMessage(),
             UPLOAD_ERR_FORM_SIZE => 'This file is too large. Try a smaller file.',
             UPLOAD_ERR_PARTIAL => 'The upload was interrupted before finishing. Try again.',
             UPLOAD_ERR_NO_FILE => 'No file was received.',
@@ -110,17 +111,5 @@ class UploadError
             UPLOAD_ERR_EXTENSION => 'The server rejected this file upload.',
             default => 'The file could not be uploaded. Try again.',
         };
-    }
-
-    private static function iniSizeMessage(): string
-    {
-        $bytes = self::iniBytes('upload_max_filesize');
-        if ($bytes <= 0) {
-            return 'This file is too large. Try a smaller file.';
-        }
-
-        $limit = self::formatBytes($bytes);
-
-        return "This file is too large (max {$limit}). Try a smaller file.";
     }
 }

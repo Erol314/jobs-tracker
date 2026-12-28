@@ -32,7 +32,7 @@ it('computes the effective server upload limit with post_max_size headroom', fun
         UploadError::iniBytes('post_max_size'),
     );
     expect(UploadError::serverLimitBytes())->toBe($expected)
-        ->and(UploadError::postTooLargeMessage())
+        ->and(UploadError::tooLargeMessage())
         ->toContain('too large')
         ->not->toContain('php.ini');
 });
