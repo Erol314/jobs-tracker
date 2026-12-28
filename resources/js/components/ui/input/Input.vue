@@ -1,21 +1,27 @@
-<script setup lang="ts">
+<!-- Generic: the model has the type of the field it is bound to (a string, or a number for type="number"). -->
+<script setup lang="ts" generic="T extends string | number">
 import type { HTMLAttributes } from "vue"
-import { useVModel } from "@vueuse/core"
+import { computed, shallowRef } from "vue"
 import { cn } from "@/lib/utils"
 
 const props = defineProps<{
-  defaultValue?: string | number
-  modelValue?: string | number
+  defaultValue?: T
+  modelValue?: T
   class?: HTMLAttributes["class"]
 }>()
 
 const emits = defineEmits<{
-  (e: "update:modelValue", payload: string | number): void
+  (e: "update:modelValue", payload: T): void
 }>()
 
-const modelValue = useVModel(props, "modelValue", emits, {
-  passive: true,
-  defaultValue: props.defaultValue,
+// Without a v-model it keeps its own value, starting from defaultValue (an uncontrolled form field).
+const local = shallowRef(props.defaultValue)
+const modelValue = computed({
+  get: () => props.modelValue ?? local.value,
+  set: (value: T) => {
+    local.value = value
+    emits("update:modelValue", value)
+  },
 })
 </script>
 

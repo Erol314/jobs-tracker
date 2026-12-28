@@ -13,19 +13,17 @@ const props = defineProps<{
 }>();
 
 const showPassword = ref(false);
-const inputRef = useTemplateRef('inputRef');
+const root = useTemplateRef('root');
 
 defineExpose({
-    $el: inputRef,
-    focus: () => inputRef.value?.$el?.focus(),
+    focus: () => root.value?.querySelector('input')?.focus(),
 });
 </script>
 
 <template>
-    <div class="relative">
+    <div ref="root" class="relative">
         <Input
             v-focus="props.autofocus"
-            ref="inputRef"
             :type="showPassword ? 'text' : 'password'"
             :class="cn('pr-10', props.class)"
             v-bind="$attrs"
