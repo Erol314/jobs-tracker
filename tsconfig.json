@@ -123,5 +123,13 @@
         "resources/js/**/*.d.ts",
         "resources/js/**/*.tsx",
         "resources/js/**/*.vue"
-    ]
+    ],
+    // Template checks vue-tsc skips by default. checkUnknownProps stays off: Vue passes undeclared attributes
+    // (id, disabled, onClick, data-*) through to the root element on purpose, and components/ui relies on it.
+    "vueCompilerOptions": {
+        "strictVModel": true,
+        "checkUnknownComponents": true,
+        "checkUnknownDirectives": true,
+        "checkUnknownEvents": true
+    }
 }
