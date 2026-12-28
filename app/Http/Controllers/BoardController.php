@@ -24,11 +24,11 @@ class BoardController extends Controller
     /** How long a card shows that a rule moved it, with Undo. */
     private const AUTO_MARK_HOURS = 24;
 
-    private StageRules $rules;
+    /** Loaded once per request, on first use. */
+    private ?StageRules $rules = null;
 
     public function index(Request $request): Response
     {
-        $this->rules = StageRules::load();
         $query = JobPosting::with([
             'company', 'latestVerdict',
             // Only its status: the verdict shown comes from latestVerdict.
@@ -98,7 +98,9 @@ class BoardController extends Controller
     {
         $a = $job->latestVerdict;
 
-        return ($a->fit_score ?? -1) + (data_get($a?->data, 'location.priority', false) ? self::PRIORITY_POINTS : 0);
+        $priority = data_get($a?->data, 'location.priority', false) === true;
+
+        return ($a->fit_score ?? -1) + ($priority ? self::PRIORITY_POINTS : 0);
     }
 
     /** Assessed jobs by eligibility; not yet assessed ones last. */
@@ -116,7 +118,7 @@ class BoardController extends Controller
             return null;
         }
 
-        return ['rule' => $this->rules->label($rule), 'from' => $job->stage_before->value];
+        return ['rule' => $this->rules()->label($rule), 'from' => $job->stage_before->value];
     }
 
     /** @return array<string, mixed> */
@@ -148,14 +150,19 @@ class BoardController extends Controller
             'suggestion' => $job->suggested_stage === null || $job->suggested_rule === null ? null : [
                 'stage' => $job->suggested_stage->value,
                 'closed_reason' => $job->suggested_closed_reason?->value,
-                'rule' => $this->rules->label($job->suggested_rule),
+                'rule' => $this->rules()->label($job->suggested_rule),
             ],
-            'reminder' => $this->rules->needsReminder($job),
+            'reminder' => $this->rules()->needsReminder($job),
             'reply' => match (true) {
                 $job->replies_to_review > 0 => 'review',
                 $job->replies_waiting > 0 => 'waiting',
                 default => null,
             },
         ];
+    }
+
+    private function rules(): StageRules
+    {
+        return $this->rules ??= StageRules::load();
     }
 }

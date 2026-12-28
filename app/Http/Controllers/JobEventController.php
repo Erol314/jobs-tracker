@@ -9,6 +9,7 @@ use App\Http\UploadError;
 use App\Models\JobPosting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
@@ -26,12 +27,13 @@ class JobEventController extends Controller
             'file.uploaded' => UploadError::message($request->file('file')),
         ]);
 
+        $file = $request->file('file');
         $event = $jobPosting->events()->create([
-            'type' => $data['type'],
+            'type' => $request->enum('type', EventType::class) ?? abort(422),
             'body' => $data['body'] ?? null,
             'occurred_at' => $data['occurred_at'] ?? now(),
             'cv_version_id' => $data['cv_version_id'] ?? null,
-            'file_path' => $request->file('file')?->store('cv', 'local'),
+            'file_path' => $file instanceof UploadedFile ? $file->store('cv', 'local') : null,
         ]);
         if (StageRules::load()->afterEvent($event) === RuleMode::Auto) {
             $message = __('Moved to Applied. Undo it on the board card.');

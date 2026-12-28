@@ -10,7 +10,7 @@ class JobEventFileController extends Controller
 {
     public function show(JobEvent $jobEvent): StreamedResponse
     {
-        abort_unless($jobEvent->file_path && Storage::disk('local')->exists($jobEvent->file_path), 404);
+        abort_unless(filled($jobEvent->file_path) && Storage::disk('local')->exists($jobEvent->file_path), 404);
 
         return Storage::disk('local')->download($jobEvent->file_path);
     }

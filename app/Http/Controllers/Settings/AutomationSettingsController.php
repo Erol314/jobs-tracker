@@ -27,7 +27,7 @@ class AutomationSettingsController extends Controller
                 'mode' => $rules->mode($rule)->value,
                 'modes' => array_map(fn (RuleMode $m) => $m->value, $rule->modes()),
                 'default_mode' => $rule->defaultMode()->value,
-                ...array_intersect_key($rules->all()[$rule->value], $rule->defaultNumbers()), // fit, days
+                ...array_intersect_key($rules->all()[$rule->value] ?? [], $rule->defaultNumbers()), // fit, days
             ], StageRule::cases()),
             'existing' => count($rules->existingMatches()),
         ]);
@@ -61,7 +61,7 @@ class AutomationSettingsController extends Controller
     public function applyExisting(): RedirectResponse
     {
         $n = StageRules::load()->applyToExisting();
-        Inertia::flash('toast', ['type' => $n ? 'success' : 'info', 'message' => $n
+        Inertia::flash('toast', ['type' => $n > 0 ? 'success' : 'info', 'message' => $n > 0
             ? __(':n :jobs moved or marked with a suggestion.', ['n' => $n, 'jobs' => Str::plural('job', $n)])
             : __('No Inbox job matches the rules.')]);
 

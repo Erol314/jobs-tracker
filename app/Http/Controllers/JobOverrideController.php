@@ -21,7 +21,7 @@ class JobOverrideController extends Controller
         }
 
         $country = Profile::current()->residence_country;
-        if ($request->boolean('record_company_fact') && $jobPosting->company && $country) {
+        if ($request->boolean('record_company_fact') && $jobPosting->company !== null && filled($country)) {
             $jobPosting->company->hiringFacts()->create([
                 'country' => $country,
                 'can_hire' => true,

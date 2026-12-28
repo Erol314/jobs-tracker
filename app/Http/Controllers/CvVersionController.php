@@ -12,6 +12,7 @@ use App\Models\CvVersion;
 use App\Models\Profile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -62,10 +63,11 @@ class CvVersionController extends Controller
         ]);
 
         $file = $request->file('file');
+        $file = $file instanceof UploadedFile ? $file : null; // the rules allow one file, never a list
         $text = $data['text'] ?? null;
-        if ($file) {
+        if ($file !== null) {
             try {
-                $text = $extractor->extract($file->getRealPath(), $file->getClientOriginalExtension());
+                $text = $extractor->extract($file->getPathname(), $file->getClientOriginalExtension());
             } catch (CvExtractionFailed $e) {
                 throw ValidationException::withMessages(['file' => $e->getMessage()]);
             }
@@ -77,14 +79,14 @@ class CvVersionController extends Controller
         $version = CvVersion::create([
             'number' => CvVersion::nextNumber(),
             'label' => filled($data['label'] ?? null) ? $data['label']
-                : ($file ? pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME) : 'Pasted text'),
+                : ($file !== null ? pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME) : 'Pasted text'),
             'notes' => $data['notes'] ?? null,
             'text' => $text,
             'file_path' => $file?->store('cv-versions', 'local'),
             'original_name' => $file?->getClientOriginalName(),
         ]);
 
-        if (($data['activate'] ?? true) || Profile::current()->active_cv_version_id === null) {
+        if ($request->boolean('activate', true) || Profile::current()->active_cv_version_id === null) {
             $version->activate();
         }
         ExtractCv::queueIfApi($version);
@@ -95,7 +97,7 @@ class CvVersionController extends Controller
 
     public function show(Request $request, CvVersion $cvVersion): Response
     {
-        $compare = $request->integer('compare') ?: null;
+        $compare = $request->integer('compare');
 
         return Inertia::render('Cv/Show', [
             'version' => [
@@ -105,7 +107,7 @@ class CvVersionController extends Controller
                 'preview' => $cvVersion->previewKind(),
             ],
             'versions' => CvVersion::orderByDesc('number')->get(['id', 'number', 'label']),
-            'compare' => $compare && $compare !== $cvVersion->id
+            'compare' => $compare !== 0 && $compare !== $cvVersion->id
                 ? CvVersion::find($compare, ['id', 'number', 'label', 'text'])
                 : null,
             'sent' => $cvVersion->events()->with('jobPosting.company')->latest('occurred_at')->get()
@@ -132,9 +134,9 @@ class CvVersionController extends Controller
         $skills = $request->string('skills')->trim()->value();
         $skills = $skills !== '' ? CvExtraction::clean(explode(',', $skills)) : null;
         $cvVersion->update([
-            'label' => $data['label'],
+            'label' => $request->string('label')->value(),
             'notes' => $data['notes'] ?? null,
-            'text' => $data['text'],
+            'text' => $request->string('text')->value(),
             'skills' => $skills,
             'details' => $skills === null ? null : CvExtraction::withSkills($cvVersion->details, $skills),
         ]);
@@ -156,7 +158,7 @@ class CvVersionController extends Controller
 
     public function file(CvVersion $cvVersion): StreamedResponse
     {
-        abort_unless($cvVersion->file_path && Storage::disk('local')->exists($cvVersion->file_path), 404);
+        abort_unless(filled($cvVersion->file_path) && Storage::disk('local')->exists($cvVersion->file_path), 404);
 
         return Storage::disk('local')->download($cvVersion->file_path, $cvVersion->original_name);
     }
@@ -165,7 +167,10 @@ class CvVersionController extends Controller
     public function preview(CvVersion $cvVersion): BinaryFileResponse
     {
         $kind = $cvVersion->previewKind();
-        abort_unless($kind && $cvVersion->file_path && Storage::disk('local')->exists($cvVersion->file_path), 404);
+        abort_unless(
+            $kind !== null && filled($cvVersion->file_path) && Storage::disk('local')->exists($cvVersion->file_path),
+            404,
+        );
 
         return response()->file(Storage::disk('local')->path($cvVersion->file_path), [
             'Content-Type' => $kind === 'pdf'
