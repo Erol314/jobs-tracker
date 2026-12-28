@@ -1,4 +1,4 @@
-// Step `pr` of capture.mjs: puts a page's screenshots in a new secret gist (outside the repo, so clones don't grow)
+// Step `pr` of the kit: puts a page's screenshots in a new secret gist (outside the repo, so clones don't grow)
 // and returns a "Before / after" section for the PR body. Needs `gh`, signed in with the `gist` scope.
 import { execFileSync } from 'node:child_process';
 import {
