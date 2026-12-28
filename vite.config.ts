@@ -79,9 +79,7 @@ export default defineConfig({
             'typescript/no-unsafe-argument': 'error',
             'typescript/switch-exhaustiveness-check': 'error',
             'typescript/no-unnecessary-type-assertion': 'error',
-            // Off until noUncheckedIndexedAccess is on (#75): without it, `record[key] ?? fallback` and
-            // `match[3] ?? ''` look unnecessary, though both can be undefined at run time.
-            'typescript/no-unnecessary-condition': 'off',
+            'typescript/no-unnecessary-condition': 'error',
             'typescript/no-base-to-string': 'error',
             'typescript/restrict-template-expressions': 'error',
         },
