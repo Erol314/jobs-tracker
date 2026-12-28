@@ -13,18 +13,17 @@ use App\Models\JobPosting;
 use App\Models\Profile;
 use App\Models\User;
 use Illuminate\Process\PendingProcess;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 
-/** A stand-in for the claude program, so the runner has a path to run (the process itself is faked). */
+/** A program that is there on every system, so the runner has a path to run (the process itself is faked). */
 function fakeClaudeBinary(): string
 {
-    $path = tempnam(sys_get_temp_dir(), 'claude');
-    chmod($path, 0755);
-    AppSetting::current()->update(['claude_cli_path' => $path]);
+    AppSetting::current()->update(['claude_cli_path' => PHP_BINARY]);
 
-    return $path;
+    return PHP_BINARY;
 }
 
 beforeEach(function () {
@@ -94,7 +93,7 @@ it('runs Claude Code headless with only the jobs-tracker tools, for only the ask
         $c = $p->command;
 
         return $c[0] === $bin
-            && str_contains($c[2], "assessment_ids [{$a->id}]")
+            && str_contains($p->input, "assessment_ids [{$a->id}]")
             && in_array('--strict-mcp-config', $c, true)
             && $c[array_search('--tools', $c) + 1] === ''
             && $c[array_search('--allowedTools', $c) + 1] === 'mcp__jobs-tracker'
@@ -126,6 +125,16 @@ it('reports a missing program instead of running anything', function () {
     expect($a->fresh()->error)->toContain('does not point to a program');
     Process::assertNothingRan();
 });
+
+it('runs the claude.cmd that npm installs on Windows', function () {
+    $path = storage_path('framework/testing/claude.cmd');
+    File::ensureDirectoryExists(dirname($path));
+    File::put($path, '@echo off');
+    AppSetting::current()->update(['claude_cli_path' => $path]);
+
+    expect(app(ClaudeCodeCli::class)->binary())->toBe($path);
+    File::delete($path);
+})->skip(! windows_os(), 'only Windows runs files by their name');
 
 it('skips a run whose jobs an earlier run already checked', function () {
     fakeClaudeBinary();
