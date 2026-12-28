@@ -30,7 +30,7 @@ return new class extends Migration
 
         // A CV pasted before versions existed becomes v1 and stays the one Claude reads.
         $profile = DB::table('profiles')->whereNotNull('cv_text')->where('cv_text', '!=', '')->first();
-        if ($profile) {
+        if ($profile !== null) {
             $id = DB::table('cv_versions')->insertGetId([
                 'number' => 1, 'label' => 'Pasted text', 'text' => $profile->cv_text,
                 'created_at' => now(), 'updated_at' => now(),

@@ -57,6 +57,6 @@ class JobBoard extends Model
     public function isActive(): bool
     {
         return $this->status !== self::IDLE
-            && $this->updated_at?->gt(now()->subMinutes(self::STALE_MINUTES));
+            && $this->updated_at?->gt(now()->subMinutes(self::STALE_MINUTES)) === true;
     }
 }

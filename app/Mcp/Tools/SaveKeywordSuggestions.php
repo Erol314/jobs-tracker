@@ -17,11 +17,11 @@ class SaveKeywordSuggestions extends Tool
 
     public function handle(Request $request): Response
     {
-        $input = $request->validate([
+        $request->validate([
             'cv_version_id' => ['required', 'integer', 'exists:cv_versions,id'],
             'suggestions' => ['required', 'array'],
         ]);
-        $version = CvVersion::whereKey($input['cv_version_id'])->firstOrFail();
+        $version = CvVersion::whereKey($request->integer('cv_version_id'))->firstOrFail();
         $version = KeywordSuggestions::save($version, $request->array('suggestions'));
         $s = $version->keyword_suggestions ?? KeywordSuggestions::normalize([]);
 

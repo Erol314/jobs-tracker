@@ -16,8 +16,9 @@ class DiscoverJobsCommand extends Command
 {
     public function handle(Discovery $discovery): int
     {
-        $keys = $this->argument('board')
-            ? [$this->argument('board')]
+        $board = $this->argument('board');
+        $keys = is_string($board) && $board !== ''
+            ? [$board]
             : array_values(array_filter(array_keys(Boards::all()), fn (string $key) => JobBoard::for($key)->enabled));
 
         foreach ($keys as $key) {

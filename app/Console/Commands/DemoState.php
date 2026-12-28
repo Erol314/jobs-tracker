@@ -23,7 +23,7 @@ class DemoState extends Command
             return self::FAILURE;
         }
 
-        $names = (array) $this->argument('names');
+        $names = $this->argument('names');
         $unknown = array_diff($names, array_keys(DemoStates::STATES));
         if ($this->option('list') || $names === [] || $unknown !== []) {
             foreach ($unknown as $name) {

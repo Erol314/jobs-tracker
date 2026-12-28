@@ -43,7 +43,7 @@ class SubmitAssessment extends Tool
 
         $id = $request->integer('assessment_id');
         $assessment = JobAssessment::with('jobPosting')->whereKey($id)->first();
-        if (! $assessment || $assessment->status !== AssessmentStatus::Waiting) {
+        if ($assessment === null || $assessment->status !== AssessmentStatus::Waiting) {
             return Response::error("Assessment {$id} is not waiting for a check. "
                 .'Call list-waiting-jobs for the current ones.');
         }

@@ -34,7 +34,7 @@ class ExtractCv implements ShouldQueue
     {
         $version = CvVersion::find($this->cvVersionId);
         $settings = AppSetting::current();
-        if (! $version || blank($settings->claude_api_key)) {
+        if ($version === null || blank($settings->claude_api_key)) {
             return;
         }
 

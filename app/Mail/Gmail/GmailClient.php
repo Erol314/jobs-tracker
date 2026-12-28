@@ -50,7 +50,7 @@ class GmailClient implements MailProvider
     }
 
     #[\Override]
-    public function webUrl(MailAccount $account, string $id): ?string
+    public function webUrl(MailAccount $account, string $id): string
     {
         return 'https://mail.google.com/mail/?authuser='.rawurlencode($account->email).'#all/'.$id;
     }
@@ -135,7 +135,7 @@ class GmailClient implements MailProvider
                 'q' => $query,
                 'maxResults' => min(100, $max - count($ids)),
                 'pageToken' => $pageToken,
-            ]))->json());
+            ], filled(...)))->json());
             foreach ($page->messages as $message) {
                 $ids[] = $message['id'];
             }
@@ -233,7 +233,8 @@ class GmailClient implements MailProvider
      */
     private function accessToken(MailAccount $account): string
     {
-        if (filled($account->access_token) && $account->access_token_expires_at?->isAfter(now()->addSeconds(60))) {
+        $fresh = $account->access_token_expires_at?->isAfter(now()->addSeconds(60)) === true;
+        if (filled($account->access_token) && $fresh) {
             return $account->access_token;
         }
 
@@ -282,7 +283,7 @@ class GmailClient implements MailProvider
     /** @return array{0: ?string, 1: string} */
     private static function parseFrom(string $from): array
     {
-        if (preg_match('/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/', $from, $m)) {
+        if (preg_match('/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/', $from, $m) === 1) {
             return [trim($m[1]) === '' ? null : trim($m[1]), strtolower(trim($m[2]))];
         }
 
@@ -291,7 +292,9 @@ class GmailClient implements MailProvider
 
     private static function charset(GmailPart $part): ?string
     {
-        return preg_match('/charset\s*=\s*"?([\w.:-]+)/i', $part->header('Content-Type') ?? '', $m) ? $m[1] : null;
+        $type = $part->header('Content-Type') ?? '';
+
+        return preg_match('/charset\s*=\s*"?([\w.:-]+)/i', $type, $m) === 1 ? $m[1] : null;
     }
 
     /** The part's bytes as valid UTF-8, whatever charset it declared; bytes that still do not fit are dropped. */
@@ -311,9 +314,10 @@ class GmailClient implements MailProvider
     private static function findPart(GmailPart $part, string $mimeType): ?string
     {
         if ($part->mimeType === $mimeType && isset($part->body['data'])) {
-            $bytes = (string) base64_decode(strtr($part->body['data'], '-_', '+/'));
-
-            return self::toUtf8($bytes, self::charset($part));
+            $bytes = base64_decode(strtr($part->body['data'], '-_', '+/'), true);
+            if ($bytes !== false) { // a body that is not base64: look further, as for a part without one
+                return self::toUtf8($bytes, self::charset($part));
+            }
         }
         foreach ($part->parts as $child) {
             $found = self::findPart($child, $mimeType);

@@ -34,7 +34,7 @@ class ServeCommand extends BaseServeCommand
         if ($flags !== []) {
             $pos = array_search('-S', $command, true);
             if ($pos !== false) {
-                array_splice($command, (int) $pos, 0, $flags);
+                array_splice($command, $pos, 0, $flags);
             }
         }
 

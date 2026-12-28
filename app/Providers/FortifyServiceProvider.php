@@ -103,8 +103,9 @@ class FortifyServiceProvider extends ServiceProvider
 
         RateLimiter::for('passkeys', function (Request $request) {
             return Limit::perMinute(10)->by(
-                ($request->string('credential.id', '', strict: true)->value() ?: $request->session()->getId())
-                .'|'.$request->ip(),
+                $request->string('credential.id', '', strict: true)->whenEmpty(
+                    fn () => str($request->session()->getId()),
+                )->value().'|'.$request->ip(),
             );
         });
     }
