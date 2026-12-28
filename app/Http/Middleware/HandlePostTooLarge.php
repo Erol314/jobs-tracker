@@ -28,7 +28,7 @@ class HandlePostTooLarge extends ValidatePostSize
             }
 
             return back()->withErrors([
-                'file' => UploadError::postTooLargeMessage(),
+                'file' => UploadError::tooLargeMessage(),
             ]);
         }
     }
