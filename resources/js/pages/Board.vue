@@ -23,6 +23,7 @@ import {
 } from '@/components/ui/tooltip';
 import {
     activeClauses,
+    descriptionTerms,
     highlightTerms,
     search,
     serverQuery,
@@ -118,6 +119,13 @@ const hitIds = computed(() =>
     serverHits.value ? new Set(serverHits.value.keys()) : undefined,
 );
 const result = computed(() => search(cards.value, clauses.value, hitIds.value));
+/** A description snippet for a card the server found, when the card itself does not show the word. */
+const snippet = (card: JobCardData) => {
+    const text = serverHits.value?.get(card.id);
+    const terms = text ? descriptionTerms(card, clauses.value) : [];
+
+    return text && terms.length ? { text, terms } : undefined;
+};
 const visible = computed(() => new Set(result.value.cards.map((c) => c.id)));
 const shown = (id: number) => !searching.value || visible.value.has(id);
 const laneShown = (key: string) =>
@@ -260,6 +268,7 @@ const restore = (id: number) =>
                         :key="card.id"
                         :card="card"
                         :highlight="marks"
+                        :snippet="snippet(card)"
                         :stage="key"
                         class="cursor-grab"
                     />

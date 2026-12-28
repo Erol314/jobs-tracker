@@ -50,6 +50,8 @@ defineProps<{
     card: JobCardData;
     /** Search words to mark in the title and company. */
     highlight?: { title: string[]; company: string[] };
+    /** A piece of the description that matched the search, and the words to mark in it. */
+    snippet?: { text: string; terms: string[] };
     /** The lane the card sits in; on the board it shows the step picker for stages that have steps. */
     stage?: string;
 }>();
@@ -76,6 +78,13 @@ const post = (route: { url: string; method: 'post' }) =>
                 :terms="highlight?.company"
             />
         </div>
+        <p
+            v-if="snippet"
+            class="mt-1 line-clamp-2 text-xs text-muted-foreground"
+            data-test="description-snippet"
+        >
+            <HighlightText :text="snippet.text" :terms="snippet.terms" />
+        </p>
         <div v-if="stage === 'closed' && card.closed_reason" class="mt-2">
             <Badge
                 :class="reasonClass[card.closed_reason]"
