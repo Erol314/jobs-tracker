@@ -155,6 +155,13 @@ it('reads a bare sender address', function () {
     expect($message->fromName)->toBeNull()->and($message->fromEmail)->toBe('jobs@tailspin.example')->and($message->subject)->toBeNull();
 });
 
+it('fails on a message in an unexpected shape instead of storing empty fields', function () {
+    Http::fake([GMAIL_API.'/messages/m1*' => Http::response(['id' => 'm1', 'threadId' => ['t1']])]);
+
+    expect(fn () => app(GmailClient::class)->message(connectedAccount(), 'm1'))
+        ->toThrow(UnexpectedValueException::class, 'Gmail answered in an unexpected shape: threadId');
+});
+
 it('prefers the plain-text part of a multipart body', function () {
     Http::fake([GMAIL_API.'/messages/m1*' => Http::response(['payload' => ['mimeType' => 'multipart/mixed', 'parts' => [
         ['mimeType' => 'multipart/alternative', 'parts' => [

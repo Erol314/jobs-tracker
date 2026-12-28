@@ -3,11 +3,16 @@
 namespace App\Mail\Gmail;
 
 use App\Mail\FoundMessage;
+use App\Mail\Gmail\Json\GmailMessage;
+use App\Mail\Gmail\Json\GmailMessageList;
+use App\Mail\Gmail\Json\GmailPart;
+use App\Mail\Gmail\Json\GmailToken;
 use App\Mail\MailAuthFailed;
 use App\Mail\MailProvider;
 use App\Mail\MailSearch;
 use App\Models\AppSetting;
 use App\Models\MailAccount;
+use App\Support\ApiJson;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
@@ -15,6 +20,7 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use RuntimeException;
+use UnexpectedValueException;
 
 /** The Gmail provider: Google's OAuth and the read-only Gmail API. Swapped for a fake or Http::fake() in tests. */
 class GmailClient implements MailProvider
@@ -79,15 +85,16 @@ class GmailClient implements MailProvider
             'client_secret' => $settings->google_client_secret,
             'redirect_uri' => $this->redirectUri(),
         ]);
-        if (blank($token['refresh_token'] ?? null)) {
+        if (blank($token->refreshToken)) {
             throw new MailAuthFailed('Google sent no refresh token.');
         }
-        if (! in_array(self::SCOPE, explode(' ', (string) ($token['scope'] ?? '')), true)) {
+        if (! in_array(self::SCOPE, explode(' ', $token->scope), true)) {
             throw new MailAuthFailed('Gmail read access was not granted. Tick the Gmail box on Google\'s consent screen.');
         }
 
-        $profile = $this->http()->withToken((string) $token['access_token'])->get(self::API.'/profile');
-        if (! $profile->successful() || blank($profile->json('emailAddress'))) {
+        $profile = $this->http()->withToken($token->accessToken)->get(self::API.'/profile');
+        $email = $profile->json('emailAddress');
+        if (! $profile->successful() || ! is_string($email) || $email === '') {
             throw new MailAuthFailed('Could not read the Gmail address (HTTP '.$profile->status().').');
         }
 
@@ -95,10 +102,10 @@ class GmailClient implements MailProvider
 
         return MailAccount::create([
             'provider' => $this->key(),
-            'email' => $profile->json('emailAddress'),
-            'refresh_token' => $token['refresh_token'],
-            'access_token' => $token['access_token'],
-            'access_token_expires_at' => now()->addSeconds((int) ($token['expires_in'] ?? 3600)),
+            'email' => $email,
+            'refresh_token' => $token->refreshToken,
+            'access_token' => $token->accessToken,
+            'access_token_expires_at' => now()->addSeconds($token->expiresIn),
         ]);
     }
 
@@ -109,6 +116,7 @@ class GmailClient implements MailProvider
      *
      * @throws MailAuthFailed
      * @throws RequestException (rate limits, server errors, a deleted message)
+     * @throws UnexpectedValueException (an answer in an unexpected shape)
      */
     public function search(MailAccount $account, MailSearch $search, int $max): array
     {
@@ -119,15 +127,15 @@ class GmailClient implements MailProvider
         $ids = [];
         $pageToken = null;
         do {
-            $page = $this->get($account, '/messages', array_filter([
+            $page = ApiJson::map('Gmail', GmailMessageList::class, $this->get($account, '/messages', array_filter([
                 'q' => $query,
                 'maxResults' => min(100, $max - count($ids)),
                 'pageToken' => $pageToken,
-            ]));
-            foreach ((array) $page->json('messages', []) as $message) {
-                $ids[] = (string) $message['id'];
+            ]))->json());
+            foreach ($page->messages as $message) {
+                $ids[] = $message['id'];
             }
-            $pageToken = $page->json('nextPageToken');
+            $pageToken = $page->nextPageToken;
         } while ($pageToken !== null && count($ids) < $max);
 
         return array_slice($ids, 0, $max);
@@ -136,27 +144,28 @@ class GmailClient implements MailProvider
     /**
      * @throws MailAuthFailed
      * @throws RequestException (rate limits, server errors, a deleted message)
+     * @throws UnexpectedValueException (an answer in an unexpected shape)
      */
     public function message(MailAccount $account, string $id): FoundMessage
     {
         // Built by hand: Google wants repeated metadataHeaders=…, not PHP's metadataHeaders[0]=….
-        $json = $this->get($account, '/messages/'.rawurlencode($id).'?format=metadata&metadataHeaders=From&metadataHeaders=Subject')->json();
+        $message = ApiJson::map('Gmail', GmailMessage::class, $this->get(
+            $account,
+            '/messages/'.rawurlencode($id).'?format=metadata&metadataHeaders=From&metadataHeaders=Subject',
+        )->json());
 
-        $headers = [];
-        foreach ($json['payload']['headers'] ?? [] as $header) {
-            $headers[strtolower($header['name'])] = $header['value'];
-        }
-        [$fromName, $fromEmail] = self::parseFrom($headers['from'] ?? '');
-        $snippet = html_entity_decode((string) ($json['snippet'] ?? ''), ENT_QUOTES | ENT_HTML5);
+        [$fromName, $fromEmail] = self::parseFrom($message->payload->header('From') ?? '');
+        $subject = $message->payload->header('Subject');
+        $snippet = html_entity_decode($message->snippet, ENT_QUOTES | ENT_HTML5);
 
         return new FoundMessage(
-            id: (string) $json['id'],
-            threadId: (string) $json['threadId'],
+            id: $message->id,
+            threadId: $message->threadId,
             fromName: $fromName,
             fromEmail: $fromEmail,
-            subject: isset($headers['subject']) ? Str::limit($headers['subject'], 250, '…') : null,
+            subject: $subject === null ? null : Str::limit($subject, 250, '…'),
             snippet: $snippet === '' ? null : Str::limit($snippet, 497, '…'),
-            receivedAt: CarbonImmutable::createFromTimestampMs((int) ($json['internalDate'] ?? 0)),
+            receivedAt: CarbonImmutable::createFromTimestampMs((int) $message->internalDate),
         );
     }
 
@@ -165,10 +174,12 @@ class GmailClient implements MailProvider
      *
      * @throws MailAuthFailed
      * @throws RequestException (rate limits, server errors, a deleted message)
+     * @throws UnexpectedValueException (an answer in an unexpected shape)
      */
     public function body(MailAccount $account, string $id): string
     {
-        $payload = (array) $this->get($account, '/messages/'.rawurlencode($id).'?format=full')->json('payload', []);
+        $full = $this->get($account, '/messages/'.rawurlencode($id).'?format=full');
+        $payload = ApiJson::map('Gmail', GmailPart::class, $full->json('payload', []));
 
         $text = self::findPart($payload, 'text/plain');
         if ($text === null) {
@@ -200,7 +211,8 @@ class GmailClient implements MailProvider
         $response = $query === [] ? $request->get(self::API.$path) : $request->get(self::API.$path, $query);
         // 401, or a 403 that is not a rate limit (insufficient permissions, Gmail API disabled), needs the owner.
         // Rate limits and server errors are passing: they fail this run, and the next one tries again.
-        $reason = (string) $response->json('error.errors.0.reason', '');
+        $reason = $response->json('error.errors.0.reason');
+        $reason = is_string($reason) ? $reason : '';
         if ($response->status() === 401 || ($response->status() === 403 && ! str_contains(strtolower($reason), 'ratelimit'))) {
             throw new MailAuthFailed('Gmail refused the request (HTTP '.$response->status().($reason === '' ? '' : ", {$reason}").').');
         }
@@ -215,7 +227,7 @@ class GmailClient implements MailProvider
     private function accessToken(MailAccount $account): string
     {
         if (filled($account->access_token) && $account->access_token_expires_at?->isAfter(now()->addSeconds(60))) {
-            return (string) $account->access_token;
+            return $account->access_token;
         }
 
         $settings = AppSetting::current();
@@ -226,33 +238,33 @@ class GmailClient implements MailProvider
             'client_secret' => $settings->google_client_secret,
         ]);
         $account->update([
-            'access_token' => $token['access_token'],
-            'access_token_expires_at' => now()->addSeconds((int) ($token['expires_in'] ?? 3600)),
+            'access_token' => $token->accessToken,
+            'access_token_expires_at' => now()->addSeconds($token->expiresIn),
         ]);
 
-        return (string) $token['access_token'];
+        return $token->accessToken;
     }
 
     /**
      * @param  array<string, mixed>  $form
-     * @return array<string, mixed>
      *
      * @throws MailAuthFailed
      * @throws RequestException
      */
-    private function tokenRequest(array $form): array
+    private function tokenRequest(array $form): GmailToken
     {
         $response = $this->http()->asForm()->post(self::TOKEN_URL, $form);
         // Errors only the owner can fix (revoked or expired grant, wrong client). Anything else is passing.
-        if (in_array($response->json('error'), ['invalid_grant', 'invalid_client', 'unauthorized_client'], true)) {
-            throw new MailAuthFailed((string) $response->json('error'));
+        $error = $response->json('error');
+        if (is_string($error) && in_array($error, ['invalid_grant', 'invalid_client', 'unauthorized_client'], true)) {
+            throw new MailAuthFailed($error);
         }
         $response->throw();
         if (blank($response->json('access_token'))) {
             throw new RuntimeException('Google sent no access token.');
         }
 
-        return (array) $response->json();
+        return ApiJson::map('Google', GmailToken::class, $response->json());
     }
 
     private function http(): PendingRequest
@@ -270,17 +282,9 @@ class GmailClient implements MailProvider
         return [null, strtolower(trim($from))];
     }
 
-    /** @param  array<string, mixed>  $part */
-    private static function charset(array $part): ?string
+    private static function charset(GmailPart $part): ?string
     {
-        foreach ($part['headers'] ?? [] as $header) {
-            if (strcasecmp((string) $header['name'], 'Content-Type') === 0
-                && preg_match('/charset\s*=\s*"?([\w.:-]+)/i', (string) $header['value'], $m)) {
-                return $m[1];
-            }
-        }
-
-        return null;
+        return preg_match('/charset\s*=\s*"?([\w.:-]+)/i', $part->header('Content-Type') ?? '', $m) ? $m[1] : null;
     }
 
     /** The part's bytes as valid UTF-8, whatever charset it declared; bytes that still do not fit are dropped. */
@@ -297,16 +301,15 @@ class GmailClient implements MailProvider
         return mb_scrub($bytes, 'UTF-8');
     }
 
-    /** @param  array<string, mixed>  $part */
-    private static function findPart(array $part, string $mimeType): ?string
+    private static function findPart(GmailPart $part, string $mimeType): ?string
     {
-        if (($part['mimeType'] ?? null) === $mimeType && isset($part['body']['data'])) {
-            $bytes = (string) base64_decode(strtr((string) $part['body']['data'], '-_', '+/'));
+        if ($part->mimeType === $mimeType && isset($part->body['data'])) {
+            $bytes = (string) base64_decode(strtr($part->body['data'], '-_', '+/'));
 
             return self::toUtf8($bytes, self::charset($part));
         }
-        foreach ($part['parts'] ?? [] as $child) {
-            $found = self::findPart((array) $child, $mimeType);
+        foreach ($part->parts as $child) {
+            $found = self::findPart($child, $mimeType);
             if ($found !== null) {
                 return $found;
             }
