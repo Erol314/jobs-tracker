@@ -506,3 +506,18 @@ it('leaves out a Remotive or Remote OK posting whose JSON does not fit', functio
         ->and($warnings[0])->toStartWith('Remotive: posting 1 left out: tags: ')
         ->and($warnings[1])->toStartWith('Remote OK: posting 0 left out: epoch: ');
 });
+
+it('leaves out a Himalayas posting whose JSON does not fit', function () {
+    $warnings = [];
+    Log::listen(function (MessageLogged $e) use (&$warnings) {
+        $warnings[] = $e->message;
+    });
+    Http::fake(['himalayas.app/*' => Http::response(['jobs' => [
+        himalayasJob('1', 'PHP Developer', []), [...himalayasJob('2', 'PHP Developer', []), 'pubDate' => 'today'],
+    ]])]);
+
+    expect(array_map(fn (FoundPosting $p) => $p->externalId, (new Himalayas)->fetch(['php'])))
+        ->toBe(['https://himalayas.app/companies/c1/jobs/1'])
+        ->and($warnings)->not->toBeEmpty()
+        ->each->toStartWith('Himalayas: posting 1 left out: pubDate: '); // once per page read
+});
