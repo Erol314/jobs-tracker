@@ -20,6 +20,10 @@ No line a branch adds to code may be over 120 characters (`composer lines:check`
 Lines already on main don't count. The formatters don't wrap long strings, so split a long Tailwind class list into a
 `:class` array and a long PHP call over several lines.
 
+The lint is type-aware in `.ts` files (`vite.config.ts` lists the rules): no `any` may flow on, so give data from
+`JSON.parse` or `response.json()` a type where it comes in. It does not read `.vue` files, which only vue-tsc checks;
+a type that a `.ts` file needs goes in a `.ts` file (`resources/js/types/`), not in a component.
+
 While working, the quicker parts:
 
 ```bash

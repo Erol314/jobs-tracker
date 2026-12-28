@@ -64,6 +64,41 @@ export default defineConfig({
             denyWarnings: true,
             typeAware: true,
         },
+        // Type-aware rules: what the compiler allows but is usually a bug (a promise nobody awaits, `any`
+        // leaking in). They read .ts and .mjs files only: oxlint 1.94 skips .vue files for these (a floating
+        // promise in a <script setup> is not reported), so .vue code relies on vue-tsc. Types that both use
+        // live in .ts files: a type imported from a .vue file reads as `error` here.
+        rules: {
+            'typescript/no-floating-promises': 'error',
+            'typescript/no-misused-promises': 'error',
+            'typescript/await-thenable': 'error',
+            'typescript/no-unsafe-assignment': 'error',
+            'typescript/no-unsafe-member-access': 'error',
+            'typescript/no-unsafe-call': 'error',
+            'typescript/no-unsafe-return': 'error',
+            'typescript/no-unsafe-argument': 'error',
+            'typescript/switch-exhaustiveness-check': 'error',
+            'typescript/no-unnecessary-type-assertion': 'error',
+            // Off until noUncheckedIndexedAccess is on (#75): without it, `record[key] ?? fallback` and
+            // `match[3] ?? ''` look unnecessary, though both can be undefined at run time.
+            'typescript/no-unnecessary-condition': 'off',
+            'typescript/no-base-to-string': 'error',
+            'typescript/restrict-template-expressions': 'error',
+        },
+        overrides: [
+            {
+                // The dev scripts are plain JavaScript: with no type annotations every parameter is `any`,
+                // so the no-unsafe-* rules would flag nearly every line. The promise rules still apply.
+                files: ['scripts/**/*.mjs'],
+                rules: {
+                    'typescript/no-unsafe-assignment': 'off',
+                    'typescript/no-unsafe-member-access': 'off',
+                    'typescript/no-unsafe-call': 'off',
+                    'typescript/no-unsafe-return': 'off',
+                    'typescript/no-unsafe-argument': 'off',
+                },
+            },
+        ],
     },
     fmt: {
         printWidth: 80,
