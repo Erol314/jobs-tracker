@@ -46,7 +46,9 @@ const form = useForm({
 const write = () =>
     form.post(storeLetter(props.jobId).url, { preserveScroll: true });
 
-const busy = computed(() => props.letter?.status === 'queued');
+const busy = computed(
+    () => props.letter?.status === 'queued' || !!props.letter?.running,
+);
 
 // Reload the letter every 3 s while Claude writes it, so it shows up on its own.
 const poll = usePoll(
@@ -148,11 +150,12 @@ const when = (v: string) => new Date(v).toLocaleString();
             />
         </form>
 
-        <p
-            v-if="letter?.status === 'queued'"
-            class="mt-3 text-sm text-muted-foreground"
-        >
-            Claude is writing the letter…
+        <p v-if="busy" class="mt-3 text-sm text-muted-foreground">
+            {{
+                letter?.running
+                    ? 'Claude Code is writing the letter… It usually takes a minute or two.'
+                    : 'Claude is writing the letter…'
+            }}
         </p>
         <p
             v-else-if="letter?.status === 'failed'"
