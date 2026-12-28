@@ -46,7 +46,7 @@ export default defineConfig({
         },
     },
     test: {
-        include: ['resources/js/**/*.test.ts'],
+        include: ['resources/js/**/*.test.ts', 'scripts/**/*.test.mjs'],
     },
     lint: {
         ignorePatterns: [

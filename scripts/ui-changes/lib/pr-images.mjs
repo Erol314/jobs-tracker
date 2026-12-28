@@ -116,7 +116,7 @@ export function prSection(spec, raw, has, url) {
                     `- ${side === 'before' ? 'Before' : 'After'}: ${marks(side, shot)}`,
                 );
         }
-        out.push('');
+        if (out.at(-1) !== '') out.push(''); // a screen without marks already ends with one
     }
     out.push('<details><summary>Full-size screenshots</summary>', '');
     for (const shot of spec.shots) {
