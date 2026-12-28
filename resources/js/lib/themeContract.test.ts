@@ -62,9 +62,11 @@ const css = readFileSync(new URL('../../css/app.css', import.meta.url), 'utf8');
 /** Each theme in app.css (a rule that sets color-scheme) and the variables it sets. */
 const themes: Record<string, string[]> = Object.fromEntries(
     [...css.matchAll(/^(\S[^{\n]*?) \{\n([^}]*?color-scheme:[^}]*)\}/gm)].map(
-        ([, selector, body]) => [
+        ([, selector = '', body = '']): [string, string[]] => [
             selector,
-            [...body.matchAll(/^\s*(--[\w-]+):/gm)].map((m) => m[1]),
+            [...body.matchAll(/^\s*(--[\w-]+):/gm)].map(
+                ([, name = '']) => name,
+            ),
         ],
     ),
 );
@@ -79,7 +81,7 @@ describe('theme contract', () => {
     });
 
     it('has every theme set every variable the light theme sets', () => {
-        const { ':root': light, ...others } = themes;
+        const { ':root': light = [], ...others } = themes;
         expect(light).toContain('--verdict-likely');
         expect(Object.keys(others)).toContain('.dark');
         for (const [selector, vars] of Object.entries(others)) {

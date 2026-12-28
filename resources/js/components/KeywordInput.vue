@@ -117,9 +117,12 @@ const onKeydown = (e: KeyboardEvent) => {
     }
 };
 
-const groupStarts = (i: number) =>
-    !items.value[i].free &&
-    (i === 0 || items.value[i - 1].group !== items.value[i].group);
+const groupStarts = (i: number) => {
+    const item = items.value[i];
+    const prev = items.value[i - 1];
+
+    return !!item && !item.free && (!prev || prev.group !== item.group);
+};
 </script>
 
 <template>

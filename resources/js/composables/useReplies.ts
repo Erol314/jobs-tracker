@@ -33,7 +33,7 @@ export type RepliesProps = {
 type Look = { icon: Component; tone: string; dot: string };
 
 // One colour and icon per kind of reply, so the eye finds an interview or an offer before it reads a word.
-const LOOKS: Record<string, Look> = {
+const LOOKS: Record<string, Look> & { other: Look } = {
     interview: {
         icon: CalendarCheck,
         tone: 'bg-emerald-100 text-emerald-800 ring-emerald-600/20 dark:bg-emerald-500/15 dark:text-emerald-300',
