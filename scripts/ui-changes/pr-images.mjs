@@ -82,30 +82,52 @@ export function prImages(dir, spec) {
         const sha = run('git', ['rev-parse', 'HEAD'], repo);
         const raw = (f) =>
             `https://gist.githubusercontent.com/${user}/${id}/raw/${sha}/${f}`;
-        const img = (side, shot) =>
-            files.includes(`${side}-${shot.name}.png`)
-                ? `![${side}](${raw(`${side}-${shot.name}.png`)})`
-                : '(new)';
-
-        const out = [
-            '## Before / after',
-            '',
-            `![Before and after: all screens](${raw('contact.png')})`,
-            '',
-        ];
-        out.push('<details><summary>Full-size screenshots</summary>', '');
-        for (const shot of spec.shots) {
-            out.push(
-                `### ${shot.title ?? shot.name}`,
-                '',
-                '| Before | After |',
-                '| --- | --- |',
-            );
-            out.push(`| ${img('before', shot)} | ${img('after', shot)} |`, '');
-        }
-        out.push('</details>', '', `<sub>Demo data only. Images: ${url}</sub>`);
-        return out.join('\n');
+        return prSection(spec, raw, (f) => files.includes(f), url);
     } finally {
         rmSync(tmp, { recursive: true, force: true });
     }
+}
+
+// The section itself: the contact sheet, then each screen's description and mark titles (the numbers match the marks
+// on the screenshots), then the full-size pairs in a collapsed block.
+export function prSection(spec, raw, has, url) {
+    const file = (side, shot) => `${side}-${shot.name}.png`;
+    const img = (side, shot) =>
+        has(file(side, shot))
+            ? `![${side}](${raw(file(side, shot))})`
+            : '(new)';
+    const marks = (side, shot) =>
+        (shot[side]?.marks ?? []).map((m) => `${m.n}. ${m.title}`).join(' · ');
+
+    const out = [
+        '## Before / after',
+        '',
+        `![Before and after: all screens](${raw('contact.png')})`,
+        '',
+    ];
+    for (const shot of spec.shots) {
+        out.push(
+            `**${shot.title ?? shot.name}.**${shot.description ? ` ${shot.description}` : ''}`,
+            '',
+        );
+        for (const side of ['before', 'after']) {
+            if (marks(side, shot))
+                out.push(
+                    `- ${side === 'before' ? 'Before' : 'After'}: ${marks(side, shot)}`,
+                );
+        }
+        out.push('');
+    }
+    out.push('<details><summary>Full-size screenshots</summary>', '');
+    for (const shot of spec.shots) {
+        out.push(
+            `### ${shot.title ?? shot.name}`,
+            '',
+            '| Before | After |',
+            '| --- | --- |',
+        );
+        out.push(`| ${img('before', shot)} | ${img('after', shot)} |`, '');
+    }
+    out.push('</details>', '', `<sub>Demo data only. Images: ${url}</sub>`);
+    return out.join('\n');
 }
