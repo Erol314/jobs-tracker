@@ -68,8 +68,8 @@
     <line class="ico" x1="31" y1="44" x2="57" y2="44"/>
     <text class="num" x="180" y="36" text-anchor="end">01</text>
     <text class="title" x="20" y="100">Fetch</text>
-    <text class="body" x="20" y="128">Himalayas, 4dayweek.io,</text>
-    <text class="body" x="20" y="148">Remote OK and more,</text>
+    <text class="body" x="20" y="128">Himalayas, Remotive,</text>
+    <text class="body" x="20" y="148">Remote OK, Arbeitnow,</text>
     <text class="body" x="20" y="168">or a job you add by</text>
     <text class="body" x="20" y="188">URL or pasted text</text>
     <rect class="chip" x="20" y="210" width="102" height="24" rx="12"/>
