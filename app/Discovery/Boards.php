@@ -13,6 +13,7 @@ use App\Discovery\Boards\Lever;
 use App\Discovery\Boards\RemoteOk;
 use App\Discovery\Boards\Remotive;
 use App\Discovery\Boards\WeWorkRemotely;
+use App\Discovery\Boards\Workable;
 use InvalidArgumentException;
 
 final class Boards
@@ -30,6 +31,7 @@ final class Boards
         Greenhouse::class,
         Ashby::class,
         Lever::class,
+        Workable::class,
     ];
 
     /** @return array<string, Board> keyed by board key */
