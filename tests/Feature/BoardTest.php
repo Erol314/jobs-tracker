@@ -65,6 +65,16 @@ it('groups jobs by stage and orders the inbox by eligibility then score', functi
         ->where('skipped_count', 0));
 });
 
+it('keeps the last verdict on the card while a new check is under way', function () {
+    $job = jobWith('likely', 70);
+    $job->assessments()->create(['model' => 'claude-haiku-5-5', 'status' => 'queued']);
+
+    $this->get('/board')->assertInertia(fn (Assert $page) => $page
+        ->where('lanes.inbox.0.eligibility', 'likely')
+        ->where('lanes.inbox.0.fit_score', 70)
+        ->where('lanes.inbox.0.assessment_status', 'queued'));
+});
+
 it('keeps skipped jobs off the lanes and lists them in the skipped view', function () {
     $skipped = jobWith('not_eligible', 40, ['skip_reason' => SkipReason::NotEligible]);
 

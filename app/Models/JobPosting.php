@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AssessmentStatus;
 use App\Enums\ClosedReason;
 use App\Enums\DescriptionFormat;
 use App\Enums\EventType;
@@ -9,6 +10,7 @@ use App\Enums\SkipReason;
 use App\Enums\Stage;
 use App\Enums\StageRule;
 use App\Enums\Step;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -156,6 +158,17 @@ class JobPosting extends Model
     public function latestAssessment(): HasOne
     {
         return $this->hasOne(JobAssessment::class)->latestOfMany();
+    }
+
+    /**
+     * The verdict that counts until a newer check has finished.
+     *
+     * @return HasOne<JobAssessment, $this>
+     */
+    public function latestVerdict(): HasOne
+    {
+        return $this->hasOne(JobAssessment::class)
+            ->ofMany(['id' => 'max'], fn (Builder $q) => $q->where('status', AssessmentStatus::Done));
     }
 
     /** @return HasMany<MailMessage, $this> */

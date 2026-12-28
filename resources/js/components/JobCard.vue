@@ -111,14 +111,16 @@ const post = (route: { url: string; method: 'post' }) =>
                 >{{ label(card.eligibility) }}</Badge
             >
             <Badge
-                v-else-if="card.assessment_status === 'failed'"
+                v-if="card.assessment_status === 'failed'"
                 variant="destructive"
                 >check failed</Badge
             >
             <Badge
                 v-else-if="card.assessment_status === 'queued'"
                 variant="secondary"
-                >assessing…</Badge
+                >{{
+                    card.eligibility ? 'checking again…' : 'assessing…'
+                }}</Badge
             >
             <Badge
                 v-else-if="card.assessment_status === 'waiting'"
