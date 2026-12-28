@@ -480,9 +480,12 @@ it('does not save a Himalayas key it could not check', function () {
     expect(AppSetting::current()->himalayas_api_key)->toBeNull();
 });
 
-it('leaves out a Remotive or Remote OK posting whose JSON does not fit', function () {
+it('keeps Remotive and Remote OK postings with a broken optional field, not with a broken required one', function () {
     $warnings = logWarnings();
-    fakeRemotive([remotiveJob(1, 'PHP Developer'), [...remotiveJob(2, 'PHP Developer'), 'tags' => 'php']]);
+    fakeRemotive([
+        remotiveJob(1, 'PHP Developer'), [...remotiveJob(2, 'PHP Developer'), 'tags' => 'php'],
+        [...remotiveJob(3, 'PHP Developer'), 'url' => null],
+    ]);
     $remotive = (new Remotive)->fetch([]);
     Http::swap(new Factory);
     Http::fake(['remoteok.com/*' => Http::response([
@@ -491,25 +494,32 @@ it('leaves out a Remotive or Remote OK posting whose JSON does not fit', functio
             'id' => '77', 'url' => 'https://remoteok.com/remote-jobs/77', 'position' => 'PHP Developer',
             'epoch' => 'soon',
         ],
-        ['id' => '78', 'url' => 'https://remoteok.com/remote-jobs/78', 'position' => 'PHP Developer'],
+        ['id' => '78', 'url' => 'https://remoteok.com/remote-jobs/78', 'position' => ['PHP Developer']],
     ])]);
     $remoteOk = (new RemoteOk)->fetch([]);
 
-    expect(array_map(fn (FoundPosting $p) => $p->externalId, $remotive))->toBe(['1'])
-        ->and(array_map(fn (FoundPosting $p) => $p->externalId, $remoteOk))->toBe(['78'])
-        ->and($warnings->getArrayCopy())->toHaveCount(2)
-        ->and($warnings[0])->toStartWith('Remotive: posting 1 left out: tags: ')
-        ->and($warnings[1])->toStartWith('Remote OK: posting 0 left out: epoch: ');
+    expect(array_map(fn (FoundPosting $p) => $p->externalId, $remotive))->toBe(['1', '2'])
+        ->and(array_map(fn (FoundPosting $p) => $p->externalId, $remoteOk))->toBe(['77'])
+        ->and($remoteOk[0]->postedAt)->toBeNull()
+        ->and($warnings->getArrayCopy())->toHaveCount(4)
+        ->and($warnings[0])->toStartWith('Remotive: posting 1: tags ignored: ')
+        ->and($warnings[1])->toStartWith('Remotive: posting 2 left out: url: ')
+        ->and($warnings[2])->toStartWith('Remote OK: posting 0: epoch ignored: ')
+        ->and($warnings[3])->toStartWith('Remote OK: posting 1 left out: position: ');
 });
 
-it('leaves out a Himalayas posting whose JSON does not fit', function () {
+it('keeps a Himalayas posting with a broken optional field, drops one with a broken required one', function () {
     $warnings = logWarnings();
     Http::fake(['himalayas.app/*' => Http::response(['jobs' => [
-        himalayasJob('1', 'PHP Developer', []), [...himalayasJob('2', 'PHP Developer', []), 'pubDate' => 'today'],
+        [...himalayasJob('1', 'PHP Developer', []), 'pubDate' => 'today'],
+        [...himalayasJob('2', 'PHP Developer', []), 'guid' => null],
     ]])]);
 
     expect(array_map(fn (FoundPosting $p) => $p->externalId, (new Himalayas)->fetch(['php'])))
         ->toBe(['https://himalayas.app/companies/c1/jobs/1'])
-        ->and($warnings->getArrayCopy())->not->toBeEmpty()
-        ->each->toStartWith('Himalayas: posting 1 left out: pubDate: '); // once per page read
+        ->and(array_values(array_unique($warnings->getArrayCopy()))) // once per page read
+        ->sequence(
+            fn ($w) => $w->toStartWith('Himalayas: posting 0: pubDate ignored: '),
+            fn ($w) => $w->toStartWith('Himalayas: posting 1 left out: guid: '),
+        );
 });
