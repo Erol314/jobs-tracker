@@ -30,7 +30,7 @@ flowchart LR
     end
 
     subgraph outside ["Outside the app"]
-        boards["Job boards<br/>Himalayas · Remotive<br/>Remote OK · Arbeitnow<br/>4dayweek.io · Jobicy<br/>We Work Remotely · HN Who is hiring<br/>Greenhouse · Ashby · Lever"]
+        boards["Job boards<br/>Himalayas · Remotive<br/>Remote OK · Arbeitnow<br/>4dayweek.io · Jobicy<br/>We Work Remotely · HN Who is hiring<br/>Greenhouse · Ashby · Lever · Workable"]
         gmail["Gmail<br/>read-only"]
         claudeApi["Claude API<br/>your API key"]
         claudeCode["Claude Code<br/>your subscription"]
@@ -70,13 +70,15 @@ run). A "too many requests" answer is retried once after the wait the server ask
 keeps what it already read. An optional free API key, added with a short wizard on the Sources page and
 checked with Himalayas before it is saved, raises its limit.
 
-Greenhouse, Ashby and Lever have no search across companies: each company has its own public board. The app keeps a
-list of companies per host (the default list comes from [JobSync](https://github.com/Gsync/jobsync), MIT; the owner
-adds companies by board address and switches off the ones they never want). Each run reads the owner's companies
+Greenhouse, Ashby, Lever and Workable have no search across companies: each company has its own public board. The app
+keeps a list of companies per host (the default list comes from [JobSync](https://github.com/Gsync/jobsync), MIT; the
+owner adds companies by board address and switches off the ones they never want). Each run reads the owner's companies
 first, then the ones read longest ago, six at a time with a 1 s pause, for at most 150 seconds, so the whole list is
 read over several runs. Postings older than 60 days are left out. Greenhouse is read without descriptions (about 16
 times less data), and only a job with a keyword in its title is then read in full. Lever has a second host for EU
-companies (`jobs.eu.lever.co`); those are stored with an `eu:` token prefix. A board that answers "not found" three
+companies (`jobs.eu.lever.co`); those are stored with an `eu:` token prefix. Workable ships no list (only the
+companies the owner adds), and its board answer only says whether a job is remote: for a company with a non-remote job
+whose title holds a keyword, its jobs API is asked once for hybrid or on-site. A board that answers "not found" three
 runs in a row is marked gone. Their free-text locations ("Remote - US", "San Francisco, CA", "Remote (Europe)") are
 read into remote, hybrid or on-site, countries and regions, which feed the two "not stored" checks above.
 
@@ -93,8 +95,8 @@ flowchart TB
     subgraph feed["Whole feed: Remotive · Remote OK · Arbeitnow · 4dayweek.io · Jobicy · We Work Remotely · HN Who is hiring"]
         F["The board's latest jobs, all trades<br/>(4dayweek.io, Jobicy: engineering only;<br/>We Work Remotely: back-end and full-stack;<br/>HN: this month's thread, one post per company);<br/>Arbeitnow, 4dayweek.io, Jobicy page by page<br/>until jobs seen before, 1 s pause"]
     end
-    subgraph company["Company by company: Greenhouse · Ashby · Lever"]
-        CL[("Company list<br/>2,421 / 1,860 / 1,160 by default<br/>+ ones you add")] --> DUE["Pick: yours first,<br/>then read longest ago"]
+    subgraph company["Company by company: Greenhouse · Ashby · Lever · Workable"]
+        CL[("Company list<br/>2,421 / 1,860 / 1,160 / none by default<br/>+ ones you add")] --> DUE["Pick: yours first,<br/>then read longest ago"]
         DUE --> B6["Read 6 boards at once<br/>(every job each company has open),<br/>1 s pause"]
         B6 -. "Greenhouse: titles only;<br/>a keyword in the title?" .-> FULL["Read that job in full"]
         FULL -.-> LOC
@@ -394,7 +396,7 @@ erDiagram
         string suggested_step
     }
     ATS_COMPANIES {
-        string provider "greenhouse, ashby or lever"
+        string provider "greenhouse, ashby, lever or workable"
         string token "the board's address"
         string name
         string origin "default or user"
@@ -405,7 +407,7 @@ erDiagram
     }
 ```
 
-`ats_companies` is the list of company boards Greenhouse, Ashby and Lever are read from. It is linked to nothing: a job
+`ats_companies` is the list of company boards Greenhouse, Ashby, Lever and Workable are read from. It is linked to nothing: a job
 found there is stored like any other, under its board, and matched to `companies` by name.
 
 `job_search` is the full-text index for board search: an SQLite FTS5 table (trigram tokenizer, so any part of a word,

@@ -35,7 +35,7 @@ return [
         ],
     ],
 
-    // Company board sources (Greenhouse, Ashby, Lever) load their shipped company lists; tests turn this off.
+    // Company board sources (Greenhouse, Ashby, Lever, Workable) load their shipped company lists; tests turn this off.
     'ats' => [
         'default_lists' => (bool) env('ATS_DEFAULT_LISTS', true),
     ],

@@ -10,9 +10,9 @@ Dependencies installed by Composer and npm keep their own licenses.
 The company lists in `resources/data/ats` (`greenhouse.json`, `ashby.json`, `lever.json`) come from
 [JobSync](https://github.com/Gsync/jobsync) and remain under its MIT license below.
 
-The job board icons in `public/images/sources` (Himalayas, Remotive, Remote OK, Arbeitnow, 4dayweek.io, Jobicy, We Work
-Remotely, Hacker News, Greenhouse, Ashby, Lever) are the marks of those sites, taken from their own websites. They are
-used only to show which board a job came from, and are not covered by any license here.
+The job board icons in `public/images/sources` (Himalayas, Remotive, Remote OK, Arbeitnow, 4dayweek.io, Jobicy, We
+Work Remotely, Hacker News, Greenhouse, Ashby, Lever, Workable) are the marks of those sites, taken from their own
+websites. They are used only to show which board a job came from, and are not covered by any license here.
 
 ## Laravel Vue starter kit: MIT license
 
