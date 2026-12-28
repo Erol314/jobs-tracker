@@ -14,6 +14,9 @@ class RunClaudeCodeCheck implements ShouldQueue
 {
     use Queueable;
 
+    /** Jobs one run checks at most: about 40k tokens of postings and verdicts, a few minutes of work. */
+    public const BATCH_SIZE = 20;
+
     public int $tries = 1;
 
     public int $timeout = ClaudeCodeCli::TIMEOUT + 60;
@@ -29,6 +32,8 @@ class RunClaudeCodeCheck implements ShouldQueue
         if ($ids === []) {
             return; // an earlier run already checked them
         }
+        // The batch starts now: a batch queued behind others is not taken for a run that stopped.
+        JobAssessment::whereIn('id', $ids)->update(['run_requested_at' => now()]);
 
         $error = $cli->run(CheckJobs::text($this->assessmentIds ? $ids : null), $this->model);
 
