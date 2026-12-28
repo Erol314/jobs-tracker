@@ -50,8 +50,10 @@ class Assessments
 
         JobAssessment::whereIn('id', $ids)->update(['run_requested_at' => now(), 'error' => null]);
         // One run per batch, so no run outgrows Claude's context or its time limit, and a failed run loses one batch.
-        foreach (array_chunk($ids, RunClaudeCodeCheck::BATCH_SIZE) as $batch) {
-            RunClaudeCodeCheck::dispatch($batch, $model ?? AppSetting::current()->default_model);
+        $settings = AppSetting::current();
+        $size = max(1, min($settings->claude_code_batch_size, RunClaudeCodeCheck::MAX_BATCH_SIZE));
+        foreach (array_chunk($ids, $size) as $batch) {
+            RunClaudeCodeCheck::dispatch($batch, $model ?? $settings->default_model);
         }
 
         return count($ids);

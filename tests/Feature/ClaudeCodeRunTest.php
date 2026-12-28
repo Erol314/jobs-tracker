@@ -156,7 +156,7 @@ it('checks every waiting job from the settings page', function () {
     Queue::assertPushed(RunClaudeCodeCheck::class, fn ($j) => count($j->assessmentIds) === 2);
 });
 
-it('splits many waiting jobs into runs of at most 20', function () {
+it('splits many waiting jobs into runs of the batch size, 20 by default', function () {
     Queue::fake();
     $ids = collect(range(1, 45))
         ->map(fn ($i) => Assessments::queue(JobPosting::create(['description' => "job {$i}"]))->id);
@@ -198,3 +198,29 @@ it('saves the Claude Code path and the auto-check choice', function () {
     $s = AppSetting::current();
     expect($s->claude_cli_path)->toBe('/opt/claude')->and($s->auto_check_new_jobs)->toBeFalse();
 });
+
+it('runs Claude Code in batches of the size set in Claude settings', function () {
+    Queue::fake();
+    $this->put('/settings/claude', [
+        'default_model' => 'claude-haiku-5-5', 'recheck_model' => 'claude-opus-5-5', 'max_assessments_per_day' => 150,
+        'assessment_mode' => 'claude_code', 'claude_code_batch_size' => 3,
+    ])->assertSessionHasNoErrors();
+    collect(range(1, 7))->each(fn ($i) => Assessments::queue(JobPosting::create(['description' => "job {$i}"])));
+
+    Assessments::runInClaudeCode();
+
+    $sizes = [];
+    Queue::assertPushed(RunClaudeCodeCheck::class, function ($j) use (&$sizes) {
+        $sizes[] = count($j->assessmentIds);
+
+        return true;
+    });
+    expect($sizes)->toBe([3, 3, 1]);
+});
+
+it('keeps the batch size between 1 and 50', function (int $size) {
+    $this->put('/settings/claude', [
+        'default_model' => 'claude-haiku-5-5', 'recheck_model' => 'claude-opus-5-5', 'max_assessments_per_day' => 150,
+        'assessment_mode' => 'claude_code', 'claude_code_batch_size' => $size,
+    ])->assertSessionHasErrors('claude_code_batch_size');
+})->with([0, 51]);

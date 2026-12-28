@@ -19,6 +19,7 @@ class AppSetting extends Model
             'max_assessments_per_day' => 'integer',
             'assessment_mode' => AssessmentMode::class,
             'auto_check_new_jobs' => 'boolean',
+            'claude_code_batch_size' => 'integer',
             'stage_rules' => 'array',
         ];
     }

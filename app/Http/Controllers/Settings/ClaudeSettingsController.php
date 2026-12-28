@@ -8,6 +8,7 @@ use App\Assessment\ClaudeModels;
 use App\Enums\AssessmentMode;
 use App\Enums\AssessmentStatus;
 use App\Http\Controllers\Controller;
+use App\Jobs\RunClaudeCodeCheck;
 use App\Mail\Replies;
 use App\Models\AppSetting;
 use App\Models\JobAssessment;
@@ -31,6 +32,7 @@ class ClaudeSettingsController extends Controller
             'assessment_mode' => $s->assessment_mode->value,
             'claude_cli_path' => $s->claude_cli_path,
             'auto_check_new_jobs' => $s->auto_check_new_jobs,
+            'claude_code_batch_size' => $s->claude_code_batch_size,
         ],
             'models' => $models->list($s->claude_api_key),
             'claudeCli' => $cli->binary(),
@@ -49,6 +51,7 @@ class ClaudeSettingsController extends Controller
             'assessment_mode' => ['required', Rule::enum(AssessmentMode::class)],
             'claude_cli_path' => ['nullable', 'string', 'max:500'],
             'auto_check_new_jobs' => ['sometimes', 'boolean'],
+            'claude_code_batch_size' => ['sometimes', 'integer', 'min:1', 'max:'.RunClaudeCodeCheck::MAX_BATCH_SIZE],
         ]);
         if (blank($data['claude_api_key'] ?? null)) {
             unset($data['claude_api_key']); // empty field = keep the stored key
