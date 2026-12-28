@@ -67,7 +67,7 @@ final class LocationCheck
         if ($city && $profile->places) {
             $nearest = collect($profile->places)
                 ->map(fn (array $p) => [...$p, 'km' => (int) round(Cities::distanceKm($p['lat'], $p['lng'], $city['lat'], $city['lng']))])
-                ->sortBy('km')->first();
+                ->sortBy('km')->firstOrFail();
             if ($nearest['km'] <= $nearest['radius_km']) {
                 return [null, null, $nearest['km']];
             }

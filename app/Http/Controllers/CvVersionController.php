@@ -161,7 +161,7 @@ class CvVersionController extends Controller
     public function preview(CvVersion $cvVersion): BinaryFileResponse
     {
         $kind = $cvVersion->previewKind();
-        abort_unless($kind && Storage::disk('local')->exists($cvVersion->file_path), 404);
+        abort_unless($kind && $cvVersion->file_path && Storage::disk('local')->exists($cvVersion->file_path), 404);
 
         return response()->file(Storage::disk('local')->path($cvVersion->file_path), [
             'Content-Type' => $kind === 'pdf'

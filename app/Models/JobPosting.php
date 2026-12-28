@@ -83,8 +83,10 @@ class JobPosting extends Model
     /** The rule that made the last move, while the job has not moved since. */
     public function movedByRule(): ?StageRule
     {
-        return str_starts_with((string) $this->stage_set_by, 'rule:')
-            ? StageRule::tryFrom(substr($this->stage_set_by, 5))
+        $by = (string) $this->stage_set_by;
+
+        return str_starts_with($by, 'rule:')
+            ? StageRule::tryFrom(substr($by, 5))
             : null;
     }
 
