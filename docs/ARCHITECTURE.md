@@ -222,6 +222,16 @@ own batch, and a posting that hides instructions can sway only the jobs in its b
   [`ClaudeCodeCli`](../app/Assessment/ClaudeCodeCli.php), and the tools and prompts in [`app/Mcp`](../app/Mcp).
 - Choosing the mode and moving waiting work between modes: [`Assessments`](../app/Assessment/Assessments.php).
 
+Cover letters, written on request from the job page, use the same two modes. In API mode
+[`WriteCoverLetter`](../app/Jobs/WriteCoverLetter.php) calls the gateway; in Claude Code mode
+[`RunClaudeCodeCoverLetter`](../app/Jobs/RunClaudeCodeCoverLetter.php) starts the same locked-down run with the
+`write-cover-letters` prompt, which reads the letter with `list-waiting-cover-letters` and saves it with
+`submit-cover-letter`. Both build the request with [`CoverLetterPrompt`](../app/CoverLetter/CoverLetterPrompt.php):
+the posting, the CV, the requirements from the job's latest check, the owner's notes and, when set, a letter the
+owner wrote, whose voice is matched. Both save through [`CoverLetters`](../app/CoverLetter/CoverLetters.php). Every
+claim about the owner comes back with the CV fact behind it; anything the posting asks applicants to do is shown to
+the owner, never done in the letter.
+
 ## 4. Replies from Gmail
 
 Once a job is marked Applied, the app watches the mailbox for mail that names its company (from To apply already,
@@ -336,6 +346,8 @@ erDiagram
     COMPANIES ||--o{ COMPANY_HIRING_FACTS : "known to"
     JOB_POSTINGS ||--o{ JOB_ASSESSMENTS : "checked by"
     JOB_POSTINGS ||--o{ JOB_EVENTS : "timeline"
+    JOB_POSTINGS ||--o{ COVER_LETTERS : "letters for"
+    CV_VERSIONS |o--o{ COVER_LETTERS : "written from"
     JOB_POSTINGS |o--o{ MAIL_MESSAGES : "replies about"
     JOB_POSTINGS |o--o{ COMPANY_HIRING_FACTS : "learned from"
     CV_VERSIONS |o--o{ JOB_EVENTS : "sent in"
@@ -377,6 +389,13 @@ erDiagram
         text body
         datetime occurred_at
     }
+    COVER_LETTERS {
+        string status "queued, waiting, done, failed"
+        string language
+        text generated_text "draft from Claude"
+        text text "edited by the owner"
+        json data "claims with CV evidence, gaps, posting asks"
+    }
     CV_VERSIONS {
         string label
         text text
@@ -388,6 +407,7 @@ erDiagram
         json must_have_keywords
         json places
         string timezone
+        text cover_letter_sample
     }
     MAIL_ACCOUNTS {
         string provider
@@ -460,9 +480,10 @@ app/
   Assessment/   prompt, JSON schema, Claude gateway, Claude Code runner, fit score, recording results
   Location/     cities, regions, distance and time zone checks
   Cv/           CV text extraction, CV details and keyword suggestions
+  CoverLetter/  cover letter prompt and answer schema, asking for a letter and saving it
   Mail/         mail provider interface, Gmail client, reply sorting and stage suggestions
   Mcp/          MCP server, tools and prompts for Claude Code
-  Jobs/         queued work: discover, assess, classify reply, sync mailbox, run Claude Code
+  Jobs/         queued work: discover, assess, classify reply, sync mailbox, write cover letter, run Claude Code
   Board/        stage rules: moves and suggestions made by Settings → Automation
   Enums/        stages, statuses, verdicts, skip reasons, stage rules
   Http/         controllers for the pages
