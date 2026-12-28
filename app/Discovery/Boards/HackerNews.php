@@ -3,9 +3,12 @@
 namespace App\Discovery\Boards;
 
 use App\Discovery\Board;
+use App\Discovery\BoardJson;
 use App\Discovery\FoundPosting;
 use App\Discovery\Html;
 use App\Discovery\Http;
+use App\Discovery\Json\HackerNewsPost;
+use App\Discovery\Json\HackerNewsStory;
 use Carbon\CarbonImmutable;
 use Closure;
 use RuntimeException;
@@ -52,10 +55,10 @@ class HackerNews implements Board
         $progress?->__invoke('Finding this month’s “Who is hiring?” thread', 0);
         $threads = Http::client()->get(self::API.'/search_by_date', [
             'tags' => 'story,author_whoishiring', 'hitsPerPage' => 10,
-        ])->throw()->json('hits') ?? [];
+        ])->throw()->json('hits');
         $thread = null;
-        foreach ($threads as $t) {
-            if (str_starts_with($t['title'] ?? '', 'Ask HN: Who is hiring?')) {
+        foreach (BoardJson::items($this->name(), HackerNewsStory::class, $threads) as $t) {
+            if (str_starts_with($t->title ?? '', 'Ask HN: Who is hiring?')) {
                 $thread = $t;
                 break;
             }
@@ -64,16 +67,17 @@ class HackerNews implements Board
             throw new RuntimeException('No “Who is hiring?” thread found on Hacker News; try again later.');
         }
 
-        $progress?->__invoke('Reading “'.$thread['title'].'”', 0.5);
-        $posts = Http::client()->get(self::API.'/items/'.$thread['objectID'])->throw()->json('children') ?? [];
+        $progress?->__invoke('Reading “'.$thread->title.'”', 0.5);
+        $posts = Http::client()->get(self::API.'/items/'.rawurlencode($thread->objectID))->throw()->json('children');
 
-        return array_values(array_filter(array_map($this->posting(...), $posts)));
+        return array_values(array_filter(array_map(
+            $this->posting(...), BoardJson::items($this->name(), HackerNewsPost::class, $posts),
+        )));
     }
 
-    /** @param  array<string, mixed>  $post */
-    private function posting(array $post): ?FoundPosting
+    private function posting(HackerNewsPost $post): ?FoundPosting
     {
-        $text = (string) ($post['text'] ?? '');
+        $text = $post->text ?? '';
         $first = trim(html_entity_decode(strip_tags((string) preg_replace('/<p>.*/s', '', $text)), ENT_QUOTES), " *\n");
         $parts = array_values(array_filter(array_map('trim', preg_split(self::SEPARATOR, $first) ?: [])));
         if (count($parts) < 2) {
@@ -88,15 +92,13 @@ class HackerNews implements Board
         $places = array_values(array_filter($others, fn (string $p) => preg_match(self::NOT_PLACE, $p) !== 1));
 
         return new FoundPosting(
-            externalId: (string) $post['id'],
-            url: 'https://news.ycombinator.com/item?id='.$post['id'],
+            externalId: (string) $post->id,
+            url: 'https://news.ycombinator.com/item?id='.$post->id,
             title: $title,
             company: $company,
             location: $places !== [] ? implode(' · ', $places) : null,
             description: Html::toMarkdown($text),
-            postedAt: isset($post['created_at_i'])
-                ? CarbonImmutable::createFromTimestamp((int) $post['created_at_i'])
-                : null,
+            postedAt: $post->createdAtI !== null ? CarbonImmutable::createFromTimestamp($post->createdAtI) : null,
             tags: $others,
             workplace: self::workplace($first),
         );
