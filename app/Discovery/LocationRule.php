@@ -45,10 +45,10 @@ class LocationRule
                 }
             });
 
-        JobPosting::with('latestAssessment')->whereNull('overridden_at')->where('stage', Stage::Inbox)
+        JobPosting::with('latestVerdict')->whereNull('overridden_at')->where('stage', Stage::Inbox)
             ->whereHas('assessments', fn ($q) => $q->where('status', AssessmentStatus::Done))
             ->each(function (JobPosting $job) use ($profile, &$result) {
-                $a = $job->latestAssessment;
+                $a = $job->latestVerdict;
                 if (! $a || $a->status !== AssessmentStatus::Done || ! is_array($a->data)) {
                     return;
                 }

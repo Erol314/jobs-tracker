@@ -266,8 +266,8 @@ A job has a **stage** on the board, which the owner moves (or accepts from a rep
 runs in the background. Auto-skipped jobs keep their stage and are hidden from the board until the owner restores them
 or moves them to an open stage; after that they are never auto-skipped again. Only a job still in the Inbox is
 auto-skipped: a check that runs again on a job the owner already works on updates its verdict but leaves it on the
-board. The diagram shows the usual path: the owner can move a job to any stage, from the board or from the job's own
-page.
+board. While a check runs again, the card keeps its last verdict and says "checking again…". The diagram shows the
+usual path: the owner can move a job to any stage, from the board or from the job's own page.
 
 **Stage rules** ([`StageRules`](../app/Board/StageRules.php), set in Settings → Automation) can make some moves
 themselves; ⚡ marks them in the diagram. Each rule is Off, Suggest (a chip on the card, or on the reply) or Auto (the

@@ -107,6 +107,19 @@ it('skips a checked job by distance, and brings it back when the radius grows', 
         ->and($job->latestAssessment()->first()->data['location']['distance_km'])->toBeGreaterThan(30);
 });
 
+it('judges a job by its last verdict while a newer check is still queued', function () {
+    Queue::fake();
+    belgradeProfile();
+    $job = JobPosting::create(['source' => 'manual', 'title' => 'Dev', 'description' => 'x']);
+    app(AssessmentRecorder::class)->record(Assessments::queue($job), placed('onsite', 'Novi Sad', 'RS'));
+    Assessments::queue($job); // a re-check, not done yet
+
+    Profile::current()->update(['places' => [[...Cities::find('Belgrade', 'RS'), 'radius_km' => 150]]]);
+
+    expect(app(LocationRule::class)->apply()['restored'])->toBe(1)
+        ->and($job->fresh()->skip_reason)->toBeNull();
+});
+
 it('lets remote jobs limited to a target region through to the check', function () {
     $p = belgradeProfile();
     expect(Countries::allows(['Germany'], $p->remoteCountries()))->toBeFalse();
