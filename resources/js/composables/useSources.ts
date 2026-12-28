@@ -35,6 +35,7 @@ const LOGOS: Record<string, string> = {
     remotive: '/images/sources/remotive.png',
     remoteok: '/images/sources/remoteok.png',
     arbeitnow: '/images/sources/arbeitnow.svg',
+    fourdayweek: '/images/sources/fourdayweek.png',
     greenhouse: '/images/sources/greenhouse.png',
     ashby: '/images/sources/ashby.png',
 };
