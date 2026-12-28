@@ -3,9 +3,11 @@
 namespace App\Discovery\Boards;
 
 use App\Discovery\AtsLocation;
+use App\Discovery\BoardJson;
 use App\Discovery\Countries;
 use App\Discovery\FoundPosting;
 use App\Discovery\Html;
+use App\Discovery\Json\AshbyJob;
 use App\Ingest\PostingText;
 use App\Models\AtsCompany;
 use Carbon\CarbonImmutable;
@@ -14,6 +16,7 @@ use Carbon\CarbonImmutable;
  * Ashby: each company's public job board (api.ashbyhq.com posting API), with structured workplace and address.
  *
  * @phpstan-import-type Parsed from AtsLocation
+ * @phpstan-import-type Address from AshbyJob
  */
 class Ashby extends CompanyBoard
 {
@@ -67,26 +70,26 @@ class Ashby extends CompanyBoard
     protected function postings(array $json, AtsCompany $company): array
     {
         $postings = [];
-        foreach ($json['jobs'] ?? [] as $j) {
-            if (($j['isListed'] ?? true) === false) {
+        foreach (BoardJson::items($this->name(), AshbyJob::class, $json['jobs'] ?? null) as $j) {
+            if (! $j->isListed) {
                 continue;
             }
-            $locations = [[$j['location'] ?? '', $j['address'] ?? null]];
-            foreach ($j['secondaryLocations'] ?? [] as $s) {
+            $locations = [[$j->location ?? '', $j->address]];
+            foreach ($j->secondaryLocations as $s) {
                 $locations[] = [$s['location'] ?? '', $s['address'] ?? null];
             }
             $parsed = $this->places($locations, $j);
 
             $postings[] = new FoundPosting(
-                externalId: (string) $j['id'],
-                url: $j['jobUrl'],
-                title: $j['title'],
+                externalId: $j->id,
+                url: $j->jobUrl,
+                title: $j->title,
                 company: $company->name,
                 location: implode('; ', array_filter(array_column($locations, 0))) ?: null,
-                description: Html::toMarkdown((string) ($j['descriptionHtml'] ?? ''))
-                    ?: PostingText::plainToMarkdown((string) ($j['descriptionPlain'] ?? '')),
-                postedAt: isset($j['publishedAt']) ? CarbonImmutable::parse($j['publishedAt'])->utc() : null,
-                tags: array_values(array_filter([$j['department'] ?? null, $j['employmentType'] ?? null])),
+                description: Html::toMarkdown($j->descriptionHtml ?? '')
+                    ?: PostingText::plainToMarkdown($j->descriptionPlain ?? ''),
+                postedAt: $j->publishedAt !== null ? CarbonImmutable::parse($j->publishedAt)->utc() : null,
+                tags: array_values(array_filter([$j->department, $j->employmentType])),
                 allowedCountries: AtsLocation::allowedCountries($parsed),
                 workplace: $parsed['workplace'],
                 places: $parsed['places'],
@@ -100,11 +103,10 @@ class Ashby extends CompanyBoard
      * Each location's text read by AtsLocation, with the country from its structured address when the text has none.
      * The workplace comes from workplaceType, else isRemote, else the text.
      *
-     * @param  list<array{0: string, 1: mixed}>  $locations  text and address of each location
-     * @param  array<string, mixed>  $j
+     * @param  list<array{0: string, 1: Address|null}>  $locations  text and address of each location
      * @return Parsed
      */
-    private function places(array $locations, array $j): array
+    private function places(array $locations, AshbyJob $j): array
     {
         $places = [];
         $regions = [];
@@ -112,7 +114,7 @@ class Ashby extends CompanyBoard
         foreach ($locations as [$text, $address]) {
             $parsed = AtsLocation::parse($text);
             $fromText = $parsed['workplace'] === 'onsite' ? $fromText : $parsed['workplace'];
-            $named = is_array($address) ? (string) ($address['postalAddress']['addressCountry'] ?? '') : '';
+            $named = $address['postalAddress']['addressCountry'] ?? '';
             $code = $named === '' ? null : Countries::code($named);
             array_push($regions, ...$parsed['regions'], ...($named !== '' && $code === null
                 ? AtsLocation::parse($named)['regions'] : []));
@@ -125,7 +127,7 @@ class Ashby extends CompanyBoard
                 }
             }
         }
-        $workplace = self::WORKPLACES[$j['workplaceType'] ?? ''] ?? (($j['isRemote'] ?? false) ? 'remote' : $fromText);
+        $workplace = self::WORKPLACES[$j->workplaceType ?? ''] ?? ($j->isRemote ? 'remote' : $fromText);
 
         return ['workplace' => $workplace, 'places' => $places, 'regions' => array_values(array_unique($regions))];
     }
