@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use Anthropic\Core\Exceptions\AnthropicException;
+use App\Assessment\ClaudeError;
 use App\Assessment\ClaudeGateway;
 use App\CoverLetter\CoverLetterPrompt;
 use App\CoverLetter\CoverLetters;
@@ -44,7 +45,7 @@ class WriteCoverLetter implements ShouldQueue
             $result = $gateway->structured($settings->claude_api_key, $letter->model, 'medium',
                 $system, CoverLetterPrompt::user($letter), CoverLetterPrompt::schema());
         } catch (AnthropicException $e) {
-            $this->markFailed($letter, $e->getMessage());
+            $this->markFailed($letter, ClaudeError::explain($e));
 
             return;
         }
@@ -63,7 +64,7 @@ class WriteCoverLetter implements ShouldQueue
     {
         $letter = CoverLetter::find($this->coverLetterId);
         if ($letter && $letter->status === AssessmentStatus::Queued) {
-            $this->markFailed($letter, 'Writing stopped unexpectedly: '.($e?->getMessage() ?: 'unknown error'));
+            $this->markFailed($letter, 'Writing stopped unexpectedly: '.ClaudeError::explain($e));
         }
     }
 
