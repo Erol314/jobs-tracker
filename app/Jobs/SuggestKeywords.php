@@ -38,7 +38,7 @@ class SuggestKeywords implements ShouldQueue
         }
         $result = $gateway->structured($settings->claude_api_key, $settings->default_model, 'low',
             KeywordSuggestions::INSTRUCTIONS, KeywordSuggestions::input($version, Profile::current()), KeywordSuggestions::schema());
-        if (is_array($result['data'] ?? null)) {
+        if (is_array($result['data'])) {
             KeywordSuggestions::save($version, $result['data']);
         }
     }

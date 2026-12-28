@@ -78,7 +78,7 @@ class AssessmentRecorder
      * Why a checked job leaves the Inbox, if it does. The app's own location rule names the exact problem, so it
      * wins over Claude's not_eligible.
      *
-     * @param  array{skip: string|null}  $location  from LocationCheck
+     * @param  array{skip: string|null, ...}  $location  from LocationCheck
      */
     public static function skipReason(?Eligibility $eligibility, array $location): ?SkipReason
     {

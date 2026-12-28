@@ -55,7 +55,7 @@ class ClassifyReply implements ShouldQueue
             $body = MailProviders::for($account)->body($account, $message->provider_message_id);
             $result = $claude->structured($settings->claude_api_key, $settings->default_model, 'low',
                 ReplyClassification::INSTRUCTIONS, ReplyClassification::input($message, $body, $jobs), ReplyClassification::schema());
-            if (! is_array($result['data'] ?? null)) {
+            if (! is_array($result['data'])) {
                 $this->markFailed($message, "Claude returned no answer (stop reason: {$result['stop_reason']}).");
 
                 return;
