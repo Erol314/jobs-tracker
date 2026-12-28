@@ -52,7 +52,7 @@ class KeywordSuggestions
     /** What Claude reads: the CV details that matter for a search, and the keywords in use now. */
     public static function input(CvVersion $version, Profile $profile): string
     {
-        $d = $version->details ?? [];
+        $d = $version->details;
 
         return json_encode([
             'target_roles' => $d['target_roles'] ?? [],

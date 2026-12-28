@@ -22,12 +22,14 @@ class SaveCvDetails extends Tool
         ]);
 
         // validate() keeps only the checked keys; normalize() checks every one of them instead.
-        $version = CvExtraction::save(CvVersion::whereKey($input['cv_version_id'])->firstOrFail(), (array) $request->get('cv'));
-        $d = $version->details ?? [];
+        $cv = $request->get('cv');
+        $version = CvExtraction::save(CvVersion::whereKey($input['cv_version_id'])->firstOrFail(), is_array($cv) ? $cv : []);
+        $d = $version->details;
+        $skills = array_column($d['skills'] ?? [], 'name');
 
         return Response::text('Saved: lives in '.($d['residence']['city'] ?? '?').', '.($d['residence']['country'] ?? '?')
-            .'; '.count($d['skills']).' skills ('.implode(', ', array_slice($version->skills ?? [], 0, 8)).'...); '
-            .count($d['domains']).' domains.');
+            .'; '.count($skills).' skills ('.implode(', ', array_slice($skills, 0, 8)).'...); '
+            .count($d['domains'] ?? []).' domains.');
     }
 
     public function schema(JsonSchema $schema): array
