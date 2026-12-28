@@ -8,9 +8,13 @@ use App\Enums\MailStatus;
 use App\Enums\ReplyCategory;
 use App\Mail\ReplyClassification;
 use App\Models\AppSetting;
+use App\Models\CvVersion;
+use App\Models\JobAssessment;
 use App\Models\JobBoard;
 use App\Models\JobPosting;
 use App\Models\MailMessage;
+use App\Models\Profile;
+use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 
 /**
@@ -27,6 +31,7 @@ final class DemoStates
         'replies' => 'one sorted reply of every kind',
         'source-error' => 'a job board whose last run failed',
         'empty-board' => 'no jobs at all',
+        'new-cv' => 'a newer CV made active after the checks, so their verdicts are outdated',
     ];
 
     public static function apply(string $name): void
@@ -38,6 +43,7 @@ final class DemoStates
             'replies' => self::replies(),
             'source-error' => self::sourceError(),
             'empty-board' => JobPosting::query()->delete(),
+            'new-cv' => self::newCv(),
             default => throw new InvalidArgumentException(
                 "Unknown demo state \"{$name}\". Known: ".implode(', ', array_keys(self::STATES)),
             ),
@@ -128,6 +134,20 @@ final class DemoStates
             $answer = ['job_id' => $job($company)?->id, 'category' => $category->value, 'summary' => $summary];
             ReplyClassification::save($message, $answer, $jobs);
         }
+    }
+
+    private static function newCv(): void
+    {
+        // The verdicts were made with the CV as it was, then the owner uploads a newer one.
+        $profile = Profile::current();
+        if (Schema::hasColumn('job_assessments', 'profile_hash')) { // also for "before" screenshots of older code
+            JobAssessment::where('status', AssessmentStatus::Done)->update(['profile_hash' => $profile->verdictHash()]);
+        }
+        CvVersion::create([
+            'number' => CvVersion::max('number') + 1,
+            'label' => 'English, with Go',
+            'text' => $profile->cv_text."\nAlso: two years of Go, writing payment services.",
+        ])->activate();
     }
 
     private static function sourceError(): void
