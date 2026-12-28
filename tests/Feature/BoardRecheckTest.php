@@ -145,3 +145,28 @@ it('sends the jobs to Claude Code in the usual batches', function () {
         && count($job->assessmentIds) === 2 && $job->model === 'claude-haiku-5-5');
     expect(JobAssessment::count())->toBe(3)->and(Rechecks::summary()['left_today'])->toBeNull();
 });
+
+it('offers the re-check on the page of the active CV', function () use ($newCv) {
+    recordedJob();
+    $old = CvVersion::create(['number' => 1, 'label' => 'old', 'text' => 'old CV']);
+    $newCv();
+
+    $this->get('/cv/'.CvVersion::where('number', 9)->value('id'))
+        ->assertInertia(fn (Assert $page) => $page->where('recheck.outdated', 1));
+    $this->get("/cv/{$old->id}")->assertInertia(fn (Assert $page) => $page->where('recheck', null));
+});
+
+it('offers the re-check after the owner corrected the skills of the active CV', function () use ($counts) {
+    $cv = CvVersion::create(['number' => 9, 'label' => 'EN', 'text' => 'CV', 'skills' => ['PHP'],
+        'details' => ['skills' => [['name' => 'PHP', 'level' => 'expert', 'years' => 5]]]]);
+    $cv->activate();
+    recordedJob();
+    $save = fn (string $skills) => $this->put("/cv/{$cv->id}", ['label' => 'EN', 'text' => 'CV', 'skills' => $skills])
+        ->assertSessionHasNoErrors();
+
+    $save('PHP');
+    expect($counts()['outdated'])->toBe(0);
+
+    $save('PHP, Vue');
+    expect($counts()['outdated'])->toBe(1);
+});

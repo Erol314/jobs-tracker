@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Assessment\Rechecks;
 use App\Cv\CvExtraction;
 use App\Cv\CvExtractionFailed;
 use App\Cv\CvTextExtractor;
@@ -114,6 +115,7 @@ class CvVersionController extends Controller
                     'company' => $e->jobPosting->company?->name,
                     'occurred_at' => $e->occurred_at,
                 ]),
+            'recheck' => $cvVersion->isActive() ? Rechecks::summary() : null,
         ]);
     }
 
