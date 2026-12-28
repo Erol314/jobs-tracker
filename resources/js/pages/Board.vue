@@ -21,9 +21,15 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { activeClauses, highlightTerms, search } from '@/lib/boardSearch';
+import {
+    activeClauses,
+    highlightTerms,
+    search,
+    serverQuery,
+} from '@/lib/boardSearch';
 import { reasonLabel, STAGES } from '@/lib/stages';
 import { board } from '@/routes';
+import { search as searchRoute } from '@/routes/board';
 import { create, override, stage } from '@/routes/jobs';
 
 const props = defineProps<{
@@ -69,7 +75,49 @@ const cards = computed(() =>
 );
 const clauses = computed(() => activeClauses(query.value));
 const searching = computed(() => clauses.value.length > 0);
-const result = computed(() => search(cards.value, clauses.value));
+
+// Words of 3+ letters are also looked up in descriptions on the server. Until its answer for the current
+// words arrives, the search is local only.
+type Match = { id: number; snippet: string };
+const serverQ = computed(() => serverQuery(clauses.value));
+const serverHits = ref<Map<number, string>>();
+let pending: AbortController | undefined;
+let timer: ReturnType<typeof setTimeout> | undefined;
+watch(
+    serverQ,
+    (q) => {
+        pending?.abort();
+        clearTimeout(timer);
+        serverHits.value = undefined;
+        if (!q) return;
+        const controller = (pending = new AbortController());
+        timer = setTimeout(async () => {
+            try {
+                const response = await fetch(
+                    searchRoute({ query: { q } }).url,
+                    {
+                        signal: controller.signal,
+                        headers: { Accept: 'application/json' },
+                    },
+                );
+                if (!response.ok) return;
+                const { matches } = (await response.json()) as {
+                    matches: Match[];
+                };
+                serverHits.value = new Map(
+                    matches.map((m) => [m.id, m.snippet]),
+                );
+            } catch {
+                // Aborted by newer words, or offline: the local search stands.
+            }
+        }, 200);
+    },
+    { immediate: true },
+);
+const hitIds = computed(() =>
+    serverHits.value ? new Set(serverHits.value.keys()) : undefined,
+);
+const result = computed(() => search(cards.value, clauses.value, hitIds.value));
 const visible = computed(() => new Set(result.value.cards.map((c) => c.id)));
 const shown = (id: number) => !searching.value || visible.value.has(id);
 const laneShown = (key: string) =>

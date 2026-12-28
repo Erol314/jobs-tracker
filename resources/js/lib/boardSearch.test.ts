@@ -7,6 +7,7 @@ import {
     normalize,
     parse,
     search,
+    serverQuery,
     setClause,
     suggest,
     toggleClause,
@@ -126,7 +127,7 @@ describe('matching', () => {
 
 describe('search', () => {
     const cards = [
-        card({ id: 1, company: 'Himalayas Inc' } as Partial<SearchCard>),
+        card({ id: 1, company: 'Himalayas Inc' }),
         card({ company: 'Lava Labs' }),
     ];
 
@@ -146,6 +147,63 @@ describe('search', () => {
     it('does not go fuzzy for filters without words', () => {
         expect(search(cards, activeClauses('fit:>90'))).toEqual({
             cards: [],
+            fuzzy: false,
+        });
+    });
+});
+
+describe('description search on the server', () => {
+    const kube = card({ id: 1, title: 'Backend Developer', fit_score: 80 });
+    const other = card({ id: 2, title: 'Frontend Developer', fit_score: 40 });
+    const hits = new Set([1]);
+
+    it('sends positive plain words of 3+ characters, phrases quoted', () => {
+        expect(
+            serverQuery(
+                activeClauses(
+                    'kubernetes go "event sourcing" -java fit:>50 c++',
+                ),
+            ),
+        ).toBe('kubernetes "event sourcing" c++');
+        expect(serverQuery(activeClauses('go company:acme'))).toBe('');
+    });
+
+    it('counts a server hit as matching its words', () => {
+        const clauses = activeClauses('kubernetes');
+        expect(matches(kube, clauses)).toBe(false);
+        expect(matches(kube, clauses, false, hits)).toBe(true);
+        expect(matches(other, clauses, false, hits)).toBe(false);
+    });
+
+    it('still checks the other clauses itself', () => {
+        expect(
+            matches(kube, activeClauses('kubernetes fit:>90'), false, hits),
+        ).toBe(false);
+        expect(
+            matches(kube, activeClauses('kubernetes -backend'), false, hits),
+        ).toBe(false);
+        expect(
+            matches(
+                kube,
+                activeClauses('kubernetes company:globex'),
+                false,
+                hits,
+            ),
+        ).toBe(false);
+        expect(matches(kube, activeClauses('kubernetes go'), false, hits)).toBe(
+            false,
+        );
+        expect(
+            matches(kube, activeClauses('kubernetes acme'), false, hits),
+        ).toBe(true);
+    });
+
+    it('does not go fuzzy when the server found something', () => {
+        const java = card({ id: 3, title: 'Lava Engineer' });
+        expect(
+            search([kube, java], activeClauses('java'), new Set([1])),
+        ).toEqual({
+            cards: [kube],
             fuzzy: false,
         });
     });
