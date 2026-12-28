@@ -31,6 +31,7 @@ import {
     serverQuery,
 } from '@/lib/boardSearch';
 import { reasonLabel, STAGES } from '@/lib/stages';
+import type { StageInfo } from '@/lib/stages';
 import { board } from '@/routes';
 import { checkWaiting } from '@/routes/claude-settings';
 import { search as searchRoute } from '@/routes/board';
@@ -56,11 +57,17 @@ const checkAll = () =>
 
 const label = (v: string) => v.replaceAll('_', ' ');
 
-// Local copy the drag library can mutate; refreshed whenever the server sends new props.
-const lanes = ref<Record<string, JobCardData[]>>({});
+// Local copy the drag library can mutate, one lane per stage; refreshed whenever the server sends new props.
+// The library only moves cards between the lists, so copying the lists is enough.
+type Lane = StageInfo & { cards: JobCardData[] };
+const lanes = ref<Lane[]>([]);
 watch(
     () => props.lanes,
-    (value) => (lanes.value = JSON.parse(JSON.stringify(value ?? {}))),
+    (value) =>
+        (lanes.value = STAGES.map((stage) => ({
+            ...stage,
+            cards: [...(value?.[stage.key] ?? [])],
+        }))),
     { immediate: true },
 );
 
@@ -79,8 +86,8 @@ watch(query, (q) => {
 });
 
 const cards = computed(() =>
-    Object.entries(lanes.value).flatMap(([stage, list]) =>
-        list.map((card) => ({ ...card, stage })),
+    lanes.value.flatMap((lane) =>
+        lane.cards.map((card) => ({ ...card, stage: lane.key })),
     ),
 );
 const clauses = computed(() => activeClauses(query.value));
@@ -137,8 +144,7 @@ const snippet = (card: JobCardData) => {
 };
 const visible = computed(() => new Set(result.value.cards.map((c) => c.id)));
 const shown = (id: number) => !searching.value || visible.value.has(id);
-const laneShown = (key: string) =>
-    (lanes.value[key] ?? []).filter((c) => shown(c.id)).length;
+const laneShown = (lane: Lane) => lane.cards.filter((c) => shown(c.id)).length;
 const marks = computed(() =>
     searching.value
         ? {
@@ -158,13 +164,13 @@ const moveTo = (id: number, to: string, closedReason?: string) =>
         { preserveScroll: true },
     );
 
-const onAdd = (to: string, event: { newIndex?: number }) => {
-    const card = lanes.value[to][event.newIndex ?? 0];
+const onAdd = (to: Lane, event: { newIndex?: number }) => {
+    const card = to.cards[event.newIndex ?? 0];
     if (!card) return;
-    if (to === 'closed') {
+    if (to.key === 'closed') {
         closing.value = card.id; // ask for the reason first
     } else {
-        moveTo(card.id, to);
+        moveTo(card.id, to.key);
     }
 };
 
@@ -243,53 +249,53 @@ const restore = (id: number) =>
             class="flex flex-1 gap-3 overflow-x-auto pb-2"
         >
             <section
-                v-for="{ key, title, hint } in STAGES"
-                :key="key"
-                :data-test="`lane-${key}`"
+                v-for="lane in lanes"
+                :key="lane.key"
+                :data-test="`lane-${lane.key}`"
                 class="flex w-64 shrink-0 flex-col gap-2 rounded-lg bg-muted/50 p-2"
             >
                 <h2 class="flex items-center gap-1 px-1 text-sm font-medium">
-                    {{ title }}
+                    {{ lane.title }}
                     <span class="text-muted-foreground"
-                        >({{ searching ? `${laneShown(key)}/` : ''
-                        }}{{ lanes[key]?.length ?? 0 }})</span
+                        >({{ searching ? `${laneShown(lane)}/` : ''
+                        }}{{ lane.cards.length }})</span
                     >
                     <TooltipProvider :delay-duration="100">
                         <Tooltip>
                             <TooltipTrigger
                                 class="ml-auto text-muted-foreground hover:text-foreground"
-                                :aria-label="`What ${title} means`"
+                                :aria-label="`What ${lane.title} means`"
                                 data-test="stage-hint"
                             >
                                 <Info class="size-3.5" />
                             </TooltipTrigger>
                             <TooltipContent class="max-w-64">{{
-                                hint
+                                lane.hint
                             }}</TooltipContent>
                         </Tooltip>
                     </TooltipProvider>
                 </h2>
                 <p
-                    v-if="searching && !laneShown(key)"
+                    v-if="searching && !laneShown(lane)"
                     class="px-1 text-xs text-muted-foreground"
                 >
                     No matches
                 </p>
                 <VueDraggable
-                    v-model="lanes[key]"
+                    v-model="lane.cards"
                     group="jobs"
                     :animation="150"
                     class="flex min-h-24 flex-1 flex-col gap-2"
-                    @add="(e: { newIndex?: number }) => onAdd(key, e)"
+                    @add="(e: { newIndex?: number }) => onAdd(lane, e)"
                 >
                     <JobCard
-                        v-for="card in lanes[key]"
+                        v-for="card in lane.cards"
                         v-show="shown(card.id)"
                         :key="card.id"
                         :card="card"
                         :highlight="marks"
                         :snippet="snippet(card)"
-                        :stage="key"
+                        :stage="lane.key"
                         class="cursor-grab"
                     />
                 </VueDraggable>
