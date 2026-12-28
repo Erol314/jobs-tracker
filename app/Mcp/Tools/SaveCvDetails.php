@@ -23,10 +23,10 @@ class SaveCvDetails extends Tool
 
         // validate() keeps only the checked keys; normalize() checks every one of them instead.
         $version = CvExtraction::save(CvVersion::whereKey($input['cv_version_id'])->firstOrFail(), (array) $request->get('cv'));
-        $d = $version->details;
+        $d = $version->details ?? [];
 
         return Response::text('Saved: lives in '.($d['residence']['city'] ?? '?').', '.($d['residence']['country'] ?? '?')
-            .'; '.count($d['skills']).' skills ('.implode(', ', array_slice($version->skills, 0, 8)).'...); '
+            .'; '.count($d['skills']).' skills ('.implode(', ', array_slice($version->skills ?? [], 0, 8)).'...); '
             .count($d['domains']).' domains.');
     }
 

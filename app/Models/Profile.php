@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property list<array{route: string, notes?: string|null}>|null $hiring_routes
  * @property list<string>|null $relocation_countries
  * @property list<string>|null $work_modes
- * @property list<array{name: string, country: string, lat: float, lng: float, radius_km: int|null}>|null $places
+ * @property list<array{name: string, country: string, lat: float, lng: float, radius_km: int}>|null $places
  * @property list<string>|null $target_regions
  * @property list<string>|null $priority_countries
  * @property list<string>|null $languages

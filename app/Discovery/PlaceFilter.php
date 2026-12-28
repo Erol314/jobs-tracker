@@ -45,7 +45,7 @@ final class PlaceFilter
         if ($city !== null && $profile->places) {
             foreach ($profile->places as $home) {
                 $km = Cities::distanceKm($home['lat'], $home['lng'], $city['lat'], $city['lng']);
-                if ($km <= ($home['radius_km'] ?? 0)) {
+                if ($km <= $home['radius_km']) {
                     return true;
                 }
             }

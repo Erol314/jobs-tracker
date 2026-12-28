@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *     gaps?: list<string>,
  *     posting_asks?: list<string>,
  * }|null $data
+ * @property-read JobPosting $jobPosting never null: job_posting_id is NOT NULL and deleting the job deletes this row
  */
 class CoverLetter extends Model
 {

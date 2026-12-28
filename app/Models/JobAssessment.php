@@ -7,6 +7,9 @@ use App\Enums\Eligibility;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property-read JobPosting $jobPosting never null: job_posting_id is NOT NULL and deleting the job deletes this row
+ */
 class JobAssessment extends Model
 {
     protected $guarded = ['id'];

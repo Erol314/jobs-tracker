@@ -65,7 +65,7 @@ class WeWorkRemotely implements Board
         $where = self::countries((string) $item->country);
         $region = trim((string) $item->region);
         if ($where === [] && $region !== '' && $region !== 'Anywhere in the World') {
-            $where = [preg_replace('/\s+Only$/i', '', $region)];
+            $where = [preg_replace('/\s+Only$/i', '', $region) ?? $region];
         }
         $url = (string) ($item->guid ?: strtok((string) $item->link, '?'));
 

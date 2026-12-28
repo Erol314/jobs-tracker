@@ -57,11 +57,12 @@ class AssessmentRecorder
             $updates['skip_reason'] = null;
         }
         $job->update($updates);
-        StageRules::load()->afterAssessment($job->fresh());
+        StageRules::load()->afterAssessment($job->refresh());
 
         $fact = $data['company_fact'] ?? null;
-        if (is_array($fact) && $job->fresh()->company_id) {
-            $job->company()->first()->hiringFacts()->create([
+        $company = $job->company;
+        if (is_array($fact) && $company) {
+            $company->hiringFacts()->create([
                 'country' => $profile->residence_country,
                 'can_hire' => (bool) $fact['can_hire'],
                 'routes' => $fact['routes'] ?? [],

@@ -20,7 +20,7 @@ class SaveKeywordSuggestions extends Tool
             'suggestions' => ['required', 'array'],
         ]);
         $version = KeywordSuggestions::save(CvVersion::whereKey($input['cv_version_id'])->firstOrFail(), (array) $request->get('suggestions'));
-        $s = $version->keyword_suggestions;
+        $s = $version->keyword_suggestions ?? [];
 
         return Response::text('Saved: '.count($s['must_have']).' must-have ('.implode(', ', array_column($s['must_have'], 'keyword')).'), '
             .count($s['too_broad']).' too broad, '.count($s['must_not']).' must-not ('.implode(', ', array_column($s['must_not'], 'keyword')).').');

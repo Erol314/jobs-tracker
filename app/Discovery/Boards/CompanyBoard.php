@@ -112,7 +112,8 @@ abstract class CompanyBoard implements Board
                 Sleep::for(self::PAUSE)->seconds();
             }
             $fraction = max($done / max(1, $total), $start->diffInSeconds(CarbonImmutable::now()) / self::TIME_BUDGET);
-            $progress?->__invoke('Reading '.$batch->first()->name.' and others ('.$done.' of '.$total.' companies) · '
+            $first = $batch->firstOrFail()->name; // chunk() never yields an empty batch
+            $progress?->__invoke('Reading '.$first.' and others ('.$done.' of '.$total.' companies) · '
                 .count($found).' postings so far', min(1, $fraction));
 
             $responses = HttpClient::pool(fn (Pool $pool) => $batch->map(

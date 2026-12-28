@@ -90,7 +90,7 @@ final class Rechecks
             $jobs[$id] = match (true) {
                 $verdict === null => true,
                 $verdict->profile_hash !== null => $verdict->profile_hash !== $hash,
-                default => (bool) $verdict->created_at?->lt($changed),
+                default => $changed !== null && (bool) $verdict->created_at?->lt($changed),
             };
         }
 
