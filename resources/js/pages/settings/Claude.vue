@@ -24,6 +24,7 @@ const props = defineProps<{
         assessment_mode: 'api' | 'claude_code';
         claude_cli_path: string | null;
         auto_check_new_jobs: boolean;
+        claude_code_batch_size: number;
     };
     models: { live: boolean; models: ClaudeModel[] };
     waiting: number;
@@ -43,6 +44,7 @@ const form = useForm({
     assessment_mode: props.settings.assessment_mode,
     claude_cli_path: props.settings.claude_cli_path ?? '',
     auto_check_new_jobs: props.settings.auto_check_new_jobs,
+    claude_code_batch_size: props.settings.claude_code_batch_size,
 });
 
 const modes = [
@@ -164,6 +166,23 @@ const submit = () =>
                         program.
                     </p>
                     <InputError :message="form.errors.claude_cli_path" />
+                </div>
+                <div class="grid gap-1">
+                    <Label for="claude_code_batch_size">Jobs per run</Label>
+                    <Input
+                        id="claude_code_batch_size"
+                        v-model="form.claude_code_batch_size"
+                        type="number"
+                        min="1"
+                        max="50"
+                        class="w-24 bg-background"
+                    />
+                    <p class="text-xs text-muted-foreground">
+                        Claude Code checks waiting jobs in runs of this many, 1
+                        to 50. Bigger is a little cheaper; smaller keeps each
+                        check more reliable.
+                    </p>
+                    <InputError :message="form.errors.claude_code_batch_size" />
                 </div>
                 <div v-if="waiting" class="flex items-center gap-3">
                     <Button type="button" size="sm" @click="checkAll"

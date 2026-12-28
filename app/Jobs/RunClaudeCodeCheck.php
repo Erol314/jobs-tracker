@@ -14,8 +14,11 @@ class RunClaudeCodeCheck implements ShouldQueue
 {
     use Queueable;
 
-    /** Jobs one run checks at most: about 40k tokens of postings and verdicts, a few minutes of work. */
-    public const BATCH_SIZE = 20;
+    /**
+     * The most jobs the owner may set per run (Claude settings; default 20). A job adds about 2k tokens of posting
+     * and verdict: 50 is about 100k, still clear of the point where Claude Code starts summarising its context.
+     */
+    public const MAX_BATCH_SIZE = 50;
 
     public int $tries = 1;
 
