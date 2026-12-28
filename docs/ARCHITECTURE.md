@@ -175,7 +175,8 @@ flowchart TD
 - Boards read page by page (Arbeitnow, 4dayweek.io, Jobicy): one loop in [`PagedFeed`](../app/Discovery/PagedFeed.php)
   (pauses, refused pages, when to stop); each board gives it only how to ask for a page and read one posting.
 - Descriptions: board HTML to Markdown in [`Html`](../app/Discovery/Html.php) (on
-  [league/html-to-markdown](https://github.com/thephpleague/html-to-markdown)); a job page read from a link in
+  [league/html-to-markdown](https://github.com/thephpleague/html-to-markdown), with `Posting*Converter` classes for
+  headings, list items and links, and `LayoutTableConverter` for tables); a job page read from a link in
   [`PageFetcher`](../app/Ingest/PageFetcher.php); shown on the job page by
   [`PostingText`](../app/Ingest/PostingText.php) and
   [`PostingDescription.vue`](../resources/js/components/PostingDescription.vue).

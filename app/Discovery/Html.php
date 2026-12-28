@@ -8,7 +8,8 @@ use League\HTMLToMarkdown\HtmlConverter;
 /**
  * HTML job descriptions to Markdown: headings, bold, lists and links survive, so the job page can show the posting
  * the way the company laid it out, while Claude and the search still read plain text with a little punctuation.
- * league/html-to-markdown does the conversion; the rules after it are about how job postings are written.
+ * league/html-to-markdown does the conversion, with our own converters for posting tables, headings, list items and
+ * links (see converter()); tidy() then applies the rules that are about the text's layout, not about any HTML tag.
  */
 final class Html
 {
@@ -41,13 +42,21 @@ final class Html
                 'use_autolinks' => true,
                 'strip_placeholder_links' => true,
             ]);
-            $converter->getEnvironment()->addConverter(new LayoutTableConverter);
+            foreach ([
+                new LayoutTableConverter, new PostingHeaderConverter, new PostingListItemConverter,
+                new PostingLinkConverter,
+            ] as $posting) {
+                $converter->getEnvironment()->addConverter($posting);
+            }
         }
 
         return $converter;
     }
 
-    /** The posting-specific rules, on the Markdown, outside code blocks. */
+    /**
+     * The rules about how the text is laid out, whatever the HTML around it, outside code blocks: plain characters,
+     * bold-only lines as headings, and typed bullets and setext underlines at the start of a line.
+     */
     private static function tidy(string $markdown): string
     {
         // Plain characters for Claude and the search; the page escapes any "<" again when it renders.
@@ -58,8 +67,6 @@ final class Html
         );
         // "snake_case" stays as written: an underscore inside a word is not emphasis anyway.
         $markdown = preg_replace('/(?<=[\p{L}\p{N}])\\\\_(?=[\p{L}\p{N}])/u', '_', $markdown) ?? $markdown;
-        // "<https://…>" as a bare address: the page links it anyway, and it reads better as text.
-        $markdown = preg_replace('#<(https?://[^\s<>]+)>#i', '$1', $markdown) ?? $markdown;
         $blocks = Str::of($markdown)->trim()->split('/\n{2,}/')->all();
         $out = [];
         $fenced = false;
@@ -70,37 +77,23 @@ final class Html
 
                 continue;
             }
-            // A paragraph that is only bold text is a heading in all but name: "**What you will do:**".
+            // A paragraph that is only bold text is a heading in all but name: "**What you will do:**". Postings put
+            // it in a <p>, between <br>s or straight in the body, so this reads the Markdown, not the HTML.
             if (preg_match('/^\*\*([^*\n]+?):?\*\*:?$/u', $block, $m) === 1 && mb_strlen($m[1]) <= 80) {
                 $out[] = '### '.trim($m[1]);
 
                 continue;
             }
-            $lines = [];
-            foreach (explode("\n", $block) as $line) {
-                $line = rtrim($line);
-                if (preg_match('/^\s*(?:-|\d+\.)$/', $line) === 1) {
-                    continue; // an empty list item
-                }
-                $line = preg_replace('/^#{1,2} /', '## ', $line) ?? $line; // two heading levels are enough
-                $line = preg_replace('/^#{3,6} /', '### ', $line) ?? $line;
-                $line = preg_replace('/^(\s*(?:-|\d+\.) +)['.self::BULLETS.']\s*/u', '$1', $line) ?? $line;
-                $lines[] = self::safeLineStart($line);
-            }
-            $out[] = implode("\n", $lines);
+            $out[] = implode("\n", array_map(fn ($line) => self::safeLineStart(rtrim($line)), explode("\n", $block)));
         }
 
-        return trim(self::withoutUnsafeLinks(implode("\n\n", array_filter($out, fn ($b) => trim($b) !== ''))));
+        return trim(implode("\n\n", array_filter($out, fn ($b) => trim($b) !== '')));
     }
 
-    /** "[Apply](javascript:…)" keeps its text: the page drops such links anyway, and Claude needn't read them. */
-    private static function withoutUnsafeLinks(string $markdown): string
+    /** Whether converted HTML holds no text: whitespace and no-break spaces only. */
+    public static function isBlank(string $markdown): bool
     {
-        return preg_replace(
-            '/(?<!\\\\)\[((?:\\\\.|[^\]\\\\])*)\]\((?!https?:|mailto:)(?:\\\\.|\([^()]*\)|[^()\\\\])*\)/i',
-            '$1',
-            $markdown,
-        ) ?? $markdown;
+        return preg_match('/^[\s\x{00A0}]*$/u', $markdown) === 1;
     }
 
     /** A typed bullet becomes a list item; a line that would read as a Markdown heading or quote is escaped. */
