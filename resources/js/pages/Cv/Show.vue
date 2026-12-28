@@ -4,10 +4,13 @@ import { diffWordsWithSpace } from 'diff';
 import { computed, ref } from 'vue';
 import CvPreview from '@/components/CvPreview.vue';
 import InputError from '@/components/InputError.vue';
+import RecheckJobs from '@/components/RecheckJobs.vue';
+import type { RecheckSummary } from '@/components/RecheckJobs.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { plural } from '@/lib/plural';
 import { show as showJob } from '@/routes/jobs';
 import { activate, destroy, file, index, show, update } from '@/routes/cv';
 
@@ -32,6 +35,8 @@ const props = defineProps<{
         company: string | null;
         occurred_at: string;
     }[];
+    /** Only on the page of the active version: the jobs judged with another CV. */
+    recheck: RecheckSummary | null;
 }>();
 
 defineOptions({
@@ -148,6 +153,22 @@ const field =
             </div>
         </header>
         <InputError :message="errors.version" />
+
+        <section
+            v-if="recheck?.outdated && !editing"
+            :class="[
+                'flex flex-wrap items-center justify-between gap-3',
+                'rounded-lg border bg-card p-4 text-sm',
+            ]"
+            data-test="cv-recheck"
+        >
+            <p class="min-w-0 flex-1 basis-60">
+                Claude judges jobs against this version.
+                {{ recheck.outdated }} of {{ plural(recheck.total, 'job') }} in
+                the Inbox and To apply were not checked with it yet.
+            </p>
+            <RecheckJobs :recheck="recheck" />
+        </section>
 
         <form
             v-if="editing"
