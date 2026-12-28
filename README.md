@@ -39,7 +39,8 @@ How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](d
   inside its stage (screening call, test task, technical or final interview, references; an offer received or being
   negotiated), and a closed job says why: hired, offer declined, rejected, ghosted, withdrawn, posting closed or not
   interested.
-- **Searches the board** as you type: company, title or place, forgiving a typo, or criteria such as `fit:>70`,
+- **Searches the board** as you type: company, title or place, forgiving a typo, and words of three or more letters
+  in the job description too (the card then shows the matching piece). Or criteria such as `fit:>70`,
   `source:himalayas`, `has:reply` or `-elig:not_eligible`, also from filter buttons. Press `/` to start.
 - **Watches Gmail for replies** (optional, read-only). Every hour it looks for mail naming a company you applied to.
   Claude says which application each email is about and what it is: a rejection, an interview invite, a test task,
