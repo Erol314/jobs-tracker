@@ -41,6 +41,7 @@ const host = (url: string) => new URL(url).host.replace(/^www\./, '');
             <article
                 v-for="b in boards"
                 :key="b.key"
+                :data-test="`board-${b.key}`"
                 :class="[
                     'flex flex-col gap-4 rounded-2xl border bg-card p-5',
                     'shadow-sm transition-shadow hover:shadow-md',
