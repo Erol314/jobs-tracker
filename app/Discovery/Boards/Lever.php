@@ -8,6 +8,7 @@ use App\Discovery\FoundPosting;
 use App\Discovery\Html;
 use App\Discovery\Json\LeverPosting;
 use App\Models\AtsCompany;
+use App\Support\Text;
 use Carbon\CarbonImmutable;
 
 /**
@@ -69,12 +70,12 @@ class Lever extends CompanyBoard
     public static function tokenFromInput(string $input): ?string
     {
         $input = trim($input);
-        if (preg_match('/^(eu:)?[A-Za-z0-9._-]+$/', $input)) {
+        if (preg_match('/^(eu:)?[A-Za-z0-9._-]+$/', $input) === 1) {
             return $input;
         }
         $url = parse_url(str_contains($input, '://') ? $input : 'https://'.$input);
         $host = strtolower($url['host'] ?? '');
-        $path = array_values(array_filter(explode('/', $url['path'] ?? '')));
+        $path = array_values(array_filter(explode('/', $url['path'] ?? ''), filled(...)));
 
         $token = match ($host) {
             'jobs.lever.co', 'jobs.eu.lever.co' => $path[0] ?? null,
@@ -82,7 +83,7 @@ class Lever extends CompanyBoard
                 ? ($path[2] ?? null) : null,
             default => null,
         };
-        if (! is_string($token) || ! preg_match('/^[A-Za-z0-9._-]+$/', $token)) {
+        if (! is_string($token) || preg_match('/^[A-Za-z0-9._-]+$/', $token) !== 1) {
             return null;
         }
 
@@ -95,8 +96,10 @@ class Lever extends CompanyBoard
         $postings = [];
         foreach (BoardJson::items($this->name(), LeverPosting::class, $json) as $j) {
             $categories = $j->categories;
-            $locations = array_values(array_filter($categories['allLocations'] ?? []))
-                ?: array_filter([$categories['location'] ?? '']);
+            $locations = array_values(array_filter($categories['allLocations'] ?? [], filled(...)));
+            if ($locations === []) {
+                $locations = array_filter([$categories['location'] ?? ''], filled(...));
+            }
             $parsed = $this->places($locations, $j);
 
             $postings[] = new FoundPosting(
@@ -104,12 +107,12 @@ class Lever extends CompanyBoard
                 url: $j->hostedUrl,
                 title: $j->text,
                 company: $company->name,
-                location: implode('; ', $locations) ?: null,
+                location: Text::orNull(implode('; ', $locations)),
                 description: Html::toMarkdown($this->descriptionHtml($j)),
                 postedAt: $j->createdAt !== null ? CarbonImmutable::createFromTimestampMs($j->createdAt)->utc() : null,
                 tags: array_values(array_unique(array_filter([
                     $categories['department'] ?? null, $categories['team'] ?? null, $categories['commitment'] ?? null,
-                ]))),
+                ], filled(...)))),
                 allowedCountries: AtsLocation::allowedCountries($parsed),
                 workplace: $parsed['workplace'],
                 places: $parsed['places'],

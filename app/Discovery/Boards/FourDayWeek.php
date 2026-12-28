@@ -103,7 +103,10 @@ class FourDayWeek implements PagedBoard
             },
             description: $j->description ?? '', // already Markdown
             postedAt: $j->postedAt !== null ? CarbonImmutable::parse($j->postedAt) : null,
-            tags: array_values(array_filter([$j->role, ...array_map(fn (array $t) => $t['name'] ?? null, $j->stack)])),
+            tags: array_values(array_filter(
+                [$j->role, ...array_map(fn (array $t) => $t['name'] ?? null, $j->stack)],
+                filled(...),
+            )),
             allowedCountries: $worldwide || $where === [] ? null : $where,
             workplace: 'remote',
         );

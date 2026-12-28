@@ -54,7 +54,7 @@ class Jobicy implements PagedBoard
         return (new PagedFeed($this->name(), self::MAX_PAGES))->read(
             request: fn (?string $cursor) => Http::client()->get(self::URL, array_filter([
                 'industry' => 'engineering', 'count' => 100, 'cursor' => $cursor,
-            ])),
+            ], filled(...))),
             list: 'jobs',
             class: JobicyJob::class,
             posting: $this->posting(...),
@@ -68,7 +68,7 @@ class Jobicy implements PagedBoard
     private function posting(JobicyJob $j): FoundPosting
     {
         // jobGeo: "USA", "Canada,  USA", "Europe", "Anywhere": countries, or regions left for Claude to judge.
-        $where = array_values(array_filter(array_map('trim', explode(',', $j->jobGeo ?? ''))));
+        $where = array_values(array_filter(array_map('trim', explode(',', $j->jobGeo ?? '')), filled(...)));
         $worldwide = in_array('Anywhere', $where, true);
 
         return new FoundPosting(

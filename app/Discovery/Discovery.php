@@ -191,7 +191,7 @@ class Discovery
         }
 
         $company = filled($p->company) ? Company::findOrCreateByName($p->company) : null;
-        if ($company && $this->recordDuplicate($company, $p, $board)) {
+        if ($company !== null && $this->recordDuplicate($company, $p, $board)) {
             return false;
         }
 
@@ -201,7 +201,7 @@ class Discovery
             'url' => $p->url,
             'title' => Str::limit($p->title, 250, ''),
             'company_id' => $company?->id,
-            'location_text' => $p->location ? Str::limit($p->location, 250, '') : null,
+            'location_text' => filled($p->location) ? Str::limit($p->location, 250, '') : null,
             'allowed_countries' => $p->allowedCountries,
             'description' => $p->description,
             'description_format' => DescriptionFormat::Markdown,
@@ -222,7 +222,7 @@ class Discovery
             ->whereRaw('lower(title) = ?', [mb_strtolower(trim($p->title))])
             ->where('created_at', '>=', now()->subDays(self::DUPLICATE_WINDOW_DAYS))
             ->first();
-        if (! $existing) {
+        if ($existing === null) {
             return false;
         }
 
@@ -242,10 +242,11 @@ class Discovery
         if ($passing) {
             return SkipReason::KeywordInDescription;
         }
-        if ($company && $profile->residence_country) {
+        if ($company !== null && filled($profile->residence_country)) {
             $fact = CompanyHiringFact::where('company_id', $company->id)
                 ->where('country', $profile->residence_country)->latest('learned_at')->first();
-            $fresh = $fact && ($fact->source === 'user' || $fact->learned_at->gt(now()->subDays(self::FACT_FRESH_DAYS)));
+            $fresh = $fact !== null
+                && ($fact->source === 'user' || $fact->learned_at->gt(now()->subDays(self::FACT_FRESH_DAYS)));
             if ($fresh && ! $fact->can_hire) {
                 return SkipReason::CompanyFact;
             }

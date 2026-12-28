@@ -8,6 +8,7 @@ use App\Discovery\Http;
 use App\Discovery\Json\ArbeitnowJob;
 use App\Discovery\PagedBoard;
 use App\Discovery\PagedFeed;
+use App\Support\Text;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Http\Client\Response;
@@ -73,7 +74,7 @@ class Arbeitnow implements PagedBoard
             url: $j->url,
             title: $j->title,
             company: $j->companyName,
-            location: trim(($j->location ?? '').($j->remote ? ' (remote)' : '')) ?: null,
+            location: Text::orNull(trim(($j->location ?? '').($j->remote ? ' (remote)' : ''))),
             description: Html::toMarkdown($j->description ?? ''),
             postedAt: $j->createdAt !== null ? CarbonImmutable::createFromTimestamp($j->createdAt) : null,
             tags: [...$j->tags, ...$j->jobTypes],

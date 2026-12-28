@@ -109,7 +109,7 @@ final readonly class PagedFeed
     {
         try {
             $response = $request($cursor);
-            $json = str_contains((string) $response->header('Content-Type'), 'json');
+            $json = str_contains($response->header('Content-Type'), 'json');
             if (! $json || in_array($response->status(), [403, 429, 503], true)) {
                 throw new RuntimeException(
                     "{$this->board} refused the request (too many requests or not JSON); try again later."
