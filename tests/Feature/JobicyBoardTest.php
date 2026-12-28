@@ -2,11 +2,14 @@
 
 use App\Discovery\Boards\Jobicy;
 use App\Discovery\Discovery;
+use App\Discovery\FoundPosting;
 use App\Models\JobBoard;
 use App\Models\JobPosting;
 use App\Models\Profile;
 use Illuminate\Http\Client\Factory;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
 
@@ -97,4 +100,24 @@ it('keeps what it read when a later page is refused, and fails when the first on
     Http::swap(new Factory);
     Http::fake(['jobicy.com/*' => Http::response(['error' => 'rate limited'], 429)]);
     expect(fn () => (new Jobicy)->fetchPages(fn () => false))->toThrow(RuntimeException::class, 'Jobicy refused');
+});
+
+it('leaves out a posting whose JSON does not fit, and keeps reading', function () {
+    $warnings = [];
+    Log::listen(function (MessageLogged $e) use (&$warnings) {
+        $warnings[] = $e->message;
+    });
+    fakeJobicyPages([1 => [jobicyJob(1), [...jobicyJob(2), 'jobIndustry' => 'IT'], jobicyJob(3)]]);
+
+    $found = (new Jobicy)->fetch([]);
+
+    expect(array_map(fn (FoundPosting $p) => $p->externalId, $found))->toBe(['1', '3'])
+        ->and($warnings)->toHaveCount(1)
+        ->and($warnings[0])->toStartWith('Jobicy: posting 1 left out: jobIndustry: ');
+});
+
+it('keeps what it found when a later page has no list of jobs', function () {
+    fakeJobicyPages([1 => jobicyPage(1), 2 => 'oops']);
+
+    expect((new Jobicy)->fetch([]))->toHaveCount(5);
 });
