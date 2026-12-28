@@ -74,6 +74,7 @@ type Profile = {
     salary_currency: string | null;
     seniority: string | null;
     dealbreakers: string | null;
+    cover_letter_sample: string | null;
 };
 
 const props = defineProps<{
@@ -126,6 +127,7 @@ const form = useForm({
     salary_currency: p.salary_currency ?? '',
     seniority: p.seniority ?? '',
     dealbreakers: p.dealbreakers ?? '',
+    cover_letter_sample: p.cover_letter_sample ?? '',
 });
 
 // Skills from the CV as chips: click to add one to the must-have keywords (saved with the form).
@@ -696,6 +698,21 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                 :class="textarea"
                 placeholder="No gambling or crypto, no agency reposts"
             />
+        </div>
+
+        <div class="grid gap-2">
+            <Label for="cover-letter-sample">A cover letter you wrote</Label>
+            <textarea
+                id="cover-letter-sample"
+                v-model="form.cover_letter_sample"
+                rows="6"
+                :class="textarea"
+                placeholder="Paste one letter you like. Claude copies its voice, not its facts."
+            />
+            <p class="text-sm text-muted-foreground">
+                Optional. Cover letters on the job page follow its tone,
+                sentence length and the way you introduce yourself.
+            </p>
         </div>
 
         <section

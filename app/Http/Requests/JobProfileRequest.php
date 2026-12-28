@@ -82,6 +82,7 @@ class JobProfileRequest extends FormRequest
             'salary_currency' => ['nullable', 'string', 'regex:/^[A-Z]{3}$/'],
             'seniority' => ['nullable', 'string', 'max:50'],
             'dealbreakers' => ['nullable', 'string', 'max:2000'],
+            'cover_letter_sample' => ['nullable', 'string', 'max:8000'],
         ];
     }
 

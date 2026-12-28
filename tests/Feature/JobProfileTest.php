@@ -29,6 +29,7 @@ function validProfile(array $overrides = []): array
         'salary_currency' => 'eur',
         'seniority' => 'senior',
         'dealbreakers' => 'No gambling',
+        'cover_letter_sample' => 'Hello, I am Mara.',
     ], $overrides);
 }
 
@@ -56,6 +57,7 @@ it('saves the profile', function () {
         ->and($p->languages)->toBe(['English C1', 'Romanian native', 'Russian native'])
         ->and($p->salary_currency)->toBe('EUR')
         ->and($p->needs_visa_sponsorship)->toBeTrue()
+        ->and($p->cover_letter_sample)->toBe('Hello, I am Mara.')
         ->and($p->homePlace())->toMatchArray(['name' => 'Belgrade', 'country' => 'RS', 'radius_km' => 25])
         ->and($p->target_regions)->toBe(['EU', 'CH'])
         ->and($p->priority_countries)->toBe(['RO', 'NL'])
