@@ -16,10 +16,11 @@ How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](d
 
 ## What it does
 
-- **Fetches jobs** from Himalayas, Remotive, Remote OK, Arbeitnow, 4dayweek.io, Jobicy and We Work Remotely every six
-  hours, and from the public job boards of companies hiring through Greenhouse and Ashby (a shipped list of about
-  4,000 companies, plus any you add by board address), or takes a job you add by URL or pasted text. Each job page
-  shows the description formatted, as the company laid it out, with the original text one click away.
+- **Fetches jobs** from Himalayas, Remotive, Remote OK, Arbeitnow, 4dayweek.io, Jobicy, We Work Remotely and the
+  monthly Hacker News "Who is hiring?" thread every six hours, and from the public job boards of companies hiring
+  through Greenhouse and Ashby (a shipped list of about 4,000 companies, plus any you add by board address), or takes
+  a job you add by URL or pasted text. Each job page shows the description formatted, as the company laid it out, with
+  the original text one click away.
 - **Filters cheaply first.** Must-have and must-not keywords, the countries a remote job is limited to, and for a
   hybrid or on-site job whether you can get to its office are all checked before any AI call. Working hours are
   checked after the AI has read them from the posting. Remote jobs limited to countries you can't work from are not

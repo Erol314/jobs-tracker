@@ -38,6 +38,7 @@ const LOGOS: Record<string, string> = {
     fourdayweek: '/images/sources/fourdayweek.png',
     jobicy: '/images/sources/jobicy.png',
     weworkremotely: '/images/sources/weworkremotely.png',
+    hackernews: '/images/sources/hackernews.svg',
     greenhouse: '/images/sources/greenhouse.png',
     ashby: '/images/sources/ashby.png',
 };
