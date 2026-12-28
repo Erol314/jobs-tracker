@@ -7,6 +7,7 @@ use App\Discovery\Boards\RemoteOk;
 use App\Discovery\Boards\Remotive;
 use App\Discovery\Countries;
 use App\Discovery\Discovery;
+use App\Discovery\FoundPosting;
 use App\Discovery\Html;
 use App\Enums\AssessmentStatus;
 use App\Enums\DescriptionFormat;
@@ -18,8 +19,11 @@ use App\Models\JobBoard;
 use App\Models\JobPosting;
 use App\Models\Profile;
 use App\Models\User;
+use Illuminate\Http\Client\Factory;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -476,4 +480,29 @@ it('does not save a Himalayas key it could not check', function () {
 
     $this->put('/sources/himalayas/api-key', ['api_key' => 'some-key'])->assertSessionHasErrors('api_key');
     expect(AppSetting::current()->himalayas_api_key)->toBeNull();
+});
+
+it('leaves out a Remotive or Remote OK posting whose JSON does not fit', function () {
+    $warnings = [];
+    Log::listen(function (MessageLogged $e) use (&$warnings) {
+        $warnings[] = $e->message;
+    });
+    fakeRemotive([remotiveJob(1, 'PHP Developer'), [...remotiveJob(2, 'PHP Developer'), 'tags' => 'php']]);
+    $remotive = (new Remotive)->fetch([]);
+    Http::swap(new Factory);
+    Http::fake(['remoteok.com/*' => Http::response([
+        ['legal' => 'Notice'],
+        [
+            'id' => '77', 'url' => 'https://remoteok.com/remote-jobs/77', 'position' => 'PHP Developer',
+            'epoch' => 'soon',
+        ],
+        ['id' => '78', 'url' => 'https://remoteok.com/remote-jobs/78', 'position' => 'PHP Developer'],
+    ])]);
+    $remoteOk = (new RemoteOk)->fetch([]);
+
+    expect(array_map(fn (FoundPosting $p) => $p->externalId, $remotive))->toBe(['1'])
+        ->and(array_map(fn (FoundPosting $p) => $p->externalId, $remoteOk))->toBe(['78'])
+        ->and($warnings)->toHaveCount(2)
+        ->and($warnings[0])->toStartWith('Remotive: posting 1 left out: tags: ')
+        ->and($warnings[1])->toStartWith('Remote OK: posting 0 left out: epoch: ');
 });

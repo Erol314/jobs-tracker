@@ -3,9 +3,11 @@
 namespace App\Discovery\Boards;
 
 use App\Discovery\Board;
+use App\Discovery\BoardJson;
 use App\Discovery\FoundPosting;
 use App\Discovery\Html;
 use App\Discovery\Http;
+use App\Discovery\Json\RemotiveJob;
 use Carbon\CarbonImmutable;
 use Closure;
 
@@ -30,17 +32,17 @@ class Remotive implements Board
     public function fetch(array $keywords, ?Closure $progress = null): array
     {
         $progress?->__invoke('Downloading the Remotive feed', 0);
-        $jobs = Http::client()->get('https://remotive.com/api/remote-jobs')->throw()->json('jobs') ?? [];
+        $jobs = Http::client()->get('https://remotive.com/api/remote-jobs')->throw()->json('jobs');
 
-        return array_values(array_map(fn (array $j) => new FoundPosting(
-            externalId: (string) $j['id'],
-            url: $j['url'],
-            title: $j['title'],
-            company: $j['company_name'] ?? null,
-            location: 'Remote'.(filled($j['candidate_required_location'] ?? null) ? " ({$j['candidate_required_location']})" : ''),
-            description: Html::toMarkdown($j['description'] ?? ''),
-            postedAt: isset($j['publication_date']) ? CarbonImmutable::parse($j['publication_date']) : null,
-            tags: $j['tags'] ?? [],
-        ), $jobs));
+        return array_map(fn (RemotiveJob $j) => new FoundPosting(
+            externalId: (string) $j->id,
+            url: $j->url,
+            title: $j->title,
+            company: $j->companyName,
+            location: 'Remote'.(filled($j->candidateRequiredLocation) ? " ({$j->candidateRequiredLocation})" : ''),
+            description: Html::toMarkdown($j->description ?? ''),
+            postedAt: $j->publicationDate !== null ? CarbonImmutable::parse($j->publicationDate) : null,
+            tags: $j->tags,
+        ), BoardJson::items($this->name(), RemotiveJob::class, $jobs));
     }
 }
