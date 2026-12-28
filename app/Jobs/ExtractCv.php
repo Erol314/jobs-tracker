@@ -41,7 +41,7 @@ class ExtractCv implements ShouldQueue
         $result = $gateway->structured($settings->claude_api_key, $settings->default_model, 'low',
             CvExtraction::INSTRUCTIONS, $version->text, CvExtraction::schema());
 
-        if (is_array($result['data'] ?? null)) {
+        if (is_array($result['data'])) {
             CvExtraction::save($version, $result['data']);
             SuggestKeywords::dispatch($version->id);
         }

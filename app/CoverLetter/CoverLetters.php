@@ -18,7 +18,7 @@ class CoverLetters
     /**
      * A new letter for this job: sent to the API worker, or to Claude Code on this machine.
      *
-     * @param  array{notes?: string|null, language?: string|null, length?: string|null}  $wishes
+     * @param  array{notes?: string|null, language?: string|null, length?: string|null, ...}  $wishes
      */
     public static function request(JobPosting $job, array $wishes): CoverLetter
     {

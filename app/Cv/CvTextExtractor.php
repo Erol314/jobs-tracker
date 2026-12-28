@@ -129,7 +129,7 @@ class CvTextExtractor
         }
         $xml = $zip->getFromName($entry);
         $zip->close();
-        if ($xml === false) {
+        if ($xml === false || $xml === '') {
             throw new CvExtractionFailed('This file has no document text inside.');
         }
 
