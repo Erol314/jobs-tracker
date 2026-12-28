@@ -2,12 +2,15 @@
 
 use App\Discovery\Boards\Arbeitnow;
 use App\Discovery\Discovery;
+use App\Discovery\FoundPosting;
 use App\Models\JobBoard;
 use App\Models\JobPosting;
 use App\Models\Profile;
 use App\Models\SeenPosting;
 use Illuminate\Http\Client\Factory;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
 
@@ -135,4 +138,24 @@ it('forgets postings seen more than the keeping period ago', function () {
     $r = app(Discovery::class)->run(new Arbeitnow);
 
     expect($r['added'])->toBe(1)->and(SeenPosting::count())->toBe(1);
+});
+
+it('leaves out a posting whose JSON does not fit, and keeps reading', function () {
+    $warnings = [];
+    Log::listen(function (MessageLogged $e) use (&$warnings) {
+        $warnings[] = $e->message;
+    });
+    fakeArbeitnowPages([1 => [arbeitnowJob(1), [...arbeitnowJob(2), 'remote' => 'no'], arbeitnowJob(3)]]);
+
+    $found = (new Arbeitnow)->fetch([]);
+
+    expect(array_map(fn (FoundPosting $p) => $p->externalId, $found))->toBe(['job-1', 'job-3'])
+        ->and($warnings)->toHaveCount(1)
+        ->and($warnings[0])->toStartWith('Arbeitnow: posting 1 left out: remote: ');
+});
+
+it('keeps what it found when a later page has no list of jobs', function () {
+    fakeArbeitnowPages([1 => arbeitnowPage(1), 2 => 'oops']);
+
+    expect((new Arbeitnow)->fetch([]))->toHaveCount(5);
 });

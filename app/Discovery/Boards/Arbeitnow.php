@@ -2,9 +2,11 @@
 
 namespace App\Discovery\Boards;
 
+use App\Discovery\BoardJson;
 use App\Discovery\FoundPosting;
 use App\Discovery\Html;
 use App\Discovery\Http;
+use App\Discovery\Json\ArbeitnowJob;
 use App\Discovery\PagedBoard;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -74,7 +76,7 @@ class Arbeitnow implements PagedBoard
 
             $unseen = 0;
             $recent = 0;
-            foreach ($response->json('data') ?? [] as $j) {
+            foreach (BoardJson::items($this->name(), ArbeitnowJob::class, $response->json('data')) as $j) {
                 $posting = $this->posting($j);
                 if (! isset($found[$posting->externalId]) && ! $seen($posting->externalId)) {
                     $unseen++;
@@ -87,7 +89,8 @@ class Arbeitnow implements PagedBoard
             if ($unseen === 0 || $recent === 0) {
                 break;
             }
-            $url = $response->json('links.next');
+            $next = $response->json('links.next');
+            $url = is_string($next) ? $next : null;
         }
 
         return ['postings' => array_values($found), 'pages' => $page];
@@ -105,7 +108,12 @@ class Arbeitnow implements PagedBoard
                 );
             }
 
-            return $response->throw();
+            $data = $response->throw()->json('data');
+            if (! is_array($data) || ! array_is_list($data)) {
+                throw new RuntimeException('Arbeitnow answered without a list of jobs.');
+            }
+
+            return $response;
         } catch (Throwable $e) {
             if ($first) {
                 throw $e;
@@ -115,18 +123,17 @@ class Arbeitnow implements PagedBoard
         }
     }
 
-    /** @param  array<string, mixed>  $j */
-    private function posting(array $j): FoundPosting
+    private function posting(ArbeitnowJob $j): FoundPosting
     {
         return new FoundPosting(
-            externalId: $j['slug'],
-            url: $j['url'],
-            title: $j['title'],
-            company: $j['company_name'] ?? null,
-            location: trim(($j['location'] ?? '').(($j['remote'] ?? false) ? ' (remote)' : '')) ?: null,
-            description: Html::toMarkdown($j['description'] ?? ''),
-            postedAt: isset($j['created_at']) ? CarbonImmutable::createFromTimestamp((int) $j['created_at']) : null,
-            tags: array_values([...($j['tags'] ?? []), ...($j['job_types'] ?? [])]),
+            externalId: $j->slug,
+            url: $j->url,
+            title: $j->title,
+            company: $j->companyName,
+            location: trim(($j->location ?? '').($j->remote ? ' (remote)' : '')) ?: null,
+            description: Html::toMarkdown($j->description ?? ''),
+            postedAt: $j->createdAt !== null ? CarbonImmutable::createFromTimestamp($j->createdAt) : null,
+            tags: [...$j->tags, ...$j->jobTypes],
         );
     }
 }
