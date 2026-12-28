@@ -1,11 +1,13 @@
 <?php
 
 use Anthropic\Core\Exceptions\APIConnectionException;
+use App\Assessment\AssessmentRecorder;
 use App\Assessment\Assessments;
 use App\Assessment\ClaudeGateway;
 use App\Enums\AssessmentStatus;
 use App\Enums\Eligibility;
 use App\Enums\SkipReason;
+use App\Enums\Stage;
 use App\Jobs\AssessJobPosting;
 use App\Models\AppSetting;
 use App\Models\CompanyHiringFact;
@@ -100,6 +102,27 @@ it('does not re-skip a job the user overrode', function () {
     Assessments::queue($this->job);
 
     expect($this->job->fresh()->skip_reason)->toBeNull();
+});
+
+it('does not take a job the owner already works on off the board', function () {
+    $this->job->update(['stage' => Stage::Applied]);
+    gatewayReturns(assessmentData(['eligibility' => ['verdict' => 'not_eligible']]));
+
+    Assessments::queue($this->job);
+
+    expect($this->job->fresh()->skip_reason)->toBeNull()
+        ->and($this->job->latestAssessment()->first()->eligibility)->toBe(Eligibility::NotEligible);
+});
+
+it('leaves a job on the board that the owner moved while Claude was reading it', function () {
+    $check = $this->job->assessments()->create(['model' => 'claude-haiku-5-5', 'status' => 'queued']);
+    $check->load('jobPosting');
+    JobPosting::find($this->job->id)->update(['stage' => Stage::Applied]);
+
+    app(AssessmentRecorder::class)->record($check, assessmentData(['eligibility' => ['verdict' => 'not_eligible']]));
+
+    expect($this->job->fresh()->skip_reason)->toBeNull()
+        ->and($this->job->fresh()->stage)->toBe(Stage::Applied);
 });
 
 it('clears an earlier not eligible skip when a re-check finds it eligible', function () {

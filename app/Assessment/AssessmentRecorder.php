@@ -6,6 +6,7 @@ use App\Board\StageRules;
 use App\Enums\AssessmentStatus;
 use App\Enums\Eligibility;
 use App\Enums\SkipReason;
+use App\Enums\Stage;
 use App\Location\LocationCheck;
 use App\Models\Company;
 use App\Models\JobAssessment;
@@ -21,7 +22,8 @@ class AssessmentRecorder
     /** @param array<string, mixed> $data an object matching AssessmentSchema */
     public function record(JobAssessment $assessment, array $data, ?string $model = null): void
     {
-        $job = $assessment->jobPosting;
+        // As it is now: the owner may have moved the job while Claude was reading it.
+        $job = $assessment->jobPosting->refresh();
         $profile = Profile::current();
         $eligibility = Eligibility::tryFrom($data['eligibility']['verdict'] ?? '') ?? Eligibility::Unclear;
 
@@ -44,7 +46,8 @@ class AssessmentRecorder
             'company_id' => $job->company_id || blank($data['company_name'] ?? null) ? null : Company::findOrCreateByName($data['company_name'])->id,
         ]);
         $skip = self::skipReason($eligibility, $data['location']);
-        if ($skip && $job->overridden_at === null) {
+        // Only from the Inbox: a job the owner already works on must not vanish because it was checked again.
+        if ($skip && $job->overridden_at === null && $job->stage === Stage::Inbox) {
             $updates['skip_reason'] = $skip;
         } elseif (! $skip && $job->skip_reason?->fromCheck()) {
             $updates['skip_reason'] = null;
