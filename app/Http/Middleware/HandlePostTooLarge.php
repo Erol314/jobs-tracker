@@ -6,13 +6,14 @@ use App\Http\UploadError;
 use Closure;
 use Illuminate\Http\Exceptions\PostTooLargeException;
 use Illuminate\Http\Middleware\ValidatePostSize;
+use Illuminate\Http\Request;
 
 class HandlePostTooLarge extends ValidatePostSize
 {
     /**
      * Handle an incoming request.
      *
-     * @param  \Illuminate\Http\Request  $request
+     * @param  Request  $request
      * @return mixed
      *
      * @throws PostTooLargeException

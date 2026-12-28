@@ -25,9 +25,6 @@ return Application::configure(basePath: dirname(__DIR__))
             PreventRequestForgery::class,
             HandlePostTooLarge::class,
         );
-        $middleware->api(prepend: [
-            ValidatePostSize::class,
-        ]);
 
         $middleware->web(append: [
             HandleAppearance::class,
