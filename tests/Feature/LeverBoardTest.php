@@ -1,9 +1,12 @@
 <?php
 
 use App\Discovery\Boards\Lever;
+use App\Discovery\FoundPosting;
 use App\Models\AtsCompany;
 use Carbon\CarbonImmutable;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
 
 beforeEach(function () {
@@ -101,3 +104,15 @@ it('reads the token from a board address', function (string $input, ?string $tok
     ['https://api.eu.lever.co/v0/postings/acme', 'eu:acme'],
     ['https://example.com/acme', null],
 ]);
+
+it('leaves out a posting whose JSON does not fit', function () {
+    $warnings = [];
+    Log::listen(function (MessageLogged $e) use (&$warnings) {
+        $warnings[] = $e->message;
+    });
+    fakeLever([leverJob('l1'), leverJob('l2', ['createdAt' => 'yesterday'])]);
+
+    expect(array_map(fn (FoundPosting $p) => $p->externalId, (new Lever)->fetch(['php'])))->toBe(['l1'])
+        ->and($warnings)->toHaveCount(1)
+        ->and($warnings[0])->toStartWith('Lever: posting 1 left out: createdAt: ');
+});
