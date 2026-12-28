@@ -24,6 +24,9 @@ The lint is type-aware in `.ts` files (`vite.config.ts` lists the rules): no `an
 `JSON.parse` or `response.json()` a type where it comes in. It does not read `.vue` files, which only vue-tsc checks;
 a type that a `.ts` file needs goes in a `.ts` file (`resources/js/types/`), not in a component.
 
+`noUncheckedIndexedAccess` is on, so `list[i]` and `record[key]` may be `undefined`. Handle that (a default, `?.`, an
+early return) or shape the code so TypeScript sees the value exists (`for…of`, destructuring); a `!` needs a comment.
+
 While working, the quicker parts:
 
 ```bash
