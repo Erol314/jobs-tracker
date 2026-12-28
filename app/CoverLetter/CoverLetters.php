@@ -11,6 +11,7 @@ use App\Models\AppSetting;
 use App\Models\CoverLetter;
 use App\Models\JobPosting;
 use App\Models\Profile;
+use App\Support\Text;
 
 /** Asking for a cover letter and saving Claude's answer: the same in API and Claude Code mode. */
 class CoverLetters
@@ -47,10 +48,10 @@ class CoverLetters
     {
         $settings = AppSetting::current();
         if (blank(Profile::current()->cv_text)) {
-            return __('Add your CV first: the letter is written from it.');
+            return Text::t('Add your CV first: the letter is written from it.');
         }
         if ($settings->assessment_mode === AssessmentMode::Api && blank($settings->claude_api_key)) {
-            return __('Add your Claude API key in Settings → Claude.');
+            return Text::t('Add your Claude API key in Settings → Claude.');
         }
 
         return null;

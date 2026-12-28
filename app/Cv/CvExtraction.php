@@ -129,16 +129,18 @@ final class CvExtraction
         return [
             'residence' => [
                 'city' => $text($residence['city'] ?? null, 100),
-                'country' => preg_match('/^[A-Z]{2}$/', $country) ? $country : null,
+                'country' => preg_match('/^[A-Z]{2}$/', $country) === 1 ? $country : null,
             ],
             'timezone' => $timezone !== null && in_array($timezone, timezone_identifiers_list(), true) ? $timezone : null,
-            'languages' => array_values(array_filter(array_map(fn ($l) => ($name = $text($l['language'] ?? null, 50))
+            'languages' => array_values(array_filter(array_map(
+                fn ($l) => ($name = $text($l['language'] ?? null, 50)) !== null
                 ? ['language' => $name, 'level' => $text($l['level'] ?? null, 30)] : null, $list($a['languages'] ?? null)))),
             'seniority' => $text($a['seniority'] ?? null, 50),
             'years_experience' => $int($a['years_experience'] ?? null),
             'target_roles' => self::strings($a['target_roles'] ?? null, 10),
             'skills' => array_slice(array_values($skills), 0, self::MAX_SKILLS),
-            'domains' => array_values(array_filter(array_map(fn ($d) => ($name = $text($d['name'] ?? null, 100))
+            'domains' => array_values(array_filter(array_map(
+                fn ($d) => ($name = $text($d['name'] ?? null, 100)) !== null
                 ? ['name' => $name, 'evidence' => $text($d['evidence'] ?? null)] : null, $list($a['domains'] ?? null)))),
             'remote_work' => $text($a['remote_work'] ?? null, 300),
             'education' => self::strings($a['education'] ?? null, 10),

@@ -63,7 +63,7 @@ final class StageRules
 
     public function mode(StageRule $rule): RuleMode
     {
-        return $this->rules[$rule->value]['mode'];
+        return $this->rules[$rule->value]['mode'] ?? $rule->defaultMode();
     }
 
     /** @param 'fit'|'days' $key */
@@ -103,7 +103,7 @@ final class StageRules
 
         return match (true) {
             $a->eligibility === Eligibility::Eligible && $fit >= $this->number(StageRule::EligibleFit, 'fit')
-                && ! data_get($a->data, 'location.timezone_mismatch', false) => StageRule::EligibleFit,
+                && data_get($a->data, 'location.timezone_mismatch', false) !== true => StageRule::EligibleFit,
             $a->eligibility === Eligibility::Likely
                 && $fit >= $this->number(StageRule::LikelyFit, 'fit') => StageRule::LikelyFit,
             default => null,

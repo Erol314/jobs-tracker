@@ -59,13 +59,13 @@ final class LocationCheck
 
         $country = data_get($data, 'work_location.country');
         $country = is_string($country) && $country !== '' ? strtoupper($country) : null;
-        if ($country && in_array($country, $profile->relocation_countries ?? [], true)) {
+        if ($country !== null && in_array($country, $profile->relocation_countries ?? [], true)) {
             return [null, null, null];
         }
 
         $cityName = data_get($data, 'work_location.city');
         $city = is_string($cityName) ? Cities::find($cityName, $country) : null;
-        if ($city && $profile->places) {
+        if ($city !== null && ($profile->places ?? []) !== []) {
             $nearest = collect($profile->places)
                 ->map(fn (array $p) => [...$p, 'km' => (int) round(Cities::distanceKm($p['lat'], $p['lng'], $city['lat'], $city['lng']))])
                 ->sortBy('km')->firstOrFail();
@@ -78,7 +78,7 @@ final class LocationCheck
 
         $home = $profile->residence_country;
         $where = $country ?? $city['country'] ?? null;
-        if ($where && $home && $where !== $home) {
+        if (filled($where) && filled($home) && $where !== $home) {
             return [SkipReason::Distance, "{$label} in {$where}, where you do not live and would not relocate.", null];
         }
 
@@ -91,7 +91,7 @@ final class LocationCheck
         $window = $profile->timezoneWindow();
         $from = data_get($data, 'timezone_requirement.utc_from');
         $to = data_get($data, 'timezone_requirement.utc_to');
-        if (! $window || ! is_numeric($from) || ! is_numeric($to)) {
+        if ($window === null || ! is_numeric($from) || ! is_numeric($to)) {
             return false;
         }
 

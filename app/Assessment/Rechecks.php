@@ -84,7 +84,7 @@ final class Rechecks
             /** @var Collection<int, JobAssessment> $own */
             $own = $checks->get($id, collect());
             $latest = $own->last();
-            if ($latest?->status === AssessmentStatus::Queued || $latest?->isRunning()) {
+            if ($latest?->status === AssessmentStatus::Queued || $latest?->isRunning() === true) {
                 continue;
             }
             $verdict = $own->last(fn (JobAssessment $a) => $a->status === AssessmentStatus::Done);

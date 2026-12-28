@@ -57,7 +57,7 @@ final class FitScore
         }
         $base = (int) round(100 * $earned / $weights);
         $domains = min(self::DOMAIN_MAX, count((array) ($data['domain_overlap'] ?? [])) * self::DOMAIN_POINTS);
-        $cap = $missingMust ? self::MISSING_MUST_CAPS[min(3, $missingMust)] : null;
+        $cap = $missingMust > 0 ? self::MISSING_MUST_CAPS[min(3, $missingMust)] : null;
 
         $score = $base + $domains - $redFlags;
         if ($cap !== null) {
@@ -71,7 +71,13 @@ final class FitScore
     /**
      * The requirements with known values only: unknown importance counts as important, unknown match as none.
      *
-     * @return list<array{text: string, importance: string, category: string, match: string, evidence: string|null}>
+     * @return list<array{
+     *     text: string,
+     *     importance: key-of<self::IMPORTANCE>,
+     *     category: string,
+     *     match: key-of<self::MATCH>,
+     *     evidence: string|null,
+     * }>
      */
     public static function requirements(mixed $items): array
     {

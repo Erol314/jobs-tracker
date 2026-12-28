@@ -64,7 +64,7 @@ class Assessments
     {
         $settings = AppSetting::current();
         $cv = Profile::current()->activeCv;
-        if ($cv && $cv->details === null) {
+        if ($cv !== null && $cv->details === null) {
             ExtractCv::queueIfApi($cv);
         }
         $waiting = JobAssessment::where('status', AssessmentStatus::Waiting)->get();

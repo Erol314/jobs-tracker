@@ -39,24 +39,24 @@ class AssessmentRecorder
             'fit_score' => $data['fit']['score'],
             'data' => $data,
             'profile_hash' => $assessment->profile_hash ?? $profile->verdictHash(),
-            ...($model ? ['model' => $model] : []),
+            ...(filled($model) ? ['model' => $model] : []),
         ]);
 
         $company = $data['company_name'] ?? null;
         $updates = array_filter([
-            'title' => $job->title ? null : ($data['job_title'] ?? null),
-            'location_text' => $job->location_text ? null : ($data['location_text'] ?? null),
-            'company_id' => $job->company_id || ! is_string($company) || blank($company)
+            'title' => filled($job->title) ? null : ($data['job_title'] ?? null),
+            'location_text' => filled($job->location_text) ? null : ($data['location_text'] ?? null),
+            'company_id' => $job->company_id !== null || ! is_string($company) || blank($company)
                 ? null : Company::findOrCreateByName($company)->id,
-        ]);
+        ], filled(...));
         $skip = self::skipReason($eligibility, $data['location']);
-        if ($skip && $job->overridden_at === null && $job->stage !== Stage::Inbox) {
+        if ($skip !== null && $job->overridden_at === null && $job->stage !== Stage::Inbox) {
             StageRules::load()->takeBack($job, $skip); // a rule's move whose reason is gone
         }
         // Only from the Inbox: a job the owner already works on must not vanish because it was checked again.
-        if ($skip && $job->overridden_at === null && $job->stage === Stage::Inbox) {
+        if ($skip !== null && $job->overridden_at === null && $job->stage === Stage::Inbox) {
             $updates['skip_reason'] = $skip;
-        } elseif (! $skip && $job->skip_reason?->fromCheck()) {
+        } elseif ($skip === null && $job->skip_reason?->fromCheck() === true) {
             $updates['skip_reason'] = null;
         }
         $job->update($updates);
@@ -64,10 +64,10 @@ class AssessmentRecorder
 
         $fact = $data['company_fact'] ?? null;
         $company = $job->company;
-        if (is_array($fact) && $company) {
+        if (is_array($fact) && $company !== null) {
             $company->hiringFacts()->create([
                 'country' => $profile->residence_country,
-                'can_hire' => (bool) $fact['can_hire'],
+                'can_hire' => (bool) ($fact['can_hire'] ?? false),
                 'routes' => $fact['routes'] ?? [],
                 'evidence' => $fact['evidence'] ?? null,
                 'job_posting_id' => $job->id,

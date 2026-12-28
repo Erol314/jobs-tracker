@@ -23,7 +23,7 @@ final class Cities
         if ($needle === '') {
             return null;
         }
-        $country = $country ? strtoupper($country) : null;
+        $country = filled($country) ? strtoupper($country) : null;
 
         $alternate = null;
         $file = fopen(resource_path('data/cities.tsv'), 'r');
@@ -31,10 +31,14 @@ final class Cities
             throw new RuntimeException('Cannot read resources/data/cities.tsv.');
         }
         while (($line = fgets($file)) !== false) {
-            if (! str_contains($line, $needle) || ($country && ! str_starts_with($line, $country."\t"))) {
+            if (! str_contains($line, $needle) || ($country !== null && ! str_starts_with($line, $country."\t"))) {
                 continue;
             }
-            [$cc, $lat, $lng, $display, $names] = explode("\t", rtrim($line, "\n"));
+            $fields = explode("\t", rtrim($line, "\n"));
+            if (count($fields) !== 5) {
+                continue; // not a city line
+            }
+            [$cc, $lat, $lng, $display, $names] = $fields;
             $names = explode('|', $names);
             $city = ['name' => $display, 'country' => $cc, 'lat' => (float) $lat, 'lng' => (float) $lng];
             if ($names[0] === $needle) {
