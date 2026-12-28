@@ -18,7 +18,8 @@ return new class extends Migration
         // A list cut short at 250 characters loses its last name, which then just fails to match a country.
         DB::table('job_postings')->where('source', 'himalayas')->where('location_text', 'like', 'Remote (%')
             ->get(['id', 'location_text'])->each(function ($job) {
-                $names = array_map('trim', explode(',', rtrim(substr($job->location_text, 8), ')')));
+                $text = is_string($job->location_text) ? $job->location_text : '';
+                $names = array_map('trim', explode(',', rtrim(substr($text, 8), ')')));
                 DB::table('job_postings')->where('id', $job->id)->update(['allowed_countries' => json_encode($names)]);
             });
     }

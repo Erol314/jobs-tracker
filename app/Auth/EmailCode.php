@@ -151,10 +151,13 @@ class EmailCode
     private function asked(): ?array
     {
         $asked = session($this->sessionKey());
-        if (! is_array($asked) || ! isset($asked['id'], $asked['email'], $asked['at'])) {
+        $id = data_get($asked, 'id');
+        $email = data_get($asked, 'email');
+        $at = data_get($asked, 'at');
+        if (! is_string($id) || ! is_string($email) || ! is_int($at)) {
             return null;
         }
-        $asked = ['id' => (string) $asked['id'], 'email' => (string) $asked['email'], 'at' => (int) $asked['at']];
+        $asked = ['id' => $id, 'email' => $email, 'at' => $at];
 
         return $this->age($asked) < self::MINUTES * 60 ? $asked : null;
     }

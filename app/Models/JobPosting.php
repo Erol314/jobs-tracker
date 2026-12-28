@@ -179,8 +179,16 @@ class JobPosting extends Model
      */
     public function latestVerdict(): HasOne
     {
-        return $this->hasOne(JobAssessment::class)
-            ->ofMany(['id' => 'max'], fn (Builder $q) => $q->where('status', AssessmentStatus::Done));
+        return $this->hasOne(JobAssessment::class)->ofMany(['id' => 'max'], self::finished(...));
+    }
+
+    /**
+     * @param  Builder<JobAssessment>  $q
+     * @return Builder<JobAssessment>
+     */
+    private static function finished(Builder $q): Builder
+    {
+        return $q->where('status', AssessmentStatus::Done);
     }
 
     /** @return HasMany<MailMessage, $this> */

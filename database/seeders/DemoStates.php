@@ -180,7 +180,7 @@ final class DemoStates
             JobAssessment::where('status', AssessmentStatus::Done)->update(['profile_hash' => $profile->verdictHash()]);
         }
         CvVersion::create([
-            'number' => CvVersion::max('number') + 1,
+            'number' => CvVersion::nextNumber(),
             'label' => 'English, with Go',
             'text' => $profile->cv_text."\nAlso: two years of Go, writing payment services.",
         ])->activate();

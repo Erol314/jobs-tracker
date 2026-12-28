@@ -71,7 +71,7 @@ class PageFetcher
 
     /**
      * @param  array<mixed>  $data
-     * @return array<string, mixed>|null
+     * @return array<mixed>|null
      */
     private static function findJobPosting(array $data): ?array
     {
@@ -95,12 +95,13 @@ class PageFetcher
         return is_string($name) && trim($name) !== '' ? trim(html_entity_decode($name)) : null;
     }
 
-    /** @param  array<string, mixed>  $job */
+    /** @param  array<mixed>  $job */
     private static function location(array $job): ?string
     {
         $places = [];
         $locations = $job['jobLocation'] ?? [];
-        $one = isset($locations['address']) || isset($locations['@type']); // one place, or a list of them
+        // one place, or a list of them
+        $one = is_array($locations) && (isset($locations['address']) || isset($locations['@type']));
         foreach ($one ? [$locations] : (array) $locations as $place) {
             $address = is_array($place) ? ($place['address'] ?? null) : null;
             if (is_array($address)) {
