@@ -30,7 +30,7 @@ flowchart LR
     end
 
     subgraph outside ["Outside the app"]
-        boards["Job boards<br/>Himalayas · Remotive<br/>Remote OK · Arbeitnow<br/>4dayweek.io · Jobicy<br/>We Work Remotely<br/>Greenhouse · Ashby"]
+        boards["Job boards<br/>Himalayas · Remotive<br/>Remote OK · Arbeitnow<br/>4dayweek.io · Jobicy<br/>We Work Remotely · HN Who is hiring<br/>Greenhouse · Ashby"]
         gmail["Gmail<br/>read-only"]
         claudeApi["Claude API<br/>your API key"]
         claudeCode["Claude Code<br/>your subscription"]
@@ -89,8 +89,8 @@ flowchart TB
         PG --> ST{"Nothing new, only old jobs,<br/>25 pages or 3 min?"}
         ST -- no --> PG
     end
-    subgraph feed["Whole feed: Remotive · Remote OK · Arbeitnow · 4dayweek.io · Jobicy · We Work Remotely"]
-        F["The board's latest jobs, all trades<br/>(4dayweek.io, Jobicy: engineering only;<br/>We Work Remotely: back-end and full-stack);<br/>Arbeitnow, 4dayweek.io, Jobicy page by page<br/>until jobs seen before, 1 s pause"]
+    subgraph feed["Whole feed: Remotive · Remote OK · Arbeitnow · 4dayweek.io · Jobicy · We Work Remotely · HN Who is hiring"]
+        F["The board's latest jobs, all trades<br/>(4dayweek.io, Jobicy: engineering only;<br/>We Work Remotely: back-end and full-stack;<br/>HN: this month's thread, one post per company);<br/>Arbeitnow, 4dayweek.io, Jobicy page by page<br/>until jobs seen before, 1 s pause"]
     end
     subgraph company["Company by company: Greenhouse · Ashby"]
         CL[("Company list<br/>2,421 / 1,860 by default<br/>+ ones you add")] --> DUE["Pick: yours first,<br/>then read longest ago"]

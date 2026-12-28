@@ -6,6 +6,7 @@ use App\Discovery\Boards\Arbeitnow;
 use App\Discovery\Boards\Ashby;
 use App\Discovery\Boards\FourDayWeek;
 use App\Discovery\Boards\Greenhouse;
+use App\Discovery\Boards\HackerNews;
 use App\Discovery\Boards\Himalayas;
 use App\Discovery\Boards\Jobicy;
 use App\Discovery\Boards\RemoteOk;
@@ -24,6 +25,7 @@ final class Boards
         FourDayWeek::class,
         Jobicy::class,
         WeWorkRemotely::class,
+        HackerNews::class,
         Greenhouse::class,
         Ashby::class,
     ];
