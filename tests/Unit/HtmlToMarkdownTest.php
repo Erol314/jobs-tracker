@@ -44,3 +44,15 @@ it('reads a layout table row by row', function () {
     expect(Html::toMarkdown('<table><tr><th>Salary</th><td>€50k</td></tr><tr><td>Remote</td><td>Yes</td></tr></table>'))
         ->toBe("Salary · €50k\n\nRemote · Yes");
 });
+
+it('makes the first line of a heading the heading, and drops empty ones and empty list items', function () {
+    expect(Html::toMarkdown('<h2><br><strong>About you</strong></h2><h4>&nbsp;</h4><h3>Note<br>Read it all.</h3>'
+        .'<ul><li>PHP</li><li>&nbsp;</li><li>• Vue</li></ul>'))
+        ->toBe("## **About you**\n\n### Note\n\nRead it all.\n\n- PHP\n- Vue");
+});
+
+it('keeps web and mail links, and only the text of any other', function () {
+    expect(Html::toMarkdown('<p><a href="/apply">Apply</a>, <a href="#top">top</a>, '
+        .'<a href="mailto:jobs@acme.test">mail us</a>, <a href="https://acme.test/a b">our page</a></p>'))
+        ->toBe('Apply, top, [mail us](mailto:jobs@acme.test), [our page](https://acme.test/a%20b)');
+});
