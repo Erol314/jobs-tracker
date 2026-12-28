@@ -171,6 +171,63 @@ describe('undo', function () {
     });
 });
 
+describe('a new check that no longer passes the job', function () {
+    /** Runs a check through the recorder, as the queue worker does. */
+    $check = function (JobPosting $job, string $verdict): JobPosting {
+        app(AssessmentRecorder::class)->record(Assessments::queue($job), [
+            'eligibility' => ['verdict' => $verdict, 'reason' => 'x', 'quote' => null], 'fit_score' => 90,
+        ]);
+
+        return $job->fresh();
+    };
+
+    beforeEach(fn () => Queue::fake());
+
+    it('takes back the rule move and skips the job in the Inbox', function () use ($check) {
+        $job = $check(JobPosting::create(['title' => 'Dev', 'description' => 'PHP']), 'eligible');
+        expect($job->stage)->toBe(Stage::ToApply);
+
+        $job = $check($job, 'not_eligible');
+
+        expect($job->stage)->toBe(Stage::Inbox)
+            ->and($job->skip_reason)->toBe(SkipReason::NotEligible)
+            ->and($job->movedByRule())->toBe(StageRule::EligibleFit)
+            ->and($job->events()->latest('id')->first()->body)
+            ->toBe('to_apply → inbox (rule: the new check skips it, not eligible)');
+    });
+
+    it('moves it on again when a later check passes it', function () use ($check) {
+        $job = $check(JobPosting::create(['title' => 'Dev', 'description' => 'PHP']), 'eligible');
+        $check($job, 'not_eligible');
+
+        $job = $check($job, 'eligible');
+
+        expect($job->stage)->toBe(Stage::ToApply)->and($job->skip_reason)->toBeNull();
+    });
+
+    it('leaves a job the owner moved to To apply where it is', function () use ($check) {
+        $job = JobPosting::create(['title' => 'Dev', 'description' => 'PHP']);
+        $job->moveTo(Stage::ToApply);
+
+        $job = $check($job, 'not_eligible');
+
+        expect($job->stage)->toBe(Stage::ToApply)->and($job->skip_reason)->toBeNull();
+    });
+
+    it('lets the owner undo the take-back, which also ends the skip', function () use ($check) {
+        $job = $check(JobPosting::create(['title' => 'Dev', 'description' => 'PHP']), 'eligible');
+        $check($job, 'not_eligible');
+
+        $this->post("/jobs/{$job->id}/undo-move")->assertRedirect();
+
+        $job->refresh();
+        expect($job->stage)->toBe(Stage::ToApply)
+            ->and($job->skip_reason)->toBeNull()
+            ->and($job->overridden_at)->not->toBeNull();
+        expect($check($job, 'not_eligible')->stage)->toBe(Stage::ToApply);
+    });
+});
+
 describe('suggestions on the card', function () {
     it('moves the job when the owner accepts', function () {
         $job = checkedJob('likely', 85);
