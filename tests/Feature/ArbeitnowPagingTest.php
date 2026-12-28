@@ -138,15 +138,16 @@ it('forgets postings seen more than the keeping period ago', function () {
     expect($r['added'])->toBe(1)->and(SeenPosting::count())->toBe(1);
 });
 
-it('leaves out a posting whose JSON does not fit, and keeps reading', function () {
+it('keeps a posting with a broken optional field, and leaves out one with a broken required field', function () {
     $warnings = logWarnings();
-    fakeArbeitnowPages([1 => [arbeitnowJob(1), [...arbeitnowJob(2), 'remote' => 'no'], arbeitnowJob(3)]]);
+    fakeArbeitnowPages([1 => [
+        arbeitnowJob(1), [...arbeitnowJob(2), 'remote' => 'no'], [...arbeitnowJob(3), 'url' => null],
+    ]]);
 
-    $found = (new Arbeitnow)->fetch([]);
-
-    expect(array_map(fn (FoundPosting $p) => $p->externalId, $found))->toBe(['job-1', 'job-3'])
-        ->and($warnings->getArrayCopy())->toHaveCount(1)
-        ->and($warnings[0])->toStartWith('Arbeitnow: posting 1 left out: remote: ');
+    expect(array_map(fn (FoundPosting $p) => $p->externalId, (new Arbeitnow)->fetch([])))->toBe(['job-1', 'job-2'])
+        ->and($warnings->getArrayCopy())->toHaveCount(2)
+        ->and($warnings[0])->toStartWith('Arbeitnow: posting 1: remote ignored: ')
+        ->and($warnings[1])->toStartWith('Arbeitnow: posting 2 left out: url: ');
 });
 
 it('keeps what it found when a later page has no list of jobs', function () {

@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Discovery\BoardJson;
 use Carbon\CarbonImmutable;
 use CuyZ\Valinor\Cache\FileSystemCache;
 use CuyZ\Valinor\Cache\FileWatchingCache;
@@ -25,9 +26,7 @@ class AppServiceProvider extends ServiceProvider
             $builder = (new MapperBuilder)
                 ->allowSuperfluousKeys()
                 // absolute_url fills $absoluteUrl
-                ->registerKeyConverter(
-                    static fn (string $key): string => lcfirst(str_replace('_', '', ucwords($key, '_'))),
-                );
+                ->registerKeyConverter(BoardJson::camel(...));
             if (! $this->app->runningUnitTests()) {
                 // Remembers each class's shape between requests, and notices when a class file changes.
                 $builder = $builder->withCache(

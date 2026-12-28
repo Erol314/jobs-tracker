@@ -93,11 +93,12 @@ it('reads a token from a board URL', function (string $input, ?string $token) {
     ['https://example.com/acme', null],
 ]);
 
-it('leaves out a posting whose JSON does not fit', function () {
+it('keeps a posting with a broken optional field, and leaves out one with a broken required field', function () {
     $warnings = logWarnings();
-    fakeAshby([ashbyJob('a1'), ashbyJob('a2', ['isRemote' => 'yes'])]);
+    fakeAshby([ashbyJob('a1'), ashbyJob('a2', ['isRemote' => 'yes']), ashbyJob('a3', ['title' => null])]);
 
-    expect(array_map(fn (FoundPosting $p) => $p->externalId, (new Ashby)->fetch(['php'])))->toBe(['a1'])
-        ->and($warnings->getArrayCopy())->toHaveCount(1)
-        ->and($warnings[0])->toStartWith('Ashby: posting 1 left out: isRemote: ');
+    expect(array_map(fn (FoundPosting $p) => $p->externalId, (new Ashby)->fetch(['php'])))->toBe(['a1', 'a2'])
+        ->and($warnings->getArrayCopy())->toHaveCount(2)
+        ->and($warnings[0])->toStartWith('Ashby: posting 1: isRemote ignored: ')
+        ->and($warnings[1])->toStartWith('Ashby: posting 2 left out: title: ');
 });

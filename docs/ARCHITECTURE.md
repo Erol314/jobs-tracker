@@ -121,8 +121,9 @@ in its title or tags is checked. A company board is also only as wide as the com
 never seen.
 
 A board's answer is checked against a small typed class per board while it is read
-([Valinor](https://github.com/CuyZ/Valinor)): a posting whose JSON does not fit (a missing title, a date that is not
-a date) is logged with the field and left out, and the rest of the board is still read. An answer without a list of
+([Valinor](https://github.com/CuyZ/Valinor)). A broken optional field (tags, a date that is not a date) is dropped
+and logged, and the posting is kept without it; a broken required field (id, title, link) leaves the posting out,
+also logged. Either way the rest of the board is still read. An answer without a list of
 postings counts as a failed read. From there on the code works with typed objects, not `array<string, mixed>`.
 
 Descriptions are stored as text, so Claude and the board search read them as they are. Boards send HTML, which is

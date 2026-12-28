@@ -103,11 +103,12 @@ it('reads the token from a board address', function (string $input, ?string $tok
     ['https://example.com/acme', null],
 ]);
 
-it('leaves out a posting whose JSON does not fit', function () {
+it('keeps a posting with a broken optional field, and leaves out one with a broken required field', function () {
     $warnings = logWarnings();
-    fakeLever([leverJob('l1'), leverJob('l2', ['createdAt' => 'yesterday'])]);
+    fakeLever([leverJob('l1'), leverJob('l2', ['createdAt' => 'yesterday']), leverJob('l3', ['hostedUrl' => 7])]);
 
-    expect(array_map(fn (FoundPosting $p) => $p->externalId, (new Lever)->fetch(['php'])))->toBe(['l1'])
-        ->and($warnings->getArrayCopy())->toHaveCount(1)
-        ->and($warnings[0])->toStartWith('Lever: posting 1 left out: createdAt: ');
+    expect(array_map(fn (FoundPosting $p) => $p->externalId, (new Lever)->fetch(['php'])))->toBe(['l1', 'l2'])
+        ->and($warnings->getArrayCopy())->toHaveCount(2)
+        ->and($warnings[0])->toStartWith('Lever: posting 1: createdAt ignored: ')
+        ->and($warnings[1])->toStartWith('Lever: posting 2 left out: hostedUrl: ');
 });

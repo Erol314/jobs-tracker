@@ -100,15 +100,16 @@ it('keeps what it read when a later page is refused, and fails when the first on
     expect(fn () => (new Jobicy)->fetchPages(fn () => false))->toThrow(RuntimeException::class, 'Jobicy refused');
 });
 
-it('leaves out a posting whose JSON does not fit, and keeps reading', function () {
+it('keeps a posting with a broken optional field, and leaves out one with a broken required field', function () {
     $warnings = logWarnings();
-    fakeJobicyPages([1 => [jobicyJob(1), [...jobicyJob(2), 'jobIndustry' => 'IT'], jobicyJob(3)]]);
+    fakeJobicyPages([1 => [
+        jobicyJob(1), [...jobicyJob(2), 'jobIndustry' => 'IT'], [...jobicyJob(3), 'jobTitle' => null],
+    ]]);
 
-    $found = (new Jobicy)->fetch([]);
-
-    expect(array_map(fn (FoundPosting $p) => $p->externalId, $found))->toBe(['1', '3'])
-        ->and($warnings->getArrayCopy())->toHaveCount(1)
-        ->and($warnings[0])->toStartWith('Jobicy: posting 1 left out: jobIndustry: ');
+    expect(array_map(fn (FoundPosting $p) => $p->externalId, (new Jobicy)->fetch([])))->toBe(['1', '2'])
+        ->and($warnings->getArrayCopy())->toHaveCount(2)
+        ->and($warnings[0])->toStartWith('Jobicy: posting 1: jobIndustry ignored: ')
+        ->and($warnings[1])->toStartWith('Jobicy: posting 2 left out: jobTitle: ');
 });
 
 it('keeps what it found when a later page has no list of jobs', function () {

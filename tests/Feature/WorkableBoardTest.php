@@ -94,11 +94,14 @@ it('reads the token from a board address', function (string $input, ?string $tok
     ['https://example.com/acme', null],
 ]);
 
-it('leaves out a posting whose JSON does not fit', function () {
+it('keeps a posting with a broken optional field, and leaves out one with a broken required field', function () {
     $warnings = logWarnings();
-    fakeWorkable([workableJob('AB12'), workableJob('CD34', ['locations' => 'Belgrade'])]);
+    fakeWorkable([
+        workableJob('AB12'), workableJob('CD34', ['locations' => 'Belgrade']), workableJob('EF56', ['title' => []]),
+    ]);
 
-    expect(array_map(fn (FoundPosting $p) => $p->externalId, (new Workable)->fetch(['php'])))->toBe(['AB12'])
-        ->and($warnings->getArrayCopy())->toHaveCount(1)
-        ->and($warnings[0])->toStartWith('Workable: posting 1 left out: locations: ');
+    expect(array_map(fn (FoundPosting $p) => $p->externalId, (new Workable)->fetch(['php'])))->toBe(['AB12', 'CD34'])
+        ->and($warnings->getArrayCopy())->toHaveCount(2)
+        ->and($warnings[0])->toStartWith('Workable: posting 1: locations ignored: ')
+        ->and($warnings[1])->toStartWith('Workable: posting 2 left out: title: ');
 });
