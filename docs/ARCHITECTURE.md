@@ -405,6 +405,16 @@ erDiagram
 `ats_companies` is the list of company boards Greenhouse and Ashby are read from. It is linked to nothing: a job
 found there is stored like any other, under its board, and matched to `companies` by name.
 
+`job_search` is the full-text index for board search: an SQLite FTS5 table (trigram tokenizer, so any part of a word,
+without regard to case or accents) with one row per job, its rowid the job's id, holding the title, company name,
+location and description. Triggers on `job_postings` and on company names keep it in step; nothing in the app writes
+to it. The board filters its cards in the browser ([`boardSearch.ts`](../resources/js/lib/boardSearch.ts)). Plain
+words of three or more letters also go to `GET /board/search`
+([`BoardSearchController`](../app/Http/Controllers/BoardSearchController.php)), which returns the board jobs holding
+all of them, each with a piece of its description; those jobs count as matching those words, and the card shows the
+piece when the word is not in its title, company or location. Negated words and `key:value` clauses are checked only
+in the browser, so `company:acme` never matches a description that names Acme.
+
 Tables from the Laravel starter kit (users, passkeys, cache, queue) are left out.
 
 ## Design decisions
