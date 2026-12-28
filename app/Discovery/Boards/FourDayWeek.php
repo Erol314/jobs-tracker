@@ -2,8 +2,10 @@
 
 namespace App\Discovery\Boards;
 
+use App\Discovery\BoardJson;
 use App\Discovery\FoundPosting;
 use App\Discovery\Http;
+use App\Discovery\Json\FourDayWeekJob;
 use App\Discovery\PagedBoard;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -78,7 +80,7 @@ class FourDayWeek implements PagedBoard
             $unseen = 0;
             $recent = 0;
             $settled = true; // every job on the page is older than LATE_DAYS
-            foreach ($response->json('data') ?? [] as $j) {
+            foreach (BoardJson::items($this->name(), FourDayWeekJob::class, $response->json('data')) as $j) {
                 $posting = $this->posting($j);
                 if (! isset($found[$posting->externalId]) && ! $seen($posting->externalId)) {
                     $unseen++;
@@ -91,7 +93,7 @@ class FourDayWeek implements PagedBoard
                     $settled = false;
                 }
             }
-            if (($unseen === 0 && $settled) || $recent === 0 || ! $response->json('has_more')) {
+            if (($unseen === 0 && $settled) || $recent === 0 || $response->json('has_more') !== true) {
                 break;
             }
         }
@@ -114,7 +116,12 @@ class FourDayWeek implements PagedBoard
                 );
             }
 
-            return $response->throw();
+            $data = $response->throw()->json('data');
+            if (! is_array($data) || ! array_is_list($data)) {
+                throw new RuntimeException('4dayweek.io answered without a list of jobs.');
+            }
+
+            return $response;
         } catch (Throwable $e) {
             if ($page === 1) {
                 throw $e;
@@ -124,33 +131,32 @@ class FourDayWeek implements PagedBoard
         }
     }
 
-    /** @param  array<string, mixed>  $j */
-    private function posting(array $j): FoundPosting
+    private function posting(FourDayWeekJob $j): FoundPosting
     {
         // Where a remote hire may live: the remote entries (a job can also list offices), country or else region.
         $where = [];
-        foreach ($j['locations'] ?? [] as $l) {
-            $place = (string) ($l['country'] ?? $l['region'] ?? $l['continent'] ?? '');
-            $remote = ($l['work_arrangement'] ?? 'remote') === 'remote';
+        foreach ($j->locations as $l) {
+            $place = $l['country'] ?? $l['region'] ?? $l['continent'] ?? '';
+            $remote = ($l['workArrangement'] ?? 'remote') === 'remote';
             if ($remote && $place !== '' && ! in_array($place, $where, true)) {
                 $where[] = $place;
             }
         }
-        $worldwide = ($j['company']['hires_worldwide'] ?? false) === true;
+        $worldwide = ($j->company['hiresWorldwide'] ?? false) === true;
 
         return new FoundPosting(
-            externalId: $j['id'],
-            url: $j['url'],
-            title: $j['title'],
-            company: $j['company']['name'] ?? null,
+            externalId: $j->id,
+            url: $j->url,
+            title: $j->title,
+            company: $j->company['name'] ?? null,
             location: 'Remote'.match (true) {
                 $worldwide => ', worldwide',
                 $where !== [] => ' ('.implode(', ', $where).')',
                 default => '',
             },
-            description: (string) ($j['description'] ?? ''), // already Markdown
-            postedAt: isset($j['posted_at']) ? CarbonImmutable::parse($j['posted_at']) : null,
-            tags: array_values(array_filter([$j['role'] ?? null, ...array_column($j['stack'] ?? [], 'name')])),
+            description: $j->description ?? '', // already Markdown
+            postedAt: $j->postedAt !== null ? CarbonImmutable::parse($j->postedAt) : null,
+            tags: array_values(array_filter([$j->role, ...array_map(fn (array $t) => $t['name'] ?? null, $j->stack)])),
             allowedCountries: $worldwide || $where === [] ? null : $where,
             workplace: 'remote',
         );

@@ -2,11 +2,14 @@
 
 use App\Discovery\Boards\FourDayWeek;
 use App\Discovery\Discovery;
+use App\Discovery\FoundPosting;
 use App\Models\JobBoard;
 use App\Models\JobPosting;
 use App\Models\Profile;
 use Illuminate\Http\Client\Factory;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
 
@@ -135,4 +138,24 @@ it('keeps what it read when a later page is refused, and fails when the first on
     Http::fake(['4dayweek.io/*' => Http::response(['error' => 'rate limited'], 429)]);
     expect(fn () => (new FourDayWeek)->fetchPages(fn () => false))
         ->toThrow(RuntimeException::class, '4dayweek.io refused');
+});
+
+it('leaves out a posting whose JSON does not fit, and keeps reading', function () {
+    $warnings = [];
+    Log::listen(function (MessageLogged $e) use (&$warnings) {
+        $warnings[] = $e->message;
+    });
+    fakeFourDayWeekPages([1 => [fourDayWeekJob(1), [...fourDayWeekJob(2), 'stack' => 'Python'], fourDayWeekJob(3)]]);
+
+    $found = (new FourDayWeek)->fetch([]);
+
+    expect(array_map(fn (FoundPosting $p) => $p->externalId, $found))->toBe(['uuid-1', 'uuid-3'])
+        ->and($warnings)->toHaveCount(1)
+        ->and($warnings[0])->toStartWith('4dayweek.io: posting 1 left out: stack: ');
+});
+
+it('keeps what it found when a later page has no list of jobs', function () {
+    fakeFourDayWeekPages([1 => fourDayWeekPage(1), 2 => 'oops']);
+
+    expect((new FourDayWeek)->fetch([]))->toHaveCount(5);
 });
