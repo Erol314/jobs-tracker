@@ -19,6 +19,17 @@ class AuthenticationTest extends TestCase
         $response->assertOk();
     }
 
+    public function test_a_login_with_an_email_that_is_not_text_is_refused_not_a_server_error()
+    {
+        $response = $this->post(route('login.store'), [
+            'email' => ['owner@example.com'],
+            'password' => 'password',
+        ]);
+
+        $response->assertSessionHasErrors('email');
+        $this->assertGuest();
+    }
+
     public function test_users_can_authenticate_using_the_login_screen()
     {
         $user = User::factory()->create();
