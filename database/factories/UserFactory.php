@@ -22,6 +22,7 @@ class UserFactory extends Factory
      *
      * @return array<model-property<User>, mixed>
      */
+    #[\Override]
     public function definition(): array
     {
         return [

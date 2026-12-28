@@ -22,6 +22,7 @@ class CvVersion extends Model
 {
     protected $guarded = ['id'];
 
+    #[\Override]
     protected function casts(): array
     {
         return ['skills' => 'array', 'details' => 'array', 'keyword_suggestions' => 'array'];
@@ -60,6 +61,7 @@ class CvVersion extends Model
     }
 
     /** Keeps the profile's copy of the text in step after the text of the active version was corrected. */
+    #[\Override]
     protected static function booted(): void
     {
         static::updated(function (self $v) {

@@ -30,6 +30,7 @@ class Profile extends Model
 
     public const DEFAULT_RADIUS_KM = 30;
 
+    #[\Override]
     protected function casts(): array
     {
         return [

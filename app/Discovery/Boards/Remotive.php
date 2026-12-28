@@ -14,21 +14,25 @@ use Closure;
 /** remotive.com: a small remote-jobs feed, 24 h delayed. Its terms ask for at most 4 requests a day. */
 class Remotive implements Board
 {
+    #[\Override]
     public function key(): string
     {
         return 'remotive';
     }
 
+    #[\Override]
     public function name(): string
     {
         return 'Remotive';
     }
 
+    #[\Override]
     public function homepage(): string
     {
         return 'https://remotive.com';
     }
 
+    #[\Override]
     public function fetch(array $keywords, ?Closure $progress = null): array
     {
         $progress?->__invoke('Downloading the Remotive feed', 0);

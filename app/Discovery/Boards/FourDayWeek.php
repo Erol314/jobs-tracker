@@ -29,26 +29,31 @@ class FourDayWeek implements PagedBoard
 
     public const LATE_DAYS = 2;
 
+    #[\Override]
     public function key(): string
     {
         return 'fourdayweek';
     }
 
+    #[\Override]
     public function name(): string
     {
         return '4dayweek.io';
     }
 
+    #[\Override]
     public function homepage(): string
     {
         return 'https://4dayweek.io';
     }
 
+    #[\Override]
     public function fetch(array $keywords, ?Closure $progress = null): array
     {
         return $this->fetchPages(fn () => false, $progress)['postings'];
     }
 
+    #[\Override]
     public function fetchPages(Closure $seen, ?Closure $progress = null): array
     {
         $page = 1;

@@ -23,21 +23,25 @@ class WeWorkRemotely implements Board
 {
     public const FEEDS = ['remote-back-end-programming-jobs', 'remote-full-stack-programming-jobs'];
 
+    #[\Override]
     public function key(): string
     {
         return 'weworkremotely';
     }
 
+    #[\Override]
     public function name(): string
     {
         return 'We Work Remotely';
     }
 
+    #[\Override]
     public function homepage(): string
     {
         return 'https://weworkremotely.com';
     }
 
+    #[\Override]
     public function fetch(array $keywords, ?Closure $progress = null): array
     {
         $found = [];

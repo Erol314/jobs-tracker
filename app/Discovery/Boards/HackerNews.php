@@ -35,21 +35,25 @@ class HackerNews implements Board
 
     private const NOT_PLACE = '/^(full|part)[- ]?time|^contract|^freelance|^intern|[$€£]|\d\s*k\b/i';
 
+    #[\Override]
     public function key(): string
     {
         return 'hackernews';
     }
 
+    #[\Override]
     public function name(): string
     {
         return 'HN: Who is hiring?';
     }
 
+    #[\Override]
     public function homepage(): string
     {
         return 'https://news.ycombinator.com/submitted?id=whoishiring';
     }
 
+    #[\Override]
     public function fetch(array $keywords, ?Closure $progress = null): array
     {
         $progress?->__invoke('Finding this month’s “Who is hiring?” thread', 0);

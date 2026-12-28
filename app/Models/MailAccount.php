@@ -17,6 +17,7 @@ class MailAccount extends Model
 
     protected $hidden = ['refresh_token', 'access_token'];
 
+    #[\Override]
     protected function casts(): array
     {
         return [

@@ -21,6 +21,7 @@ class JobBoard extends Model
 
     protected $attributes = ['enabled' => true, 'status' => self::IDLE];
 
+    #[\Override]
     protected function casts(): array
     {
         return [

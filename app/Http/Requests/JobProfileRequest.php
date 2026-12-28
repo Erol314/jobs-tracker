@@ -22,6 +22,7 @@ class JobProfileRequest extends FormRequest
     /** @var array{name: string, country: string, lat: float, lng: float}|null the home city, once found */
     private ?array $homeCity = null;
 
+    #[\Override]
     protected function prepareForValidation(): void
     {
         $data = [];

@@ -22,31 +22,37 @@ class Ashby extends CompanyBoard
 {
     private const WORKPLACES = ['Remote' => 'remote', 'Hybrid' => 'hybrid', 'OnSite' => 'onsite'];
 
+    #[\Override]
     public function key(): string
     {
         return 'ashby';
     }
 
+    #[\Override]
     public function name(): string
     {
         return 'Ashby';
     }
 
+    #[\Override]
     public function homepage(): string
     {
         return 'https://www.ashbyhq.com';
     }
 
+    #[\Override]
     protected function endpoint(string $token): string
     {
         return 'https://api.ashbyhq.com/posting-api/job-board/'.rawurlencode($token);
     }
 
+    #[\Override]
     public function publicUrl(string $token): string
     {
         return 'https://jobs.ashbyhq.com/'.rawurlencode($token);
     }
 
+    #[\Override]
     public static function tokenFromInput(string $input): ?string
     {
         $input = trim($input);
@@ -67,6 +73,7 @@ class Ashby extends CompanyBoard
         return is_string($token) && preg_match('/^[A-Za-z0-9._ -]+$/', $token) ? $token : null;
     }
 
+    #[\Override]
     protected function postings(array $json, AtsCompany $company): array
     {
         $postings = [];

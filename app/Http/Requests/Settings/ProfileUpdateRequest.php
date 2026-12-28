@@ -15,6 +15,7 @@ class ProfileUpdateRequest extends FormRequest
     /**
      * Prepare the data for validation.
      */
+    #[\Override]
     protected function prepareForValidation(): void
     {
         $email = $this->input('email');

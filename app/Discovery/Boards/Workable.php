@@ -29,31 +29,37 @@ class Workable extends CompanyBoard
     /** Pages of the jobs API read for one company's work modes. */
     private const MAX_MODE_PAGES = 5;
 
+    #[\Override]
     public function key(): string
     {
         return 'workable';
     }
 
+    #[\Override]
     public function name(): string
     {
         return 'Workable';
     }
 
+    #[\Override]
     public function homepage(): string
     {
         return 'https://www.workable.com';
     }
 
+    #[\Override]
     protected function endpoint(string $token): string
     {
         return 'https://apply.workable.com/api/v1/widget/accounts/'.rawurlencode($token).'?details=true';
     }
 
+    #[\Override]
     public function publicUrl(string $token): string
     {
         return 'https://apply.workable.com/'.rawurlencode($token).'/';
     }
 
+    #[\Override]
     protected function companyName(array $json): ?string
     {
         $name = $json['name'] ?? null;
@@ -61,6 +67,7 @@ class Workable extends CompanyBoard
         return is_string($name) && trim($name) !== '' ? trim($name) : null;
     }
 
+    #[\Override]
     public static function tokenFromInput(string $input): ?string
     {
         $input = trim($input);
@@ -86,6 +93,7 @@ class Workable extends CompanyBoard
         return is_string($token) && preg_match('/^[A-Za-z0-9._-]+$/', $token) ? $token : null;
     }
 
+    #[\Override]
     protected function postings(array $json, AtsCompany $company): array
     {
         $jobs = BoardJson::items($this->name(), WorkableJob::class, $json['jobs'] ?? null);

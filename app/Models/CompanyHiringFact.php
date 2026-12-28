@@ -9,6 +9,7 @@ class CompanyHiringFact extends Model
 {
     protected $guarded = ['id'];
 
+    #[\Override]
     protected function casts(): array
     {
         return ['can_hire' => 'boolean', 'routes' => 'array', 'learned_at' => 'datetime'];

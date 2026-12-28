@@ -64,6 +64,7 @@ class ListWaitingReplies extends Tool
         return Response::text(implode("\n\n---\n\n", $parts));
     }
 
+    #[\Override]
     public function schema(JsonSchema $schema): array
     {
         return ['limit' => $schema->integer()->description('How many replies to return, 1-25. Default 10.')];

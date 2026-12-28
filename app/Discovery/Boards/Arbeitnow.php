@@ -27,26 +27,31 @@ class Arbeitnow implements PagedBoard
 
     public const MAX_AGE_DAYS = 14;
 
+    #[\Override]
     public function key(): string
     {
         return 'arbeitnow';
     }
 
+    #[\Override]
     public function name(): string
     {
         return 'Arbeitnow';
     }
 
+    #[\Override]
     public function homepage(): string
     {
         return 'https://www.arbeitnow.com';
     }
 
+    #[\Override]
     public function fetch(array $keywords, ?Closure $progress = null): array
     {
         return $this->fetchPages(fn () => false, $progress)['postings'];
     }
 
+    #[\Override]
     public function fetchPages(Closure $seen, ?Closure $progress = null): array
     {
         return (new PagedFeed($this->name(), self::MAX_PAGES))->read(

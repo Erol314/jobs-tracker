@@ -87,6 +87,7 @@ abstract class CompanyBoard implements Board
             : ['status' => 'unreachable', 'name' => null];
     }
 
+    #[\Override]
     public function fetch(array $keywords, ?Closure $progress = null): array
     {
         $this->keywords = $keywords;

@@ -47,6 +47,7 @@ class ListWaitingJobs extends Tool
             ."\n\n".($rest > 0 ? "{$rest} more waiting after these." : 'These are all the waiting jobs.'));
     }
 
+    #[\Override]
     public function schema(JsonSchema $schema): array
     {
         return [

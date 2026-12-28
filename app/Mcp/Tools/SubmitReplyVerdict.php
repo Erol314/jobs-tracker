@@ -46,6 +46,7 @@ class SubmitReplyVerdict extends Tool
         return Response::text("Saved: {$saved}. {$left} reply(ies) still waiting.");
     }
 
+    #[\Override]
     public function schema(JsonSchema $schema): array
     {
         return [
@@ -57,6 +58,7 @@ class SubmitReplyVerdict extends Tool
     }
 
     /** job_id may be null, which the schema builder cannot express. */
+    #[\Override]
     public function toArray(): array
     {
         $tool = parent::toArray();

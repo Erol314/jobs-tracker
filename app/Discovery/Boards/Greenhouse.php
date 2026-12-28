@@ -22,21 +22,25 @@ use Throwable;
  */
 class Greenhouse extends CompanyBoard
 {
+    #[\Override]
     public function key(): string
     {
         return 'greenhouse';
     }
 
+    #[\Override]
     public function name(): string
     {
         return 'Greenhouse';
     }
 
+    #[\Override]
     public function homepage(): string
     {
         return 'https://www.greenhouse.com/job-board';
     }
 
+    #[\Override]
     protected function endpoint(string $token): string
     {
         return 'https://boards-api.greenhouse.io/v1/boards/'.rawurlencode($token).'/jobs';
@@ -48,11 +52,13 @@ class Greenhouse extends CompanyBoard
         return $this->endpoint($token).'/'.rawurlencode($id);
     }
 
+    #[\Override]
     public function publicUrl(string $token): string
     {
         return 'https://job-boards.greenhouse.io/'.rawurlencode($token);
     }
 
+    #[\Override]
     protected function companyName(array $json): ?string
     {
         $first = data_get($json, 'jobs.0');
@@ -62,6 +68,7 @@ class Greenhouse extends CompanyBoard
         return $name !== '' ? $name : null;
     }
 
+    #[\Override]
     public static function tokenFromInput(string $input): ?string
     {
         $input = trim($input);
@@ -84,6 +91,7 @@ class Greenhouse extends CompanyBoard
         return is_string($token) && preg_match('/^[A-Za-z0-9._-]+$/', $token) ? $token : null;
     }
 
+    #[\Override]
     protected function postings(array $json, AtsCompany $company): array
     {
         $oldest = CarbonImmutable::now()->subDays(self::MAX_AGE_DAYS);

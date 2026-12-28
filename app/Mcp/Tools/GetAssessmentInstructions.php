@@ -34,6 +34,7 @@ class GetAssessmentInstructions extends Tool
             .json_encode(AssessmentSchema::schema(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
     }
 
+    #[\Override]
     public function schema(JsonSchema $schema): array
     {
         return [];

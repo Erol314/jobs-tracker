@@ -34,6 +34,7 @@ class SaveCvDetails extends Tool
             .count($d['domains'] ?? []).' domains.');
     }
 
+    #[\Override]
     public function schema(JsonSchema $schema): array
     {
         return [
@@ -43,6 +44,7 @@ class SaveCvDetails extends Tool
     }
 
     /** Publish the exact answer schema (nullable unions included), which the schema builder cannot express. */
+    #[\Override]
     public function toArray(): array
     {
         $tool = parent::toArray();

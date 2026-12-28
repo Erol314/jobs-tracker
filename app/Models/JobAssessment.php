@@ -15,6 +15,7 @@ class JobAssessment extends Model
 {
     protected $guarded = ['id'];
 
+    #[\Override]
     protected function casts(): array
     {
         return [

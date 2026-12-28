@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 /** @extends Factory<MailMessage> */
 class MailMessageFactory extends Factory
 {
+    #[\Override]
     public function definition(): array
     {
         return [

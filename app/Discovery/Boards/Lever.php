@@ -21,16 +21,19 @@ class Lever extends CompanyBoard
     private const WORKPLACES = ['remote' => 'remote', 'hybrid' => 'hybrid', 'onsite' => 'onsite',
         'on-site' => 'onsite'];
 
+    #[\Override]
     public function key(): string
     {
         return 'lever';
     }
 
+    #[\Override]
     public function name(): string
     {
         return 'Lever';
     }
 
+    #[\Override]
     public function homepage(): string
     {
         return 'https://www.lever.co';
@@ -38,6 +41,7 @@ class Lever extends CompanyBoard
 
     private const EU = 'eu:';
 
+    #[\Override]
     protected function endpoint(string $token): string
     {
         [$host, $name] = $this->split($token);
@@ -45,6 +49,7 @@ class Lever extends CompanyBoard
         return "https://api.{$host}/v0/postings/".rawurlencode($name).'?mode=json';
     }
 
+    #[\Override]
     public function publicUrl(string $token): string
     {
         [$host, $name] = $this->split($token);
@@ -60,6 +65,7 @@ class Lever extends CompanyBoard
             : ['lever.co', $token];
     }
 
+    #[\Override]
     public static function tokenFromInput(string $input): ?string
     {
         $input = trim($input);
@@ -83,6 +89,7 @@ class Lever extends CompanyBoard
         return str_contains($host, '.eu.') ? self::EU.$token : $token;
     }
 
+    #[\Override]
     protected function postings(array $json, AtsCompany $company): array
     {
         $postings = [];
