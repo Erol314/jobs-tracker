@@ -22,7 +22,7 @@ class WriteCoverLetters extends Prompt
      */
     public static function text(?array $ids = null): string
     {
-        $list = $ids
+        $list = ($ids ?? []) !== []
             ? 'Call list-waiting-cover-letters with cover_letter_ids '.json_encode($ids).': write only those letters.'
             : 'Call list-waiting-cover-letters.';
 

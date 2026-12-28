@@ -32,7 +32,7 @@ class SubmitCoverLetter extends Tool
 
         $id = $request->integer('cover_letter_id');
         $letter = CoverLetter::whereKey($id)->first();
-        if (! $letter || $letter->status !== AssessmentStatus::Waiting) {
+        if ($letter === null || $letter->status !== AssessmentStatus::Waiting) {
             return Response::error("Cover letter {$id} is not waiting. "
                 .'Call list-waiting-cover-letters for the current ones.');
         }

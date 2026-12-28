@@ -158,7 +158,7 @@ class SyncMailbox implements ShouldBeUnique, ShouldQueue
         $text = mb_strtolower(implode(' ', [$message->fromName, $message->fromEmail, $message->subject, $message->snippet]));
         // The sender's domain names the company too: mail.synmatch.app → "synmatch", which starts "Synmatch AI".
         $parts = explode('.', mb_strtolower((string) str($message->fromEmail)->after('@')));
-        $label = count($parts) >= 2 ? str_replace('-', '', $parts[count($parts) - 2]) : '';
+        $label = str_replace('-', '', $parts[count($parts) - 2] ?? ''); // none for a bare name
         $byCompany = $jobs->groupBy(fn (JobPosting $job) => mb_strtolower(MailSearch::cleanName((string) $job->company?->name)));
         $named = $byCompany->filter(fn (Collection $group, string $name) => $name !== ''
             && (str_contains($text, $name) || (mb_strlen($label) >= 4 && str_starts_with(str_replace([' ', '.', '-'], '', $name), $label))));

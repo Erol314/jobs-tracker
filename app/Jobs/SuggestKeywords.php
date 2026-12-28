@@ -33,7 +33,7 @@ class SuggestKeywords implements ShouldQueue
     {
         $version = CvVersion::find($this->cvVersionId);
         $settings = AppSetting::current();
-        if (! $version || $version->details === null || blank($settings->claude_api_key)) {
+        if ($version === null || $version->details === null || blank($settings->claude_api_key)) {
             return;
         }
         $result = $gateway->structured($settings->claude_api_key, $settings->default_model, 'low',

@@ -17,14 +17,14 @@ class SaveCvDetails extends Tool
 
     public function handle(Request $request): Response
     {
-        $input = $request->validate([
+        $request->validate([
             'cv_version_id' => ['required', 'integer', 'exists:cv_versions,id'],
             'cv' => ['required', 'array'],
             'cv.skills' => ['required', 'array', 'min:1'],
         ]);
 
         // validate() keeps only the checked keys; normalize() checks every one of them instead.
-        $version = CvVersion::whereKey($input['cv_version_id'])->firstOrFail();
+        $version = CvVersion::whereKey($request->integer('cv_version_id'))->firstOrFail();
         $version = CvExtraction::save($version, $request->array('cv'));
         $d = $version->details;
         $skills = array_column($d['skills'] ?? [], 'name');

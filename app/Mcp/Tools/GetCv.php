@@ -20,7 +20,7 @@ class GetCv extends Tool
     {
         $profile = Profile::current();
         $cv = $profile->activeCv;
-        if (! $cv) {
+        if ($cv === null) {
             return Response::error('No CV yet: the owner must upload one on the CV page of the app first.');
         }
 

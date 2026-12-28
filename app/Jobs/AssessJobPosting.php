@@ -34,7 +34,7 @@ class AssessJobPosting implements ShouldQueue
     public function handle(ClaudeGateway $gateway): void
     {
         $assessment = JobAssessment::with('jobPosting.company')->find($this->assessmentId);
-        if (! $assessment) {
+        if ($assessment === null) {
             return;
         }
         $settings = AppSetting::current();
@@ -87,7 +87,7 @@ class AssessJobPosting implements ShouldQueue
     public function failed(?Throwable $e): void
     {
         $assessment = JobAssessment::find($this->assessmentId);
-        if ($assessment && $assessment->status === AssessmentStatus::Queued) {
+        if ($assessment !== null && $assessment->status === AssessmentStatus::Queued) {
             $this->markFailed($assessment, 'The check stopped unexpectedly: '.ClaudeError::explain($e));
         }
     }

@@ -22,11 +22,11 @@ class CheckJobs extends Prompt
      */
     public static function text(?array $assessmentIds = null): string
     {
-        $only = $assessmentIds ? json_encode($assessmentIds) : null;
-        $list = $only
+        $only = ($assessmentIds ?? []) !== [] ? json_encode($assessmentIds, JSON_THROW_ON_ERROR) : null;
+        $list = $only !== null
             ? "Call list-waiting-jobs with assessment_ids {$only}: check only those jobs, not any other waiting job."
             : 'Call list-waiting-jobs.';
-        $repeat = $only
+        $repeat = $only !== null
             ? '4. Stop when none of those jobs is listed as waiting any more.'
             : '4. Repeat steps 2-3 until no jobs are waiting.';
 

@@ -65,7 +65,9 @@ class Profile extends Model
     /** @return list<string> ISO codes the owner can work from: where they live, and where they would relocate. */
     public function workCountries(): array
     {
-        return array_values(array_unique(array_filter([$this->residence_country, ...($this->relocation_countries ?? [])])));
+        $countries = [$this->residence_country, ...($this->relocation_countries ?? [])];
+
+        return array_values(array_unique(array_filter($countries, filled(...))));
     }
 
     /**
@@ -92,8 +94,8 @@ class Profile extends Model
      */
     public function timezoneWindow(): ?array
     {
-        $center = $this->tz_window_center ?: $this->timezone;
-        if ($this->tz_window_hours === null || ! $center) {
+        $center = filled($this->tz_window_center) ? $this->tz_window_center : $this->timezone;
+        if ($this->tz_window_hours === null || blank($center)) {
             return null;
         }
         $offset = (new DateTimeZone($center))->getOffset(now()) / 3600;

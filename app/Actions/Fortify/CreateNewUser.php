@@ -15,20 +15,20 @@ class CreateNewUser implements CreatesNewUsers
     /**
      * Validate and create a newly registered user.
      *
-     * @param  array<string, string>  $input
+     * @param  array<mixed>  $input  the form, as sent
      */
     #[\Override]
     public function create(array $input): User
     {
-        Validator::make($input, [
+        $valid = Validator::make($input, [
             ...$this->profileRules(),
             'password' => $this->passwordRules(),
-        ])->validate();
+        ])->safe();
 
         return User::create([
-            'name' => $input['name'],
-            'email' => $input['email'],
-            'password' => $input['password'],
+            'name' => $valid->string('name')->value(),
+            'email' => $valid->string('email')->value(),
+            'password' => $valid->string('password')->value(),
         ]);
     }
 }

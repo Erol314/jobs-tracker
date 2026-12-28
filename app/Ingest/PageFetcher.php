@@ -57,11 +57,11 @@ class PageFetcher
             if (mb_strlen($description) < self::MIN_STRUCTURED) {
                 continue;
             }
-            $facts = array_filter([self::name($job['hiringOrganization'] ?? null), self::location($job)]);
+            $facts = array_filter([self::name($job['hiringOrganization'] ?? null), self::location($job)], filled(...));
             $head = array_filter([
                 is_string($job['title'] ?? null) ? '## '.Html::escape(trim(html_entity_decode($job['title']))) : null,
-                $facts ? Html::escape(implode(' · ', $facts)) : null,
-            ]);
+                $facts !== [] ? Html::escape(implode(' · ', $facts)) : null,
+            ], filled(...));
 
             return implode("\n\n", [...$head, $description]);
         }
@@ -80,7 +80,7 @@ class PageFetcher
             return $data;
         }
         foreach ($data as $value) { // a list of things, or an @graph
-            if (is_array($value) && $found = self::findJobPosting($value)) {
+            if (is_array($value) && ($found = self::findJobPosting($value)) !== null) {
                 return $found;
             }
         }
@@ -112,12 +112,12 @@ class PageFetcher
                 ], fn ($v) => is_string($v) && trim($v) !== ''));
             }
         }
-        $places = array_values(array_unique(array_filter($places)));
+        $places = array_values(array_unique(array_filter($places, filled(...))));
         if (($job['jobLocationType'] ?? null) === 'TELECOMMUTE') {
             array_unshift($places, 'Remote');
         }
 
-        return $places ? implode('; ', $places) : null;
+        return $places !== [] ? implode('; ', $places) : null;
     }
 
     /**

@@ -14,16 +14,16 @@ class ResetUserPassword implements ResetsUserPasswords
     /**
      * Validate and reset the user's forgotten password.
      *
-     * @param  array<string, string>  $input
+     * @param  array<mixed>  $input  the form, as sent
      */
     public function reset(User $user, array $input): void
     {
-        Validator::make($input, [
+        $valid = Validator::make($input, [
             'password' => $this->passwordRules(),
-        ])->validate();
+        ])->safe();
 
         $user->forceFill([
-            'password' => $input['password'],
+            'password' => $valid->string('password')->value(),
         ])->save();
     }
 }

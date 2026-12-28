@@ -37,7 +37,7 @@ class CvVersion extends Model
     /** How the page can show the uploaded file: 'pdf' (browser viewer), 'docx' (docx-preview), or null (text only). */
     public function previewKind(): ?string
     {
-        if (! $this->file_path) {
+        if (blank($this->file_path)) {
             return null;
         }
         $ext = strtolower(pathinfo($this->original_name ?? $this->file_path, PATHINFO_EXTENSION));
@@ -71,7 +71,7 @@ class CvVersion extends Model
         });
 
         static::deleted(function (self $v) {
-            if ($v->file_path) {
+            if (filled($v->file_path)) {
                 Storage::disk('local')->delete($v->file_path);
             }
         });

@@ -31,7 +31,7 @@ class WriteCoverLetter implements ShouldQueue
     {
         $letter = CoverLetter::with('jobPosting.company')->find($this->coverLetterId);
         $settings = AppSetting::current();
-        if (! $letter || $letter->status !== AssessmentStatus::Queued) {
+        if ($letter === null || $letter->status !== AssessmentStatus::Queued) {
             return;
         }
         if (blank($settings->claude_api_key)) {
@@ -63,7 +63,7 @@ class WriteCoverLetter implements ShouldQueue
     public function failed(?Throwable $e): void
     {
         $letter = CoverLetter::find($this->coverLetterId);
-        if ($letter && $letter->status === AssessmentStatus::Queued) {
+        if ($letter !== null && $letter->status === AssessmentStatus::Queued) {
             $this->markFailed($letter, 'Writing stopped unexpectedly: '.ClaudeError::explain($e));
         }
     }

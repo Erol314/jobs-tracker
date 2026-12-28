@@ -43,9 +43,9 @@ final class PostingText
         foreach ($lines as $line) {
             if ($line === '') {
                 $parsed[] = ['blank', ''];
-            } elseif (preg_match('/^(?:[-*+–—]\s+|['.Html::BULLETS.']\s*)(\S.*)$/u', $line, $m)) {
+            } elseif (preg_match('/^(?:[-*+–—]\s+|['.Html::BULLETS.']\s*)(\S.*)$/u', $line, $m) === 1) {
                 $parsed[] = ['item', '- '.Html::escape($m[1])];
-            } elseif (preg_match('/^(\d{1,2})[.)]\s+(\S.*)$/u', $line, $m)) {
+            } elseif (preg_match('/^(\d{1,2})[.)]\s+(\S.*)$/u', $line, $m) === 1) {
                 $parsed[] = ['item', $m[1].'. '.Html::escape($m[2])];
             } else {
                 $parsed[] = ['text', $line];
@@ -96,11 +96,12 @@ final class PostingText
     /** @param  array{0: string, 1: string}|null  $next */
     private static function isHeading(string $line, ?array $next): bool
     {
-        if (mb_strlen($line) > self::HEADING_MAX || $next === null || ! preg_match('/^\p{L}/u', $line)
-            || preg_match('/[.,;!?]$|:\s+\S/u', $line) || str_contains($line, '://') || str_word_count($line) > 9) {
+        if (mb_strlen($line) > self::HEADING_MAX || $next === null || preg_match('/^\p{L}/u', $line) !== 1
+            || preg_match('/[.,;!?]$|:\s+\S/u', $line) === 1 || str_contains($line, '://')
+            || str_word_count($line) > 9) {
             return false;
         }
-        $shouting = mb_strtoupper($line) === $line && preg_match('/\p{L}{3}/u', $line);
+        $shouting = mb_strtoupper($line) === $line && preg_match('/\p{L}{3}/u', $line) === 1;
 
         return str_ends_with($line, ':') || $shouting || $next[0] === 'item' || mb_strlen($next[1]) >= self::LONG_LINE;
     }
@@ -111,9 +112,9 @@ final class PostingText
      */
     private static function nextLine(array $parsed, int $i): ?array
     {
-        for ($j = $i + 1; $j < count($parsed); $j++) {
-            if ($parsed[$j][0] !== 'blank') {
-                return $parsed[$j];
+        foreach (array_slice($parsed, $i + 1) as $line) {
+            if ($line[0] !== 'blank') {
+                return $line;
             }
         }
 
