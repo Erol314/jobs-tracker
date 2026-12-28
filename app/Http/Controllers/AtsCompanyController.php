@@ -31,7 +31,7 @@ class AtsCompanyController extends Controller
     {
         $b = $this->board($board);
         AtsCompanies::ensureLoaded($b->key());
-        $q = trim((string) $request->query('q', ''));
+        $q = $request->string('q', '', strict: true)->trim()->value(); // ?q[]= counts as empty
         $like = '%'.addcslashes($q, '%_\\').'%';
 
         $companies = AtsCompany::where('provider', $b->key())

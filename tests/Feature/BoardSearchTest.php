@@ -54,6 +54,12 @@ it('does not break on quotes and search syntax in the query', function () {
         ->and(found('mod"ern'))->toBe([]);
 });
 
+it('takes a query sent as a list as an empty one', function () {
+    JobPosting::create(['description' => 'Laravel']);
+
+    $this->getJson('/board/search?q[]=Laravel')->assertOk()->assertJson(['matches' => []]);
+});
+
 it('returns a one-line piece of the description around the match', function () {
     $words = str_repeat('Lorem ipsum dolor sit amet. ', 20);
     JobPosting::create(['description' => "## About\n\n{$words}We **deploy** to Kubernetes\nevery day. {$words}"]);

@@ -19,7 +19,10 @@ class BoardSearchController extends Controller
     {
         // Terms are separated by spaces; "quoted words" are one term.
         $terms = array_filter(
-            array_map(fn (?string $t) => trim((string) $t), str_getcsv((string) $request->query('q'), ' ', '"', '')),
+            array_map(
+                fn (?string $t) => trim((string) $t),
+                str_getcsv($request->string('q', '', strict: true)->value(), ' ', '"', ''),
+            ),
             fn (string $t) => mb_strlen($t) >= self::MIN_LENGTH,
         );
         if ($terms === []) {
