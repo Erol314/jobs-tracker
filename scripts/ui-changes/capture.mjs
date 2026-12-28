@@ -9,6 +9,7 @@
 //   check [side]   load every shot and find every mark, no screenshots (side: after (default), before, both)
 //   before | after shoot one side;  report | build  rebuild report.md / contact.png / index.html from what is there
 //   clean          remove the cached "before" worktrees of this repo
+//   prune [--dry-run]  trash old pages of merged branches, keeping 15 (also runs after every page build)
 // "before" runs in its own worktree of the spec's base (default origin/main), cached per commit, so the current tree
 // can be dirty and the live app is never touched. Every side gets its own free port and its own demo database.
 // Exit code 1 when a page fails or a mark is missing; report.md says what was found instead.
@@ -23,6 +24,7 @@ import {
     readFileSync,
     realpathSync,
     rmSync,
+    statSync,
     symlinkSync,
     unlinkSync,
     writeFileSync,
@@ -70,9 +72,88 @@ const CACHE = join(
 const [feature, step = 'all', sideArg = 'after'] = process.argv.slice(2);
 if (!feature) {
     console.error(
-        'Usage: node scripts/ui-changes/capture.mjs <feature> [all|check|before|after|report|build|pr|clean] [side]',
+        'Usage: node scripts/ui-changes/capture.mjs <feature> [step] [side], or prune [--dry-run]; see the header',
     );
     process.exit(2);
+}
+
+const KEEP = 15;
+
+/**
+ * Keep ui-changes/ to KEEP pages: every page whose branch has no merged PR (open, unpushed, or unknown), then the most
+ * recently changed pages of merged branches; the rest go to the trash. Nothing is removed when gh fails.
+ */
+async function prune(dryRun) {
+    const root = join(ROOT, 'ui-changes');
+    let prs;
+    try {
+        prs = JSON.parse(
+            sh(
+                'gh',
+                [
+                    'pr',
+                    'list',
+                    '--state',
+                    'all',
+                    '--limit',
+                    '1000',
+                    '--json',
+                    'headRefName,state',
+                ],
+                {
+                    cwd: ROOT,
+                    stdio: ['ignore', 'pipe', 'ignore'],
+                },
+            ),
+        );
+    } catch {
+        console.log('prune: gh failed, nothing removed');
+        return;
+    }
+    const merged = new Set(
+        prs.filter((p) => p.state === 'MERGED').map((p) => p.headRefName),
+    );
+    for (const p of prs) if (p.state === 'OPEN') merged.delete(p.headRefName);
+
+    const pages = [];
+    for (const name of readdirSync(root)) {
+        const dir = join(root, name);
+        if (!existsSync(join(dir, 'spec.mjs'))) continue;
+        // spec.branch for pages without after.json or shot on a detached HEAD, else the branch after.json was shot on
+        const spec = (await import(pathToFileURL(join(dir, 'spec.mjs')).href))
+            .default;
+        const after = join(dir, 'after.json');
+        const ref = existsSync(after)
+            ? JSON.parse(readFileSync(after, 'utf8')).ref?.split(' ')[0]
+            : null;
+        const branch = spec.branch ?? (ref === 'HEAD' ? null : ref);
+        const changed = Math.max(
+            ...readdirSync(dir, { recursive: true }).map(
+                (f) => statSync(join(dir, f)).mtimeMs,
+            ),
+        );
+        pages.push({ name, dir, done: merged.has(branch), changed });
+    }
+    const open = pages.filter((p) => !p.done).length;
+    if (open > KEEP)
+        console.log(
+            `prune: ${open} pages of unmerged branches, more than ${KEEP}; keeping them all`,
+        );
+    const old = pages
+        .filter((p) => p.done)
+        .sort((x, y) => y.changed - x.changed)
+        .slice(Math.max(KEEP - open, 0));
+    for (const p of old) {
+        if (!dryRun) sh('gio', ['trash', p.dir]);
+        console.log(
+            `${dryRun ? 'would trash' : 'trashed'} ui-changes/${p.name}`,
+        );
+    }
+}
+
+if (feature === 'prune' || step === 'prune') {
+    await prune(process.argv.includes('--dry-run'));
+    process.exit(0);
 }
 
 if (feature === 'clean' || step === 'clean') {
@@ -715,5 +796,6 @@ if (step === 'check') {
     if (step === 'all' || step === 'before') await run('before', true);
     if (step === 'all' || step === 'after') await run('after', true);
     failed = await finish();
+    await prune(false);
 }
 process.exit(failed ? 1 : 0);
