@@ -70,7 +70,7 @@ const CACHE = join(
 const [feature, step = 'all', sideArg = 'after'] = process.argv.slice(2);
 if (!feature) {
     console.error(
-        'Usage: node scripts/ui-changes/capture.mjs <feature> [all|check|before|after|report|build|clean] [side]',
+        'Usage: node scripts/ui-changes/capture.mjs <feature> [all|check|before|after|report|build|pr|clean] [side]',
     );
     process.exit(2);
 }
@@ -92,6 +92,12 @@ if (feature === 'clean' || step === 'clean') {
 const DIR = join(ROOT, 'ui-changes', feature);
 const spec = (await import(pathToFileURL(join(DIR, 'spec.mjs')).href)).default;
 const base = spec.base ?? 'origin/main';
+
+if (step === 'pr') {
+    const { prImages } = await import('./pr-images.mjs');
+    console.log(prImages(DIR, spec));
+    process.exit(0);
+}
 
 // ---------------------------------------------------------------- sides
 
