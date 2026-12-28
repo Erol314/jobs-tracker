@@ -126,15 +126,22 @@ object (`loadFeature`: `root`, `name`, `dir`, `spec`, `base`) instead of shared 
 | `lib/trees.mjs`     | the "before" worktree (vendor, assets) and the "after" tree; `clean` |
 | `lib/server.mjs`    | free port, demo database and states, `php artisan serve`             |
 | `lib/browser.mjs`   | Playwright, loaded only by the steps that need a browser             |
-| `lib/shoot.mjs`     | login, each screen, marks, screenshots; writes `<side>.json`         |
+| `lib/shoot.mjs`     | login, each screen, the checks, screenshots; writes `<side>.json`    |
+| `lib/checks/`       | what runs on every screen: `marks.mjs`, listed in `index.mjs`        |
 | `lib/report.mjs`    | `report.md` and `contact.png` from `<side>.json`                     |
 | `lib/page.mjs`      | `index.html`                                                         |
 | `lib/pr-images.mjs` | step `pr`: the gist and the PR body section                          |
 | `lib/prune.mjs`     | step `prune`                                                         |
 
+A check is an object with `name`, `run(page, { shot, side })` (its fields go into the screen's result), and optional
+`draw` (before the screenshot), `problems` (lines; those starting with ❌ count as problems), `status` (for the console
+line) and `section` (a `report.md` section); the type is in `lib/checks/index.mjs`. To add one, write a module like
+`marks.mjs` and add it to the list there.
+
 `before.json` / `after.json` are the link between shooting and every output: `{ side, ref, at, results }`, where
 `ref` is the branch (or base) and short commit it was shot on, and each result is
-`{ shot, side, skipped?, errors[], marks[{ n, title, box?, colours?, missing? }], candidates? }`.
+`{ shot, side, skipped?, errors[] }` plus each check's fields: for marks,
+`marks[{ n, title, box?, colours?, missing? }]` and `candidates` (what is on the page when a mark is missing).
 
 ## Gotchas
 

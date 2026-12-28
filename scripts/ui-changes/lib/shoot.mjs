@@ -1,8 +1,9 @@
-// One side's shots: log in, open each screen, find the marks, draw them and take the screenshot; <side>.json is the
-// result every output (report, page, PR section, prune) reads.
+// One side's shots: log in, open each screen, run the checks (lib/checks/) and take the screenshot; <side>.json is
+// the result every output (report, page, PR section, prune) reads.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { launch } from './browser.mjs';
+import { checks } from './checks/index.mjs';
 import { sh } from './feature.mjs';
 import { freePort, seed, serve, sideEnv } from './server.mjs';
 import { afterTree, beforeTree } from './trees.mjs';
@@ -27,81 +28,6 @@ async function login(browser, url) {
     const state = await context.storageState();
     await context.close();
     return state;
-}
-
-/** What is on the page instead, so a missing mark can be fixed in one try. */
-const candidates = (page) =>
-    page.evaluate(() => {
-        const seen = (el) => {
-            const r = el.getBoundingClientRect();
-            return r.width > 0 && r.height > 0;
-        };
-        const text = (el) => el.textContent.trim().replace(/\s+/g, ' ');
-        const pick = (sel, fn = text) => [
-            ...new Set(
-                [...document.querySelectorAll(sel)]
-                    .filter(seen)
-                    .map(fn)
-                    .filter((t) => t && t.length < 60),
-            ),
-        ];
-        return {
-            'data-test': pick('[data-test]', (el) =>
-                el.getAttribute('data-test'),
-            ).slice(0, 25),
-            buttons: pick('button, [role=button], a').slice(0, 25),
-            badges: pick('[data-slot=badge]').slice(0, 15),
-            headings: pick('h1, h2, h3').slice(0, 10),
-        };
-    });
-
-const colours = (locator) =>
-    locator.evaluate((el) => {
-        const s = getComputedStyle(el);
-        return {
-            text: s.color,
-            background: s.backgroundColor,
-            border: s.borderColor,
-        };
-    });
-
-async function drawMark(page, box, n, color) {
-    await page.evaluate(
-        ({ box, n, color }) => {
-            const d = document.createElement('div');
-            Object.assign(d.style, {
-                position: 'absolute',
-                left: `${box.x + window.scrollX - 4}px`,
-                top: `${box.y + window.scrollY - 4}px`,
-                width: `${box.width + 8}px`,
-                height: `${box.height + 8}px`,
-                border: `3px solid ${color}`,
-                borderRadius: '8px',
-                zIndex: 99999,
-                pointerEvents: 'none',
-                boxSizing: 'border-box',
-            });
-            const b = document.createElement('div');
-            b.textContent = n;
-            Object.assign(b.style, {
-                position: 'absolute',
-                left: '-14px',
-                top: '-14px',
-                width: '26px',
-                height: '26px',
-                borderRadius: '50%',
-                background: color,
-                color: 'white',
-                font: 'bold 14px sans-serif',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-            });
-            d.appendChild(b);
-            document.body.appendChild(d);
-        },
-        { box, n, color },
-    );
 }
 
 // A tall viewport instead of fullPage: the app scrolls inside its own panel, and embedded PDF viewers go blank in
@@ -137,7 +63,7 @@ const fitHeight = (page) =>
 
 async function shoot(f, browser, url, state, side, shot, ctx, screenshots) {
     const s = shot[side];
-    const out = { shot: shot.name, side, marks: [], errors: [] };
+    const out = { shot: shot.name, side, errors: [] };
     const target = opt(shot, side, 'url');
     if (s === null || !target) return { ...out, skipped: true };
     const viewport = opt(shot, side, 'viewport') ?? {
@@ -182,24 +108,10 @@ async function shoot(f, browser, url, state, side, shot, ctx, screenshots) {
             });
             await page.waitForTimeout(1500);
         }
-        for (const m of s?.marks ?? []) {
-            const mark = { n: m.n, title: m.title };
-            try {
-                const loc = m.on(page).first();
-                await loc.waitFor({ state: 'visible', timeout: 3000 });
-                mark.box = await loc.boundingBox();
-                mark.colours = await colours(loc);
-            } catch (error) {
-                mark.missing = error.message.split('\n')[0].slice(0, 160);
-            }
-            out.marks.push(mark);
-        }
-        if (out.marks.some((m) => m.missing))
-            out.candidates = await candidates(page);
+        for (const check of checks)
+            Object.assign(out, await check.run(page, { shot, side }));
         if (screenshots) {
-            const color = side === 'before' ? '#d97706' : '#2563eb';
-            for (const m of out.marks)
-                if (m.box) await drawMark(page, m.box, m.n, color);
+            for (const check of checks) await check.draw?.(page, out, side);
             await page.screenshot({
                 path: join(f.dir, `${side}-${shot.name}.png`),
             });
@@ -245,12 +157,18 @@ export async function run(f, side, screenshots) {
                 ctx,
                 screenshots,
             );
-            const missing = r.marks.filter((m) => m.missing).length;
+            const failed =
+                r.errors.length ||
+                checks.some((c) =>
+                    c.problems(r, side).some((l) => l.startsWith('❌')),
+                );
+            const status = [
+                ...checks.map((c) => c.status?.(r)).filter(Boolean),
+                `${r.errors.length} errors`,
+            ].join(', ');
             console.log(
-                `${r.skipped ? '–' : missing || r.errors.length ? '❌' : '✅'} ${side} ${shot.name}` +
-                    (r.skipped
-                        ? ' (not on this side)'
-                        : `: ${r.marks.length - missing}/${r.marks.length} marks, ${r.errors.length} errors`),
+                `${r.skipped ? '–' : failed ? '❌' : '✅'} ${side} ${shot.name}` +
+                    (r.skipped ? ' (not on this side)' : `: ${status}`),
             );
             results.push(r);
         }

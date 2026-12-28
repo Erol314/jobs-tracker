@@ -3,6 +3,7 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { launch } from './browser.mjs';
+import { checks } from './checks/index.mjs';
 
 /** A side's result, as `run` wrote it, or null before that side is shot. */
 export const load = ({ dir }, side) => {
@@ -10,21 +11,15 @@ export const load = ({ dir }, side) => {
     return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null;
 };
 
-/** One line per error and missing mark (starting with ❌), with what is on the page instead. */
+/** One line per problem (starting with ❌: page errors, then each check's), with hints from the checks. */
 export function problems(result) {
     const lines = [];
     for (const r of result.results) {
+        if (r.skipped) continue;
         for (const e of r.errors)
             lines.push(`❌ ${result.side} ${r.shot}: error: ${e}`);
-        for (const m of r.marks.filter((x) => x.missing))
-            lines.push(
-                `❌ ${result.side} ${r.shot}: mark ${m.n} "${m.title}" not found (${m.missing})`,
-            );
-        if (r.candidates) {
-            for (const [kind, list] of Object.entries(r.candidates))
-                if (list.length)
-                    lines.push(`   on the page, ${kind}: ${list.join(' | ')}`);
-        }
+        for (const check of checks)
+            lines.push(...check.problems(r, result.side));
     }
     return lines;
 }
@@ -36,17 +31,14 @@ export function report({ dir, spec }, sides) {
     lines.push('', '## Problems', '');
     const all = sides.flatMap(problems);
     const count = all.filter((l) => l.startsWith('❌')).length;
-    lines.push(...(all.length ? all : ['None.']), '', '## Marks', '');
-    const fmt = (c) =>
-        c ? `text ${c.text}, background ${c.background}` : 'not found';
-    for (const shot of spec.shots) {
-        for (const s of sides) {
-            const r = s.results.find((x) => x.shot === shot.name);
-            if (!r || r.skipped) continue;
-            for (const m of r.marks)
-                lines.push(
-                    `- ${shot.name} ${s.side} #${m.n} ${m.title}: ${fmt(m.colours)}`,
-                );
+    lines.push(...(all.length ? all : ['None.']));
+    for (const { section } of checks.filter((c) => c.section)) {
+        lines.push('', `## ${section.title}`, '');
+        for (const shot of spec.shots) {
+            for (const s of sides) {
+                const r = s.results.find((x) => x.shot === shot.name);
+                if (r && !r.skipped) lines.push(...section.lines(r, s.side));
+            }
         }
     }
     writeFileSync(join(dir, 'report.md'), lines.join('\n') + '\n');
