@@ -700,7 +700,7 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
             />
         </div>
 
-        <div class="grid gap-2">
+        <div class="grid gap-2" data-test="cover-letter-sample">
             <Label for="cover-letter-sample">A cover letter you wrote</Label>
             <textarea
                 id="cover-letter-sample"

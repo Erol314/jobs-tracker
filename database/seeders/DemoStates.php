@@ -23,6 +23,19 @@ use InvalidArgumentException;
  */
 final class DemoStates
 {
+    /** Paragraphs of the demo cover letter: one line each, as Claude writes it. */
+    private const LETTER_PARAGRAPHS = [
+        'Dear Fabrikam Health team,',
+        'Your Full-Stack Developer role asks for Laravel and Vue on a product people rely on every day, and that is '
+            .'the work I have done for the last five years.',
+        'At Example Software I build a multi-tenant B2B SaaS in Laravel 11 and Vue 3 with Inertia.js, including '
+            .'invoicing and payment integrations that run on Redis queues. I have worked with PHP for nine years and '
+            .'test with Pest.',
+        'I live in Belgrade, so the hybrid setup works well for me. I would be glad to talk about how I can help your '
+            .'team.',
+        "Kind regards,\nDemo Developer",
+    ];
+
     /** @var array<string, string> name => what it adds */
     public const STATES = [
         'verdicts' => "Claude's verdict on each demo job (the seeder adds it too)",
@@ -32,6 +45,7 @@ final class DemoStates
         'source-error' => 'a job board whose last run failed',
         'empty-board' => 'no jobs at all',
         'new-cv' => 'a newer CV made active after the checks, so their verdicts are outdated',
+        'cover-letter' => 'a cover letter Claude wrote for the job in To apply',
     ];
 
     public static function apply(string $name): void
@@ -44,6 +58,7 @@ final class DemoStates
             'source-error' => self::sourceError(),
             'empty-board' => JobPosting::query()->delete(),
             'new-cv' => self::newCv(),
+            'cover-letter' => self::coverLetter(),
             default => throw new InvalidArgumentException(
                 "Unknown demo state \"{$name}\". Known: ".implode(', ', array_keys(self::STATES)),
             ),
@@ -109,6 +124,27 @@ final class DemoStates
                 'model' => 'claude-haiku-5-5', 'status' => AssessmentStatus::Waiting,
             ]);
         }
+    }
+
+    private static function coverLetter(): void
+    {
+        $letter = implode("\n\n", self::LETTER_PARAGRAPHS);
+        self::job('Fabrikam Health')?->coverLetters()->create([
+            'model' => 'claude-sonnet-5-5', 'status' => AssessmentStatus::Done, 'length' => 'short',
+            'cv_version_id' => Profile::current()->active_cv_version_id,
+            'notes' => 'mention that I live in Belgrade', 'generated_text' => $letter, 'text' => $letter,
+            'data' => [
+                'language' => 'English',
+                'claims' => [
+                    ['sentence' => 'I build a multi-tenant B2B SaaS in Laravel 11 and Vue 3 with Inertia.js.',
+                        'cv_evidence' => 'Laravel 11, Vue 3, Inertia.js, MySQL, Redis queues, Pest.'],
+                    ['sentence' => 'I have worked with PHP for nine years.',
+                        'cv_evidence' => '9 years with PHP, Laravel and Symfony'],
+                ],
+                'gaps' => ['Healthcare domain experience'],
+                'posting_asks' => ['Include a link to a project you are proud of'],
+            ],
+        ]);
     }
 
     private static function replies(): void
