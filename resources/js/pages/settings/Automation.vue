@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head, router, useForm } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -21,7 +22,9 @@ defineOptions({
 });
 
 // What each rule watches for and what it does. {n} is where the rule's number input goes.
-const TEXT: Record<string, { when: string; move: string; note?: string }> = {
+type RuleText = { when: string; move: string; note?: string };
+
+const TEXT = {
     eligible_fit: {
         when: 'A check says eligible, fit ≥ {n}, working hours fit your timezone',
         move: 'Inbox → To apply',
@@ -65,30 +68,31 @@ const TEXT: Record<string, { when: string; move: string; note?: string }> = {
         when: '{n} days in To apply',
         move: 'a reminder on the card, nothing moves',
     },
-};
+} satisfies Record<string, RuleText>;
 
-const GROUPS: { title: string; hint?: string; keys: string[] }[] = [
-    {
-        title: 'When a check finishes',
-        keys: ['eligible_fit', 'likely_fit'],
-    },
-    {
-        title: 'When you apply, or an email arrives',
-        hint: 'Email rules need a connected mailbox (Settings → Email).',
-        keys: [
-            'application_sent',
-            'acknowledged',
-            'interview',
-            'offer',
-            'rejection',
-        ],
-    },
-    {
-        title: 'Over time',
-        hint: 'Checked once a day.',
-        keys: ['stale_inbox', 'ghosted', 'apply_reminder'],
-    },
-];
+const GROUPS: { title: string; hint?: string; keys: (keyof typeof TEXT)[] }[] =
+    [
+        {
+            title: 'When a check finishes',
+            keys: ['eligible_fit', 'likely_fit'],
+        },
+        {
+            title: 'When you apply, or an email arrives',
+            hint: 'Email rules need a connected mailbox (Settings → Email).',
+            keys: [
+                'application_sent',
+                'acknowledged',
+                'interview',
+                'offer',
+                'rejection',
+            ],
+        },
+        {
+            title: 'Over time',
+            hint: 'Checked once a day.',
+            keys: ['stale_inbox', 'ghosted', 'apply_reminder'],
+        },
+    ];
 
 const INTRO =
     'Rules that move jobs between stages for you. Suggest shows the move on the card or reply, ' +
@@ -114,12 +118,46 @@ const form = useForm({
                 ...(r.days !== undefined ? { days: r.days } : {}),
             },
         ]),
-    ) as Record<string, { mode: string; fit?: number; days?: number }>,
+    ) as Record<string, RuleState>,
 });
 
-const numberKey = (key: string) =>
-    byKey[key]?.fit !== undefined ? 'fit' : 'days';
-const parts = (key: string) => TEXT[key].when.split('{n}');
+type RuleState = { mode: string; fit?: number; days?: number };
+type Row = {
+    key: string;
+    text: RuleText;
+    rule: RuleRow;
+    state: RuleState;
+    // The text before and after the number input; after is missing when the rule has no number.
+    before: string;
+    after?: string;
+    numberKey: 'fit' | 'days';
+};
+
+// Each group's rules that the server sent, with their text and form state; a rule it did not send is not shown.
+const groups = computed(() =>
+    GROUPS.map((group) => ({
+        ...group,
+        rows: group.keys.flatMap((key): Row[] => {
+            const rule = byKey[key];
+            const state = form.rules[key];
+            if (!rule || !state) return [];
+            const text: RuleText = TEXT[key];
+            const [before = '', after] = text.when.split('{n}');
+
+            return [
+                {
+                    key,
+                    text,
+                    rule,
+                    state,
+                    before,
+                    after,
+                    numberKey: rule.fit !== undefined ? 'fit' : 'days',
+                },
+            ];
+        }),
+    })),
+);
 const error = (key: string, field: string) =>
     (form.errors as Record<string, string>)[`rules.${key}.${field}`];
 
@@ -142,7 +180,7 @@ const runExisting = () =>
 
         <form class="grid gap-8" @submit.prevent="save">
             <section
-                v-for="group in GROUPS"
+                v-for="group in groups"
                 :key="group.title"
                 class="grid gap-3"
             >
@@ -153,64 +191,65 @@ const runExisting = () =>
                     </p>
                 </div>
                 <div
-                    v-for="key in group.keys"
-                    :key="key"
+                    v-for="row in group.rows"
+                    :key="row.key"
                     class="grid gap-2 rounded-md border bg-card p-3 text-sm"
-                    :data-test="`rule-${key}`"
+                    :data-test="`rule-${row.key}`"
                 >
                     <div class="flex flex-wrap items-center gap-x-1 gap-y-2">
-                        <span>{{ parts(key)[0] }}</span>
+                        <span>{{ row.before }}</span>
                         <input
-                            v-if="parts(key).length > 1"
-                            v-model.number="form.rules[key][numberKey(key)]"
+                            v-if="row.after !== undefined"
+                            v-model.number="row.state[row.numberKey]"
                             type="number"
-                            :min="numberKey(key) === 'fit' ? 0 : 1"
-                            :max="numberKey(key) === 'fit' ? 100 : 365"
+                            :min="row.numberKey === 'fit' ? 0 : 1"
+                            :max="row.numberKey === 'fit' ? 100 : 365"
                             class="h-7 w-16 rounded-md border bg-background px-2 text-sm"
-                            :aria-label="`${key} ${numberKey(key)}`"
-                            :data-test="`rule-${key}-number`"
+                            :aria-label="`${row.key} ${row.numberKey}`"
+                            :data-test="`rule-${row.key}-number`"
                         />
-                        <span v-if="parts(key).length > 1">{{
-                            parts(key)[1]
+                        <span v-if="row.after !== undefined">{{
+                            row.after
                         }}</span>
                     </div>
                     <div class="flex flex-wrap items-center gap-3">
                         <span class="text-muted-foreground">{{
-                            TEXT[key].move
+                            row.text.move
                         }}</span>
                         <div
                             class="ml-auto inline-flex overflow-hidden rounded-md border"
                             role="radiogroup"
-                            :aria-label="`Mode for ${TEXT[key].when}`"
+                            :aria-label="`Mode for ${row.text.when}`"
                         >
                             <button
-                                v-for="mode in byKey[key].modes"
+                                v-for="mode in row.rule.modes"
                                 :key="mode"
                                 type="button"
                                 role="radio"
-                                :aria-checked="form.rules[key].mode === mode"
+                                :aria-checked="row.state.mode === mode"
                                 class="px-2.5 py-1 text-xs font-medium not-first:border-l"
                                 :class="
-                                    form.rules[key].mode === mode
+                                    row.state.mode === mode
                                         ? 'bg-primary text-primary-foreground'
                                         : 'hover:bg-muted'
                                 "
-                                :data-test="`rule-${key}-${mode}`"
-                                @click="form.rules[key].mode = mode"
+                                :data-test="`rule-${row.key}-${mode}`"
+                                @click="row.state.mode = mode"
                             >
                                 {{ MODE_TITLE[mode] }}
                             </button>
                         </div>
                     </div>
                     <p
-                        v-if="TEXT[key].note"
+                        v-if="row.text.note"
                         class="text-xs text-muted-foreground"
                     >
-                        {{ TEXT[key].note }}
+                        {{ row.text.note }}
                     </p>
                     <InputError
                         :message="
-                            error(key, 'mode') ?? error(key, numberKey(key))
+                            error(row.key, 'mode') ??
+                            error(row.key, row.numberKey)
                         "
                     />
                 </div>
