@@ -3,6 +3,10 @@
 namespace App\Providers;
 
 use Carbon\CarbonImmutable;
+use CuyZ\Valinor\Cache\FileSystemCache;
+use CuyZ\Valinor\Cache\FileWatchingCache;
+use CuyZ\Valinor\Mapper\TreeMapper;
+use CuyZ\Valinor\MapperBuilder;
 use Illuminate\Foundation\DevCommands;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +20,23 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Checks untrusted JSON (job boards) against typed classes; see App\Discovery\BoardJson.
+        $this->app->singleton(TreeMapper::class, function (): TreeMapper {
+            $builder = (new MapperBuilder)
+                ->allowSuperfluousKeys()
+                // absolute_url fills $absoluteUrl
+                ->registerKeyConverter(
+                    static fn (string $key): string => lcfirst(str_replace('_', '', ucwords($key, '_'))),
+                );
+            if (! $this->app->runningUnitTests()) {
+                // Remembers each class's shape between requests, and notices when a class file changes.
+                $builder = $builder->withCache(
+                    new FileWatchingCache(new FileSystemCache(storage_path('framework/cache/valinor'))),
+                );
+            }
+
+            return $builder->mapper();
+        });
     }
 
     /**

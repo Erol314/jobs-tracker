@@ -9,7 +9,9 @@ use App\Models\JobPosting;
 use App\Models\Profile;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
 
@@ -204,3 +206,30 @@ it('reads a token from a board URL', function (string $input, ?string $token) {
     ['https://example.com/acme', null],
     ['not a token', null],
 ]);
+
+it('leaves out a posting whose JSON does not fit, and reads the rest', function () {
+    $warnings = [];
+    Log::listen(function (MessageLogged $e) use (&$warnings) {
+        $warnings[] = $e->message;
+    });
+    ghCompany('acme');
+    fakeGreenhouse(['acme' => [
+        ghJob(7), ghJob(8, overrides: ['title' => 123]), ghJob(9, overrides: ['absolute_url' => null]),
+    ]]);
+
+    $found = (new Greenhouse)->fetch(['php']);
+
+    expect(array_map(fn (FoundPosting $p) => $p->externalId, $found))->toBe(['7'])
+        ->and(AtsCompany::sole()->last_fetched_at)->not->toBeNull()
+        ->and($warnings)->toHaveCount(2)
+        ->and($warnings[0])->toStartWith('Greenhouse: posting 1 left out: title: ')
+        ->and($warnings[1])->toStartWith('Greenhouse: posting 2 left out: absolute_url: ');
+});
+
+it('counts a board whose answer has no list of jobs as unread', function () {
+    ghCompany('acme');
+    Http::fake(['boards-api.greenhouse.io/*' => Http::response(['jobs' => 'none'])]);
+
+    expect(fn () => (new Greenhouse)->fetch(['php']))->toThrow(RuntimeException::class)
+        ->and(AtsCompany::sole()->last_fetched_at)->toBeNull();
+});
