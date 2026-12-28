@@ -30,7 +30,12 @@ type Version = {
     words: number;
 };
 
-const props = defineProps<{ versions: Version[]; extensions: string[] }>();
+const props = defineProps<{
+    versions: Version[];
+    extensions: string[];
+    maxFileBytes: number;
+    serverMaxBytes: number | null;
+}>();
 
 defineOptions({
     layout: { breadcrumbs: [{ title: 'CV', href: index() }] },
@@ -62,23 +67,67 @@ const form = useForm<{
     activate: boolean;
 }>({ file: null, text: '', label: '', notes: '', activate: true });
 
-const pickFile = (e: Event) =>
-    (form.file = (e.target as HTMLInputElement).files?.[0] ?? null);
-const submit = () =>
-    form
-        .transform((data) => ({
-            ...data,
-            file: source.value === 'file' ? data.file : null,
-            text: source.value === 'text' ? data.text : '',
-        }))
-        .submit(store(), {
-            forceFormData: true,
-            onSuccess: () => {
-                form.reset();
-                showForm.value = false;
-                if (fileInput.value) fileInput.value.value = '';
-            },
-        });
+const formatBytes = (bytes: number): string => {
+    if (bytes >= 1024 * 1024) {
+        const mb = bytes / (1024 * 1024);
+        return `${bytes % (1024 * 1024) === 0 ? mb : mb.toFixed(1)} MB`;
+    }
+    if (bytes >= 1024) {
+        const kb = bytes / 1024;
+        return `${bytes % 1024 === 0 ? kb : kb.toFixed(1)} KB`;
+    }
+    return `${bytes} B`;
+};
+
+const effectiveLimit = computed(() =>
+    props.serverMaxBytes !== null && props.serverMaxBytes < props.maxFileBytes
+        ? props.serverMaxBytes
+        : props.maxFileBytes,
+);
+
+const checkFileSize = (picked: File | null): string | null => {
+    if (!picked) {
+        return null;
+    }
+    if (picked.size > effectiveLimit.value) {
+        return (
+            `This file is ${formatBytes(picked.size)}, which is over ` +
+            `the ${formatBytes(effectiveLimit.value)} limit. ` +
+            'Try a smaller file or paste the text instead.'
+        );
+    }
+    return null;
+};
+
+const pickFile = (e: Event) => {
+    form.file = (e.target as HTMLInputElement).files?.[0] ?? null;
+    form.clearErrors('file');
+    const error = checkFileSize(form.file);
+    if (error) {
+        form.setError('file', error);
+    }
+};
+const submit = () => {
+    if (source.value === 'file') {
+        const error = checkFileSize(form.file);
+        if (error) {
+            form.setError('file', error);
+            return;
+        }
+    }
+    form.transform((data) => ({
+        ...data,
+        file: source.value === 'file' ? data.file : null,
+        text: source.value === 'text' ? data.text : '',
+    })).submit(store(), {
+        forceFormData: true,
+        onSuccess: () => {
+            form.reset();
+            showForm.value = false;
+            if (fileInput.value) fileInput.value.value = '';
+        },
+    });
+};
 
 const accept = props.extensions.map((e) => `.${e}`).join(',');
 const date = (v: string) => new Date(v).toLocaleDateString();
@@ -86,6 +135,17 @@ const makeActive = (v: Version) =>
     router.post(activate(v.id).url, {}, { preserveScroll: true });
 const textarea =
     'w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none';
+const fileField = [
+    'block w-full cursor-pointer rounded-md border border-dashed border-input',
+    'bg-background/50 p-2 text-sm text-muted-foreground transition-colors',
+    'hover:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
+    'focus-visible:outline-none',
+    'file:mr-3 file:cursor-pointer file:rounded-md file:border',
+    'file:border-input file:bg-secondary file:px-3 file:py-1.5 file:text-sm',
+    'file:font-medium file:text-secondary-foreground file:shadow-xs',
+    'file:transition-colors hover:file:bg-accent',
+    'hover:file:text-accent-foreground',
+].join(' ');
 const tab = (on: boolean) =>
     on
         ? 'rounded-md bg-primary px-3 py-1 text-sm text-primary-foreground'
@@ -130,14 +190,15 @@ const tab = (on: boolean) =>
 
             <div v-if="source === 'file'" class="grid gap-2">
                 <Label for="cv-file"
-                    >CV file ({{ extensions.join(', ') }}, max 10 MB)</Label
+                    >CV file ({{ extensions.join(', ') }}, max
+                    {{ formatBytes(effectiveLimit) }})</Label
                 >
                 <input
                     id="cv-file"
                     ref="fileInput"
                     type="file"
                     :accept="accept"
-                    class="text-sm"
+                    :class="fileField"
                     @change="pickFile"
                 />
                 <p class="text-xs text-muted-foreground">
@@ -178,8 +239,12 @@ const tab = (on: boolean) =>
                     <InputError :message="form.errors.notes" />
                 </div>
             </div>
-            <label class="flex items-center gap-2 text-sm">
-                <input v-model="form.activate" type="checkbox" />
+            <label class="flex cursor-pointer items-center gap-2 text-sm">
+                <input
+                    v-model="form.activate"
+                    type="checkbox"
+                    class="cursor-pointer"
+                />
                 Make it the active CV (the one Claude judges jobs against)
             </label>
             <div class="flex gap-2">

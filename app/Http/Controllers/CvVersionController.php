@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Cv\CvExtraction;
 use App\Cv\CvExtractionFailed;
 use App\Cv\CvTextExtractor;
+use App\Http\UploadError;
 use App\Jobs\ExtractCv;
 use App\Models\CvVersion;
 use App\Models\Profile;
@@ -36,17 +37,27 @@ class CvVersionController extends Controller
                     'words' => str_word_count($v->text),
                 ]),
             'extensions' => CvTextExtractor::EXTENSIONS,
+            'maxFileBytes' => UploadError::MAX_CV_BYTES,
+            'serverMaxBytes' => UploadError::serverLimitBytes(),
         ]);
     }
 
     public function store(Request $request, CvTextExtractor $extractor): RedirectResponse
     {
         $data = $request->validate([
-            'file' => ['nullable', 'required_without:text', 'file', 'extensions:'.implode(',', CvTextExtractor::EXTENSIONS), 'max:10240'],
+            'file' => [
+                'nullable',
+                'required_without:text',
+                'file',
+                'extensions:'.implode(',', CvTextExtractor::EXTENSIONS),
+                'max:10240',
+            ],
             'text' => ['nullable', 'required_without:file', 'string', 'max:'.self::MAX_TEXT],
             'label' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'activate' => ['boolean'],
+        ], [
+            'file.uploaded' => UploadError::message($request->file('file')),
         ]);
 
         $file = $request->file('file');

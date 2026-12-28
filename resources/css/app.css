@@ -241,4 +241,11 @@
     body {
         @apply bg-background text-foreground accent-primary;
     }
+
+    button:not(:disabled),
+    [role='button']:not([aria-disabled='true']),
+    input[type='file']:not(:disabled),
+    input[type='file']:not(:disabled)::file-selector-button {
+        cursor: pointer;
+    }
 }
