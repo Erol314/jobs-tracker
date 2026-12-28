@@ -3,6 +3,7 @@
 use App\Console\Commands\ServeCommand;
 use App\Http\UploadError;
 use Illuminate\Contracts\Console\Kernel;
+use Symfony\Component\Console\Input\ArrayInput;
 
 it('resolves artisan serve to the app ServeCommand override', function () {
     $command = app(Kernel::class)->all()['serve'] ?? null;
@@ -12,7 +13,7 @@ it('resolves artisan serve to the app ServeCommand override', function () {
 
 it('splices raised upload limits before -S when PHP defaults are too low', function () {
     $command = app(Kernel::class)->all()['serve'];
-    $input = new Symfony\Component\Console\Input\ArrayInput([], $command->getDefinition());
+    $input = new ArrayInput([], $command->getDefinition());
     $command->setInput($input);
 
     $method = new ReflectionMethod($command, 'serverCommand');
