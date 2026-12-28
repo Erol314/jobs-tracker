@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AtsCompanyController;
 use App\Http\Controllers\BoardController;
+use App\Http\Controllers\BoardSearchController;
 use App\Http\Controllers\CvVersionController;
 use App\Http\Controllers\EmailCodeController;
 use App\Http\Controllers\GmailConnectionController;
@@ -29,6 +30,7 @@ Route::middleware('guest')->group(function () {
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::redirect('dashboard', '/board')->name('dashboard');
     Route::get('board', [BoardController::class, 'index'])->name('board');
+    Route::get('board/search', BoardSearchController::class)->name('board.search');
     Route::patch('jobs/{jobPosting}/stage', [JobStageController::class, 'update'])->name('jobs.stage');
     Route::patch('jobs/{jobPosting}/step', [JobStepController::class, 'update'])->name('jobs.step');
     Route::post('jobs/{jobPosting}/undo-move', [JobRuleMoveController::class, 'undo'])->name('jobs.undo-move');
