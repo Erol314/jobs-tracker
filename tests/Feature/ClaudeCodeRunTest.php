@@ -153,7 +153,40 @@ it('checks every waiting job from the settings page', function () {
     $this->post('/settings/claude/check-waiting')->assertRedirect();
 
     expect(JobAssessment::whereNotNull('run_requested_at')->count())->toBe(2);
-    Queue::assertPushed(RunClaudeCodeCheck::class, fn ($j) => $j->assessmentIds === []);
+    Queue::assertPushed(RunClaudeCodeCheck::class, fn ($j) => count($j->assessmentIds) === 2);
+});
+
+it('splits many waiting jobs into runs of at most 20', function () {
+    Queue::fake();
+    $ids = collect(range(1, 45))
+        ->map(fn ($i) => Assessments::queue(JobPosting::create(['description' => "job {$i}"]))->id);
+
+    expect(Assessments::runInClaudeCode())->toBe(45);
+
+    $batches = [];
+    Queue::assertPushed(RunClaudeCodeCheck::class, function ($j) use (&$batches) {
+        $batches[] = $j->assessmentIds;
+
+        return true;
+    });
+    expect(array_map(count(...), $batches))->toBe([20, 20, 5])
+        ->and(array_merge(...$batches))->toBe($ids->all());
+});
+
+it('marks a queued batch as started when its run begins', function () {
+    fakeClaudeBinary();
+    $a = Assessments::queue(JobPosting::create(['description' => 'job']));
+    $a->update(['run_requested_at' => now()->subHour()]);
+    $duringRun = null;
+    Process::fake(function () use ($a, &$duringRun) {
+        $duringRun = $a->fresh()->run_requested_at;
+
+        return Process::result(json_encode(['is_error' => false, 'result' => 'done']));
+    });
+
+    (new RunClaudeCodeCheck([$a->id]))->handle(app(ClaudeCodeCli::class));
+
+    expect($duringRun->gt(now()->subMinute()))->toBeTrue();
 });
 
 it('saves the Claude Code path and the auto-check choice', function () {

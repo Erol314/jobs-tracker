@@ -209,7 +209,9 @@ sequenceDiagram
 
 In Claude Code mode the owner can also open their own Claude Code session and run the `check-jobs` prompt; it uses
 the same tools. When the app starts Claude Code itself, it runs it in an empty folder with no shell, file or web
-tools, because posting text is untrusted.
+tools, because posting text is untrusted. It checks at most 20 jobs per run (`RunClaudeCodeCheck::BATCH_SIZE`): more
+waiting jobs get one queued run per 20, so no run outgrows Claude's context or time limit, a failed run loses only its
+own batch, and a posting that hides instructions can sway only the jobs in its batch.
 
 - API mode: [`AssessJobPosting`](../app/Jobs/AssessJobPosting.php) →
   [`ClaudeGateway`](../app/Assessment/ClaudeGateway.php), the only class that calls the Claude API.

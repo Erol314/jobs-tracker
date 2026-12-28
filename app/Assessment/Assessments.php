@@ -41,14 +41,20 @@ class Assessments
      */
     public static function runInClaudeCode(array $assessmentIds = [], ?string $model = null): int
     {
-        $marked = JobAssessment::where('status', AssessmentStatus::Waiting)
+        $ids = JobAssessment::where('status', AssessmentStatus::Waiting)->oldest('id')
             ->when($assessmentIds, fn ($q, array $ids) => $q->whereIn('id', $ids))
-            ->update(['run_requested_at' => now(), 'error' => null]);
-        if ($marked > 0) {
-            RunClaudeCodeCheck::dispatch($assessmentIds, $model ?? AppSetting::current()->default_model);
+            ->pluck('id')->map(intval(...))->all();
+        if ($ids === []) {
+            return 0;
         }
 
-        return $marked;
+        JobAssessment::whereIn('id', $ids)->update(['run_requested_at' => now(), 'error' => null]);
+        // One run per batch, so no run outgrows Claude's context or its time limit, and a failed run loses one batch.
+        foreach (array_chunk($ids, RunClaudeCodeCheck::BATCH_SIZE) as $batch) {
+            RunClaudeCodeCheck::dispatch($batch, $model ?? AppSetting::current()->default_model);
+        }
+
+        return count($ids);
     }
 
     /** After switching to the API: send the jobs still waiting for Claude Code to the worker. Returns how many. */
