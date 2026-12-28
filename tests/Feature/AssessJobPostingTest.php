@@ -77,6 +77,18 @@ it('stores a successful assessment and applies it to the job', function () {
         ->and($fact->job_posting_id)->toBe($job->id);
 });
 
+it('remembers the profile the check was sent with, though it changed while Claude answered', function () {
+    $sentWith = Profile::current()->verdictHash();
+    test()->mock(ClaudeGateway::class)->shouldReceive('structured')->once()->andReturnUsing(function () {
+        Profile::current()->update(['cv_text' => 'a newer CV']);
+
+        return ['stop_reason' => 'end_turn', 'data' => assessmentData()];
+    });
+
+    expect(Assessments::queue($this->job)->fresh()->profile_hash)->toBe($sentWith)
+        ->and(Profile::current()->verdictHash())->not->toBe($sentWith);
+});
+
 it('keeps fields the job already has', function () {
     $this->job->update(['title' => 'Given title']);
     gatewayReturns(assessmentData());

@@ -362,6 +362,7 @@ erDiagram
         string eligibility
         int fit_score
         json data "full answer"
+        string profile_hash "CV and profile it was judged with"
     }
     COMPANY_HIRING_FACTS {
         string country
