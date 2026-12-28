@@ -40,7 +40,13 @@ class CoverLetterPrompt
     {
         $details = (new PromptBuilder)->cvDetails($p->activeCv?->details);
 
-        return self::RULES."\n\n{$details}CV:\n{$p->cv_text}";
+        $sample = filled($p->cover_letter_sample)
+            ? "\n\nA letter the job seeker wrote. Match its voice: tone, sentence length, how they introduce "
+                ."themselves. Do not reuse its facts unless the CV shows them.\n"
+                ."<sample>\n{$p->cover_letter_sample}\n</sample>"
+            : '';
+
+        return self::RULES."\n\n{$details}CV:\n{$p->cv_text}{$sample}";
     }
 
     /** The job, what the check found about it, and the owner's wishes for this letter. */

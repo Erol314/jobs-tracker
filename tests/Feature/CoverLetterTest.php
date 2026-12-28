@@ -188,3 +188,12 @@ it('marks the letter failed when the Claude Code run saves none', function () {
     expect($letter->fresh()->status)->toBe(AssessmentStatus::Failed)
         ->and($letter->fresh()->error)->toBe('Claude Code finished without saving the letter.');
 });
+
+it('asks Claude to match the voice of the owner\'s own letter', function () {
+    expect(CoverLetterPrompt::system(Profile::current()))->not->toContain('<sample>');
+
+    Profile::current()->update(['cover_letter_sample' => 'Hi! I am Mara and I like tidy code.']);
+
+    expect(CoverLetterPrompt::system(Profile::current()))
+        ->toContain('Match its voice')->toContain("<sample>\nHi! I am Mara and I like tidy code.\n</sample>");
+});
