@@ -3,10 +3,14 @@
  * only when it passes all of them. Plain words search company, title and location, forgiving one typo;
  * `key:value` clauses check one criterion. Pure functions without Vue, so they are easy to test.
  *
+ * Plain words of 3+ characters are also looked up in job descriptions on the server (GET /board/search, see
+ * serverTerms()); the jobs it returns count as matching those words.
+ *
  * To add a criterion: add its key to KEYS (with a hint), and a case to clauseMatches().
  */
 
 export type SearchCard = {
+    id?: number;
     title: string | null;
     company: string | null;
     location?: string | null;
@@ -231,14 +235,38 @@ function clauseMatches(card: SearchCard, c: Clause, fuzzy: boolean): boolean {
     }
 }
 
+/** The server's trigram index cannot find shorter words. */
+export const SERVER_MIN_LENGTH = 3;
+
+/** Plain words the server also looks up in descriptions. Negated words and `key:value` clauses stay local. */
+const isServerTerm = (c: Clause) =>
+    c.key === '' && !c.negate && c.value.trim().length >= SERVER_MIN_LENGTH;
+
+/** The words to send to GET /board/search, as its ?q=; '' when there are none. */
+export function serverQuery(clauses: Clause[]): string {
+    return clauses
+        .filter(isServerTerm)
+        .map((c) => quote(c.value.trim()))
+        .join(' ');
+}
+
+/**
+ * `hits` are the ids the server returned for serverQuery(): such a job has every one of those words somewhere,
+ * description included, so they match it; the other clauses are still checked here.
+ */
 export function matches(
     card: SearchCard,
     clauses: Clause[],
     fuzzy = false,
+    hits?: ReadonlySet<number>,
 ): boolean {
+    const hit = card.id !== undefined && !!hits?.has(card.id);
+
     // A negated word is never fuzzy: "-acme" must not also hide "acne".
     return clauses.every(
-        (c) => clauseMatches(card, c, fuzzy && !c.negate) !== c.negate,
+        (c) =>
+            (hit && isServerTerm(c)) ||
+            clauseMatches(card, c, fuzzy && !c.negate) !== c.negate,
     );
 }
 
@@ -249,8 +277,9 @@ export function matches(
 export function search<T extends SearchCard>(
     cards: T[],
     clauses: Clause[],
+    hits?: ReadonlySet<number>,
 ): { cards: T[]; fuzzy: boolean } {
-    const exact = cards.filter((c) => matches(c, clauses));
+    const exact = cards.filter((c) => matches(c, clauses, false, hits));
     if (
         exact.length > 0 ||
         !clauses.some((c) =>
@@ -261,7 +290,7 @@ export function search<T extends SearchCard>(
     }
 
     return {
-        cards: cards.filter((c) => matches(c, clauses, true)),
+        cards: cards.filter((c) => matches(c, clauses, true, hits)),
         fuzzy: true,
     };
 }
