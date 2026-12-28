@@ -14,10 +14,11 @@ npm run ui-changes -- clean                  # remove the cached "before" worktr
 npm run ui-changes -- prune --dry-run        # list the pages prune would trash (without --dry-run: trash them)
 ```
 
-`ui-changes/` keeps at most 15 pages. After every page build, `prune` moves the oldest pages of merged branches to the
-trash: pages of open PRs, unpushed branches and branches it can't tell always stay, and the rest of the 15 are the
-most recently changed merged ones. The branch is the one in `after.json`, or the spec's `branch` when there is none.
-Nothing is removed when `gh` fails. To get a page back: `gio trash --list`, then
+`ui-changes/` keeps at most 15 pages: set `UI_CHANGES_KEEP=<n>` in your environment for another number, `0` to turn
+it off. After every page build, `prune` moves the oldest pages of merged branches to the trash: pages of open PRs,
+unpushed branches and branches it can't tell always stay, and the rest are the most recently changed merged ones. The
+branch is the one in `after.json`, or the spec's `branch` when there is none. Nothing is removed when `gh` fails.
+To get a page back: `gio trash --list`, then
 `gio trash --restore 'trash:///<name>'`.
 
 Output goes to `ui-changes/<feature>/` in the repo you run it from (git-ignored): `{before,after}-<shot>.png`,

@@ -9,7 +9,8 @@
 //   check [side]   load every shot and find every mark, no screenshots (side: after (default), before, both)
 //   before | after shoot one side;  report | build  rebuild report.md / contact.png / index.html from what is there
 //   clean          remove the cached "before" worktrees of this repo
-//   prune [--dry-run]  trash old pages of merged branches, keeping 15 (also runs after every page build)
+//   prune [--dry-run]  trash old pages of merged branches, keeping $UI_CHANGES_KEEP (default 15, 0 = off); also runs
+//                  after every page build
 // "before" runs in its own worktree of the spec's base (default origin/main), cached per commit, so the current tree
 // can be dirty and the live app is never touched. Every side gets its own free port and its own demo database.
 // Exit code 1 when a page fails or a mark is missing; report.md says what was found instead.
@@ -77,13 +78,21 @@ if (!feature) {
     process.exit(2);
 }
 
-const KEEP = 15;
+// How many pages prune keeps; 0 turns it off.
+const KEEP = Number(process.env.UI_CHANGES_KEEP || 15);
+if (!Number.isInteger(KEEP) || KEEP < 0) {
+    console.error(
+        `UI_CHANGES_KEEP must be a whole number, 0 or more (got "${process.env.UI_CHANGES_KEEP}")`,
+    );
+    process.exit(2);
+}
 
 /**
  * Keep ui-changes/ to KEEP pages: every page whose branch has no merged PR (open, unpushed, or unknown), then the most
  * recently changed pages of merged branches; the rest go to the trash. Nothing is removed when gh fails.
  */
 async function prune(dryRun) {
+    if (KEEP === 0) return;
     const root = join(ROOT, 'ui-changes');
     let prs;
     try {
