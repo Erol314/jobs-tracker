@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
     activeClauses,
     clauseValue,
+    descriptionTerms,
     highlight,
     matches,
     normalize,
@@ -196,6 +197,18 @@ describe('description search on the server', () => {
         expect(
             matches(kube, activeClauses('kubernetes acme'), false, hits),
         ).toBe(true);
+    });
+
+    it('asks for a description snippet only when the card does not show the word', () => {
+        expect(
+            descriptionTerms(kube, activeClauses('kubernetes acme')),
+        ).toEqual(['kubernetes', 'acme']);
+        expect(
+            descriptionTerms(kube, activeClauses('backend acme go')),
+        ).toEqual([]);
+        expect(descriptionTerms(kube, activeClauses('-kubernetes'))).toEqual(
+            [],
+        );
     });
 
     it('does not go fuzzy when the server found something', () => {

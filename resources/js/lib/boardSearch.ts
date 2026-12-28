@@ -295,6 +295,22 @@ export function search<T extends SearchCard>(
     };
 }
 
+/**
+ * The words to mark in a snippet of the card's description, when the card needs one: when a word the server
+ * found is not in its title, company or location, so the card would not show why it matched. Else [].
+ */
+export function descriptionTerms(
+    card: Pick<SearchCard, 'title' | 'company' | 'location'>,
+    clauses: Clause[],
+): string[] {
+    const local = [card.company, card.title, card.location]
+        .map((s) => normalize(s ?? ''))
+        .join(' | ');
+    const terms = clauses.filter(isServerTerm).map((c) => c.value);
+
+    return terms.some((t) => !textMatches(local, t)) ? terms : [];
+}
+
 /** The words to mark in a card's company or title. */
 export function highlightTerms(
     clauses: Clause[],
