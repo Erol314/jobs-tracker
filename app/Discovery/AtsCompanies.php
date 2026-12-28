@@ -28,10 +28,12 @@ final class AtsCompanies
             .'sum(case when origin = ? then 1 else 0 end) as user', [AtsCompany::USER]
         )->toBase()->first();
 
+        $count = fn (mixed $n): int => is_numeric($n) ? (int) $n : 0; // SQLite sums come back as int or null
+
         return [
-            'total' => (int) ($row->total ?? 0),
-            'enabled' => (int) ($row->enabled ?? 0),
-            'user' => (int) ($row->user ?? 0),
+            'total' => $count($row->total ?? null),
+            'enabled' => $count($row->enabled ?? null),
+            'user' => $count($row->user ?? null),
         ];
     }
 

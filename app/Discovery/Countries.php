@@ -36,7 +36,10 @@ final class Countries
         }
         self::$codes = [];
         self::$names = [];
-        $data = json_decode((string) file_get_contents(resource_path('data/countries.json')), true);
+        $data = BoardJson::mapper()->map(
+            'array<string, non-empty-list<string>>',
+            json_decode((string) file_get_contents(resource_path('data/countries.json')), true),
+        );
         foreach ($data as $code => $names) {
             self::$names[$code] = $names[0];
             foreach ($names as $n) {

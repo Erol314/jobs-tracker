@@ -76,7 +76,8 @@ final class BoardJson
         return implode('; ', $lines);
     }
 
-    private static function mapper(): TreeMapper
+    /** The app's mapper (AppServiceProvider), typed as Valinor's public interface. */
+    public static function mapper(): TreeMapper
     {
         return app(TreeMapper::class);
     }
