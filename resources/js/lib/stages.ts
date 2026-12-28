@@ -32,7 +32,9 @@ export const STAGES: StageInfo[] = [
     {
         key: 'closed',
         title: 'Closed',
-        hint: 'Finished: hired, offer declined, rejected, ghosted, withdrawn, posting closed, not interested.',
+        hint:
+            'Finished: hired, offer declined, rejected, ghosted, withdrawn, posting closed, not eligible, ' +
+            'not interested.',
     },
 ];
 

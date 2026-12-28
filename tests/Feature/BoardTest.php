@@ -122,6 +122,16 @@ it('keeps an auto-skipped job skipped when it is closed', function () {
     expect($job->fresh()->skip_reason)->not->toBeNull()->and($job->fresh()->overridden_at)->toBeNull();
 });
 
+it('closes a job the owner cannot be hired for as not eligible', function () {
+    $job = JobPosting::create(['description' => 'x', 'stage' => 'to_apply']);
+
+    $this->patch("/jobs/{$job->id}/stage", ['stage' => 'closed', 'closed_reason' => 'not_eligible'])
+        ->assertSessionHasNoErrors();
+
+    expect($job->fresh()->stage)->toBe(Stage::Closed)
+        ->and($job->fresh()->closed_reason)->toBe(ClosedReason::NotEligible);
+});
+
 it('rejects an unknown stage', function () {
     $job = JobPosting::create(['description' => 'x']);
     $this->patch("/jobs/{$job->id}/stage", ['stage' => 'hired-on-the-moon'])->assertSessionHasErrors('stage');

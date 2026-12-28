@@ -41,8 +41,8 @@ How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](d
 - **Tracks applications** on a board (Inbox, To apply, Applied, Interviewing, Offer, Closed) with a timeline per job:
   notes, files, which CV version was sent, and when. Each column's ⓘ says what it means. A job can also be at a step
   inside its stage (screening call, test task, technical or final interview, references; an offer received or being
-  negotiated), and a closed job says why: hired, offer declined, rejected, ghosted, withdrawn, posting closed or not
-  interested.
+  negotiated), and a closed job says why: hired, offer declined, rejected, ghosted, withdrawn, posting closed, not
+  eligible or not interested.
 - **Searches the board** as you type: company, title or place, forgiving a typo, and words of three or more letters
   in the job description too (the card then shows the matching piece). Or criteria such as `fit:>70`,
   `source:himalayas`, `has:reply` or `-elig:not_eligible`, also from filter buttons. Press `/` to start.
