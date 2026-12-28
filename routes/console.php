@@ -8,8 +8,9 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-// Job boards. Remotive asks for at most 4 requests a day; every 6 hours respects that.
-Schedule::command('jobs:discover')->everySixHours()->withoutOverlapping();
+// Job boards. Remotive asks for at most 4 requests a day; every 6 hours respects that. At minute 17, not 00:
+// Jobicy asks integrations to avoid the top of the hour, when most of them call.
+Schedule::command('jobs:discover')->everySixHours(17)->withoutOverlapping();
 
 // Stage rules that look at time: jobs left in the Inbox, applications nobody answered (Settings → Automation).
 Schedule::command('jobs:stage-rules')->daily();
