@@ -1,7 +1,7 @@
 <?php
 
+use App\Ai\AgentCli;
 use App\Assessment\Assessments;
-use App\Assessment\ClaudeCodeCli;
 use App\Enums\AssessmentMode;
 use App\Enums\AssessmentStatus;
 use App\Jobs\RunClaudeCodeCheck;
@@ -22,7 +22,9 @@ function fakeClaudeBinary(): string
 {
     $path = tempnam(sys_get_temp_dir(), 'claude');
     chmod($path, 0755);
-    AppSetting::current()->update(['claude_cli_path' => $path]);
+    $settings = AppSetting::current();
+    $settings->setAgentCliPath('claude_code', $path);
+    $settings->save();
 
     return $path;
 }
@@ -76,7 +78,9 @@ it('runs Check again in Claude Code at once, with the re-check model', function 
 
 it('starts nothing in API mode, where the worker checks every job anyway', function () {
     Queue::fake();
-    AppSetting::current()->update(['assessment_mode' => AssessmentMode::Api, 'claude_api_key' => 'sk-ant-x']);
+    $settings = AppSetting::current();
+    $settings->activeProvider->update(['api_key' => 'sk-ant-x']);
+    $settings->update(['assessment_mode' => AssessmentMode::Api]);
 
     $this->post('/jobs', ['text' => 'Senior PHP developer, remote.']);
 
@@ -88,7 +92,7 @@ it('runs Claude Code headless with only the jobs-tracker tools, for only the ask
     Process::fake(['*' => Process::result(json_encode(['is_error' => false, 'result' => 'done']))]);
     $a = Assessments::queue(JobPosting::create(['description' => 'Laravel role']));
 
-    (new RunClaudeCodeCheck([$a->id], 'claude-opus-5-5'))->handle(app(ClaudeCodeCli::class));
+    (new RunClaudeCodeCheck([$a->id], 'claude-opus-5-5'))->handle(app(AgentCli::class));
 
     Process::assertRan(function (PendingProcess $p) use ($bin, $a) {
         $c = $p->command;
@@ -109,7 +113,7 @@ it('says on the job why a run left it unchecked', function () {
     $a = Assessments::queue(JobPosting::create(['description' => 'Laravel role']));
     $a->update(['run_requested_at' => now()]);
 
-    (new RunClaudeCodeCheck([$a->id]))->handle(app(ClaudeCodeCli::class));
+    (new RunClaudeCodeCheck([$a->id]))->handle(app(AgentCli::class));
 
     $a->refresh();
     expect($a->status)->toBe(AssessmentStatus::Waiting)
@@ -118,10 +122,12 @@ it('says on the job why a run left it unchecked', function () {
 });
 
 it('reports a missing program instead of running anything', function () {
-    AppSetting::current()->update(['claude_cli_path' => '/nonexistent/claude']);
+    $settings = AppSetting::current();
+    $settings->setAgentCliPath('claude_code', '/nonexistent/claude');
+    $settings->save();
     $a = Assessments::queue(JobPosting::create(['description' => 'Laravel role']));
 
-    (new RunClaudeCodeCheck([$a->id]))->handle(app(ClaudeCodeCli::class));
+    (new RunClaudeCodeCheck([$a->id]))->handle(app(AgentCli::class));
 
     expect($a->fresh()->error)->toContain('does not point to a program');
     Process::assertNothingRan();
@@ -132,7 +138,7 @@ it('skips a run whose jobs an earlier run already checked', function () {
     $a = Assessments::queue(JobPosting::create(['description' => 'Laravel role']));
     $a->update(['status' => AssessmentStatus::Done]);
 
-    (new RunClaudeCodeCheck([$a->id]))->handle(app(ClaudeCodeCli::class));
+    (new RunClaudeCodeCheck([$a->id]))->handle(app(AgentCli::class));
 
     Process::assertNothingRan();
 });
@@ -150,7 +156,7 @@ it('checks every waiting job from the settings page', function () {
     Assessments::queue(JobPosting::create(['description' => 'first job']));
     Assessments::queue(JobPosting::create(['description' => 'second job']));
 
-    $this->post('/settings/claude/check-waiting')->assertRedirect();
+    $this->post('/settings/ai/check-waiting')->assertRedirect();
 
     expect(JobAssessment::whereNotNull('run_requested_at')->count())->toBe(2);
     Queue::assertPushed(RunClaudeCodeCheck::class, fn ($j) => count($j->assessmentIds) === 2);
@@ -184,26 +190,33 @@ it('marks a queued batch as started when its run begins', function () {
         return Process::result(json_encode(['is_error' => false, 'result' => 'done']));
     });
 
-    (new RunClaudeCodeCheck([$a->id]))->handle(app(ClaudeCodeCli::class));
+    (new RunClaudeCodeCheck([$a->id]))->handle(app(AgentCli::class));
 
     expect($duringRun->gt(now()->subMinute()))->toBeTrue();
 });
 
 it('saves the Claude Code path and the auto-check choice', function () {
-    $this->put('/settings/claude', [
-        'default_model' => 'claude-haiku-5-5', 'recheck_model' => 'claude-opus-5-5', 'max_assessments_per_day' => 150,
-        'assessment_mode' => 'claude_code', 'claude_cli_path' => '/opt/claude', 'auto_check_new_jobs' => false,
+    $this->put('/settings/ai', [
+        'default_model' => 'claude-haiku-5-5',
+        'recheck_model' => 'claude-opus-5-5',
+        'max_assessments_per_day' => 150,
+        'assessment_mode' => 'agent_cli',
+        'claude_cli_path' => '/opt/claude',
+        'auto_check_new_jobs' => false,
     ])->assertSessionHasNoErrors();
 
     $s = AppSetting::current();
-    expect($s->claude_cli_path)->toBe('/opt/claude')->and($s->auto_check_new_jobs)->toBeFalse();
+    expect($s->agentCliPath('claude_code'))->toBe('/opt/claude')->and($s->auto_check_new_jobs)->toBeFalse();
 });
 
-it('runs Claude Code in batches of the size set in Claude settings', function () {
+it('runs Claude Code in batches of the size set in AI settings', function () {
     Queue::fake();
-    $this->put('/settings/claude', [
-        'default_model' => 'claude-haiku-5-5', 'recheck_model' => 'claude-opus-5-5', 'max_assessments_per_day' => 150,
-        'assessment_mode' => 'claude_code', 'claude_code_batch_size' => 3,
+    $this->put('/settings/ai', [
+        'default_model' => 'claude-haiku-5-5',
+        'recheck_model' => 'claude-opus-5-5',
+        'max_assessments_per_day' => 150,
+        'assessment_mode' => 'agent_cli',
+        'claude_code_batch_size' => 3,
     ])->assertSessionHasNoErrors();
     collect(range(1, 7))->each(fn ($i) => Assessments::queue(JobPosting::create(['description' => "job {$i}"])));
 
@@ -219,8 +232,11 @@ it('runs Claude Code in batches of the size set in Claude settings', function ()
 });
 
 it('keeps the batch size between 1 and 50', function (int $size) {
-    $this->put('/settings/claude', [
-        'default_model' => 'claude-haiku-5-5', 'recheck_model' => 'claude-opus-5-5', 'max_assessments_per_day' => 150,
-        'assessment_mode' => 'claude_code', 'claude_code_batch_size' => $size,
+    $this->put('/settings/ai', [
+        'default_model' => 'claude-haiku-5-5',
+        'recheck_model' => 'claude-opus-5-5',
+        'max_assessments_per_day' => 150,
+        'assessment_mode' => 'agent_cli',
+        'claude_code_batch_size' => $size,
     ])->assertSessionHasErrors('claude_code_batch_size');
 })->with([0, 51]);

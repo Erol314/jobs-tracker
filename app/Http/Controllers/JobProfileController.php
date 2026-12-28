@@ -44,14 +44,14 @@ class JobProfileController extends Controller
     }
 
     /**
-     * Asks for new keyword suggestions from the active CV. With the API Claude answers now (a few seconds); in Claude
-     * Code mode the old ones are cleared, and the next job check (or extract-cv) writes new ones.
+     * Asks for new keyword suggestions from the active CV. With the API, AI answers now (a few seconds); in agent CLI
+     * mode the old ones are cleared, and the next job check (or extract-cv) writes new ones.
      */
     public function suggestKeywords(): RedirectResponse
     {
         $cv = Profile::current()->activeCv;
         if (! $cv || $cv->details === null) {
-            Inertia::flash('toast', ['type' => 'error', 'message' => __('Claude has to read your CV first.')]);
+            Inertia::flash('toast', ['type' => 'error', 'message' => __('AI has to read your CV first.')]);
 
             return to_route('job-profile.edit');
         }
@@ -60,16 +60,23 @@ class JobProfileController extends Controller
             try {
                 // Run here, not through the queue: the owner is waiting for the answer.
                 app()->call([new SuggestKeywords($cv->id), 'handle']);
-                Inertia::flash('toast', ['type' => 'success', 'message' => __('New keyword suggestions from Claude.')]);
+                Inertia::flash('toast', ['type' => 'success', 'message' => __('New keyword suggestions from AI.')]);
             } catch (Throwable $e) {
                 report($e);
-                Inertia::flash('toast', ['type' => 'error', 'message' => __('Claude could not suggest keywords: :error', ['error' => $e->getMessage()])]);
+                $msg = __('AI could not suggest keywords: :error', ['error' => $e->getMessage()]);
+                Inertia::flash('toast', ['type' => 'error', 'message' => $msg]);
             }
         } elseif (AppSetting::current()->assessment_mode === AssessmentMode::Api) {
-            Inertia::flash('toast', ['type' => 'error', 'message' => __('Add a Claude API key in Settings first.')]);
+            Inertia::flash('toast', [
+                'type' => 'error',
+                'message' => __('Configure an AI provider in Settings first.'),
+            ]);
         } else {
             $cv->update(['keyword_suggestions' => null]);
-            Inertia::flash('toast', ['type' => 'success', 'message' => __('Claude Code will suggest keywords at the next job check.')]);
+            Inertia::flash('toast', [
+                'type' => 'success',
+                'message' => __('AI will suggest keywords at the next job check.'),
+            ]);
         }
 
         return to_route('job-profile.edit');

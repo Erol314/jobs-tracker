@@ -97,7 +97,7 @@ final class DemoStates
 
     private static function waitingChecks(): void
     {
-        AppSetting::current()->update(['assessment_mode' => AssessmentMode::ClaudeCode]);
+        AppSetting::current()->update(['assessment_mode' => AssessmentMode::AgentCli]);
         foreach (['Fabrikam Health', 'Tailspin Travel'] as $company) {
             self::job($company)?->assessments()->create([
                 'model' => 'claude-haiku-5-5', 'status' => AssessmentStatus::Waiting,

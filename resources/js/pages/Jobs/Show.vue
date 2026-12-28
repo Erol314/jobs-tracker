@@ -126,7 +126,7 @@ const props = defineProps<{
         cv_version: { id: number; number: number; label: string } | null;
     }[];
     cvVersions: { id: number; number: number; label: string }[];
-    assessmentMode: 'api' | 'claude_code';
+    assessmentMode: 'api' | 'agent_cli';
     activeCvId: number | null;
     pendingReplies: ReplyRow[];
     waitingReplies: ReplyRow[];
@@ -372,7 +372,7 @@ const field =
                         @click="runCheck('recheck')"
                         >{{
                             assessmentMode === 'api'
-                                ? 'Re-check with Opus'
+                                ? 'Re-check'
                                 : 'Check again in Claude Code'
                         }}</Button
                     >

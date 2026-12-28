@@ -2,7 +2,7 @@
 
 namespace App\Jobs;
 
-use App\Assessment\ClaudeCodeCli;
+use App\Ai\AgentCli;
 use App\Enums\MailStatus;
 use App\Mcp\Prompts\CheckReplies;
 use App\Models\AppSetting;
@@ -11,16 +11,16 @@ use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
-/** Claude Code mode: runs Claude Code on this machine to sort the waiting replies, as if the owner had typed the command. */
+/** Agent CLI mode: runs the local agent CLI to sort the waiting replies, as if the owner had typed the command. */
 class RunClaudeCodeReplies implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
 
     public int $tries = 1;
 
-    public int $timeout = ClaudeCodeCli::TIMEOUT + 60;
+    public int $timeout = AgentCli::TIMEOUT + 60;
 
-    public function handle(ClaudeCodeCli $cli): void
+    public function handle(AgentCli $cli): void
     {
         $requested = fn () => MailMessage::where('status', MailStatus::Waiting)->whereNotNull('run_requested_at');
         if (! $requested()->exists()) {
@@ -31,7 +31,10 @@ class RunClaudeCodeReplies implements ShouldBeUnique, ShouldQueue
         $error = $cli->run(CheckReplies::text(), AppSetting::current()->default_model);
 
         // What is still waiting was not sorted: say why, and let the owner try again.
-        $requested()->update(['run_requested_at' => null, 'error' => $error ?? 'Claude Code finished without sorting this reply.']);
+        $requested()->update([
+            'run_requested_at' => null,
+            'error' => $error ?? 'Claude Code finished without sorting this reply.',
+        ]);
     }
 
     public function failed(): void

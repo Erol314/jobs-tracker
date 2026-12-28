@@ -57,12 +57,14 @@ class RepliesController extends Controller
             ->map(fn (MailMessage $m) => $m->toRow($account))->all());
     }
 
-    /** Sorts the waiting replies now: Claude Code mode starts Claude Code; API mode hands them to the queue. */
+    /** Sorts the waiting replies now: agent CLI mode starts Claude Code; API mode hands them to the queue. */
     public function sort(): RedirectResponse
     {
-        if (AppSetting::current()->assessment_mode === AssessmentMode::ClaudeCode) {
+        if (AppSetting::current()->assessment_mode === AssessmentMode::AgentCli) {
             $count = Replies::sortInClaudeCode();
-            $message = $count === 0 ? __('No replies are waiting.') : __('Claude Code is reading :count :replies…', ['count' => $count, 'replies' => Str::plural('reply', $count)]);
+            $message = $count === 0
+                ? __('No replies are waiting.')
+                : __('AI is reading :count :replies…', ['count' => $count, 'replies' => Str::plural('reply', $count)]);
         } else {
             $count = Replies::resume();
             $message = $count === 0 ? __('No replies are waiting.') : __('Sorting :count :replies…', ['count' => $count, 'replies' => Str::plural('reply', $count)]);

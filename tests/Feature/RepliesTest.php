@@ -187,7 +187,10 @@ function fakeClaudeForReplies(): void
 {
     $path = tempnam(sys_get_temp_dir(), 'claude');
     chmod($path, 0755);
-    AppSetting::current()->update(['claude_cli_path' => $path, 'assessment_mode' => AssessmentMode::ClaudeCode]);
+    $settings = AppSetting::current();
+    $settings->setAgentCliPath('claude_code', $path);
+    $settings->assessment_mode = AssessmentMode::AgentCli;
+    $settings->save();
 }
 
 it('shows a reply found for a job before Claude has read it', function () {
@@ -215,12 +218,12 @@ it('marks board cards with a reply found or to review', function () {
     }));
 });
 
-it('sorts now with Claude Code in Claude Code mode', function () {
+it('sorts now with agent CLI in agent CLI mode', function () {
     Queue::fake();
-    AppSetting::current()->update(['assessment_mode' => AssessmentMode::ClaudeCode]);
+    AppSetting::current()->update(['assessment_mode' => AssessmentMode::AgentCli]);
     $message = MailMessage::factory()->create(['status' => MailStatus::Waiting, 'error' => 'Claude Code stopped: Not logged in']);
 
-    $this->post(route('replies.sort'))->assertRedirect()->assertInertiaFlash('toast.message', 'Claude Code is reading 1 reply…');
+    $this->post(route('replies.sort'))->assertRedirect()->assertInertiaFlash('toast.message', 'AI is reading 1 reply…');
 
     Queue::assertPushed(RunClaudeCodeReplies::class);
     expect($message->fresh()->run_requested_at)->not->toBeNull()->and($message->fresh()->error)->toBeNull();
@@ -228,7 +231,9 @@ it('sorts now with Claude Code in Claude Code mode', function () {
 
 it('sorts now through the API in API mode', function () {
     Queue::fake();
-    AppSetting::current()->update(['assessment_mode' => AssessmentMode::Api, 'claude_api_key' => 'sk-test']);
+    $settings = AppSetting::current();
+    $settings->activeProvider->update(['api_key' => 'sk-test']);
+    $settings->update(['assessment_mode' => AssessmentMode::Api]);
     $message = MailMessage::factory()->create(['status' => MailStatus::Waiting]);
 
     $this->post(route('replies.sort'))->assertInertiaFlash('toast.message', 'Sorting 1 reply…');

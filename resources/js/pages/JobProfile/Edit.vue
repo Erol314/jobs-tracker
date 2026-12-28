@@ -79,7 +79,7 @@ type Profile = {
 const props = defineProps<{
     profile: Profile;
     routes: string[];
-    assessmentMode: 'api' | 'claude_code';
+    assessmentMode: 'api' | 'agent_cli';
 }>();
 
 defineOptions({
@@ -240,7 +240,7 @@ const mustHaveOptions = computed(() => {
         ...(ks?.must_have ?? []).map((s) => ({
             keyword: s.keyword,
             note: s.reason,
-            group: 'Claude suggests',
+            group: 'AI suggests',
         })),
         ...[...cvSkills]
             .filter((s) => !broad.has(s.name.toLowerCase()))
@@ -263,7 +263,7 @@ const mustNotOptions = computed(() =>
         (keywordSuggestions.value?.must_not ?? []).map((s) => ({
             keyword: s.keyword,
             note: s.reason,
-            group: 'Claude suggests',
+            group: 'AI suggests',
         })),
     ),
 );
@@ -325,7 +325,10 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
     >
         <Heading
             title="Job profile"
-            description="Your situation. Claude judges every job against it, so be precise about where you live and how you can be hired."
+            :description="
+                'Your situation. AI judges every job against it, so be precise ' +
+                'about where you live and how you can be hired.'
+            "
         />
 
         <section class="grid gap-4 sm:grid-cols-2">
@@ -593,7 +596,7 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                 >
                     <span
                         class="inline-flex items-center gap-1 text-xs text-muted-foreground"
-                        ><Sparkles class="size-3.5" /> Claude suggests</span
+                        ><Sparkles class="size-3.5" /> AI suggests</span
                     >
                     <button
                         v-for="s in quickPicks(
@@ -612,22 +615,22 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                         type="button"
                         class="inline-flex items-center gap-1 text-xs text-muted-foreground underline disabled:opacity-50"
                         :disabled="suggesting"
-                        title="Ask Claude for new suggestions from your CV"
+                        title="Ask AI for new suggestions from your CV"
                         @click="refreshSuggestions"
                     >
                         <RefreshCw
                             class="size-3"
                             :class="suggesting ? 'animate-spin' : ''"
                         />
-                        {{ suggesting ? 'asking Claude…' : 'refresh' }}
+                        {{ suggesting ? 'asking AI…' : 'refresh' }}
                     </button>
                 </div>
                 <p
-                    v-else-if="details && assessmentMode === 'claude_code'"
+                    v-else-if="details && assessmentMode === 'agent_cli'"
                     class="inline-flex items-center gap-1 text-xs text-muted-foreground"
                 >
-                    <Sparkles class="size-3.5" /> Claude Code suggests keywords
-                    from your CV at the next job check.
+                    <Sparkles class="size-3.5" /> AI suggests keywords from your
+                    CV at the next job check.
                 </p>
                 <div v-else-if="details">
                     <Button
@@ -643,7 +646,7 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                         />
                         {{
                             suggesting
-                                ? 'Asking Claude…'
+                                ? 'Asking AI…'
                                 : 'Suggest keywords from my CV'
                         }}
                     </Button>
@@ -668,7 +671,7 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                 >
                     <span
                         class="inline-flex items-center gap-1 text-xs text-muted-foreground"
-                        ><Sparkles class="size-3.5" /> Claude suggests</span
+                        ><Sparkles class="size-3.5" /> AI suggests</span
                     >
                     <button
                         v-for="s in quickPicks(
@@ -714,8 +717,8 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
             <div v-if="suggestions.length" class="grid gap-2">
                 <div class="flex items-baseline justify-between gap-4">
                     <p class="text-xs text-muted-foreground">
-                        Claude read these from your CV. Use them, check them,
-                        then save.
+                        AI read these from your CV. Use them, check them, then
+                        save.
                     </p>
                     <Button
                         type="button"
@@ -818,14 +821,14 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                     </div>
                 </div>
             </template>
-            <p v-else-if="assessmentMode === 'claude_code'" class="text-sm">
+            <p v-else-if="assessmentMode === 'agent_cli'" class="text-sm">
                 Not read yet. In Claude Code, run
                 <code class="font-mono">/mcp__jobs-tracker__extract-cv</code>
                 (checking jobs does it too).
             </p>
             <p v-else class="text-sm text-muted-foreground">
-                Claude is extracting them; reload in a moment. (Needs an API key
-                in Settings → Claude.)
+                AI is extracting them; reload in a moment. (Needs a configured
+                provider in Settings → AI.)
             </p>
         </section>
 
@@ -833,7 +836,7 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
             <Label>CV</Label>
             <p class="text-sm">
                 <template v-if="p.active_cv">
-                    Claude reads
+                    AI reads
                     <Link :href="showCv(p.active_cv.id)" class="underline"
                         >v{{ p.active_cv.number }} ·
                         {{ p.active_cv.label }}</Link

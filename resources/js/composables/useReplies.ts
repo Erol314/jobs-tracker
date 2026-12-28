@@ -27,7 +27,7 @@ export type RepliesProps = {
     recent: ReplyRow[];
     unmatched: ReplyRow[];
     waiting: ReplyRow[];
-    assessmentMode: 'api' | 'claude_code';
+    assessmentMode: 'api' | 'agent_cli';
 };
 
 type Look = { icon: Component; tone: string; dot: string };

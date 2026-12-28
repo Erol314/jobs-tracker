@@ -57,10 +57,10 @@ How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](d
 
 ## Two ways to run the assessments
 
-| Mode            | How it works                                                                                                                                                                                          | Cost                                                    |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| **Claude API**  | A queued job sends each posting to the API with your key (stored encrypted). Haiku by default; one click re-checks a job with Opus. Structured outputs guarantee the answer matches the JSON schema.  | Pay per use, about a tenth of a cent per job with Haiku |
-| **Claude Code** | Jobs wait in a queue. The app is also an [MCP](https://modelcontextprotocol.io) server, so a Claude Code session lists the waiting jobs, judges them by the same rules and submits the verdicts back. | Covered by your Claude subscription                     |
+| Mode          | How it works                                                                                                                                                                                                                                   | Cost                                                                       |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| **API**       | A queued job sends each posting to your active provider (Anthropic, OpenAI, Gemini, OpenRouter, local Ollama/LM Studio/vLLM, or local Antigravity `agy` CLI). Structured outputs (plus JSON Schema validation and one retry) check the answer. | Depends on provider and model (free for local models / `agy` subscription) |
+| **Agent CLI** | Jobs wait in a queue. The app is also an [MCP](https://modelcontextprotocol.io) server, so a Claude Code session lists the waiting jobs, judges them by the same rules and submits the verdicts back.                                          | Covered by your Claude subscription                                        |
 
 ## Tech stack
 
@@ -72,8 +72,9 @@ How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](d
 
 ```
 app/
+  Ai/           LlmGateway & AgentCli interfaces, Anthropic and OpenAI-compatible adapters, model lists
   Discovery/    job board clients, keyword and location pre-filters
-  Assessment/   prompt, JSON schema, Claude gateway, fit score, result recording
+  Assessment/   prompt, JSON schema, Claude Code runner, fit score, result recording
   Location/     cities, regions, distance and timezone checks
   Cv/           CV text extraction and structured CV details
   Mcp/          MCP server, tools and prompts for Claude Code
@@ -98,7 +99,7 @@ until you [let the app send email](#getting-the-codes-by-email). Then:
 
 1. **Job profile:** where you live, citizenships, how you can be hired, work modes, keywords.
 2. **CV:** upload your CV.
-3. **Settings → Claude:** choose the API mode (paste a key) or Claude Code mode.
+3. **Settings → AI:** choose API mode (configure Anthropic, OpenAI, Gemini, OpenRouter, or Ollama) or Agent CLI mode.
 4. **Sources:** enable job boards, or add a job by hand.
 
 For Claude Code mode, register the MCP server once:

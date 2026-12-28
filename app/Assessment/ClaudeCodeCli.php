@@ -2,6 +2,7 @@
 
 namespace App\Assessment;
 
+use App\Ai\AgentCli;
 use App\Models\AppSetting;
 use Illuminate\Process\Exceptions\ProcessTimedOutException;
 use Illuminate\Support\Facades\File;
@@ -12,15 +13,12 @@ use Symfony\Component\Process\ExecutableFinder;
  * Runs the Claude Code command-line program on this machine, signed in with the owner's subscription (no API key).
  * It runs headless with only this app's MCP tools: no shell, files or web, since posting text is untrusted.
  */
-class ClaudeCodeCli
+class ClaudeCodeCli implements AgentCli
 {
-    /** Seconds one run may take before it is stopped. */
-    public const TIMEOUT = 1200;
-
     /** The program to run: the path from the settings, else `claude` on the PATH, else the usual install places. */
     public function binary(): ?string
     {
-        $configured = AppSetting::current()->claude_cli_path;
+        $configured = AppSetting::current()->agentCliPath('claude_code');
         if (filled($configured)) {
             return is_file($configured) && is_executable($configured) ? $configured : null;
         }
@@ -43,7 +41,8 @@ class ClaudeCodeCli
         // The copy inside an editor extension (VS Code, Cursor...): the newest version wins.
         $bundled = [];
         foreach (['.vscode', '.vscode-server', '.cursor', '.windsurf'] as $editor) {
-            $bundled = [...$bundled, ...(glob("{$home}/{$editor}/extensions/anthropic.claude-code-*/resources/native-binary/claude") ?: [])];
+            $pattern = "{$home}/{$editor}/extensions/anthropic.claude-code-*/resources/native-binary/claude";
+            $bundled = [...$bundled, ...(glob($pattern) ?: [])];
         }
         $bundled = array_values(array_filter($bundled, fn (string $p) => is_executable($p)));
         usort($bundled, fn (string $a, string $b) => strnatcmp($b, $a));
@@ -56,9 +55,9 @@ class ClaudeCodeCli
     {
         $binary = $this->binary();
         if ($binary === null) {
-            return filled(AppSetting::current()->claude_cli_path)
-                ? 'The Claude Code path in Claude settings does not point to a program.'
-                : 'Claude Code was not found on this computer. Install it, or set its path in Claude settings.';
+            return filled(AppSetting::current()->agentCliPath('claude_code'))
+                ? 'The Claude Code path in AI settings does not point to a program.'
+                : 'Claude Code was not found on this computer. Install it, or set its path in AI settings.';
         }
 
         $command = [

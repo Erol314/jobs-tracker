@@ -1,6 +1,6 @@
 <?php
 
-use App\Assessment\ClaudeGateway;
+use App\Ai\LlmGateway;
 use App\Cv\CvExtraction;
 use App\Cv\KeywordSuggestions;
 use App\Enums\AssessmentMode;
@@ -67,11 +67,13 @@ it('cleans what Claude suggests: one list per keyword, no commas, capped', funct
 
 it('asks Claude with the CV details and the keywords in use', function () {
     $v = cvWithDetails();
-    AppSetting::current()->update(['assessment_mode' => AssessmentMode::Api, 'claude_api_key' => 'sk-ant-test']);
-    $this->mock(ClaudeGateway::class)->shouldReceive('structured')->once()
-        ->withArgs(fn ($key, $model, $effort, $system, $user) => str_contains($user, 'PHP (core, backend)')
+    $settings = AppSetting::current();
+    $settings->activeProvider->update(['api_key' => 'sk-ant-test']);
+    $settings->update(['assessment_mode' => AssessmentMode::Api]);
+    $this->mock(LlmGateway::class)->shouldReceive('structured')->once()
+        ->withArgs(fn ($model, $effort, $system, $user) => str_contains($user, 'PHP (core, backend)')
             && str_contains($user, '"wordpress"') && str_contains($system, 'must_not'))
-        ->andReturn(['stop_reason' => 'end_turn', 'data' => keywordAnswer()]);
+        ->andReturn(['status' => 'ok', 'stop_reason' => 'end_turn', 'data' => keywordAnswer()]);
 
     $this->actingAs(User::factory()->create())->post('/job-profile/keyword-suggestions')
         ->assertRedirect('/job-profile')->assertInertiaFlash('toast.type', 'success');
@@ -81,19 +83,22 @@ it('asks Claude with the CV details and the keywords in use', function () {
 
 it('reports a failed API call without losing the page', function () {
     cvWithDetails();
-    AppSetting::current()->update(['assessment_mode' => AssessmentMode::Api, 'claude_api_key' => 'sk-ant-test']);
-    $this->mock(ClaudeGateway::class)->shouldReceive('structured')->andThrow(new RuntimeException('overloaded'));
+    $settings = AppSetting::current();
+    $settings->activeProvider->update(['api_key' => 'sk-ant-test']);
+    $settings->update(['assessment_mode' => AssessmentMode::Api]);
+    $this->mock(LlmGateway::class)->shouldReceive('structured')->andThrow(new RuntimeException('overloaded'));
 
     $this->actingAs(User::factory()->create())->post('/job-profile/keyword-suggestions')
         ->assertRedirect('/job-profile')->assertInertiaFlash('toast.type', 'error');
 });
 
-it('leaves new suggestions to the next check in Claude Code mode', function () {
+it('leaves new suggestions to the next check in agent CLI mode', function () {
     $v = cvWithDetails();
     KeywordSuggestions::save($v, keywordAnswer());
 
     $this->actingAs(User::factory()->create())->post('/job-profile/keyword-suggestions')
-        ->assertRedirect('/job-profile')->assertInertiaFlash('toast.message', 'Claude Code will suggest keywords at the next job check.');
+        ->assertRedirect('/job-profile')
+        ->assertInertiaFlash('toast.message', 'AI will suggest keywords at the next job check.');
 
     expect($v->fresh()->keyword_suggestions)->toBeNull();
 });
@@ -121,9 +126,15 @@ it('lets Claude Code write the suggestions through MCP', function () {
 it('drops stale suggestions when the CV is read again, and asks again with the API', function () {
     $v = cvWithDetails();
     KeywordSuggestions::save($v, keywordAnswer());
-    AppSetting::current()->update(['assessment_mode' => AssessmentMode::Api, 'claude_api_key' => 'sk-ant-test']);
-    $this->mock(ClaudeGateway::class)->shouldReceive('structured')->once()
-        ->andReturn(['stop_reason' => 'end_turn', 'data' => ['skills' => [['name' => 'PHP', 'category' => 'backend', 'level' => 'core']]]]);
+    $settings = AppSetting::current();
+    $settings->activeProvider->update(['api_key' => 'sk-ant-test']);
+    $settings->update(['assessment_mode' => AssessmentMode::Api]);
+    $this->mock(LlmGateway::class)->shouldReceive('structured')->once()
+        ->andReturn([
+            'status' => 'ok',
+            'stop_reason' => 'end_turn',
+            'data' => ['skills' => [['name' => 'PHP', 'category' => 'backend', 'level' => 'core']]],
+        ]);
 
     app()->call([new ExtractCv($v->id), 'handle']);
 

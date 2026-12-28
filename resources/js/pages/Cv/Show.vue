@@ -170,13 +170,13 @@ const field =
                 <Label for="skills">Skills (comma-separated)</Label>
                 <Input id="skills" v-model="form.skills" />
                 <p class="text-xs text-muted-foreground">
-                    Empty it to have Claude read the whole CV again (skills,
+                    Empty it to have AI read the whole CV again (skills,
                     residence, languages, domains).
                 </p>
                 <InputError :message="form.errors.skills" />
             </div>
             <div class="grid gap-2">
-                <Label for="text">Text Claude reads</Label>
+                <Label for="text">Text AI reads</Label>
                 <p class="text-xs text-muted-foreground">
                     Fix extraction glitches here. For a new version of your CV,
                     upload it as a new version instead, so the history stays

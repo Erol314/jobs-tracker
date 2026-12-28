@@ -6,7 +6,7 @@ changed in the same pull request as the code they describe.
 
 1. [The big picture](#1-the-big-picture): what talks to what
 2. [From job board to Inbox](#2-from-job-board-to-inbox): how a posting is filtered and checked
-3. [Two ways to ask Claude](#3-two-ways-to-ask-claude): API mode and Claude Code mode
+3. [Two ways to ask AI](#3-two-ways-to-ask-ai): API mode and agent CLI mode
 4. [Replies from Gmail](#4-replies-from-gmail): how an email becomes a stage suggestion
 5. [Life of a job](#5-life-of-a-job): the states a job and its check go through
 6. [Data model](#6-data-model): the tables and how they connect
@@ -32,18 +32,18 @@ flowchart LR
     subgraph outside ["Outside the app"]
         boards["Job boards<br/>Himalayas · Remotive<br/>Remote OK · Arbeitnow<br/>4dayweek.io · Jobicy<br/>We Work Remotely · HN Who is hiring<br/>Greenhouse · Ashby · Lever · Workable"]
         gmail["Gmail<br/>read-only"]
-        claudeApi["Claude API<br/>your API key"]
-        claudeCode["Claude Code<br/>your subscription"]
+        aiApi["AI API<br/>Anthropic · OpenAI · Gemini<br/>OpenRouter · Ollama · agy CLI"]
+        claudeCode["Agent CLI<br/>Claude Code on your subscription"]
     end
 
     queue -- fetch postings --> boards
     queue -- search + read mail --> gmail
-    queue -- API mode --> claudeApi
-    queue -- "Claude Code mode:<br/>starts it headless" --> claudeCode
+    queue -- API mode --> aiApi
+    queue -- "Agent CLI mode:<br/>starts it headless" --> claudeCode
     mcp <-. "MCP tools" .-> claudeCode
 
     classDef ext fill:#eef2ff,stroke:#6366f1,color:#1e1b4b
-    class boards,claudeApi,claudeCode,gmail ext
+    class boards,aiApi,claudeCode,gmail ext
 ```
 
 | Part         | What it does                                                                                              |
@@ -173,9 +173,9 @@ flowchart TD
 - A company-wide rule ("we hire contractors anywhere") is stored as a `CompanyHiringFact` and used for that company's
   later postings, both in the cheap checks and in the prompt.
 
-## 3. Two ways to ask Claude
+## 3. Two ways to ask AI
 
-The owner picks a mode in Settings → Claude. Both modes build the same instructions and save the answer through the
+The owner picks a mode in Settings → AI. Both modes build the same instructions and save the answer through the
 same `AssessmentRecorder`, so a job gets the same verdict either way.
 
 ```mermaid
@@ -183,12 +183,12 @@ sequenceDiagram
     autonumber
     participant App as Jobs Tracker
     participant Q as Queue worker
-    participant API as Claude API
-    participant CC as Claude Code
+    participant API as LlmGateway (API)
+    participant CC as AgentCli (Claude Code)
     participant MCP as MCP server
 
     rect rgba(99, 102, 241, 0.08)
-    Note over App,API: API mode: pay per use, your API key
+    Note over App,API: API mode: active provider from ai_providers
     App->>Q: AssessJobPosting (status: queued)
     Q->>Q: daily limit, profile complete?
     Q->>API: prompt + JSON schema (structured output)
@@ -197,7 +197,7 @@ sequenceDiagram
     end
 
     rect rgba(249, 115, 22, 0.08)
-    Note over App,MCP: Claude Code mode: covered by your subscription
+    Note over App,MCP: Agent CLI mode: covered by your subscription
     App->>App: check waits (status: waiting)
     App->>Q: "Check now" (job, board or settings), or a job added by hand
     Q->>CC: claude -p, headless, only this app's MCP tools
@@ -210,16 +210,23 @@ sequenceDiagram
     end
 ```
 
-In Claude Code mode the owner can also open their own Claude Code session and run the `check-jobs` prompt; it uses
+In agent CLI mode the owner can also open their own Claude Code session and run the `check-jobs` prompt; it uses
 the same tools. When the app starts Claude Code itself, it runs it in an empty folder with no shell, file or web
-tools, because posting text is untrusted. It checks at most 20 jobs per run (1-50 in Claude settings): more waiting
-jobs get one queued run per batch, so no run outgrows Claude's context or time limit, a failed run loses only its
+tools, because posting text is untrusted. It checks at most 20 jobs per run (1-50 in AI settings): more waiting
+jobs get one queued run per batch, so no run outgrows the CLI's context or time limit, a failed run loses only its
 own batch, and a posting that hides instructions can sway only the jobs in its batch.
 
 - API mode: [`AssessJobPosting`](../app/Jobs/AssessJobPosting.php) →
-  [`ClaudeGateway`](../app/Assessment/ClaudeGateway.php), the only class that calls the Claude API.
-- Claude Code mode: [`RunClaudeCodeCheck`](../app/Jobs/RunClaudeCodeCheck.php) →
-  [`ClaudeCodeCli`](../app/Assessment/ClaudeCodeCli.php), and the tools and prompts in [`app/Mcp`](../app/Mcp).
+  [`LlmGateway`](../app/Ai/LlmGateway.php), implemented by
+  [`AnthropicGateway`](../app/Ai/Providers/AnthropicGateway.php) and
+  [`OpenAiCompatibleGateway`](../app/Ai/Providers/OpenAiCompatibleGateway.php), and
+  [`AntigravityCliGateway`](../app/Ai/Providers/AntigravityCliGateway.php).
+  Answers from OpenAI-compatible and `agy` endpoints are validated against the JSON schema with `opis/json-schema`,
+  with one retry that sends back the validation errors. `agy` runs in an isolated folder with deny-all `--settings`
+  rules and a `PreToolUse` hook so no shell, file, web, or MCP tools can run.
+- Agent CLI mode: [`RunClaudeCodeCheck`](../app/Jobs/RunClaudeCodeCheck.php) →
+  [`AgentCli`](../app/Ai/AgentCli.php) ([`ClaudeCodeCli`](../app/Assessment/ClaudeCodeCli.php)), and the tools
+  and prompts in [`app/Mcp`](../app/Mcp).
 - Choosing the mode and moving waiting work between modes: [`Assessments`](../app/Assessment/Assessments.php).
 
 ## 4. Replies from Gmail
@@ -356,7 +363,17 @@ erDiagram
         string suggested_stage "from a rule"
         string skip_reason
     }
+    AI_PROVIDERS |o--o{ JOB_ASSESSMENTS : "run by"
+    AI_PROVIDERS {
+        string type "anthropic or openai_compatible"
+        string name
+        string base_url
+        text api_key "encrypted"
+        string default_model
+        string recheck_model
+    }
     JOB_ASSESSMENTS {
+        int provider_id
         string model
         string status
         string eligibility
@@ -451,10 +468,11 @@ Tables from the Laravel starter kit (users, passkeys, cache, queue) are left out
 
 ```
 app/
+  Ai/           LlmGateway & AgentCli interfaces, Anthropic and OpenAI-compatible adapters, model lists
   Auth/         the owner's account and the emailed sign-in code
   Discovery/    job board clients, keyword and location pre-filters, duplicate check, HTML to Markdown
   Ingest/       a job added by hand: reading its page; formatting a description for the job page
-  Assessment/   prompt, JSON schema, Claude gateway, Claude Code runner, fit score, recording results
+  Assessment/   prompt, JSON schema, Claude Code runner, fit score, recording results
   Location/     cities, regions, distance and time zone checks
   Cv/           CV text extraction, CV details and keyword suggestions
   Mail/         mail provider interface, Gmail client, reply sorting and stage suggestions

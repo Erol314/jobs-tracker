@@ -49,7 +49,7 @@ const toggle = (id: number) =>
     opened.value.has(id) ? opened.value.delete(id) : opened.value.add(id);
 
 const intro =
-    'Every CV you upload is kept as a version. Claude judges jobs against the active one; ' +
+    'Every CV you upload is kept as a version. AI judges jobs against the active one; ' +
     'the timeline of a job records which version you sent.';
 const showForm = ref(props.versions.length === 0);
 const source = ref<'file' | 'text'>('file');
@@ -141,7 +141,7 @@ const tab = (on: boolean) =>
                     @change="pickFile"
                 />
                 <p class="text-xs text-muted-foreground">
-                    The text is extracted for Claude and the file is kept as you
+                    The text is extracted for AI and the file is kept as you
                     uploaded it. A scanned PDF has no text: paste it instead.
                     Old .doc files: save as .docx or PDF first.
                 </p>
@@ -180,7 +180,7 @@ const tab = (on: boolean) =>
             </div>
             <label class="flex items-center gap-2 text-sm">
                 <input v-model="form.activate" type="checkbox" />
-                Make it the active CV (the one Claude judges jobs against)
+                Make it the active CV (the one AI judges jobs against)
             </label>
             <div class="flex gap-2">
                 <Button :disabled="form.processing">Save version</Button>
@@ -244,7 +244,7 @@ const tab = (on: boolean) =>
                 </div>
             </div>
             <p v-if="!current.is_active" class="text-sm text-muted-foreground">
-                No version is active, so Claude has no CV to judge jobs against.
+                No version is active, so AI has no CV to judge jobs against.
             </p>
             <CvPreview :key="current.id" :version="current" />
         </section>
@@ -318,7 +318,7 @@ const tab = (on: boolean) =>
         </Collapsible>
 
         <p v-if="!versions.length" class="text-sm text-muted-foreground">
-            No CV yet. Upload one so Claude can judge jobs.
+            No CV yet. Upload one so AI can judge jobs.
         </p>
     </div>
 </template>

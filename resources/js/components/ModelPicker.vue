@@ -12,7 +12,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 
-export type ClaudeModel = {
+export type AiModel = {
     id: string;
     name: string;
     line: string | null;
@@ -23,7 +23,7 @@ export type ClaudeModel = {
 
 const props = defineProps<{
     id: string;
-    models: ClaudeModel[];
+    models: AiModel[];
     live: boolean;
 }>();
 const model = defineModel<string>({ required: true });
@@ -42,21 +42,21 @@ const shown = computed(() =>
     props.models.filter((m) => !m.deprecated || m.id === model.value),
 );
 const groups = computed(() => {
-    const byLine = new Map<string, ClaudeModel[]>();
+    const byLine = new Map<string, AiModel[]>();
     for (const m of shown.value) {
         const line = m.line ?? 'other';
         byLine.set(line, [...(byLine.get(line) ?? []), m]);
     }
 
     return [...byLine].map(([line, models]) => ({
-        label: LINES[line] ?? 'Other',
+        label: LINES[line] ?? 'Models',
         models,
     }));
 });
 const chosen = computed(() => shown.value.find((m) => m.id === model.value));
 
-// An id the list does not have (typed by hand, or one Anthropic dropped) opens the text field.
-const custom = ref(!chosen.value);
+// An id the list does not have (typed by hand, or one dropped by the provider) opens the text field.
+const custom = ref(shown.value.length === 0 || !chosen.value);
 const choice = computed({
     get: () => (custom.value ? CUSTOM : model.value),
     set: (value: string) => {
@@ -82,7 +82,7 @@ const price = (p: [number, number]) =>
 
 <template>
     <div class="grid gap-2">
-        <Select v-model="choice">
+        <Select v-if="shown.length" v-model="choice">
             <SelectTrigger :id="id" class="w-full">
                 <SelectValue />
             </SelectTrigger>
@@ -99,6 +99,9 @@ const price = (p: [number, number]) =>
                             class="text-xs text-muted-foreground"
                             >{{ price(m.price) }}</span
                         >
+                        <span v-else class="text-xs text-muted-foreground"
+                            >price unknown</span
+                        >
                     </SelectItem>
                 </SelectGroup>
                 <SelectSeparator />
@@ -106,13 +109,14 @@ const price = (p: [number, number]) =>
             </SelectContent>
         </Select>
         <Input
-            v-if="custom"
+            v-if="custom || !shown.length"
+            :id="shown.length ? undefined : id"
             v-model="model"
             class="font-mono text-xs"
-            placeholder="claude-…"
+            placeholder="model-id"
         />
         <p v-if="chosen?.deprecated" class="text-xs text-warning">
-            Anthropic is retiring {{ chosen.name
+            The provider is retiring {{ chosen.name
             }}<template v-if="chosen.retires_at">
                 on {{ chosen.retires_at }}</template
             >; requests to it will then fail.
@@ -126,11 +130,11 @@ const price = (p: [number, number]) =>
             </button>
         </p>
         <p
-            v-else-if="custom && live && model"
+            v-else-if="custom && live && model && shown.length"
             class="text-xs text-muted-foreground"
         >
-            Not in Anthropic's list for your API key. It works only if Anthropic
-            still serves it.
+            Not in the provider's list for your configuration. It works only if
+            the provider serves it.
         </p>
     </div>
 </template>

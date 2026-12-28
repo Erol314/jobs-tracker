@@ -2,8 +2,8 @@
 
 namespace App\Jobs;
 
-use Anthropic\Core\Exceptions\AnthropicException;
-use App\Assessment\ClaudeGateway;
+use App\Ai\LlmException;
+use App\Ai\LlmGateway;
 use App\Enums\MailStatus;
 use App\Mail\MailAuthFailed;
 use App\Mail\MailProviders;
@@ -17,12 +17,12 @@ use Illuminate\Http\Client\RequestException;
 use InvalidArgumentException;
 use Throwable;
 
-/** API mode: Claude sorts one stored reply. The body is fetched from the mailbox for this call only. */
+/** API mode: AI sorts one stored reply. The body is fetched from the mailbox for this call only. */
 class ClassifyReply implements ShouldQueue
 {
     use Queueable;
 
-    /** One attempt: failed() records a crash, and saving Settings → Claude sends failed replies again. */
+    /** One attempt: failed() records a crash, and saving Settings → AI sends failed replies again. */
     public int $tries = 1;
 
     /** Guzzle timeout 120 s x (2 SDK retries + 1), as AssessJobPosting. Keep DB_QUEUE_RETRY_AFTER above this. */
@@ -30,7 +30,7 @@ class ClassifyReply implements ShouldQueue
 
     public function __construct(public int $mailMessageId) {}
 
-    public function handle(ClaudeGateway $claude): void
+    public function handle(LlmGateway $gateway): void
     {
         $message = MailMessage::find($this->mailMessageId);
         if ($message === null || $message->status !== MailStatus::Queued) {
@@ -38,8 +38,8 @@ class ClassifyReply implements ShouldQueue
         }
         $settings = AppSetting::current();
         $account = MailAccount::current();
-        if (blank($settings->claude_api_key)) {
-            $this->markFailed($message, 'No Claude API key.');
+        if (! ($settings->activeProvider?->isConfigured() ?? false)) {
+            $this->markFailed($message, 'No AI provider is configured.');
 
             return;
         }
@@ -52,15 +52,20 @@ class ClassifyReply implements ShouldQueue
         try {
             $jobs = ReplyClassification::activeJobs();
             $body = MailProviders::for($account)->body($account, $message->provider_message_id);
-            $result = $claude->structured($settings->claude_api_key, $settings->default_model, 'low',
-                ReplyClassification::INSTRUCTIONS, ReplyClassification::input($message, $body, $jobs), ReplyClassification::schema());
-            if (! is_array($result['data'] ?? null)) {
-                $this->markFailed($message, "Claude returned no answer (stop reason: {$result['stop_reason']}).");
+            $result = $gateway->structured(
+                $settings->effectiveDefaultModel(),
+                'low',
+                ReplyClassification::INSTRUCTIONS,
+                ReplyClassification::input($message, $body, $jobs),
+                ReplyClassification::schema(),
+            );
+            if ($result['status'] !== 'ok' || ! is_array($result['data'])) {
+                $this->markFailed($message, "AI returned no answer (stop reason: {$result['stop_reason']}).");
 
                 return;
             }
             ReplyClassification::save($message, $result['data'], $jobs);
-        } catch (MailAuthFailed|InvalidArgumentException|AnthropicException|RequestException $e) {
+        } catch (MailAuthFailed|InvalidArgumentException|LlmException|RequestException $e) {
             $this->markFailed($message, $e->getMessage());
         }
     }

@@ -132,7 +132,10 @@ class CvVersionController extends Controller
     public function activate(CvVersion $cvVersion): RedirectResponse
     {
         $cvVersion->activate();
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Claude now judges jobs against CV v:n.', ['n' => $cvVersion->number])]);
+        Inertia::flash(
+            'toast',
+            ['type' => 'success', 'message' => __('AI now judges jobs against CV v:n.', ['n' => $cvVersion->number])],
+        );
 
         return back();
     }

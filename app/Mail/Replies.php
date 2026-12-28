@@ -2,7 +2,6 @@
 
 namespace App\Mail;
 
-use App\Enums\AssessmentMode;
 use App\Enums\MailStatus;
 use App\Jobs\ClassifyReply;
 use App\Jobs\RunClaudeCodeReplies;
@@ -19,8 +18,7 @@ final class Replies
      */
     public static function resume(): int
     {
-        $settings = AppSetting::current();
-        $toApi = $settings->assessment_mode === AssessmentMode::Api && filled($settings->claude_api_key);
+        $toApi = AppSetting::current()->apiReady();
         // Queued replies already have a job on the queue: only Claude Code mode takes them back.
         $from = $toApi ? [MailStatus::Waiting, MailStatus::Failed] : [MailStatus::Queued, MailStatus::Failed];
         $messages = MailMessage::whereIn('status', $from)->get();

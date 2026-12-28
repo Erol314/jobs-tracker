@@ -30,7 +30,7 @@ import {
 } from '@/lib/boardSearch';
 import { reasonLabel, STAGES } from '@/lib/stages';
 import { board } from '@/routes';
-import { checkWaiting } from '@/routes/claude-settings';
+import { checkWaiting } from '@/routes/ai-settings';
 import { search as searchRoute } from '@/routes/board';
 import { create, override, stage } from '@/routes/jobs';
 

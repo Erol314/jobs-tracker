@@ -1,6 +1,6 @@
 <?php
 
-use App\Assessment\ClaudeGateway;
+use App\Ai\LlmGateway;
 use App\Cv\CvExtraction;
 use App\Jobs\ExtractCv;
 use App\Mcp\Prompts\CheckJobs;
@@ -26,7 +26,9 @@ it('extracts skills through the API in API mode only', function () {
     $this->post('/cv', ['text' => 'Senior PHP developer']);
     Queue::assertNotPushed(ExtractCv::class); // default mode: Claude Code does it
 
-    AppSetting::current()->update(['assessment_mode' => 'api', 'claude_api_key' => 'sk-ant-test']);
+    $settings = AppSetting::current();
+    $settings->activeProvider->update(['api_key' => 'sk-ant-test']);
+    $settings->update(['assessment_mode' => 'api']);
     $this->post('/cv', ['text' => 'Senior PHP developer, Laravel']);
     Queue::assertPushed(ExtractCv::class, fn ($job) => $job->cvVersionId === CvVersion::max('id'));
 });
@@ -64,10 +66,10 @@ it('normalizes what Claude read out of a CV', function () {
 });
 
 it('stores what Claude returns', function () {
-    AppSetting::current()->update(['claude_api_key' => 'sk-ant-test']);
+    AppSetting::current()->activeProvider->update(['api_key' => 'sk-ant-test']);
     $v = CvVersion::create(['number' => 1, 'label' => 'EN', 'text' => 'PHP, Laravel, Vue']);
-    $this->mock(ClaudeGateway::class)->shouldReceive('structured')->once()
-        ->andReturn(['stop_reason' => 'end_turn', 'data' => cvAnswer()]);
+    $this->mock(LlmGateway::class)->shouldReceive('structured')->once()
+        ->andReturn(['status' => 'ok', 'stop_reason' => 'end_turn', 'data' => cvAnswer()]);
 
     app()->call([new ExtractCv($v->id), 'handle']);
 
@@ -89,7 +91,9 @@ it('lets Claude Code read the CV and save what it says', function () {
 });
 
 it('lets the owner correct the skills, and empties them for a new extraction', function () {
-    AppSetting::current()->update(['assessment_mode' => 'api', 'claude_api_key' => 'sk-ant-test']);
+    $settings = AppSetting::current();
+    $settings->activeProvider->update(['api_key' => 'sk-ant-test']);
+    $settings->update(['assessment_mode' => 'api']);
     $v = CvExtraction::save(CvVersion::create(['number' => 1, 'label' => 'EN', 'text' => 'CV']), cvAnswer());
 
     $this->put("/cv/{$v->id}", ['label' => 'EN', 'text' => 'CV', 'skills' => 'Symfony, PHP , php']);
@@ -109,5 +113,5 @@ it('shows the active CV skills on the profile page', function () {
     $this->get('/job-profile')->assertInertia(fn (Assert $page) => $page
         ->where('profile.active_cv.skills', ['PHP', 'Laravel', 'Vue'])
         ->where('profile.active_cv.details.residence.country', 'RS')
-        ->where('assessmentMode', 'claude_code'));
+        ->where('assessmentMode', 'agent_cli'));
 });

@@ -189,8 +189,8 @@ const host = (url: string) => new URL(url).host.replace(/^www\./, '');
                     </div>
                 </header>
                 <p class="text-sm text-muted-foreground">
-                    Found a job somewhere else? Paste its link or text and
-                    Claude checks it at once.
+                    Found a job somewhere else? Paste its link or text and AI
+                    checks it at once.
                 </p>
                 <div class="mt-auto">
                     <Button as-child variant="outline"

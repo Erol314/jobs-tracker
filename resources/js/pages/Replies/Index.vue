@@ -20,7 +20,7 @@ defineOptions({
 });
 
 const description =
-    'Emails about your applications, sorted by Claude. Nothing moves on the board until you accept it.';
+    'Emails about your applications, sorted by AI. Nothing moves on the board until you accept it.';
 
 const checking = ref(false);
 

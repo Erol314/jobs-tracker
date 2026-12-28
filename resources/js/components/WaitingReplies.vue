@@ -14,14 +14,14 @@ import { sort } from '@/routes/replies';
 
 const props = defineProps<{
     replies: ReplyRow[];
-    assessmentMode: 'api' | 'claude_code';
+    assessmentMode: 'api' | 'agent_cli';
     showJobLink?: boolean;
 }>();
 
 const running = computed(() => props.replies.some((r) => r.running));
 const plural = (n: number) => (n === 1 ? 'email' : 'emails');
 
-// Reload every 3 s while Claude reads them, so the verdicts show up on their own.
+// Reload every 3 s while AI reads them, so the verdicts show up on their own.
 const poll = usePoll(3000, {}, { autoStart: false, keepAlive: false });
 watch(running, (on) => (on ? poll.start() : poll.stop()), { immediate: true });
 
@@ -44,12 +44,12 @@ const sortNow = () => router.post(sort().url, {}, { preserveScroll: true });
         <div class="flex-1 space-y-2">
             <p class="font-medium">
                 <template v-if="running"
-                    >Claude is reading {{ replies.length }}
+                    >AI is reading {{ replies.length }}
                     {{ plural(replies.length) }}…</template
                 >
                 <template v-else
                     >{{ replies.length }} {{ plural(replies.length) }} found,
-                    not read by Claude yet</template
+                    not read by AI yet</template
                 >
             </p>
             <ul class="grid gap-2">
@@ -92,7 +92,7 @@ const sortNow = () => router.post(sort().url, {}, { preserveScroll: true });
                     ><Sparkles />Sort now</Button
                 >
                 <p
-                    v-if="assessmentMode === 'claude_code'"
+                    v-if="assessmentMode === 'agent_cli'"
                     class="text-muted-foreground"
                 >
                     Runs Claude Code on this computer with your subscription. Or

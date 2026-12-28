@@ -2,15 +2,14 @@
 
 namespace App\Jobs;
 
-use App\Assessment\ClaudeGateway;
+use App\Ai\LlmGateway;
 use App\Cv\CvExtraction;
-use App\Enums\AssessmentMode;
 use App\Models\AppSetting;
 use App\Models\CvVersion;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
-/** API mode: asks Claude to read one CV version. In Claude Code mode the MCP tools do this instead. */
+/** API mode: asks the active AI provider to read one CV version. In agent CLI mode the MCP tools do this instead. */
 class ExtractCv implements ShouldQueue
 {
     use Queueable;
@@ -21,27 +20,31 @@ class ExtractCv implements ShouldQueue
 
     public function __construct(public int $cvVersionId) {}
 
-    /** Queue it when the API can be used; otherwise Claude Code reads the CV at the next check (it has no details yet). */
+    /** Queue it when the API can be used; otherwise the agent CLI reads the CV at the next check. */
     public static function queueIfApi(CvVersion $version): void
     {
-        $settings = AppSetting::current();
-        if ($settings->assessment_mode === AssessmentMode::Api && filled($settings->claude_api_key)) {
+        if (AppSetting::current()->apiReady()) {
             self::dispatch($version->id);
         }
     }
 
-    public function handle(ClaudeGateway $gateway): void
+    public function handle(LlmGateway $gateway): void
     {
         $version = CvVersion::find($this->cvVersionId);
         $settings = AppSetting::current();
-        if (! $version || blank($settings->claude_api_key)) {
+        if (! $version || ! ($settings->activeProvider?->isConfigured() ?? false)) {
             return;
         }
 
-        $result = $gateway->structured($settings->claude_api_key, $settings->default_model, 'low',
-            CvExtraction::INSTRUCTIONS, $version->text, CvExtraction::schema());
+        $result = $gateway->structured(
+            $settings->effectiveDefaultModel(),
+            'low',
+            CvExtraction::INSTRUCTIONS,
+            $version->text,
+            CvExtraction::schema(),
+        );
 
-        if (is_array($result['data'] ?? null)) {
+        if ($result['status'] === 'ok' && is_array($result['data'])) {
             CvExtraction::save($version, $result['data']);
             SuggestKeywords::dispatch($version->id);
         }

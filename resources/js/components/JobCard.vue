@@ -160,7 +160,7 @@ const post = (route: { url: string; method: 'post' }) =>
             <Badge
                 v-if="card.reply === 'review'"
                 class="bg-primary text-primary-foreground"
-                title="Claude read a reply and suggests a stage change"
+                title="AI read a reply and suggests a stage change"
                 data-test="reply-badge"
                 >reply: review</Badge
             >
@@ -168,7 +168,7 @@ const post = (route: { url: string; method: 'post' }) =>
                 v-else-if="card.reply === 'waiting'"
                 variant="outline"
                 class="border-warning/60 text-warning"
-                title="An email that names this company, not read by Claude yet"
+                title="An email that names this company, not read by AI yet"
                 data-test="reply-badge"
                 >reply found</Badge
             >

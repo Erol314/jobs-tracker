@@ -19,12 +19,12 @@ it('finds or creates a company by normalized name', function () {
         ->and($a->name)->toBe('Xebia');
 });
 
-it('stores the claude api key encrypted', function () {
-    $settings = AppSetting::current();
-    $settings->update(['claude_api_key' => 'sk-ant-test-123']);
+it('stores the provider api key encrypted', function () {
+    $provider = AppSetting::current()->activeProvider;
+    $provider->update(['api_key' => 'sk-ant-test-123']);
 
-    expect(DB::table('app_settings')->value('claude_api_key'))->not->toBe('sk-ant-test-123')
-        ->and($settings->fresh()->claude_api_key)->toBe('sk-ant-test-123');
+    expect(DB::table('ai_providers')->where('id', $provider->id)->value('api_key'))->not->toBe('sk-ant-test-123')
+        ->and($provider->fresh()->api_key)->toBe('sk-ant-test-123');
 });
 
 it('has default settings', function () {

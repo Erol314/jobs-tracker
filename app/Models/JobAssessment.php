@@ -35,4 +35,10 @@ class JobAssessment extends Model
     {
         return $this->belongsTo(JobPosting::class);
     }
+
+    /** @return BelongsTo<AiProvider, $this> */
+    public function provider(): BelongsTo
+    {
+        return $this->belongsTo(AiProvider::class);
+    }
 }

@@ -11,12 +11,12 @@ use Illuminate\Http\Request;
 
 class JobRecheckController extends Controller
 {
-    /** A new check of the job. In Claude Code mode, Claude Code starts on it at once. */
+    /** A new check of the job. In agent CLI mode, Claude Code starts on it at once. */
     public function store(Request $request, JobPosting $jobPosting): RedirectResponse
     {
         $choice = $request->validate(['model' => ['required', 'in:default,recheck']])['model'];
         $settings = AppSetting::current();
-        $model = $choice === 'recheck' ? $settings->recheck_model : $settings->default_model;
+        $model = $choice === 'recheck' ? $settings->effectiveRecheckModel() : $settings->effectiveDefaultModel();
 
         $assessment = Assessments::queue($jobPosting, $model);
         if ($assessment->status === AssessmentStatus::Waiting) {

@@ -8,7 +8,7 @@ export default async function ({
     check,
     php,
 }) {
-    await page.goto('/settings/claude');
+    await page.goto('/settings/ai');
     const first = page.locator('#default_model');
     await first.evaluate((el) => el.scrollIntoView({ block: 'center' }));
     await caption(
@@ -29,7 +29,7 @@ export default async function ({
     await pause(1000);
 
     await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await page.getByText('Claude settings saved.').waitFor();
+    await page.getByText('AI settings saved.').waitFor();
     await pause(800);
     const saved = php(
         'App\\Models\\AppSetting::current()->only(["default_model", "recheck_model"])',

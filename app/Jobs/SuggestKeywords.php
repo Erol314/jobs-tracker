@@ -2,16 +2,15 @@
 
 namespace App\Jobs;
 
-use App\Assessment\ClaudeGateway;
+use App\Ai\LlmGateway;
 use App\Cv\KeywordSuggestions;
-use App\Enums\AssessmentMode;
 use App\Models\AppSetting;
 use App\Models\CvVersion;
 use App\Models\Profile;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
-/** API mode: asks Claude for search keywords from one CV version's details. In Claude Code mode the MCP tools do this. */
+/** API mode: asks the active AI provider for search keywords from one CV version's details. */
 class SuggestKeywords implements ShouldQueue
 {
     use Queueable;
@@ -24,21 +23,24 @@ class SuggestKeywords implements ShouldQueue
 
     public static function apiAvailable(): bool
     {
-        $settings = AppSetting::current();
-
-        return $settings->assessment_mode === AssessmentMode::Api && filled($settings->claude_api_key);
+        return AppSetting::current()->apiReady();
     }
 
-    public function handle(ClaudeGateway $gateway): void
+    public function handle(LlmGateway $gateway): void
     {
         $version = CvVersion::find($this->cvVersionId);
         $settings = AppSetting::current();
-        if (! $version || $version->details === null || blank($settings->claude_api_key)) {
+        if (! $version || $version->details === null || ! ($settings->activeProvider?->isConfigured() ?? false)) {
             return;
         }
-        $result = $gateway->structured($settings->claude_api_key, $settings->default_model, 'low',
-            KeywordSuggestions::INSTRUCTIONS, KeywordSuggestions::input($version, Profile::current()), KeywordSuggestions::schema());
-        if (is_array($result['data'] ?? null)) {
+        $result = $gateway->structured(
+            $settings->effectiveDefaultModel(),
+            'low',
+            KeywordSuggestions::INSTRUCTIONS,
+            KeywordSuggestions::input($version, Profile::current()),
+            KeywordSuggestions::schema(),
+        );
+        if ($result['status'] === 'ok' && is_array($result['data'])) {
             KeywordSuggestions::save($version, $result['data']);
         }
     }

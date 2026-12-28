@@ -1,9 +1,9 @@
 <?php
 
-use Anthropic\Core\Exceptions\APIConnectionException;
+use App\Ai\LlmException;
+use App\Ai\LlmGateway;
 use App\Assessment\AssessmentRecorder;
 use App\Assessment\Assessments;
-use App\Assessment\ClaudeGateway;
 use App\Enums\AssessmentStatus;
 use App\Enums\Eligibility;
 use App\Enums\SkipReason;
@@ -14,7 +14,6 @@ use App\Models\CompanyHiringFact;
 use App\Models\JobAssessment;
 use App\Models\JobPosting;
 use App\Models\Profile;
-use GuzzleHttp\Psr7\Request;
 
 function assessmentData(array $overrides = []): array
 {
@@ -40,8 +39,9 @@ function assessmentData(array $overrides = []): array
 
 function gatewayReturns(array $data, string $stopReason = 'end_turn'): void
 {
-    test()->mock(ClaudeGateway::class)->shouldReceive('structured')->once()
-        ->andReturn(['stop_reason' => $stopReason, 'data' => $data]);
+    $status = $stopReason === 'refusal' ? 'refused' : ($data === [] ? 'empty' : 'ok');
+    test()->mock(LlmGateway::class)->shouldReceive('structured')->once()
+        ->andReturn(['status' => $status, 'stop_reason' => $stopReason, 'data' => $status === 'ok' ? $data : null]);
 }
 
 beforeEach(function () {
@@ -49,7 +49,9 @@ beforeEach(function () {
         'residence_country' => 'RS', 'citizenships' => ['RS'], 'cv_text' => 'Senior PHP developer',
         'hiring_routes' => [['route' => 'contractor', 'notes' => 'via own company']],
     ]);
-    AppSetting::current()->update(['claude_api_key' => 'sk-ant-test', 'assessment_mode' => 'api']);
+    $settings = AppSetting::current();
+    $settings->activeProvider->update(['api_key' => 'sk-ant-test']);
+    $settings->update(['assessment_mode' => 'api']);
     $this->job = JobPosting::create(['description' => 'Senior PHP Fullstack Engineer at Xebia...']);
 });
 
@@ -61,6 +63,7 @@ it('stores a successful assessment and applies it to the job', function () {
 
     expect($a->status)->toBe(AssessmentStatus::Done)
         ->and($a->model)->toBe('claude-haiku-5-5')
+        ->and($a->provider_id)->toBe(AppSetting::current()->active_provider_id)
         ->and($a->eligibility)->toBe(Eligibility::Eligible)
         ->and($a->fit_score)->toBe(82)
         ->and($a->data['eligibility']['quote'])->toBe('B2B contracts welcome.')
@@ -141,13 +144,13 @@ it('treats a refusal as unclear', function () {
 
     expect($a->status)->toBe(AssessmentStatus::Done)
         ->and($a->eligibility)->toBe(Eligibility::Unclear)
-        ->and($a->data['eligibility']['reason'])->toBe('Claude declined to assess this posting')
+        ->and($a->data['eligibility']['reason'])->toBe('AI declined to assess this posting')
         ->and($this->job->fresh()->skip_reason)->toBeNull();
 });
 
 it('records an API failure without throwing', function () {
-    $this->mock(ClaudeGateway::class)->shouldReceive('structured')->once()
-        ->andThrow(new APIConnectionException(new Request('POST', 'https://api.anthropic.com/v1/messages'), message: 'Connection failed: timeout'));
+    $this->mock(LlmGateway::class)->shouldReceive('structured')->once()
+        ->andThrow(new LlmException('Connection failed: timeout'));
 
     $a = Assessments::queue($this->job)->fresh();
 
@@ -157,18 +160,18 @@ it('records an API failure without throwing', function () {
 });
 
 it('fails with a hint when no api key is set', function () {
-    AppSetting::current()->update(['claude_api_key' => null]);
-    $this->mock(ClaudeGateway::class)->shouldNotReceive('structured');
+    AppSetting::current()->activeProvider->update(['api_key' => null]);
+    $this->mock(LlmGateway::class)->shouldNotReceive('structured');
 
     $a = Assessments::queue($this->job)->fresh();
 
     expect($a->status)->toBe(AssessmentStatus::Failed)
-        ->and($a->error)->toBe('Add your Claude API key in Settings → Claude.');
+        ->and($a->error)->toBe('Configure an AI provider in Settings → AI.');
 });
 
 it('fails with a hint when the profile is incomplete', function () {
     Profile::current()->update(['cv_text' => null]);
-    $this->mock(ClaudeGateway::class)->shouldNotReceive('structured');
+    $this->mock(LlmGateway::class)->shouldNotReceive('structured');
 
     $a = Assessments::queue($this->job)->fresh();
 
@@ -183,7 +186,7 @@ it('waits for tomorrow when the daily limit is reached', function () {
         ['model' => 'm', 'status' => 'done', 'called_at' => now()],
         ['model' => 'm', 'status' => 'done', 'called_at' => now()],
     ]);
-    $gateway = Mockery::mock(ClaudeGateway::class);
+    $gateway = Mockery::mock(LlmGateway::class);
     $gateway->shouldNotReceive('structured');
     $a = $this->job->assessments()->create(['model' => 'claude-haiku-5-5', 'status' => 'queued']);
 
@@ -196,13 +199,13 @@ it('waits for tomorrow when the daily limit is reached', function () {
 });
 
 it('uses low effort for the default model and medium for opus', function () {
-    $gateway = $this->mock(ClaudeGateway::class);
+    $gateway = $this->mock(LlmGateway::class);
     $gateway->shouldReceive('structured')->once()
-        ->withArgs(fn ($key, $model, $effort) => $model === 'claude-haiku-5-5' && $effort === 'low')
-        ->andReturn(['stop_reason' => 'end_turn', 'data' => assessmentData()]);
+        ->withArgs(fn ($model, $effort) => $model === 'claude-haiku-5-5' && $effort === 'low')
+        ->andReturn(['status' => 'ok', 'stop_reason' => 'end_turn', 'data' => assessmentData()]);
     $gateway->shouldReceive('structured')->once()
-        ->withArgs(fn ($key, $model, $effort) => $model === 'claude-opus-5-5' && $effort === 'medium')
-        ->andReturn(['stop_reason' => 'end_turn', 'data' => assessmentData()]);
+        ->withArgs(fn ($model, $effort) => $model === 'claude-opus-5-5' && $effort === 'medium')
+        ->andReturn(['status' => 'ok', 'stop_reason' => 'end_turn', 'data' => assessmentData()]);
 
     Assessments::queue($this->job);
     Assessments::queue($this->job, 'claude-opus-5-5');

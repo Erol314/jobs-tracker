@@ -1,6 +1,6 @@
 <?php
 
-use App\Assessment\ClaudeGateway;
+use App\Ai\LlmGateway;
 use App\Enums\AssessmentMode;
 use App\Enums\EventType;
 use App\Enums\MailStatus;
@@ -42,11 +42,12 @@ function queuedReply(): MailMessage
 
 function claudeAnswers(?array $data, ?callable $inspect = null): void
 {
-    test()->mock(ClaudeGateway::class)->shouldReceive('structured')->once()
-        ->andReturnUsing(function (...$args) use ($data, $inspect) {
+    $status = $data === null ? 'empty' : 'ok';
+    test()->mock(LlmGateway::class)->shouldReceive('structured')->once()
+        ->andReturnUsing(function (...$args) use ($data, $status, $inspect) {
             $inspect && $inspect(...$args);
 
-            return ['stop_reason' => 'end_turn', 'data' => $data];
+            return ['status' => $status, 'stop_reason' => 'end_turn', 'data' => $data];
         });
 }
 
@@ -63,7 +64,9 @@ function classify(MailMessage $message): ?MailMessage
 }
 
 beforeEach(function () {
-    AppSetting::current()->update(['claude_api_key' => 'sk-test', 'assessment_mode' => AssessmentMode::Api]);
+    $settings = AppSetting::current();
+    $settings->activeProvider->update(['api_key' => 'sk-test']);
+    $settings->update(['assessment_mode' => AssessmentMode::Api]);
     MailAccount::create(['provider' => 'gmail', 'email' => 'marko@example.test', 'refresh_token' => 'rt']);
 });
 
@@ -91,12 +94,16 @@ it('sends Claude the email and the active applications only', function () {
     $job = replyJob();
     $inbox = JobPosting::create(['title' => 'WordPress Developer', 'description' => 'WP', 'stage' => Stage::Inbox]);
     gmailBody('BODY-TEXT');
-    claudeAnswers(['job_id' => null, 'category' => 'other', 'summary' => 'x'], function ($key, $model, $effort, $system, $user) use ($job, $inbox) {
-        expect($key)->toBe('sk-test')->and($effort)->toBe('low')->and($system)->toBe(ReplyClassification::INSTRUCTIONS)
-            ->and($user)->toContain('BODY-TEXT')->toContain("#{$job->id} Senior PHP Engineer at Tailspin Travel (applied)")
-            ->toContain('From: Tailspin Travel Hiring <recruiting@tailspin.example>')
-            ->not->toContain("#{$inbox->id} ");
-    });
+    claudeAnswers(
+        ['job_id' => null, 'category' => 'other', 'summary' => 'x'],
+        function ($model, $effort, $system, $user) use ($job, $inbox) {
+            expect($effort)->toBe('low')->and($system)->toBe(ReplyClassification::INSTRUCTIONS)
+                ->and($user)->toContain('BODY-TEXT')
+                ->toContain("#{$job->id} Senior PHP Engineer at Tailspin Travel (applied)")
+                ->toContain('From: Tailspin Travel Hiring <recruiting@tailspin.example>')
+                ->not->toContain("#{$inbox->id} ");
+        },
+    );
 
     classify(queuedReply());
 });
@@ -133,18 +140,18 @@ it('fails when Claude returns no data', function () {
     expect(classify(queuedReply())->status)->toBe(MailStatus::Failed);
 });
 
-it('fails without a Claude API key, before reading Gmail', function () {
-    AppSetting::current()->update(['claude_api_key' => null]);
+it('fails without an AI provider key, before reading Gmail', function () {
+    AppSetting::current()->activeProvider->update(['api_key' => null]);
     $this->mock(GmailClient::class)->shouldNotReceive('body');
 
     $message = classify(queuedReply());
 
-    expect($message->status)->toBe(MailStatus::Failed)->and($message->error)->toBe('No Claude API key.');
+    expect($message->status)->toBe(MailStatus::Failed)->and($message->error)->toBe('No AI provider is configured.');
 });
 
 it('fails when Google refuses access', function () {
     $this->mock(GmailClient::class)->shouldReceive('body')->andThrow(new MailAuthFailed('invalid_grant'));
-    $this->mock(ClaudeGateway::class)->shouldNotReceive('structured');
+    $this->mock(LlmGateway::class)->shouldNotReceive('structured');
 
     expect(classify(queuedReply())->status)->toBe(MailStatus::Failed);
 });
@@ -164,16 +171,21 @@ it('records a crash instead of leaving the reply queued', function () {
     expect($message->fresh()?->status)->toBe(MailStatus::Failed)->and($message->fresh()?->error)->toBe('Worker timed out');
 });
 
-it('sends unsorted replies to the API when Claude settings are saved with a key', function () {
+it('sends unsorted replies to the API when AI settings are saved with a key', function () {
     Queue::fake();
-    AppSetting::current()->update(['assessment_mode' => AssessmentMode::ClaudeCode]);
+    AppSetting::current()->update(['assessment_mode' => AssessmentMode::AgentCli]);
     $waiting = MailMessage::factory()->create(['status' => MailStatus::Waiting]);
-    $failed = MailMessage::factory()->create(['status' => MailStatus::Failed, 'error' => 'No Claude API key.']);
+    $failed = MailMessage::factory()->create(['status' => MailStatus::Failed, 'error' => 'No AI provider.']);
     $done = MailMessage::factory()->create(['status' => MailStatus::Classified]);
     $this->actingAs(User::factory()->create());
 
-    $this->put('/settings/claude', ['claude_api_key' => '', 'default_model' => 'claude-haiku-5-5', 'recheck_model' => 'claude-opus-5-5',
-        'max_assessments_per_day' => 200, 'assessment_mode' => 'api'])->assertRedirect();
+    $this->put('/settings/ai', [
+        'active_provider_id' => AppSetting::current()->active_provider_id,
+        'default_model' => 'claude-haiku-5-5',
+        'recheck_model' => 'claude-opus-5-5',
+        'max_assessments_per_day' => 200,
+        'assessment_mode' => 'api',
+    ])->assertRedirect();
 
     expect($waiting->fresh()?->status)->toBe(MailStatus::Queued)
         ->and($failed->fresh()?->status)->toBe(MailStatus::Queued)->and($failed->fresh()?->error)->toBeNull()
@@ -181,20 +193,24 @@ it('sends unsorted replies to the API when Claude settings are saved with a key'
     Queue::assertPushed(ClassifyReply::class, 2);
 });
 
-it('takes queued replies back for Claude Code when switching to it', function () {
+it('takes queued replies back for agent CLI when switching to it', function () {
     Queue::fake();
     $queued = queuedReply();
     $this->actingAs(User::factory()->create());
 
-    $this->put('/settings/claude', ['default_model' => 'claude-haiku-5-5', 'recheck_model' => 'claude-opus-5-5',
-        'max_assessments_per_day' => 200, 'assessment_mode' => 'claude_code'])->assertRedirect();
+    $this->put('/settings/ai', [
+        'default_model' => 'claude-haiku-5-5',
+        'recheck_model' => 'claude-opus-5-5',
+        'max_assessments_per_day' => 200,
+        'assessment_mode' => 'agent_cli',
+    ])->assertRedirect();
 
     expect($queued->fresh()?->status)->toBe(MailStatus::Waiting);
     Queue::assertNotPushed(ClassifyReply::class);
 });
 
 it('leaves messages that are not queued alone', function () {
-    $this->mock(ClaudeGateway::class)->shouldNotReceive('structured');
+    $this->mock(LlmGateway::class)->shouldNotReceive('structured');
     $message = MailMessage::factory()->create(['status' => MailStatus::Classified]);
 
     expect(classify($message)->status)->toBe(MailStatus::Classified);

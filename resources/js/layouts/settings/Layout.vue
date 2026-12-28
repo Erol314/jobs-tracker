@@ -9,7 +9,7 @@ import { edit as editAppearance } from '@/routes/appearance';
 import { edit as editAutomation } from '@/routes/automation-settings';
 import { edit as editProfile } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
-import { edit as editClaude } from '@/routes/claude-settings';
+import { edit as editAi } from '@/routes/ai-settings';
 import { edit as editEmail } from '@/routes/email-settings';
 import type { NavItem } from '@/types';
 
@@ -27,8 +27,8 @@ const sidebarNavItems: NavItem[] = [
         href: editAppearance(),
     },
     {
-        title: 'Claude',
-        href: editClaude(),
+        title: 'AI',
+        href: editAi(),
     },
     {
         title: 'Email',

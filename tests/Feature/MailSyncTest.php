@@ -222,7 +222,7 @@ it('searches from an hour before the last check afterwards', function () {
 
 it('leaves messages waiting in Claude Code mode', function () {
     Queue::fake();
-    AppSetting::current()->update(['assessment_mode' => AssessmentMode::ClaudeCode]);
+    AppSetting::current()->update(['assessment_mode' => AssessmentMode::AgentCli]);
     connectGmail();
     activeJob();
     fakeGmail(['m1']);
@@ -388,9 +388,9 @@ it('links nothing when more than one job could match', function () {
     expect(MailMessage::sole()->job_posting_id)->toBeNull();
 });
 
-it('starts Claude Code to sort new replies in Claude Code mode', function () {
+it('starts Claude Code to sort new replies in agent CLI mode', function () {
     Queue::fake();
-    AppSetting::current()->update(['assessment_mode' => AssessmentMode::ClaudeCode]);
+    AppSetting::current()->update(['assessment_mode' => AssessmentMode::AgentCli]);
     connectGmail();
     activeJob();
     fakeGmail(['m1']);
@@ -407,7 +407,9 @@ it('starts Claude Code to sort new replies in Claude Code mode', function () {
 
 it('does not start Claude Code in API mode', function () {
     Queue::fake();
-    AppSetting::current()->update(['assessment_mode' => AssessmentMode::Api, 'claude_api_key' => 'sk-test']);
+    $settings = AppSetting::current();
+    $settings->activeProvider->update(['api_key' => 'sk-test']);
+    $settings->update(['assessment_mode' => AssessmentMode::Api]);
     connectGmail();
     activeJob();
     fakeGmail(['m1']);

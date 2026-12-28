@@ -55,5 +55,5 @@ it('leaves two checks waiting for Claude Code', function () {
     $this->artisan('demo:state', ['names' => ['waiting-checks']])->assertSuccessful();
 
     expect($this->demo->table('job_assessments')->where('status', 'waiting')->count())->toBe(2)
-        ->and($this->demo->table('app_settings')->value('assessment_mode'))->toBe('claude_code');
+        ->and($this->demo->table('app_settings')->value('assessment_mode'))->toBe('agent_cli');
 });

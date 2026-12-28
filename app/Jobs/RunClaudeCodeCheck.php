@@ -2,32 +2,32 @@
 
 namespace App\Jobs;
 
-use App\Assessment\ClaudeCodeCli;
+use App\Ai\AgentCli;
 use App\Enums\AssessmentStatus;
 use App\Mcp\Prompts\CheckJobs;
 use App\Models\JobAssessment;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
-/** Claude Code mode: runs Claude Code on this machine to check waiting jobs, as if the owner had typed the command. */
+/** Agent CLI mode: runs the local agent CLI to check waiting jobs, as if the owner had typed the command. */
 class RunClaudeCodeCheck implements ShouldQueue
 {
     use Queueable;
 
     /**
-     * The most jobs the owner may set per run (Claude settings; default 20). A job adds about 2k tokens of posting
+     * The most jobs the owner may set per run (AI settings; default 20). A job adds about 2k tokens of posting
      * and verdict: 50 is about 100k, still clear of the point where Claude Code starts summarising its context.
      */
     public const MAX_BATCH_SIZE = 50;
 
     public int $tries = 1;
 
-    public int $timeout = ClaudeCodeCli::TIMEOUT + 60;
+    public int $timeout = AgentCli::TIMEOUT + 60;
 
     /** @param  list<int>  $assessmentIds  the checks to run; empty for every waiting job */
     public function __construct(public array $assessmentIds = [], public ?string $model = null) {}
 
-    public function handle(ClaudeCodeCli $cli): void
+    public function handle(AgentCli $cli): void
     {
         $pending = fn () => JobAssessment::where('status', AssessmentStatus::Waiting)
             ->when($this->assessmentIds, fn ($q, array $ids) => $q->whereIn('id', $ids));

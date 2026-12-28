@@ -2,10 +2,10 @@
 
 namespace App\Jobs;
 
-use Anthropic\Core\Exceptions\AnthropicException;
+use App\Ai\LlmException;
+use App\Ai\LlmGateway;
 use App\Assessment\AssessmentRecorder;
 use App\Assessment\AssessmentSchema;
-use App\Assessment\ClaudeGateway;
 use App\Assessment\PromptBuilder;
 use App\Enums\AssessmentStatus;
 use App\Models\AppSetting;
@@ -30,7 +30,7 @@ class AssessJobPosting implements ShouldQueue
 
     public function __construct(public int $assessmentId) {}
 
-    public function handle(ClaudeGateway $gateway): void
+    public function handle(LlmGateway $gateway): void
     {
         $assessment = JobAssessment::with('jobPosting.company')->find($this->assessmentId);
         if (! $assessment) {
@@ -39,8 +39,8 @@ class AssessJobPosting implements ShouldQueue
         $settings = AppSetting::current();
         $profile = Profile::current();
 
-        if (blank($settings->claude_api_key)) {
-            $this->markFailed($assessment, 'Add your Claude API key in Settings → Claude.');
+        if (! ($settings->activeProvider?->isConfigured() ?? false)) {
+            $this->markFailed($assessment, 'Configure an AI provider in Settings → AI.');
 
             return;
         }
@@ -57,25 +57,39 @@ class AssessJobPosting implements ShouldQueue
         }
 
         $job = $assessment->jobPosting;
-        $facts = $job->company?->hiringFacts()->where('country', $profile->residence_country)->latest('learned_at')->get() ?? collect();
+        $facts = $job->company?->hiringFacts()
+            ->where('country', $profile->residence_country)
+            ->latest('learned_at')
+            ->get() ?? collect();
         $prompts = new PromptBuilder;
-        $effort = $assessment->model === $settings->default_model ? 'low' : 'medium';
+        $defaultModel = $settings->effectiveDefaultModel();
+        $effort = $assessment->model === $defaultModel ? 'low' : 'medium';
 
-        $assessment->update(['called_at' => now(), 'error' => null]);
+        $assessment->update([
+            'provider_id' => $assessment->provider_id ?? $settings->active_provider_id,
+            'called_at' => now(),
+            'error' => null,
+        ]);
         try {
             $result = $gateway->structured(
-                $settings->claude_api_key, $assessment->model, $effort,
-                $prompts->system($profile), $prompts->user($job, $facts), AssessmentSchema::schema(),
+                $assessment->model,
+                $effort,
+                $prompts->system($profile),
+                $prompts->user($job, $facts),
+                AssessmentSchema::schema(),
             );
-        } catch (AnthropicException $e) {
+        } catch (LlmException $e) {
             $this->markFailed($assessment, $e->getMessage());
 
             return;
         }
 
         $recorder = app(AssessmentRecorder::class);
-        if ($result['stop_reason'] === 'refusal' || ! is_array($result['data'])) {
-            $recorder->recordNoVerdict($assessment, $result['stop_reason'] === 'refusal' ? 'Claude declined to assess this posting' : 'Claude returned no assessment');
+        if ($result['status'] === 'refused' || $result['status'] === 'empty' || ! is_array($result['data'])) {
+            $reason = $result['status'] === 'refused'
+                ? 'AI declined to assess this posting'
+                : 'AI returned no assessment';
+            $recorder->recordNoVerdict($assessment, $reason);
 
             return;
         }

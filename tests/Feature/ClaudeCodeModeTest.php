@@ -114,12 +114,25 @@ it('publishes the full assessment schema and a check-jobs prompt', function () {
 it('sends the waiting jobs to the API when the owner switches to it', function () {
     Assessments::queue($this->job);
     $this->actingAs(User::factory()->create());
-    $settings = ['default_model' => 'claude-haiku-5-5', 'recheck_model' => 'claude-opus-5-5', 'max_assessments_per_day' => 200];
+    $provider = AppSetting::current()->activeProvider;
+    $settings = [
+        'active_provider_id' => $provider->id,
+        'default_model' => 'claude-haiku-5-5',
+        'recheck_model' => 'claude-opus-5-5',
+        'max_assessments_per_day' => 200,
+    ];
 
-    $this->put('/settings/claude', [...$settings, 'assessment_mode' => 'api'])->assertSessionHasNoErrors();
+    $this->put('/settings/ai', [...$settings, 'assessment_mode' => 'api'])->assertSessionHasNoErrors();
     Queue::assertNothingPushed(); // no key yet: they keep waiting
 
-    $this->put('/settings/claude', [...$settings, 'assessment_mode' => 'api', 'claude_api_key' => 'sk-ant-test']);
+    $this->put("/settings/ai/providers/{$provider->id}", [
+        'name' => 'Anthropic',
+        'type' => 'anthropic',
+        'api_key' => 'sk-ant-test',
+        'default_model' => 'claude-haiku-5-5',
+        'recheck_model' => 'claude-opus-5-5',
+        'set_active' => true,
+    ])->assertSessionHasNoErrors();
 
     Queue::assertPushed(AssessJobPosting::class, 1);
     expect($this->job->assessments()->sole()->status)->toBe(AssessmentStatus::Queued)
@@ -127,7 +140,7 @@ it('sends the waiting jobs to the API when the owner switches to it', function (
 });
 
 it('shows the Claude Code setup command in settings', function () {
-    $this->actingAs(User::factory()->create())->get('/settings/claude')
-        ->assertInertia(fn (Assert $page) => $page->where('settings.assessment_mode', 'claude_code')
+    $this->actingAs(User::factory()->create())->get('/settings/ai')
+        ->assertInertia(fn (Assert $page) => $page->where('settings.assessment_mode', 'agent_cli')
             ->where('mcpCommand', fn (string $c) => str_contains($c, 'mcp:start jobs-tracker')));
 });

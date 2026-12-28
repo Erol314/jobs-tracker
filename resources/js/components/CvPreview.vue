@@ -68,7 +68,7 @@ const tab = (on: boolean) =>
                 :class="tab(mode === 'text')"
                 @click="mode = 'text'"
             >
-                Text Claude reads
+                Text AI reads
             </button>
         </div>
 
@@ -97,8 +97,8 @@ const tab = (on: boolean) =>
                 v-else-if="docxState === 'failed'"
                 class="p-4 text-sm text-muted-foreground"
             >
-                This document could not be drawn here. Use “Text Claude reads”
-                or download the file.
+                This document could not be drawn here. Use “Text AI reads” or
+                download the file.
             </p>
             <div ref="docx" class="cv-docx" />
         </div>

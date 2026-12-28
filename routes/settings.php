@@ -1,7 +1,7 @@
 <?php
 
+use App\Http\Controllers\Settings\AiSettingsController;
 use App\Http\Controllers\Settings\AutomationSettingsController;
-use App\Http\Controllers\Settings\ClaudeSettingsController;
 use App\Http\Controllers\Settings\EmailSettingsController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
@@ -28,10 +28,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::inertia('settings/appearance', 'settings/Appearance')->name('appearance.edit');
 
-    Route::get('settings/claude', [ClaudeSettingsController::class, 'edit'])->name('claude-settings.edit');
-    Route::put('settings/claude', [ClaudeSettingsController::class, 'update'])->name('claude-settings.update');
-    Route::post('settings/claude/refresh-models', [ClaudeSettingsController::class, 'refreshModels'])->name('claude-settings.refresh-models');
-    Route::post('settings/claude/check-waiting', [ClaudeSettingsController::class, 'checkWaiting'])->name('claude-settings.check-waiting');
+    Route::redirect('settings/claude', '/settings/ai');
+    Route::get('settings/ai', [AiSettingsController::class, 'edit'])->name('ai-settings.edit');
+    Route::put('settings/ai', [AiSettingsController::class, 'update'])->name('ai-settings.update');
+    Route::post('settings/ai/providers', [AiSettingsController::class, 'storeProvider'])
+        ->name('ai-settings.providers.store');
+    Route::put('settings/ai/providers/{aiProvider}', [AiSettingsController::class, 'updateProvider'])
+        ->name('ai-settings.providers.update');
+    Route::delete('settings/ai/providers/{aiProvider}', [AiSettingsController::class, 'destroyProvider'])
+        ->name('ai-settings.providers.destroy');
+    Route::post('settings/ai/refresh-models', [AiSettingsController::class, 'refreshModels'])
+        ->name('ai-settings.refresh-models');
+    Route::post('settings/ai/check-waiting', [AiSettingsController::class, 'checkWaiting'])
+        ->name('ai-settings.check-waiting');
 
     Route::get('settings/email', [EmailSettingsController::class, 'edit'])->name('email-settings.edit');
     Route::put('settings/email', [EmailSettingsController::class, 'update'])->name('email-settings.update');

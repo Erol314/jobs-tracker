@@ -70,10 +70,10 @@ class BoardController extends Controller
         ]);
     }
 
-    /** Claude Code mode: checks still waiting with no run started for them, for the "Check waiting" button. */
+    /** Agent CLI mode: checks still waiting with no run started for them, for the "Check waiting" button. */
     private function waitingCount(): int
     {
-        if (AppSetting::current()->assessment_mode !== AssessmentMode::ClaudeCode) {
+        if (AppSetting::current()->assessment_mode !== AssessmentMode::AgentCli) {
             return 0;
         }
 
