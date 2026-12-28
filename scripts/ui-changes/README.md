@@ -11,7 +11,14 @@ npm run ui-changes -- <feature> after        # re-shoot only your side (then the
 npm run ui-changes -- <feature> build        # only rebuild report.md, contact.png and index.html
 npm run ui-changes -- <feature> pr           # screenshots to a secret gist, prints a PR body section
 npm run ui-changes -- clean                  # remove the cached "before" worktrees
+npm run ui-changes -- prune --dry-run        # list the pages prune would trash (without --dry-run: trash them)
 ```
+
+`ui-changes/` keeps at most 15 pages. After every page build, `prune` moves the oldest pages of merged branches to the
+trash: pages of open PRs, unpushed branches and branches it can't tell always stay, and the rest of the 15 are the
+most recently changed merged ones. The branch is the one in `after.json`, or the spec's `branch` when there is none.
+Nothing is removed when `gh` fails. To get a page back: `gio trash --list`, then
+`gio trash --restore 'trash:///<name>'`.
 
 Output goes to `ui-changes/<feature>/` in the repo you run it from (git-ignored): `{before,after}-<shot>.png`,
 `report.md`, `contact.png`, `index.html`. The exit code is 1 when a page fails or a mark is missing.
@@ -40,6 +47,7 @@ export default {
     title: 'Verdict badges',
     summary: '<p>What changed and why, for the page.</p>', // HTML
     // base: 'origin/main',
+    // branch: 'feat/verdict-badges', // for prune, only when after.json has no branch (detached HEAD)
     seed: ['checks'], // demo:state names, on both sides (php artisan demo:state --list)
     shots: [
         {
