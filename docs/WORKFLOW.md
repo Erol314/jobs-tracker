@@ -13,7 +13,7 @@ build, verify, video, hand-off); this file holds what is specific to this projec
 One command runs everything CI runs:
 
 ```bash
-composer ci:check   # line length, vp check (format + lint), vue-tsc, Pint, PHPStan level 8 (bleedingEdge), Pest
+composer ci:check   # line length, vp check (format + lint), vue-tsc, Pint, PHPStan level 10 (bleedingEdge), Pest
 ```
 
 No line a branch adds to code may be over 120 characters (`composer lines:check`, which compares with `origin/main`).
