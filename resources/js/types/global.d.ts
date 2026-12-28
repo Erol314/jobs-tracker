@@ -1,16 +1,16 @@
 import type { Directive } from 'vue';
 import type { Auth } from '@/types/auth';
+import type { FlashToast } from '@/types/ui';
 
-// Extend ImportMeta interface for Vite...
-declare module 'vite/client' {
-    interface ImportMetaEnv {
-        readonly VITE_APP_NAME: string;
-        [key: string]: string | boolean | undefined;
+// Vite's env types are global interfaces: a `declare module 'vite/client'` block does not merge into them.
+// strictImportMetaEnv makes an undeclared VITE_* key an error instead of `any`.
+declare global {
+    interface ViteTypeOptions {
+        strictImportMetaEnv: unknown;
     }
 
-    interface ImportMeta {
-        readonly env: ImportMetaEnv;
-        readonly glob: <T>(pattern: string) => Record<string, () => Promise<T>>;
+    interface ImportMetaEnv {
+        readonly VITE_APP_NAME?: string;
     }
 }
 
@@ -22,6 +22,9 @@ declare module '@inertiajs/core' {
             sidebarOpen: boolean;
             repliesNeedingYou: number;
             [key: string]: unknown;
+        };
+        flashDataType: {
+            toast?: FlashToast;
         };
     }
 }
