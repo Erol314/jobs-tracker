@@ -133,6 +133,8 @@ object (`loadFeature`: `root`, `name`, `dir`, `spec`, `base`) instead of shared 
 | `lib/pr-images.mjs` | step `pr`: the gist and the PR body section                          |
 | `lib/prune.mjs`     | step `prune`                                                         |
 
+Tests: `lib/*.test.mjs` (the prune rule, the report, the PR section), run by `npm test` with the app's.
+
 A check is an object with `name`, `run(page, { shot, side })` (its fields go into the screen's result), and optional
 `draw` (before the screenshot), `problems` (lines; those starting with ❌ count as problems), `status` (for the console
 line) and `section` (a `report.md` section); the type is in `lib/checks/index.mjs`. To add one, write a module like
