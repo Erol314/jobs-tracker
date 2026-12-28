@@ -112,7 +112,8 @@ class CvTextExtractor
     private function elements(DOMXPath $xpath, string $query, ?DOMNode $context = null): array
     {
         $found = [];
-        foreach ($xpath->query($query, $context) ?: [] as $node) {
+        $nodes = $xpath->query($query, $context);
+        foreach ($nodes === false ? [] : $nodes as $node) {
             if ($node instanceof DOMElement) {
                 $found[] = $node;
             }

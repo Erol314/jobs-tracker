@@ -14,12 +14,12 @@ class PromptBuilder
     /** Identical for every job of this profile, so it is cached. No dates or ids here. */
     public function system(Profile $p): string
     {
-        $list = fn (?array $items) => $items ? implode(', ', $items) : 'none';
+        $list = fn (?array $items) => ($items ?? []) !== [] ? implode(', ', $items) : 'none';
         $yesNo = fn (bool $v) => $v ? 'yes' : 'no';
         $routes = collect($p->hiring_routes ?? [])
             ->map(fn (array $r) => $r['route'].(($r['notes'] ?? '') !== '' ? " ({$r['notes']})" : ''))
             ->all();
-        $salary = $p->min_salary ? "{$p->min_salary} {$p->salary_currency} per month" : 'not set';
+        $salary = ($p->min_salary ?? 0) > 0 ? "{$p->min_salary} {$p->salary_currency} per month" : 'not set';
 
         return <<<PROMPT
         You assess job postings for one job seeker. Your main question is whether a company could legally hire
@@ -94,7 +94,7 @@ class PromptBuilder
     {
         $places = array_map(fn (array $x) => "within {$x['radius_km']} km of {$x['name']}, {$x['country']}", $p->places ?? []);
 
-        return $places ? implode('; ', $places) : 'not set';
+        return $places !== [] ? implode('; ', $places) : 'not set';
     }
 
     private function window(Profile $p): string
@@ -102,7 +102,7 @@ class PromptBuilder
         $w = $p->timezoneWindow();
         $utc = fn (float $h) => 'UTC'.($h >= 0 ? '+' : '').rtrim(rtrim(number_format($h, 1), '0'), '.');
 
-        return $w ? "{$utc($w[0])} to {$utc($w[1])}" : 'not set';
+        return $w !== null ? "{$utc($w[0])} to {$utc($w[1])}" : 'not set';
     }
 
     /**
@@ -112,25 +112,25 @@ class PromptBuilder
      */
     public function cvDetails(?array $d): string
     {
-        if (! $d) {
+        if ($d === null) {
             return '';
         }
         $skills = implode(', ', array_map(
-            fn (array $s) => $s['name'].' ('.$s['level'].($s['years'] ? ", {$s['years']} yr" : '').')',
+            fn (array $s) => $s['name'].' ('.$s['level'].($s['years'] !== null ? ", {$s['years']} yr" : '').')',
             $d['skills'],
         ));
         $domains = implode('; ', array_map(
-            fn (array $x) => $x['name'].($x['evidence'] ? " ({$x['evidence']})" : ''),
+            fn (array $x) => $x['name'].(filled($x['evidence']) ? " ({$x['evidence']})" : ''),
             $d['domains'],
         ));
         $lines = array_filter([
-            $d['years_experience'] ? "- Years of experience: {$d['years_experience']}" : null,
+            $d['years_experience'] !== null ? "- Years of experience: {$d['years_experience']}" : null,
             $skills !== '' ? "- Skills (level, years): {$skills}" : null,
             $domains !== '' ? "- Domains: {$domains}" : null,
-            $d['remote_work'] ? "- Remote work: {$d['remote_work']}" : null,
+            filled($d['remote_work']) ? "- Remote work: {$d['remote_work']}" : null,
         ]);
 
-        return $lines ? "CV details (read from the CV):\n".implode("\n", $lines)."\n\n" : '';
+        return $lines !== [] ? "CV details (read from the CV):\n".implode("\n", $lines)."\n\n" : '';
     }
 
     /** @param Collection<int, CompanyHiringFact> $facts */

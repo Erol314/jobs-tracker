@@ -61,7 +61,11 @@ class ClaudeModels
             array_search($m['line'], self::LINE_ORDER, true) === false ? 99 : array_search($m['line'], self::LINE_ORDER, true),
             $m['deprecated'],
         ];
-        usort($models, fn (array $a, array $b) => $rank($a) <=> $rank($b) ?: strcmp($b['created_at'], $a['created_at']));
+        usort($models, function (array $a, array $b) use ($rank): int {
+            $byRank = $rank($a) <=> $rank($b);
+
+            return $byRank !== 0 ? $byRank : strcmp($b['created_at'], $a['created_at']);
+        });
 
         return [
             'live' => $live !== null,

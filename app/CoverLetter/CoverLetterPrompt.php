@@ -61,7 +61,7 @@ class CoverLetterPrompt
                 .(filled($r['evidence'] ?? null) ? " ({$r['evidence']})" : ''),
             $list,
         ));
-        $language = $letter->language ?: 'the language of the posting';
+        $language = filled($letter->language) ? $letter->language : 'the language of the posting';
 
         return <<<PROMPT
         Letter wanted

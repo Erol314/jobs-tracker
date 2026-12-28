@@ -4,6 +4,7 @@ namespace App\Assessment;
 
 use App\Models\AppSetting;
 use Illuminate\Process\Exceptions\ProcessTimedOutException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 use Symfony\Component\Process\ExecutableFinder;
@@ -30,8 +31,8 @@ class ClaudeCodeCli
             return $onPath;
         }
 
-        $home = getenv('HOME') ?: ($_SERVER['HOME'] ?? null) ?: getenv('USERPROFILE');
-        if (! is_string($home) || $home === '') {
+        $home = Arr::first([getenv('HOME'), $_SERVER['HOME'] ?? null, getenv('USERPROFILE')], filled(...));
+        if (! is_string($home)) {
             return null;
         }
         $claude = windows_os() ? 'claude.exe' : 'claude';
@@ -45,7 +46,8 @@ class ClaudeCodeCli
         $bundled = [];
         foreach (['.vscode', '.vscode-server', '.cursor', '.windsurf'] as $editor) {
             $extension = "{$home}/{$editor}/extensions/anthropic.claude-code-*";
-            $bundled = [...$bundled, ...(glob("{$extension}/resources/native-binary/{$claude}") ?: [])];
+            $found = glob("{$extension}/resources/native-binary/{$claude}");
+            $bundled = [...$bundled, ...($found === false ? [] : $found)];
         }
         $bundled = array_values(array_filter($bundled, $this->runs(...)));
         usort($bundled, fn (string $a, string $b) => strnatcmp($b, $a));
@@ -97,13 +99,15 @@ class ClaudeCodeCli
         }
         $out = json_decode($result->output(), true);
 
-        if (is_array($out) && ! ($out['is_error'] ?? false) && $result->successful()) {
+        if (is_array($out) && ($out['is_error'] ?? false) !== true && $result->successful()) {
             return null;
         }
         $reason = is_array($out) && is_string($out['result'] ?? null) && trim($out['result']) !== ''
             ? $out['result']
-            : (trim($result->errorOutput()) ?: trim($result->output()));
+            : (filled($result->errorOutput()) ? trim($result->errorOutput()) : trim($result->output()));
 
-        return 'Claude Code stopped: '.str($reason ?: 'exit code '.$result->exitCode())->squish()->limit(300);
+        $reason = $reason !== '' ? $reason : 'exit code '.$result->exitCode();
+
+        return 'Claude Code stopped: '.str($reason)->squish()->limit(300);
     }
 }
