@@ -47,7 +47,7 @@ abstract class CompanyBoard implements Board
     abstract protected function endpoint(string $token): string;
 
     /**
-     * @param  array<string, mixed>  $json  the board's answer
+     * @param  array<mixed>  $json  the board's answer: an object, or a list (Lever); BoardJson checks it
      * @return list<FoundPosting>
      */
     abstract protected function postings(array $json, AtsCompany $company): array;
@@ -61,7 +61,7 @@ abstract class CompanyBoard implements Board
     /**
      * The company's name as its board gives it, if it does.
      *
-     * @param  array<string, mixed>  $json
+     * @param  array<mixed>  $json
      */
     protected function companyName(array $json): ?string
     {
