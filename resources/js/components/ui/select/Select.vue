@@ -1,9 +1,10 @@
-<script setup lang="ts">
-import type { SelectRootEmits, SelectRootProps } from "reka-ui"
+<!-- Generic like reka-ui's SelectRoot: the model has the type of the field it is bound to. -->
+<script setup lang="ts" generic="T extends AcceptableValue = AcceptableValue">
+import type { AcceptableValue, SelectRootEmits, SelectRootProps } from "reka-ui"
 import { SelectRoot, useForwardPropsEmits } from "reka-ui"
 
-const props = defineProps<SelectRootProps>()
-const emits = defineEmits<SelectRootEmits>()
+const props = defineProps<SelectRootProps<T>>()
+const emits = defineEmits<SelectRootEmits<T>>()
 
 const forwarded = useForwardPropsEmits(props, emits)
 </script>
