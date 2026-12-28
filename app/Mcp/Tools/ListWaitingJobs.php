@@ -19,16 +19,17 @@ class ListWaitingJobs extends Tool
 {
     public function handle(Request $request, PromptBuilder $prompts): Response
     {
-        $input = $request->validate([
+        $request->validate([
             'limit' => ['nullable', 'integer', 'min:1', 'max:20'],
             'assessment_ids' => ['nullable', 'array', 'max:100'],
             'assessment_ids.*' => ['integer'],
         ]);
-        $limit = $input['limit'] ?? 5;
+        $limit = $request->integer('limit', 5);
         $country = Profile::current()->residence_country;
 
         $waiting = JobAssessment::where('status', AssessmentStatus::Waiting)->oldest('id')
-            ->when($input['assessment_ids'] ?? null, fn ($q, array $ids) => $q->whereIn('id', $ids));
+            ->when(array_map(intval(...), array_filter($request->array('assessment_ids'), is_numeric(...))),
+                fn ($q, array $ids) => $q->whereIn('id', $ids));
         $total = $waiting->count();
         if ($total === 0) {
             return Response::text('No jobs are waiting to be checked.');

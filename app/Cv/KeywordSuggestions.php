@@ -9,6 +9,9 @@ use App\Models\Profile;
  * Search keywords Claude suggests for the job profile, from what was read out of the CV (its details) and the
  * keywords already in use. Kept apart from the CV details so that asking again never touches the owner's skill list.
  * Written by the API (SuggestKeywords job) or by Claude Code (save-keyword-suggestions tool).
+ *
+ * @phpstan-type Suggestion array{keyword: string, reason: string|null}
+ * @phpstan-type Suggestions array{must_have: list<Suggestion>, too_broad: list<Suggestion>, must_not: list<Suggestion>}
  */
 class KeywordSuggestions
 {
@@ -64,7 +67,7 @@ class KeywordSuggestions
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
     }
 
-    /** @param  array<string, mixed>  $answer */
+    /** @param  array<mixed>  $answer */
     public static function save(CvVersion $version, array $answer): CvVersion
     {
         $version->update(['keyword_suggestions' => self::normalize($answer)]);
@@ -76,15 +79,16 @@ class KeywordSuggestions
      * Every list present, keywords trimmed (commas would split them in the form), each keyword in one list only
      * (the first wins), lists capped.
      *
-     * @param  array<string, mixed>  $answer
-     * @return array<string, list<array{keyword: string, reason: string|null}>>
+     * @param  array<mixed>  $answer  Claude's answer, as sent: any key may be missing or of another type
+     * @return Suggestions
      */
     public static function normalize(array $answer): array
     {
         $seen = [];
-        $result = [];
-        foreach (self::LISTS as $list => $max) {
-            $result[$list] = [];
+        /** @return list<Suggestion> */
+        $pick = function (string $list) use ($answer, &$seen): array {
+            $max = self::LISTS[$list];
+            $result = [];
             foreach (is_array($answer[$list] ?? null) ? $answer[$list] : [] as $item) {
                 $keyword = is_array($item) && is_scalar($item['keyword'] ?? null)
                     ? trim(preg_replace('/\s+/', ' ', str_replace(',', ' ', (string) $item['keyword'])) ?? '') : '';
@@ -93,13 +97,16 @@ class KeywordSuggestions
                 }
                 $seen[mb_strtolower($keyword)] = true;
                 $reason = is_scalar($item['reason'] ?? null) ? trim((string) $item['reason']) : '';
-                $result[$list][] = ['keyword' => $keyword, 'reason' => $reason === '' ? null : mb_substr($reason, 0, 120)];
-                if (count($result[$list]) >= $max) {
+                $result[] = ['keyword' => $keyword, 'reason' => $reason === '' ? null : mb_substr($reason, 0, 120)];
+                if (count($result) >= $max) {
                     break;
                 }
             }
-        }
 
-        return $result;
+            return $result;
+        };
+
+        // In this order: a keyword in two lists stays in the first.
+        return ['must_have' => $pick('must_have'), 'too_broad' => $pick('too_broad'), 'must_not' => $pick('must_not')];
     }
 }

@@ -10,12 +10,28 @@ class AssessmentSchema
     /** @return array<string, mixed> */
     public static function schema(): array
     {
+        return self::object(self::properties());
+    }
+
+    /**
+     * The answer's top-level keys: anything else Claude sends is dropped.
+     *
+     * @return list<string>
+     */
+    public static function keys(): array
+    {
+        return array_keys(self::properties());
+    }
+
+    /** @return array<string, mixed> */
+    private static function properties(): array
+    {
         $str = ['type' => 'string'];
         $nullableStr = ['type' => ['string', 'null']];
         $strList = ['type' => 'array', 'items' => $str];
         $yesNo = ['type' => 'string', 'enum' => ['yes', 'no', 'unknown']];
 
-        return self::object([
+        return [
             'company_name' => $nullableStr,
             'job_title' => $nullableStr,
             'location_text' => $nullableStr,
@@ -63,7 +79,7 @@ class AssessmentSchema
                     ['type' => 'null'],
                 ],
             ],
-        ]);
+        ];
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Cv\CvExtraction;
+use App\Cv\KeywordSuggestions;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
@@ -12,8 +13,10 @@ use Illuminate\Support\Facades\Storage;
  * The profile points at the active version and keeps a copy of its text in cv_text for the prompt.
  *
  * @phpstan-import-type CvDetails from CvExtraction
+ * @phpstan-import-type Suggestions from KeywordSuggestions
  *
  * @property CvDetails|null $details written only through CvExtraction::normalize() and withSkills()
+ * @property Suggestions|null $keyword_suggestions written only through KeywordSuggestions::normalize()
  */
 class CvVersion extends Model
 {
