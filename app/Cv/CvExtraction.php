@@ -86,7 +86,12 @@ final class CvExtraction
     {
         $details = self::normalize($answer);
         // New details make the old keyword suggestions stale: they are written again from these.
-        $version->update(['details' => $details, 'skills' => array_column($details['skills'], 'name'), 'keyword_suggestions' => null]);
+        $version->update([
+            'details' => $details,
+            'skills' => array_column($details['skills'], 'name'),
+            'keyword_suggestions' => null,
+            'read_error' => null,
+        ]);
 
         return $version;
     }

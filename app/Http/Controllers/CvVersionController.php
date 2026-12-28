@@ -105,6 +105,7 @@ class CvVersionController extends Controller
                 'is_active' => $cvVersion->isActive(),
                 'has_file' => $cvVersion->file_path !== null,
                 'preview' => $cvVersion->previewKind(),
+                'unread' => $cvVersion->unread(),
             ],
             'versions' => CvVersion::orderByDesc('number')->get(['id', 'number', 'label']),
             'compare' => $compare !== 0 && $compare !== $cvVersion->id
@@ -146,6 +147,14 @@ class CvVersionController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('CV v:n updated.', ['n' => $cvVersion->number])]);
 
         return to_route('cv.show', $cvVersion);
+    }
+
+    /** Asks Claude to read this CV (again): after an error, or when a key came later. */
+    public function read(CvVersion $cvVersion): RedirectResponse
+    {
+        ExtractCv::queueIfApi($cvVersion);
+
+        return back();
     }
 
     public function activate(CvVersion $cvVersion): RedirectResponse

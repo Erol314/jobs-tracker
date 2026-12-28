@@ -1,11 +1,16 @@
 <?php
 
+use App\Assessment\ClaudeGateway;
+use App\Enums\AssessmentMode;
 use App\Http\UploadError;
+use App\Jobs\ExtractCv;
+use App\Models\AppSetting;
 use App\Models\CvVersion;
 use App\Models\JobPosting;
 use App\Models\Profile;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -259,4 +264,63 @@ it('redirects back with a file error when the POST body exceeds post_max_size', 
     $this->withServerVariables($headers)
         ->postJson('/cv')
         ->assertStatus(413);
+});
+
+describe('a CV that Claude has not read', function () {
+    beforeEach(function () {
+        AppSetting::current()->update(['claude_api_key' => 'sk-ant-test', 'assessment_mode' => AssessmentMode::Api]);
+        $this->actingAs(User::factory()->create());
+        $this->cv = CvVersion::create(['number' => 1, 'label' => 'One', 'text' => 'PHP developer']);
+        $this->cv->activate();
+        $this->state = fn () => $this->cv->refresh()->unread()['state'] ?? null;
+    });
+
+    it('says what it waits for', function () {
+        expect(($this->state)())->toBe('reading');
+        $this->travel(6)->minutes();
+        expect(($this->state)())->toBe('unread');
+        AppSetting::current()->update(['claude_api_key' => null]);
+        expect(($this->state)())->toBe('no_key');
+        AppSetting::current()->update(['assessment_mode' => AssessmentMode::ClaudeCode]);
+        expect(($this->state)())->toBe('claude_code');
+        $this->cv->update(['details' => ['skills' => []], 'skills' => []]);
+        expect(($this->state)())->toBeNull();
+    });
+
+    it('says what went wrong, and reads it again when asked', function () {
+        $this->mock(ClaudeGateway::class)->shouldReceive('structured')
+            ->andThrow(new RuntimeException('Your credit balance is too low'));
+        rescue(fn () => ExtractCv::dispatchSync($this->cv->id), report: false);
+
+        $this->get("/cv/{$this->cv->id}")->assertInertia(fn (Assert $page) => $page
+            ->where('version.unread.state', 'failed')
+            ->where('version.unread.error', fn (string $error) => str_contains($error, 'credits are used up')));
+        $this->get('/job-profile')->assertInertia(fn (Assert $page) => $page
+            ->where('profile.active_cv.unread.state', 'failed'));
+
+        Queue::fake();
+        $this->post("/cv/{$this->cv->id}/read")->assertRedirect();
+        Queue::assertPushed(ExtractCv::class, 1);
+        expect(($this->state)())->toBe('reading')
+            ->and($this->cv->read_error)->toBeNull();
+    });
+
+    it('says so when Claude answers with nothing usable', function () {
+        $this->mock(ClaudeGateway::class)->shouldReceive('structured')->andReturn(['data' => null]);
+        ExtractCv::dispatchSync($this->cv->id);
+
+        expect(($this->state)())->toBe('failed')
+            ->and($this->cv->read_error)->toBe('Claude gave no usable answer. Try again.');
+    });
+
+    it('forgets the error once Claude reads it', function () {
+        $this->cv->update(['read_error' => 'Claude was busy.']);
+        $this->mock(ClaudeGateway::class)->shouldReceive('structured')
+            ->andReturn(['data' => ['skills' => [['name' => 'PHP']]]]);
+        Queue::fake(); // the keyword suggestions that follow
+        (new ExtractCv($this->cv->id))->handle(app(ClaudeGateway::class));
+
+        expect($this->cv->refresh()->read_error)->toBeNull()
+            ->and($this->cv->unread())->toBeNull();
+    });
 });

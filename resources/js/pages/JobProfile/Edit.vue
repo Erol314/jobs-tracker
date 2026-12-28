@@ -2,6 +2,8 @@
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { Check, Plus, RefreshCw, Sparkles } from '@lucide/vue';
 import { computed, ref } from 'vue';
+import CvUnread from '@/components/CvUnread.vue';
+import type { Unread } from '@/components/CvUnread.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import KeywordInput from '@/components/KeywordInput.vue';
@@ -66,6 +68,7 @@ type Profile = {
         skills: string[] | null;
         details: CvDetails | null;
         keyword_suggestions: KeywordSuggestions | null;
+        unread: Unread | null;
     } | null;
     target_roles: string | null;
     must_have_keywords: string[];
@@ -835,15 +838,11 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                     </div>
                 </div>
             </template>
-            <p v-else-if="assessmentMode === 'claude_code'" class="text-sm">
-                Not read yet. In Claude Code, run
-                <code class="font-mono">/mcp__jobs-tracker__extract-cv</code>
-                (checking jobs does it too).
-            </p>
-            <p v-else class="text-sm text-muted-foreground">
-                Claude is extracting them; reload in a moment. (Needs an API key
-                in Settings → Claude.)
-            </p>
+            <CvUnread
+                v-else-if="p.active_cv?.unread"
+                :cv-id="p.active_cv.id"
+                :unread="p.active_cv.unread"
+            />
         </section>
 
         <div class="grid gap-2">

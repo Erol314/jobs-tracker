@@ -46,6 +46,7 @@ final class DemoStates
         'empty-board' => 'no jobs at all',
         'new-cv' => 'a newer CV made active after the checks, so their verdicts are outdated',
         'cover-letter' => 'a cover letter Claude wrote for the job in To apply',
+        'cv-read-error' => 'API mode, and a newer active CV that Claude could not read',
     ];
 
     public static function apply(string $name): void
@@ -59,6 +60,7 @@ final class DemoStates
             'empty-board' => JobPosting::query()->delete(),
             'new-cv' => self::newCv(),
             'cover-letter' => self::coverLetter(),
+            'cv-read-error' => self::cvReadError(),
             default => throw new InvalidArgumentException(
                 "Unknown demo state \"{$name}\". Known: ".implode(', ', array_keys(self::STATES)),
             ),
@@ -184,6 +186,21 @@ final class DemoStates
             'label' => 'English, with Go',
             'text' => $profile->cv_text."\nAlso: two years of Go, writing payment services.",
         ])->activate();
+    }
+
+    private static function cvReadError(): void
+    {
+        AppSetting::current()->update(['assessment_mode' => AssessmentMode::Api, 'claude_api_key' => 'sk-ant-demo']);
+        $cv = CvVersion::create([
+            'number' => CvVersion::nextNumber(),
+            'label' => 'English, short',
+            'text' => Profile::current()->cv_text,
+        ]);
+        $cv->activate();
+        if (Schema::hasColumn('cv_versions', 'read_error')) { // also for "before" screenshots of older code
+            $cv->update(['read_error' => 'Your Claude API credits are used up. '
+                .'Add some in the Claude Console, then try again.']);
+        }
     }
 
     private static function sourceError(): void

@@ -49,6 +49,15 @@ it('makes the verdicts outdated with a newer CV', function () {
         ->and($demo->table('job_assessments')->where('status', 'done')->whereNull('profile_hash')->count())->toBe(0);
 });
 
+it('adds a CV that Claude could not read', function () {
+    $this->artisan('demo:state', ['names' => ['cv-read-error']])->assertSuccessful();
+
+    $demo = DB::connection('demo');
+    $active = $demo->table('profiles')->value('active_cv_version_id');
+    expect($demo->table('cv_versions')->where('id', $active)->value('read_error'))->toContain('credits are used up')
+        ->and($demo->table('app_settings')->value('assessment_mode'))->toBe('api');
+});
+
 it('empties the board', function () {
     $this->artisan('demo:state', ['names' => ['empty-board']])->assertSuccessful();
 
