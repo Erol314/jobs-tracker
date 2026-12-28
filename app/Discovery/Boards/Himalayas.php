@@ -2,9 +2,11 @@
 
 namespace App\Discovery\Boards;
 
+use App\Discovery\BoardJson;
 use App\Discovery\FoundPosting;
 use App\Discovery\Html;
 use App\Discovery\Http;
+use App\Discovery\Json\HimalayasJob;
 use App\Discovery\KeywordSearch;
 use App\Models\AppSetting;
 use Carbon\CarbonImmutable;
@@ -112,9 +114,9 @@ class Himalayas implements KeywordSearch
     }
 
     /**
-     * One page of a search, or null when the server refused it.
+     * One page of a search, or null when the server refused it or answered without a list of jobs.
      *
-     * @return array<int, array<string, mixed>>|null
+     * @return list<HimalayasJob>|null
      */
     private function page(string $keyword, int $page): ?array
     {
@@ -130,9 +132,11 @@ class Himalayas implements KeywordSearch
         if (in_array($response->status(), [429, 503], true) || ! $json) {
             return null;
         }
-        $response->throw();
+        $jobs = $response->throw()->json('jobs');
 
-        return $response->json('jobs') ?? [];
+        return is_array($jobs) && array_is_list($jobs)
+            ? BoardJson::items($this->name(), HimalayasJob::class, $jobs)
+            : null;
     }
 
     /** The shared client, with the owner's free API key when they added one (Sources page). */
@@ -156,20 +160,19 @@ class Himalayas implements KeywordSearch
         };
     }
 
-    /** @param  array<string, mixed>  $j */
-    private function posting(array $j): FoundPosting
+    private function posting(HimalayasJob $j): FoundPosting
     {
-        $regions = $j['locationRestrictions'] ?? [];
+        $regions = $j->locationRestrictions;
 
         return new FoundPosting(
-            externalId: $j['guid'],
-            url: $j['applicationLink'] ?: $j['guid'],
-            title: $j['title'],
-            company: $j['companyName'] ?? null,
-            location: 'Remote'.($regions ? ' ('.implode(', ', $regions).')' : ', worldwide'),
-            description: Html::toMarkdown($j['description'] ?? $j['excerpt'] ?? ''),
-            postedAt: isset($j['pubDate']) ? CarbonImmutable::createFromTimestamp((int) $j['pubDate']) : null,
-            tags: $j['categories'] ?? [],
+            externalId: $j->guid,
+            url: $j->applicationLink ?: $j->guid,
+            title: $j->title,
+            company: $j->companyName,
+            location: 'Remote'.($regions !== [] ? ' ('.implode(', ', $regions).')' : ', worldwide'),
+            description: Html::toMarkdown($j->description ?? $j->excerpt ?? ''),
+            postedAt: $j->pubDate !== null ? CarbonImmutable::createFromTimestamp($j->pubDate) : null,
+            tags: $j->categories,
             allowedCountries: $regions,
         );
     }
