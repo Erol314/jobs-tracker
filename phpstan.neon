@@ -2,6 +2,7 @@ includes:
     - vendor/larastan/larastan/extension.neon
     - vendor/nesbot/carbon/extension.neon
     - vendor/phpstan/phpstan/conf/bleedingEdge.neon
+    - vendor/phpstan/phpstan-strict-rules/rules.neon
     # Valinor: the exact type a TreeMapper::map() call returns.
     - vendor/cuyz/valinor/qa/PHPStan/valinor-phpstan-configuration.php
 
@@ -20,5 +21,21 @@ parameters:
 
     # Larastan's stricter checks (off by default).
     checkConfigTypes: true
-    generalizeEnvReturnType: true
     checkModelProperties: true
+
+    # Opt-in checks (off by default).
+    checkUninitializedProperties: true
+    checkBenevolentUnionTypes: true
+    reportPossiblyNonexistentGeneralArrayOffset: true
+    reportPossiblyNonexistentConstantArrayOffset: true
+    checkMissingCallableSignature: true
+    checkTooWideReturnTypesInProtectedAndPublicMethods: true
+    checkMissingOverrideMethodAttribute: true
+
+    # generalizeEnvReturnType stays off: it types env('X', 90) as int, but a variable set in .env comes back as the
+    # string "120", so the (int) and (string) casts in config/ are needed. Larastan's stub (bool|string|default) is right.
+
+    strictRules:
+        # Off: Larastan declares Eloquent's builder methods (where, first, count...) and Request::validate (a macro)
+        # as static, so every ordinary $query->where() call would be reported as a static method called on an object.
+        dynamicCallOnStaticMethod: false

@@ -52,7 +52,7 @@ return [
     |
     */
 
-    'url' => env('APP_URL', 'http://localhost'),
+    'url' => (string) env('APP_URL', 'http://localhost'),
 
     /*
     |--------------------------------------------------------------------------
@@ -102,6 +102,7 @@ return [
     'previous_keys' => [
         ...array_filter(
             explode(',', (string) env('APP_PREVIOUS_KEYS', '')),
+            filled(...),
         ),
     ],
 
