@@ -29,6 +29,7 @@ class SaveKeywordSuggestions extends Tool
             .count($s['too_broad']).' too broad, '.count($s['must_not']).' must-not ('.implode(', ', array_column($s['must_not'], 'keyword')).').');
     }
 
+    #[\Override]
     public function schema(JsonSchema $schema): array
     {
         return [
@@ -38,6 +39,7 @@ class SaveKeywordSuggestions extends Tool
     }
 
     /** Publish the exact answer schema, which the schema builder cannot express. */
+    #[\Override]
     public function toArray(): array
     {
         $tool = parent::toArray();

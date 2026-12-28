@@ -60,6 +60,7 @@ class SubmitAssessment extends Tool
             ."(computed from the requirements). {$left} job(s) still waiting.");
     }
 
+    #[\Override]
     public function schema(JsonSchema $schema): array
     {
         return [
@@ -70,6 +71,7 @@ class SubmitAssessment extends Tool
     }
 
     /** Publish the exact assessment schema (nullable unions included), which the schema builder cannot express. */
+    #[\Override]
     public function toArray(): array
     {
         $tool = parent::toArray();

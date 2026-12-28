@@ -26,6 +26,7 @@ class AtsCompany extends Model
 
     protected $attributes = ['origin' => self::DEFAULT, 'enabled' => true, 'misses' => 0];
 
+    #[\Override]
     protected function casts(): array
     {
         return [

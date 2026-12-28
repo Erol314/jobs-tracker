@@ -13,6 +13,7 @@ final class LayoutTableConverter implements ConverterInterface
 {
     private const CELL_END = "\u{1F}";
 
+    #[\Override]
     public function convert(ElementInterface $element): string
     {
         $value = $element->getValue();
@@ -33,6 +34,7 @@ final class LayoutTableConverter implements ConverterInterface
     }
 
     /** @return list<string> */
+    #[\Override]
     public function getSupportedTags(): array
     {
         return ['table', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th'];

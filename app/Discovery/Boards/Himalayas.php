@@ -40,21 +40,25 @@ class Himalayas implements KeywordSearch
     /** Seconds for all searches together; the queued job is killed at 300. */
     public const TIME_BUDGET = 180;
 
+    #[\Override]
     public function key(): string
     {
         return 'himalayas';
     }
 
+    #[\Override]
     public function name(): string
     {
         return 'Himalayas';
     }
 
+    #[\Override]
     public function homepage(): string
     {
         return 'https://himalayas.app/jobs';
     }
 
+    #[\Override]
     public function fetch(array $keywords, ?Closure $progress = null): array
     {
         $found = [];

@@ -29,6 +29,7 @@ class JobPosting extends Model
 
     protected $attributes = ['stage' => 'inbox', 'source' => 'manual', 'description_format' => 'text'];
 
+    #[\Override]
     protected function casts(): array
     {
         return [

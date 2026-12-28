@@ -18,6 +18,7 @@ class HandlePostTooLarge extends ValidatePostSize
      *
      * @throws PostTooLargeException
      */
+    #[\Override]
     public function handle($request, Closure $next)
     {
         try {

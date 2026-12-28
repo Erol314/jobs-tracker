@@ -40,6 +40,7 @@ class ListWaitingCoverLetters extends Tool
         return Response::text(CoverLetterPrompt::system(Profile::current())."\n\n".$blocks->implode("\n\n"));
     }
 
+    #[\Override]
     public function schema(JsonSchema $schema): array
     {
         return [

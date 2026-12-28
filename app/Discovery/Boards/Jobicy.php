@@ -24,26 +24,31 @@ class Jobicy implements PagedBoard
 
     public const MAX_PAGES = 10;
 
+    #[\Override]
     public function key(): string
     {
         return 'jobicy';
     }
 
+    #[\Override]
     public function name(): string
     {
         return 'Jobicy';
     }
 
+    #[\Override]
     public function homepage(): string
     {
         return 'https://jobicy.com';
     }
 
+    #[\Override]
     public function fetch(array $keywords, ?Closure $progress = null): array
     {
         return $this->fetchPages(fn () => false, $progress)['postings'];
     }
 
+    #[\Override]
     public function fetchPages(Closure $seen, ?Closure $progress = null): array
     {
         return (new PagedFeed($this->name(), self::MAX_PAGES))->read(

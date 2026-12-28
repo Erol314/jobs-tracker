@@ -23,6 +23,7 @@ class CoverLetter extends Model
 
     public const LENGTHS = ['short', 'medium'];
 
+    #[\Override]
     protected function casts(): array
     {
         return [

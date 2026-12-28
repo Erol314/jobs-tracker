@@ -12,6 +12,7 @@ class ServeCommand extends BaseServeCommand
     /**
      * @return list<string>
      */
+    #[\Override]
     protected function serverCommand(): array
     {
         /** @var array<int, string> $command */

@@ -45,6 +45,7 @@ class SubmitCoverLetter extends Tool
             .' letter(s) still waiting.');
     }
 
+    #[\Override]
     public function schema(JsonSchema $schema): array
     {
         return [
@@ -56,6 +57,7 @@ class SubmitCoverLetter extends Tool
     }
 
     /** Publish the exact answer schema, which the schema builder cannot express. */
+    #[\Override]
     public function toArray(): array
     {
         $tool = parent::toArray();

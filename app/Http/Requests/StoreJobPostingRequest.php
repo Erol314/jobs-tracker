@@ -15,6 +15,7 @@ class StoreJobPostingRequest extends FormRequest
         ];
     }
 
+    #[\Override]
     public function messages(): array
     {
         return ['text.required_without' => 'Paste a job link or the job description.'];

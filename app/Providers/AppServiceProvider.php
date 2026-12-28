@@ -19,6 +19,7 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Register any application services.
      */
+    #[\Override]
     public function register(): void
     {
         // Checks untrusted JSON (job boards) against typed classes; see App\Discovery\BoardJson.

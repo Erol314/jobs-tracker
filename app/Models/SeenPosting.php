@@ -11,6 +11,7 @@ class SeenPosting extends Model
 
     protected $guarded = ['id'];
 
+    #[\Override]
     protected function casts(): array
     {
         return ['kept' => 'boolean', 'seen_at' => 'datetime'];

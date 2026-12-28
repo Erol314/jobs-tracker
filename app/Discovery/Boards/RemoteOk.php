@@ -14,21 +14,25 @@ use Closure;
 /** remoteok.com: the latest ~100 remote jobs of every kind. The first array item is their legal notice. */
 class RemoteOk implements Board
 {
+    #[\Override]
     public function key(): string
     {
         return 'remoteok';
     }
 
+    #[\Override]
     public function name(): string
     {
         return 'Remote OK';
     }
 
+    #[\Override]
     public function homepage(): string
     {
         return 'https://remoteok.com';
     }
 
+    #[\Override]
     public function fetch(array $keywords, ?Closure $progress = null): array
     {
         $progress?->__invoke('Downloading the latest Remote OK jobs', 0);

@@ -37,16 +37,19 @@ class GmailClient implements MailProvider
 
     private const BODY_LIMIT = 8000;
 
+    #[\Override]
     public function key(): string
     {
         return 'gmail';
     }
 
+    #[\Override]
     public function label(): string
     {
         return 'Gmail';
     }
 
+    #[\Override]
     public function webUrl(MailAccount $account, string $id): ?string
     {
         return 'https://mail.google.com/mail/?authuser='.rawurlencode($account->email).'#all/'.$id;
@@ -118,6 +121,7 @@ class GmailClient implements MailProvider
      * @throws RequestException (rate limits, server errors, a deleted message)
      * @throws UnexpectedValueException (an answer in an unexpected shape)
      */
+    #[\Override]
     public function search(MailAccount $account, MailSearch $search, int $max): array
     {
         $query = GmailQuery::build($search);
@@ -146,6 +150,7 @@ class GmailClient implements MailProvider
      * @throws RequestException (rate limits, server errors, a deleted message)
      * @throws UnexpectedValueException (an answer in an unexpected shape)
      */
+    #[\Override]
     public function message(MailAccount $account, string $id): FoundMessage
     {
         // Built by hand: Google wants repeated metadataHeaders=…, not PHP's metadataHeaders[0]=….
@@ -176,6 +181,7 @@ class GmailClient implements MailProvider
      * @throws RequestException (rate limits, server errors, a deleted message)
      * @throws UnexpectedValueException (an answer in an unexpected shape)
      */
+    #[\Override]
     public function body(MailAccount $account, string $id): string
     {
         $full = $this->get($account, '/messages/'.rawurlencode($id).'?format=full');
@@ -193,6 +199,7 @@ class GmailClient implements MailProvider
         return mb_substr(trim($text), 0, self::BODY_LIMIT);
     }
 
+    #[\Override]
     public function revoke(MailAccount $account): void
     {
         rescue(fn () => $this->http()->asForm()->post(self::REVOKE_URL, ['token' => $account->refresh_token]), report: false);

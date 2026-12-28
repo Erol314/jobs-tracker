@@ -13,6 +13,7 @@ class JobEvent extends Model
 {
     protected $guarded = ['id'];
 
+    #[\Override]
     protected function casts(): array
     {
         return ['type' => EventType::class, 'occurred_at' => 'datetime'];

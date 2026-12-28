@@ -39,6 +39,7 @@ class GetCv extends Tool
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
     }
 
+    #[\Override]
     public function schema(JsonSchema $schema): array
     {
         return [];
