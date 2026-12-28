@@ -8,7 +8,7 @@ import type { CoverLetter } from '@/components/CoverLetterPanel.vue';
 import InputError from '@/components/InputError.vue';
 import PostingDescription from '@/components/PostingDescription.vue';
 import ReplySuggestion from '@/components/ReplySuggestion.vue';
-import type { ReplyRow } from '@/components/ReplySuggestion.vue';
+import type { ReplyRow } from '@/types';
 import WaitingReplies from '@/components/WaitingReplies.vue';
 import StepPicker from '@/components/StepPicker.vue';
 import { Badge } from '@/components/ui/badge';

@@ -6,7 +6,7 @@ import CopyValue from '@/components/CopyValue.vue';
 import CompanyAvatar from '@/components/replies/CompanyAvatar.vue';
 import JobLink from '@/components/replies/JobLink.vue';
 import OpenInMail from '@/components/replies/OpenInMail.vue';
-import type { ReplyRow } from '@/components/ReplySuggestion.vue';
+import type { ReplyRow } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { dateShort } from '@/composables/useReplies';
