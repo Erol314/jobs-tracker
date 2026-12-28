@@ -238,3 +238,25 @@ it('shares the upload size limits with the cv index page', function () {
         ->where('maxFileBytes', UploadError::MAX_CV_BYTES)
         ->where('serverMaxBytes', UploadError::serverLimitBytes()));
 });
+
+it('redirects back with a file error when the POST body exceeds post_max_size', function () {
+    $postMax = UploadError::iniBytes('post_max_size');
+    if ($postMax <= 0) {
+        $this->markTestSkipped('post_max_size is unlimited.');
+    }
+
+    $headers = ['CONTENT_LENGTH' => (string) ($postMax + 1024)];
+
+    $this->from('/cv')
+        ->withServerVariables($headers)
+        ->post('/cv')
+        ->assertRedirect('/cv')
+        ->assertSessionHasErrors('file');
+    expect(session('errors')->first('file'))
+        ->toContain('too large')
+        ->not->toContain('php.ini');
+
+    $this->withServerVariables($headers)
+        ->postJson('/cv')
+        ->assertStatus(413);
+});

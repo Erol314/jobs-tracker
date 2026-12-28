@@ -24,6 +24,12 @@ import { Spinner } from '@/components/ui/spinner';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { eligibilityClass, STAGES, stageLabel } from '@/lib/stages';
+import {
+    effectiveUploadLimit,
+    FILE_FIELD_CLASS,
+    fileSizeError,
+    formatBytes,
+} from '@/lib/uploadLimit';
 import { board } from '@/routes';
 import { show as showCv } from '@/routes/cv';
 import { checkNow, recheck, stage as moveStage } from '@/routes/jobs';
@@ -128,6 +134,8 @@ const props = defineProps<{
     cvVersions: { id: number; number: number; label: string }[];
     assessmentMode: 'api' | 'claude_code';
     activeCvId: number | null;
+    maxFileBytes: number;
+    serverMaxBytes: number | null;
     pendingReplies: ReplyRow[];
     waitingReplies: ReplyRow[];
     closedReasons: string[];
@@ -225,7 +233,21 @@ const eventForm = useForm<{
     cv_version_id: props.activeCvId,
     file: null,
 });
-const addEvent = () =>
+const eventFileLimit = computed(() =>
+    effectiveUploadLimit(props.maxFileBytes, props.serverMaxBytes),
+);
+const addEvent = () => {
+    if (eventForm.type === 'cv_sent') {
+        const error = fileSizeError(
+            eventForm.file,
+            props.maxFileBytes,
+            props.serverMaxBytes,
+        );
+        if (error) {
+            eventForm.setError('file', error);
+            return;
+        }
+    }
     eventForm
         .transform((data) => ({
             ...data,
@@ -235,22 +257,22 @@ const addEvent = () =>
             preserveScroll: true,
             onSuccess: () => eventForm.reset(),
         });
-const pickFile = (e: Event) =>
-    (eventForm.file = (e.target as HTMLInputElement).files?.[0] ?? null);
+};
+const pickFile = (e: Event) => {
+    eventForm.file = (e.target as HTMLInputElement).files?.[0] ?? null;
+    eventForm.clearErrors('file');
+    const error = fileSizeError(
+        eventForm.file,
+        props.maxFileBytes,
+        props.serverMaxBytes,
+    );
+    if (error) {
+        eventForm.setError('file', error);
+    }
+};
 const eventTypes = ['note', 'cv_sent', 'contact', 'interview'];
 const field =
     'w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-xs';
-const fileField = [
-    'block w-full cursor-pointer rounded-md border border-dashed border-input',
-    'bg-background/50 p-2 text-sm text-muted-foreground transition-colors',
-    'hover:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
-    'focus-visible:outline-none',
-    'file:mr-3 file:cursor-pointer file:rounded-md file:border',
-    'file:border-input file:bg-secondary file:px-3 file:py-1.5 file:text-sm',
-    'file:font-medium file:text-secondary-foreground file:shadow-xs',
-    'file:transition-colors hover:file:bg-accent',
-    'hover:file:text-accent-foreground',
-].join(' ');
 </script>
 
 <template>
@@ -654,15 +676,19 @@ const fileField = [
                     </select>
                     <InputError :message="eventForm.errors.cv_version_id" />
                 </div>
-                <div v-if="eventForm.type === 'cv_sent'" class="grid gap-1">
+                <div
+                    v-if="eventForm.type === 'cv_sent'"
+                    class="grid gap-1 sm:col-span-2"
+                >
                     <Label for="event-file"
-                        >Or a one-off file (pdf, doc, docx)</Label
+                        >Or a one-off file (pdf, doc, docx, max
+                        {{ formatBytes(eventFileLimit) }})</Label
                     >
                     <input
                         id="event-file"
                         type="file"
                         accept=".pdf,.doc,.docx"
-                        :class="fileField"
+                        :class="FILE_FIELD_CLASS"
                         @change="pickFile"
                     />
                     <InputError :message="eventForm.errors.file" />

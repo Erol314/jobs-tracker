@@ -8,6 +8,8 @@ class UploadError
 {
     public const int MAX_CV_BYTES = 10 * 1024 * 1024;
 
+    public const int POST_OVERHEAD_BYTES = 128 * 1024;
+
     public const int MIN_SERVE_UPLOAD_BYTES = 12 * 1024 * 1024;
 
     public const int MIN_SERVE_POST_BYTES = 16 * 1024 * 1024;
@@ -40,14 +42,39 @@ class UploadError
         };
     }
 
-    public static function serverLimitBytes(): ?int
+    public static function effectiveServerLimit(int $uploadMax, int $postMax): ?int
     {
-        $limits = array_filter([
-            self::iniBytes('upload_max_filesize'),
-            self::iniBytes('post_max_size'),
-        ], static fn (int $bytes): bool => $bytes > 0);
+        $limits = [];
+
+        if ($uploadMax > 0) {
+            $limits[] = $uploadMax;
+        }
+
+        if ($postMax > 0) {
+            $limits[] = $postMax > self::POST_OVERHEAD_BYTES
+                ? $postMax - self::POST_OVERHEAD_BYTES
+                : $postMax;
+        }
 
         return $limits === [] ? null : min($limits);
+    }
+
+    public static function serverLimitBytes(): ?int
+    {
+        return self::effectiveServerLimit(
+            self::iniBytes('upload_max_filesize'),
+            self::iniBytes('post_max_size'),
+        );
+    }
+
+    public static function postTooLargeMessage(): string
+    {
+        $limit = self::serverLimitBytes();
+        if ($limit === null) {
+            return 'This file is too large. Try a smaller file.';
+        }
+
+        return 'This file is too large (max '.self::formatBytes($limit).'). Try a smaller file.';
     }
 
     public static function formatBytes(int $bytes): string

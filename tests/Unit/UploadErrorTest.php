@@ -17,13 +17,24 @@ it('reads PHP ini byte directives', function () {
         ->and(UploadError::iniBytes('post_max_size'))->toBeGreaterThanOrEqual(0);
 });
 
-it('computes the effective server upload limit', function () {
-    $upload = UploadError::iniBytes('upload_max_filesize');
-    $post = UploadError::iniBytes('post_max_size');
-    $nonZero = array_filter([$upload, $post], fn (int $b): bool => $b > 0);
-    $expected = $nonZero === [] ? null : min($nonZero);
+it('computes the effective server upload limit with post_max_size headroom', function () {
+    $tenMb = 10 * 1024 * 1024;
+    $eightMb = 8 * 1024 * 1024;
+    $twoMb = 2 * 1024 * 1024;
 
-    expect(UploadError::serverLimitBytes())->toBe($expected);
+    expect(UploadError::effectiveServerLimit($tenMb, $eightMb))
+        ->toBe($eightMb - UploadError::POST_OVERHEAD_BYTES)
+        ->and(UploadError::effectiveServerLimit($twoMb, $eightMb))->toBe($twoMb)
+        ->and(UploadError::effectiveServerLimit(0, 0))->toBeNull();
+
+    $expected = UploadError::effectiveServerLimit(
+        UploadError::iniBytes('upload_max_filesize'),
+        UploadError::iniBytes('post_max_size'),
+    );
+    expect(UploadError::serverLimitBytes())->toBe($expected)
+        ->and(UploadError::postTooLargeMessage())
+        ->toContain('too large')
+        ->not->toContain('php.ini');
 });
 
 it('returns a clear message for each PHP upload error code', function () {

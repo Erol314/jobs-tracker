@@ -13,6 +13,12 @@ import {
 } from '@/components/ui/collapsible';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    effectiveUploadLimit,
+    FILE_FIELD_CLASS,
+    fileSizeError,
+    formatBytes,
+} from '@/lib/uploadLimit';
 import { activate, file, index, preview, show, store } from '@/routes/cv';
 
 type Version = {
@@ -67,37 +73,17 @@ const form = useForm<{
     activate: boolean;
 }>({ file: null, text: '', label: '', notes: '', activate: true });
 
-const formatBytes = (bytes: number): string => {
-    if (bytes >= 1024 * 1024) {
-        const mb = bytes / (1024 * 1024);
-        return `${bytes % (1024 * 1024) === 0 ? mb : mb.toFixed(1)} MB`;
-    }
-    if (bytes >= 1024) {
-        const kb = bytes / 1024;
-        return `${bytes % 1024 === 0 ? kb : kb.toFixed(1)} KB`;
-    }
-    return `${bytes} B`;
-};
-
 const effectiveLimit = computed(() =>
-    props.serverMaxBytes !== null && props.serverMaxBytes < props.maxFileBytes
-        ? props.serverMaxBytes
-        : props.maxFileBytes,
+    effectiveUploadLimit(props.maxFileBytes, props.serverMaxBytes),
 );
 
-const checkFileSize = (picked: File | null): string | null => {
-    if (!picked) {
-        return null;
-    }
-    if (picked.size > effectiveLimit.value) {
-        return (
-            `This file is ${formatBytes(picked.size)}, which is over ` +
-            `the ${formatBytes(effectiveLimit.value)} limit. ` +
-            'Try a smaller file or paste the text instead.'
-        );
-    }
-    return null;
-};
+const checkFileSize = (picked: File | null): string | null =>
+    fileSizeError(
+        picked,
+        props.maxFileBytes,
+        props.serverMaxBytes,
+        'Try a smaller file or paste the text instead.',
+    );
 
 const pickFile = (e: Event) => {
     form.file = (e.target as HTMLInputElement).files?.[0] ?? null;
@@ -135,17 +121,6 @@ const makeActive = (v: Version) =>
     router.post(activate(v.id).url, {}, { preserveScroll: true });
 const textarea =
     'w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none';
-const fileField = [
-    'block w-full cursor-pointer rounded-md border border-dashed border-input',
-    'bg-background/50 p-2 text-sm text-muted-foreground transition-colors',
-    'hover:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
-    'focus-visible:outline-none',
-    'file:mr-3 file:cursor-pointer file:rounded-md file:border',
-    'file:border-input file:bg-secondary file:px-3 file:py-1.5 file:text-sm',
-    'file:font-medium file:text-secondary-foreground file:shadow-xs',
-    'file:transition-colors hover:file:bg-accent',
-    'hover:file:text-accent-foreground',
-].join(' ');
 const tab = (on: boolean) =>
     on
         ? 'rounded-md bg-primary px-3 py-1 text-sm text-primary-foreground'
@@ -198,7 +173,7 @@ const tab = (on: boolean) =>
                     ref="fileInput"
                     type="file"
                     :accept="accept"
-                    :class="fileField"
+                    :class="FILE_FIELD_CLASS"
                     @change="pickFile"
                 />
                 <p class="text-xs text-muted-foreground">

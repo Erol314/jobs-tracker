@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\EventType;
+use App\Http\UploadError;
 use App\Jobs\AssessJobPosting;
 use App\Models\AppSetting;
 use App\Models\Company;
@@ -33,7 +34,26 @@ it('shows the job with its assessment, events and company facts', function () {
         ->where('assessment.data.eligibility.quote', 'You live in the Netherlands.')
         ->has('assessments', 1)
         ->where('events.0.body', 'Recruiter called')
-        ->where('facts.0.evidence', 'NL residents only'));
+        ->where('facts.0.evidence', 'NL residents only')
+        ->where('maxFileBytes', UploadError::MAX_CV_BYTES)
+        ->where('serverMaxBytes', UploadError::serverLimitBytes()));
+});
+
+it('redirects back with a file error when an event upload exceeds post_max_size', function () {
+    $postMax = UploadError::iniBytes('post_max_size');
+    if ($postMax <= 0) {
+        $this->markTestSkipped('post_max_size is unlimited.');
+    }
+
+    $url = "/jobs/{$this->job->id}";
+    $this->from($url)
+        ->withServerVariables(['CONTENT_LENGTH' => (string) ($postMax + 1024)])
+        ->post("{$url}/events")
+        ->assertRedirect($url)
+        ->assertSessionHasErrors('file');
+    expect(session('errors')->first('file'))
+        ->toContain('too large')
+        ->not->toContain('php.ini');
 });
 
 it('adds a note to the timeline', function () {
