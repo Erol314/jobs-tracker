@@ -109,15 +109,24 @@ export function activeClauses(query: string): Clause[] {
 
 /** Optimal string alignment distance: edits, where swapping two neighbours counts as one. */
 function distance(a: string, b: string): number {
-    const d: number[][] = Array.from({ length: a.length + 1 }, (_, i) => [i]);
-    for (let j = 1; j <= b.length; j++) d[0][j] = j;
-    for (let i = 1; i <= a.length; i++) {
-        for (let j = 1; j <= b.length; j++) {
+    // d[i][j]: the distance between the first i letters of a and the first j of b. Row 0 and column 0 are
+    // filled first, the rest row by row, so every cell is read only after it was written.
+    const d = Array.from({ length: a.length + 1 }, (_, i) =>
+        Array.from({ length: b.length + 1 }, (_, j) => (i === 0 ? j : i)),
+    );
+    const cell = (i: number, j: number): number => {
+        const value = d[i]?.[j];
+        if (value === undefined) throw new Error(`No cell ${i},${j}`);
+
+        return value;
+    };
+    for (const [i, row] of d.entries()) {
+        for (let j = 1; i > 0 && j <= b.length; j++) {
             const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-            d[i][j] = Math.min(
-                d[i - 1][j] + 1,
-                d[i][j - 1] + 1,
-                d[i - 1][j - 1] + cost,
+            row[j] = Math.min(
+                cell(i - 1, j) + 1,
+                cell(i, j - 1) + 1,
+                cell(i - 1, j - 1) + cost,
             );
             if (
                 i > 1 &&
@@ -125,12 +134,12 @@ function distance(a: string, b: string): number {
                 a[i - 1] === b[j - 2] &&
                 a[i - 2] === b[j - 1]
             ) {
-                d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+                row[j] = Math.min(cell(i, j), cell(i - 2, j - 2) + 1);
             }
         }
     }
 
-    return d[a.length][b.length];
+    return cell(a.length, b.length);
 }
 
 /**
@@ -348,17 +357,21 @@ export function highlight(text: string, terms: string[]): Segment[] {
             at !== -1;
             at = norm.indexOf(term, at + 1)
         ) {
-            for (let k = from[at]; k < to[at + term.length - 1]; k++)
-                hit[k] = true;
+            // Both exist: from and to have one entry per letter of norm, and the term ends inside it.
+            const start = from[at];
+            const end = to[at + term.length - 1];
+            if (start !== undefined && end !== undefined) {
+                hit.fill(true, start, end);
+            }
         }
     }
 
     const segments: Segment[] = [];
-    for (let i = 0; i < text.length; i++) {
+    hit.forEach((isHit, i) => {
         const last = segments.at(-1);
-        if (last && last.hit === hit[i]) last.text += text[i];
-        else segments.push({ text: text[i], hit: hit[i] });
-    }
+        if (last && last.hit === isHit) last.text += text.charAt(i);
+        else segments.push({ text: text.charAt(i), hit: isHit });
+    });
 
     return segments;
 }
@@ -423,8 +436,9 @@ function currentWordStart(query: string): number {
     let start = 0;
     let quoted = false;
     for (let i = 0; i < query.length; i++) {
-        if (query[i] === '"') quoted = !quoted;
-        else if (!quoted && /\s/.test(query[i])) start = i + 1;
+        const ch = query.charAt(i);
+        if (ch === '"') quoted = !quoted;
+        else if (!quoted && /\s/.test(ch)) start = i + 1;
     }
 
     return start;
@@ -472,10 +486,10 @@ export function suggest(
     const before = query.slice(0, start);
     const word = query.slice(start);
     const m = word.match(/^(-?)([a-z]+):"?(.*)$/i);
-    const key = m ? (ALIASES[m[2].toLowerCase()] ?? m[2].toLowerCase()) : '';
+    const [, neg = '', name = '', partial = ''] = m ?? [];
+    const key = m ? (ALIASES[name.toLowerCase()] ?? name.toLowerCase()) : '';
 
     if (m && key in KEYS) {
-        const [, neg, , partial] = m;
         const values: [string, number?][] = CARD_VALUES[key]
             ? valueCounts(cards, CARD_VALUES[key])
             : (FIXED_VALUES[key] ?? []).map((v) => [v]);

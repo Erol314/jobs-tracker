@@ -280,7 +280,7 @@ describe('suggest', () => {
             'source:himalayas',
             'source:arbeitnow',
         ]);
-        expect(suggest('acme -elig:no', cards)[0].insert).toBe(
+        expect(suggest('acme -elig:no', cards)[0]?.insert).toBe(
             'acme -elig:not_eligible ',
         );
     });
