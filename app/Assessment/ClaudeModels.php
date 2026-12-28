@@ -74,6 +74,14 @@ class ClaudeModels
         ];
     }
 
+    /** A model's name as people say it: from the list when it is known here, else made from the id. Asks nobody. */
+    public static function nameOf(string $id): string
+    {
+        $known = [...array_values((array) Cache::get(self::CACHE_KEY)), ...self::BUILT_IN];
+
+        return array_column($known, 'name', 'id')[$id] ?? $id;
+    }
+
     /** Ask the API again on the next page load: after the key changed, or when the owner asks. */
     public static function forget(): void
     {

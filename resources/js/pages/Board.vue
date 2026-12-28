@@ -6,6 +6,8 @@ import { VueDraggable } from 'vue-draggable-plus';
 import BoardSearch from '@/components/BoardSearch.vue';
 import JobCard from '@/components/JobCard.vue';
 import type { JobCardData } from '@/components/JobCard.vue';
+import RecheckJobs from '@/components/RecheckJobs.vue';
+import type { RecheckSummary } from '@/components/RecheckJobs.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -40,6 +42,7 @@ const props = defineProps<{
     skipped?: JobCardData[];
     skipped_count?: number;
     waiting_count?: number;
+    recheck?: RecheckSummary;
     closedReasons: string[];
 }>();
 
@@ -205,7 +208,8 @@ const restore = (id: number) =>
                 class="text-sm text-muted-foreground hover:underline"
                 >Back to board</Link
             >
-            <div class="ml-auto flex gap-2">
+            <div class="ml-auto flex items-center gap-2">
+                <RecheckJobs v-if="recheck" :recheck="recheck" />
                 <Button
                     v-if="view === 'board' && waiting_count"
                     size="sm"

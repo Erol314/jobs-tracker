@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Assessment\Rechecks;
 use App\Board\StageRules;
 use App\Enums\AssessmentMode;
 use App\Enums\AssessmentStatus;
@@ -66,6 +67,7 @@ class BoardController extends Controller
             'lanes' => $lanes,
             'skipped_count' => JobPosting::whereNotNull('skip_reason')->count(),
             'waiting_count' => $this->waitingCount(),
+            'recheck' => Rechecks::summary(),
             'closedReasons' => array_column(ClosedReason::cases(), 'value'),
         ]);
     }

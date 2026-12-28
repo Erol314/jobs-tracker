@@ -267,8 +267,10 @@ runs in the background. Auto-skipped jobs keep their stage and are hidden from t
 or moves them to an open stage; after that they are never auto-skipped again. Only a job still in the Inbox is
 auto-skipped: a check that runs again on a job the owner already works on updates its verdict but leaves it on the
 board. A job in To apply that a check rule put there (below) is not yet the owner's: when a new check would skip it,
-the rule takes back its move and the job is skipped in the Inbox. While a check runs again, the card keeps its last verdict and says "checking again…". The diagram shows the
-usual path: the owner can move a job to any stage, from the board or from the job's own page.
+the rule takes back its move and the job is skipped in the Inbox. While a check runs again, the card keeps its last verdict and says "checking again…". Each verdict keeps a hash of the
+profile and CV it was made with ([`Profile::verdictHash()`](../app/Models/Profile.php)), so after a new CV the board
+offers to check the outdated jobs in the Inbox and To apply again ([`Rechecks`](../app/Assessment/Rechecks.php)),
+saying how many checks that is first. The diagram shows the usual path: the owner can move a job to any stage, from the board or from the job's own page.
 
 **Stage rules** ([`StageRules`](../app/Board/StageRules.php), set in Settings → Automation) can make some moves
 themselves; ⚡ marks them in the diagram. Each rule is Off, Suggest (a chip on the card, or on the reply) or Auto (the

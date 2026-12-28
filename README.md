@@ -33,6 +33,9 @@ How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](d
   your CV. The score comes from fixed weights in [`FitScore`](app/Assessment/FitScore.php) (must, important,
   nice to have; strong, partial, none), so every job is scored by the same rule and the breakdown is shown line by
   line.
+- **Knows when a verdict is out of date.** Each verdict remembers the CV and profile it was made with. After you
+  upload a new CV or change your profile, the board offers to check the jobs in the Inbox and To apply again, and
+  says how many checks that is before anything is spent.
 - **Remembers companies.** When a posting states a company-wide rule ("we hire contractors in any country"), it is
   stored as a fact about that company and used for its later postings.
 - **Tracks applications** on a board (Inbox, To apply, Applied, Interviewing, Offer, Closed) with a timeline per job:
