@@ -25,6 +25,7 @@ const props = defineProps<{
         assessment_mode: 'api' | 'claude_code';
         claude_cli_path: string | null;
         auto_check_new_jobs: boolean;
+        batch_checks: boolean;
         claude_code_batch_size: number;
     };
     models: { live: boolean; models: ClaudeModel[] };
@@ -45,6 +46,7 @@ const form = useForm({
     assessment_mode: props.settings.assessment_mode,
     claude_cli_path: props.settings.claude_cli_path ?? '',
     auto_check_new_jobs: props.settings.auto_check_new_jobs,
+    batch_checks: props.settings.batch_checks,
     claude_code_batch_size: props.settings.claude_code_batch_size,
 });
 
@@ -291,6 +293,27 @@ const submit = () =>
                 />
                 <InputError :message="form.errors.max_assessments_per_day" />
             </div>
+            <label
+                v-if="form.assessment_mode === 'api'"
+                class="flex items-start gap-2 text-sm"
+                data-test="batch-checks"
+            >
+                <input
+                    v-model="form.batch_checks"
+                    type="checkbox"
+                    class="mt-0.5"
+                />
+                <span
+                    >Cheaper, slower checks for found jobs
+                    <span class="block text-muted-foreground"
+                        >Jobs the search finds and bulk re-checks go to
+                        Anthropic in one batch, at about half the price; the
+                        answers come back within 24 hours, usually much sooner.
+                        Jobs you add or re-check by hand are still checked at
+                        once.</span
+                    ></span
+                >
+            </label>
             <Button :disabled="form.processing">Save</Button>
         </form>
     </div>

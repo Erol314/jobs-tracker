@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Settings;
 
 use App\Assessment\Assessments;
+use App\Assessment\BatchChecks;
 use App\Assessment\ClaudeCodeCli;
 use App\Assessment\ClaudeModels;
 use App\Enums\AssessmentMode;
@@ -34,6 +35,7 @@ class ClaudeSettingsController extends Controller
             'assessment_mode' => $s->assessment_mode->value,
             'claude_cli_path' => $s->claude_cli_path,
             'auto_check_new_jobs' => $s->auto_check_new_jobs,
+            'batch_checks' => $s->batch_checks,
             'claude_code_batch_size' => $s->claude_code_batch_size,
         ],
             'models' => $models->list($s->claude_api_key),
@@ -53,6 +55,7 @@ class ClaudeSettingsController extends Controller
             'assessment_mode' => ['required', Rule::enum(AssessmentMode::class)],
             'claude_cli_path' => ['nullable', 'string', 'max:500'],
             'auto_check_new_jobs' => ['sometimes', 'boolean'],
+            'batch_checks' => ['sometimes', 'boolean'],
             'claude_code_batch_size' => ['sometimes', 'integer', 'min:1', 'max:'.RunClaudeCodeCheck::MAX_BATCH_SIZE],
         ]);
         $settings = AppSetting::current();
@@ -67,6 +70,9 @@ class ClaudeSettingsController extends Controller
         if ($request->has('auto_check_new_jobs')) {
             $settings->auto_check_new_jobs = $request->boolean('auto_check_new_jobs');
         }
+        if ($request->has('batch_checks')) {
+            $settings->batch_checks = $request->boolean('batch_checks');
+        }
         if ($request->has('claude_code_batch_size')) {
             $settings->claude_code_batch_size = max(1, $request->integer('claude_code_batch_size'));
         }
@@ -76,6 +82,7 @@ class ClaudeSettingsController extends Controller
         }
         $settings->save();
         Replies::resume();
+        BatchChecks::sendHeldAlone(); // batches turned off: what waits for one goes out now
         $sent = 0;
         if ($settings->assessment_mode === AssessmentMode::Api && filled($settings->claude_api_key)) {
             $sent = Assessments::sendWaitingToApi();

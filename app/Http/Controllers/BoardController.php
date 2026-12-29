@@ -42,6 +42,7 @@ class BoardController extends Controller
             // Only its status: the verdict shown comes from latestVerdict.
             'latestAssessment' => fn (Relation $q) => $q->select([
                 'job_assessments.id', 'job_assessments.job_posting_id', 'job_assessments.status',
+                'job_assessments.in_batch',
             ]),
         ])->withCount([
             'mailMessages as replies_waiting' => fn (Builder $q) => $q->whereIn('status', [MailStatus::Waiting, MailStatus::Queued]),
@@ -139,6 +140,7 @@ class BoardController extends Controller
             'fit_score' => $a?->fit_score,
             'remote_policy_type' => $verdict?->remotePolicy->type,
             'assessment_status' => $job->latestAssessment?->status->value,
+            'assessment_in_batch' => $job->latestAssessment?->in_batch === true,
             'days_in_stage' => (int) $job->stage_changed_at->diffInDays(now()),
             'step' => $job->step?->value,
             'closed_reason' => $job->closed_reason?->value,

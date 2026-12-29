@@ -52,7 +52,7 @@ final class Rechecks
             $waiting = [];
             foreach (JobPosting::whereIn('id', $ids)->latest('stage_changed_at')->get(['id']) as $job) {
                 $assessment = $job->assessments()->where('status', AssessmentStatus::Waiting)->latest('id')->first()
-                    ?? Assessments::queue($job);
+                    ?? Assessments::queue($job, canWait: true);
                 if ($assessment->status === AssessmentStatus::Waiting) {
                     $waiting[] = $assessment->id;
                 }

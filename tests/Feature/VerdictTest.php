@@ -12,33 +12,6 @@ use App\Models\JobPosting;
 use App\Models\Profile;
 use Illuminate\Support\Facades\Queue;
 
-/** A full answer, as the API sends it: every key of the schema. */
-function fullAnswer(): array
-{
-    return [
-        'company_name' => 'Acme', 'job_title' => 'Laravel Developer', 'location_text' => 'Remote, Europe',
-        'eligibility' => [
-            'verdict' => 'eligible', 'reason' => 'Hires contractors in Europe.', 'quote' => 'B2B welcome',
-        ],
-        'remote_policy' => ['type' => 'remote_regions', 'allowed_regions' => ['Europe']],
-        'work_location' => ['city' => null, 'country' => null],
-        'company_country' => 'NL',
-        'timezone_requirement' => ['utc_from' => -1, 'utc_to' => 2.5, 'quote' => 'CET hours'],
-        'contract_types' => ['contractor'], 'visa_sponsorship' => 'unknown', 'relocation' => 'no',
-        'languages_required' => ['English'],
-        'salary' => ['min' => 50000, 'max' => 70000, 'currency' => 'EUR', 'period' => 'year'],
-        'seniority' => 'senior',
-        'requirements' => [
-            [
-                'text' => 'Laravel', 'importance' => 'must', 'category' => 'skill', 'match' => 'strong',
-                'evidence' => '5 years',
-            ],
-        ],
-        'domain_overlap' => ['SaaS'], 'red_flags' => [], 'fit_score' => 80, 'summary' => 'Good fit.',
-        'company_fact' => ['can_hire' => true, 'routes' => ['contractor'], 'evidence' => 'Contractors across Europe.'],
-    ];
-}
-
 it('stores a full answer exactly as it was sent, with the fit and location added', function () {
     Queue::fake();
     Profile::current()->update(['residence_country' => 'RS']);

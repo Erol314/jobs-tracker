@@ -214,7 +214,7 @@ class Discovery
             'skip_reason' => $this->skipReason($p, $company, $profile, $passing),
         ]);
         if ($job->skip_reason === null) {
-            Assessments::queue($job);
+            Assessments::queue($job, canWait: true);
         }
 
         return true;

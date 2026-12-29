@@ -41,7 +41,7 @@ class LocationRule
                 } elseif ($fits && $job->skip_reason === SkipReason::Location) {
                     $job->update(['skip_reason' => null]);
                     if (! $job->assessments()->exists()) {
-                        Assessments::queue($job);
+                        Assessments::queue($job, canWait: true);
                     }
                     $result['restored']++;
                 }

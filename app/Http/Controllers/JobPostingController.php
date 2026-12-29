@@ -92,9 +92,11 @@ class JobPostingController extends Controller
                 'posting_closed' => $jobPosting->posting_closed_at !== null,
             ],
             'assessment' => $jobPosting->assessments()->where('status', 'done')->latest('id')->first()?->only(['model', 'eligibility', 'fit_score', 'data', 'created_at']),
-            'assessments' => $jobPosting->assessments()->latest('id')->get(['id', 'model', 'status', 'error', 'created_at', 'run_requested_at'])
+            'assessments' => $jobPosting->assessments()->latest('id')
+                ->get(['id', 'model', 'status', 'error', 'created_at', 'run_requested_at', 'in_batch'])
                 ->map(fn (JobAssessment $a) => [
-                    ...$a->only(['id', 'model', 'status', 'error', 'created_at']), 'running' => $a->isRunning($paused),
+                    ...$a->only(['id', 'model', 'status', 'error', 'created_at', 'in_batch']),
+                    'running' => $a->isRunning($paused),
                 ]),
             'events' => $jobPosting->events()->with('cvVersion:id,number,label')->latest('occurred_at')->latest('id')
                 ->get(['id', 'type', 'body', 'file_path', 'cv_version_id', 'occurred_at'])

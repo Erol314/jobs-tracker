@@ -50,7 +50,7 @@ flowchart LR
 | ------------ | --------------------------------------------------------------------------------------------------------- |
 | Web UI       | Board, job pages, CV, job profile, replies, sources and settings. Vue pages served through Inertia.       |
 | Laravel app  | Validates input, stores data, and decides what to queue. The domain code lives in folders by topic.       |
-| Scheduler    | `jobs:discover` every six hours, `mail:sync` every hour ([`routes/console.php`](../routes/console.php)).  |
+| Scheduler    | `jobs:discover` every 6 h, `mail:sync` hourly, `ai:batches` every 5 min (`routes/console.php`).           |
 | Queue worker | Runs the slow work: one queued job per board fetch, per Claude check, per email, per CV read.             |
 | MCP server   | Lets a Claude Code session read the waiting work and save verdicts, with the same rules as the API mode.  |
 | SQLite       | All state: jobs, checks, companies, CVs, mail metadata, settings. Secrets (API key, OAuth) are encrypted. |
@@ -257,6 +257,18 @@ own batch, and a posting that hides instructions can sway only the jobs in its b
   [`ClaudeCodeCli`](../app/Assessment/ClaudeCodeCli.php), and the tools and prompts in [`app/Mcp`](../app/Mcp).
 - Choosing the mode and moving waiting work between modes: [`Assessments`](../app/Assessment/Assessments.php).
 
+**Batch checks.** In API mode the owner can turn on "Cheaper, slower checks for found jobs"
+(`app_settings.batch_checks`). Checks nobody waits for then go through Anthropic's Message Batches API at the batch
+price (about half): jobs found on the boards, jobs a location rule brings back, bulk re-checks and waiting checks moved
+to the API. A job added or re-checked by hand is still checked at once. `Assessments::queue(..., canWait: true)` holds
+such a check (`job_assessments.in_batch`, status queued) instead of dispatching it.
+[`BatchChecks`](../app/Assessment/BatchChecks.php), run by `ai:batches` every five minutes, first reads the batches
+sent (`job_assessments.batch_id`): an ended batch's answers are saved through the same `AssessmentRecorder` and the
+ledger as `api_batch`, an errored request fails its check, and a cancelled or expired one is held for the next batch.
+Then it sends the held checks as one batch once the newest is five minutes old, as many as the daily limit leaves. A
+pause or a spent budget keeps checks held and cancels batches still running; turning the setting off sends the held
+checks on their own. The board card says "in a batch" and the job page says the answer comes within 24 hours.
+
 Cover letters, written on request from the job page, use the same two modes. In API mode
 [`WriteCoverLetter`](../app/Jobs/WriteCoverLetter.php) calls the gateway; in Claude Code mode
 [`RunClaudeCodeCoverLetter`](../app/Jobs/RunClaudeCodeCoverLetter.php) starts the same locked-down run with the
@@ -454,6 +466,8 @@ erDiagram
         int fit_score
         json data "full answer"
         string profile_hash "CV and profile it was judged with"
+        bool in_batch "held for the Batch API"
+        string batch_id "the batch it was sent in"
     }
     COMPANY_HIRING_FACTS {
         string country
