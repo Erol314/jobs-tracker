@@ -171,7 +171,8 @@ flowchart TD
   [`Discovery`](../app/Discovery/Discovery.php), with one client per board in
   [`app/Discovery/Boards`](../app/Discovery/Boards).
 - Each board's JSON, as typed classes: [`app/Discovery/Json`](../app/Discovery/Json), checked while it is read by
-  [`BoardJson`](../app/Discovery/BoardJson.php).
+  [`BoardJson`](../app/Discovery/BoardJson.php) with [`LooseJson`](../app/Support/LooseJson.php), which drops a
+  broken optional field (logged) instead of the whole value.
 - Boards read page by page (Arbeitnow, 4dayweek.io, Jobicy): one loop in [`PagedFeed`](../app/Discovery/PagedFeed.php)
   (pauses, refused pages, when to stop); each board gives it only how to ask for a page and read one posting.
 - Descriptions: board HTML to Markdown in [`Html`](../app/Discovery/Html.php) (on
@@ -182,6 +183,9 @@ flowchart TD
   [`PostingDescription.vue`](../resources/js/components/PostingDescription.vue).
 - What Claude is asked, and the shape of its answer: [`PromptBuilder`](../app/Assessment/PromptBuilder.php) and
   [`AssessmentSchema`](../app/Assessment/AssessmentSchema.php).
+- The answer as typed objects: [`Verdict`](../app/Assessment/Verdict/Verdict.php) and its parts in
+  [`app/Assessment/Verdict`](../app/Assessment/Verdict), read from the API, from Claude Code, or from a stored row
+  (`JobAssessment::verdict()`). The stored JSON keeps the schema's keys, which the job page reads.
 - What happens with the answer: [`AssessmentRecorder`](../app/Assessment/AssessmentRecorder.php), which uses
   [`FitScore`](../app/Assessment/FitScore.php) and [`LocationCheck`](../app/Location/LocationCheck.php).
 - A company-wide rule ("we hire contractors anywhere") is stored as a `CompanyHiringFact` and used for that company's
@@ -475,9 +479,10 @@ Tables from the Laravel starter kit (users, passkeys, cache, queue) are left out
 - **Untrusted JSON is checked where it comes in.** PHPStan proves the code agrees with its types, but it cannot see
   what a board sends. Each posting is mapped to a typed class at the edge (Valinor), so a changed or broken API shows
   up as one logged, skipped posting instead of a crash or a wrong value further on. Gmail's answers are mapped the
-  same way. Claude's answers are read leniently instead (Claude Code may send a key of the wrong type, and old stored
-  verdicts differ): each value is checked where it is used. PHPStan runs at its highest level, so no untyped value
-  is used without such a check.
+  same way. Claude's assessment is mapped too, more leniently: every field is optional (Claude Code may send a key
+  of the wrong type, and old stored verdicts differ), so a broken field is dropped and logged and the rest is kept;
+  a missing eligibility verdict reads as unclear. PHPStan runs at its highest level, so no untyped value is used
+  without a check.
 - **Claude reads, the app decides.** Claude extracts facts (eligibility with a quote, each requirement, where and
   when the job is worked). The fit score and the location rule are computed by the app with fixed rules, so every
   job is judged the same way and a profile change applies at once.
