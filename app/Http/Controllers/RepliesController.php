@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Assessment\AiUse;
 use App\Enums\AssessmentMode;
 use App\Enums\MailStatus;
 use App\Enums\Stage;
@@ -55,8 +56,10 @@ class RepliesController extends Controller
      */
     private function rows(Builder $query, ?MailAccount $account): array
     {
+        $paused = AiUse::paused();
+
         return array_values($query->with('jobPosting.company')->latest('received_at')->limit(self::LIMIT)->get()
-            ->map(fn (MailMessage $m) => $m->toRow($account))->all());
+            ->map(fn (MailMessage $m) => $m->toRow($account, $paused))->all());
     }
 
     /** Sorts the waiting replies now: Claude Code mode starts Claude Code; API mode hands them to the queue. */

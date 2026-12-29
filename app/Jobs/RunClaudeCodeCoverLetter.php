@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Assessment\AiPaused;
 use App\Assessment\ClaudeCodeCli;
 use App\Enums\AiAction;
 use App\Enums\AssessmentStatus;
@@ -32,8 +33,12 @@ class RunClaudeCodeCoverLetter implements ShouldQueue
         }
 
         $job = CoverLetter::find($this->coverLetterId)?->jobPosting;
-        $error = $cli->run(WriteCoverLetters::text([$this->coverLetterId]), AiTask::of(AiAction::CoverLetter, $job),
-            $this->model);
+        try {
+            $error = $cli->run(WriteCoverLetters::text([$this->coverLetterId]), AiTask::of(AiAction::CoverLetter, $job),
+                $this->model);
+        } catch (AiPaused) {
+            return; // the letter stays marked; AiUse::resume() starts a new run for it
+        }
 
         // Still waiting: the letter was not saved. Say why on the job page, so the owner can try again.
         $waiting()->update([

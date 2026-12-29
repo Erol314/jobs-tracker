@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Assessment\AiPaused;
 use App\Assessment\ClaudeCodeCli;
 use App\Enums\AssessmentStatus;
 use App\Mcp\Prompts\CheckJobs;
@@ -42,7 +43,11 @@ class RunClaudeCodeCheck implements ShouldQueue
         JobAssessment::whereIn('id', $ids)->update(['run_requested_at' => now()]);
 
         $for = AiTask::checks(JobAssessment::with('jobPosting')->findMany($ids));
-        $error = $cli->run(CheckJobs::text($this->assessmentIds !== [] ? $ids : null), $for, $this->model);
+        try {
+            $error = $cli->run(CheckJobs::text($this->assessmentIds !== [] ? $ids : null), $for, $this->model);
+        } catch (AiPaused) {
+            return; // what is left stays marked; AiUse::resume() starts a new run for it
+        }
 
         // What is still waiting was not checked: say why on the job page, and let the owner try again.
         JobAssessment::whereIn('id', $ids)->where('status', AssessmentStatus::Waiting)->update([

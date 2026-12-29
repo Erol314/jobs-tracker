@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
+use App\Assessment\AiUse;
 use App\Enums\MailStatus;
 use App\Mail\MailAuthFailed;
 use App\Mail\MailProviders;
@@ -24,6 +25,9 @@ class ListWaitingReplies extends Tool
 {
     public function handle(Request $request): Response
     {
+        if (AiUse::paused()) {
+            return Response::error(AiUse::PAUSED_FOR_AGENTS);
+        }
         $request->validate(['limit' => ['nullable', 'integer', 'between:1,25']]);
         $limit = $request->integer('limit', 10);
         $waiting = MailMessage::where('status', MailStatus::Waiting)->orderBy('received_at')->limit($limit)->get();

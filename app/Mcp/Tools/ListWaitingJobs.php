@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
+use App\Assessment\AiUse;
 use App\Assessment\PromptBuilder;
 use App\Enums\AssessmentStatus;
 use App\Models\JobAssessment;
@@ -21,6 +22,9 @@ class ListWaitingJobs extends Tool
 {
     public function handle(Request $request, PromptBuilder $prompts): Response
     {
+        if (AiUse::paused()) {
+            return Response::error(AiUse::PAUSED_FOR_AGENTS);
+        }
         $request->validate([
             'limit' => ['nullable', 'integer', 'min:1', 'max:20'],
             'assessment_ids' => ['nullable', 'array', 'max:100'],

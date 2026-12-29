@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\CoverLetter;
 
+use App\Assessment\AiUse;
 use App\Assessment\Assessments;
 use App\Enums\AssessmentMode;
 use App\Enums\AssessmentStatus;
@@ -36,6 +37,9 @@ class CoverLetters
             'language' => $wishes['language'] ?? null,
             'length' => $wishes['length'] ?? 'short',
         ]);
+        if (AiUse::paused()) {
+            return $letter; // marked; AiUse::resume() starts it
+        }
         if ($claudeCode) {
             RunClaudeCodeCoverLetter::dispatch($letter->id, $settings->default_model);
         } else {

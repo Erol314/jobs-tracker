@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mail;
 
+use App\Assessment\AiUse;
 use App\Enums\AssessmentMode;
 use App\Enums\MailStatus;
 use App\Jobs\ClassifyReply;
@@ -45,7 +46,7 @@ final class Replies
     public static function sortInClaudeCode(): int
     {
         $count = MailMessage::where('status', MailStatus::Waiting)->update(['run_requested_at' => now(), 'error' => null]);
-        if ($count > 0) {
+        if ($count > 0 && ! AiUse::paused()) { // else AiUse::resume() starts it
             RunClaudeCodeReplies::dispatch();
         }
 

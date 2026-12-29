@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Jobs;
 
 use Anthropic\Core\Exceptions\AnthropicException;
+use App\Assessment\AiPaused;
 use App\Assessment\ClaudeError;
 use App\Assessment\ClaudeGateway;
 use App\CoverLetter\CoverLetterPrompt;
@@ -49,6 +50,8 @@ class WriteCoverLetter implements ShouldQueue
             $result = $gateway->structured($settings->claude_api_key, $letter->model, 'medium',
                 $system, CoverLetterPrompt::user($letter), CoverLetterPrompt::schema(),
                 AiTask::of(AiAction::CoverLetter, $letter->jobPosting));
+        } catch (AiPaused) {
+            return; // stays as it is; AiUse::resume() sends it again
         } catch (AnthropicException $e) {
             $this->markFailed($letter, ClaudeError::explain($e));
 
