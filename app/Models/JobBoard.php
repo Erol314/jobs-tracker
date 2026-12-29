@@ -14,6 +14,12 @@ class JobBoard extends Model
 
     public const RUNNING = 'running';
 
+    /**
+     * How often the schedule fetches every board (routes/console.php). Remotive asks for at most 4 requests a day, so
+     * this stays at 6 or more.
+     */
+    public const EVERY_HOURS = 6;
+
     /** A run that reports nothing for this long crashed (worker killed); show the board as idle again. */
     private const STALE_MINUTES = 10;
 
@@ -52,6 +58,13 @@ class JobBoard extends Model
             'progress' => $step === null ? null : ['step' => $step, 'percent' => $percent ?? 0],
             'status_changed_at' => now(),
         ]);
+    }
+
+    /** Fetched without an error within the last schedule cycle: fetching it again now would mostly find nothing new. */
+    public function isFresh(): bool
+    {
+        return $this->last_error === null
+            && $this->last_run_at?->gt(now()->subHours(self::EVERY_HOURS)) === true;
     }
 
     public function isActive(): bool

@@ -13,6 +13,7 @@ use App\Models\Profile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -110,15 +111,43 @@ class SourceController extends Controller
         return back();
     }
 
-    /** Fetches from every board that is on and not at work already, in one request. */
+    /**
+     * Fetches, in one request, every board that is on, not at work already, and not fetched within the last schedule
+     * cycle. A board whose last run failed is tried again. A board's own "Fetch now" still fetches it at any time.
+     */
     public function runAll(): RedirectResponse
     {
+        $queued = 0;
+        $fresh = 0;
         foreach (array_keys(Boards::all()) as $key) {
             $state = JobBoard::for($key);
-            if ($state->enabled && ! $state->isActive()) {
-                $state->queueFetch();
+            if (! $state->enabled || $state->isActive()) {
+                continue;
             }
+            if ($state->isFresh()) {
+                $fresh++;
+
+                continue;
+            }
+            $state->queueFetch();
+            $queued++;
         }
+
+        $hours = JobBoard::EVERY_HOURS;
+        Inertia::flash('toast', match (true) {
+            $queued === 0 && $fresh > 0 => ['type' => 'info', 'message' => __(
+                'Every board was fetched in the last :h hours. To fetch one again anyway, use its own Fetch now.',
+                ['h' => $hours],
+            )],
+            $fresh > 0 => ['type' => 'success', 'message' => __(
+                'Fetching :n :boards. :f fetched in the last :h hours :were left out.',
+                ['n' => $queued, 'boards' => Str::plural('board', $queued), 'f' => $fresh, 'h' => $hours,
+                    'were' => $fresh === 1 ? 'was' : 'were'],
+            )],
+            default => ['type' => 'success', 'message' => __(
+                'Fetching :n :boards.', ['n' => $queued, 'boards' => Str::plural('board', $queued)],
+            )],
+        });
 
         return back();
     }
