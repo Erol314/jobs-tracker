@@ -20,6 +20,7 @@ use App\Http\Controllers\JobRecheckController;
 use App\Http\Controllers\JobRuleMoveController;
 use App\Http\Controllers\JobStageController;
 use App\Http\Controllers\JobStepController;
+use App\Http\Controllers\KeywordPreviewController;
 use App\Http\Controllers\MailAccountController;
 use App\Http\Controllers\RepliesController;
 use App\Http\Controllers\SourceController;
@@ -56,6 +57,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('job-profile', [JobProfileController::class, 'edit'])->name('job-profile.edit');
     Route::put('job-profile', [JobProfileController::class, 'update'])->name('job-profile.update');
+    Route::get('job-profile/keyword-preview', KeywordPreviewController::class)->name('job-profile.keyword-preview');
     Route::post('job-profile/keyword-suggestions', [JobProfileController::class, 'suggestKeywords'])->name('job-profile.suggest-keywords');
 
     Route::get('sources', [SourceController::class, 'index'])->name('sources.index');
