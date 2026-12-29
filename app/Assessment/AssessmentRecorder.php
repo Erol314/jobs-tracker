@@ -2,12 +2,14 @@
 
 namespace App\Assessment;
 
+use App\Assessment\Verdict\Verdict;
 use App\Board\StageRules;
 use App\Enums\AssessmentStatus;
 use App\Enums\Eligibility;
 use App\Enums\SkipReason;
 use App\Enums\Stage;
 use App\Location\LocationCheck;
+use App\Location\LocationResult;
 use App\Models\Company;
 use App\Models\JobAssessment;
 use App\Models\Profile;
@@ -19,37 +21,33 @@ use App\Models\Profile;
  */
 class AssessmentRecorder
 {
-    /** @param array<mixed> $data Claude's answer, as sent: an object meant to match AssessmentSchema */
-    public function record(JobAssessment $assessment, array $data, ?string $model = null): void
+    public function record(JobAssessment $assessment, Verdict $verdict, ?string $model = null): void
     {
         // As it is now: the owner may have moved the job while Claude was reading it.
         $job = $assessment->jobPosting->refresh();
         $profile = Profile::current();
-        $verdict = data_get($data, 'eligibility.verdict');
-        $eligibility = (is_string($verdict) ? Eligibility::tryFrom($verdict) : null) ?? Eligibility::Unclear;
-
-        $data['requirements'] = FitScore::requirements($data['requirements'] ?? null);
-        $data['fit'] = FitScore::compute($data);
-        $data['location'] = LocationCheck::evaluate($profile, $data, $job);
+        $eligibility = $verdict->eligibility();
+        $fit = FitScore::compute($verdict);
+        $location = LocationCheck::evaluate($profile, $verdict, $fit->score, $job);
 
         $assessment->update([
             'status' => AssessmentStatus::Done,
             'error' => null,
             'eligibility' => $eligibility,
-            'fit_score' => $data['fit']['score'],
-            'data' => $data,
+            'fit_score' => $fit->score,
+            'data' => [...$verdict->toArray(), 'fit' => $fit->toArray(), 'location' => $location->toArray()],
             'profile_hash' => $assessment->profile_hash ?? $profile->verdictHash(),
             ...(filled($model) ? ['model' => $model] : []),
         ]);
 
-        $company = $data['company_name'] ?? null;
+        $company = $verdict->companyName;
         $updates = array_filter([
-            'title' => filled($job->title) ? null : ($data['job_title'] ?? null),
-            'location_text' => filled($job->location_text) ? null : ($data['location_text'] ?? null),
-            'company_id' => $job->company_id !== null || ! is_string($company) || blank($company)
+            'title' => filled($job->title) ? null : $verdict->jobTitle,
+            'location_text' => filled($job->location_text) ? null : $verdict->locationText,
+            'company_id' => $job->company_id !== null || blank($company)
                 ? null : Company::findOrCreateByName($company)->id,
         ], filled(...));
-        $skip = self::skipReason($eligibility, $data['location']);
+        $skip = self::skipReason($eligibility, $location);
         if ($skip !== null && $job->overridden_at === null && $job->stage !== Stage::Inbox) {
             StageRules::load()->takeBack($job, $skip); // a rule's move whose reason is gone
         }
@@ -62,14 +60,14 @@ class AssessmentRecorder
         $job->update($updates);
         StageRules::load()->afterAssessment($job->refresh());
 
-        $fact = $data['company_fact'] ?? null;
+        $fact = $verdict->companyFact;
         $company = $job->company;
-        if (is_array($fact) && $company !== null) {
+        if ($fact !== null && $company !== null) {
             $company->hiringFacts()->create([
                 'country' => $profile->residence_country,
-                'can_hire' => (bool) ($fact['can_hire'] ?? false),
-                'routes' => $fact['routes'] ?? [],
-                'evidence' => $fact['evidence'] ?? null,
+                'can_hire' => $fact->canHire,
+                'routes' => $fact->routes,
+                'evidence' => $fact->evidence,
                 'job_posting_id' => $job->id,
                 'source' => 'claude',
                 'learned_at' => now(),
@@ -80,12 +78,10 @@ class AssessmentRecorder
     /**
      * Why a checked job leaves the Inbox, if it does. The app's own location rule names the exact problem, so it
      * wins over Claude's not_eligible.
-     *
-     * @param  array{skip: string|null, ...}  $location  from LocationCheck
      */
-    public static function skipReason(?Eligibility $eligibility, array $location): ?SkipReason
+    public static function skipReason(?Eligibility $eligibility, LocationResult $location): ?SkipReason
     {
-        return SkipReason::tryFrom((string) $location['skip'])
+        return $location->skip
             ?? ($eligibility === Eligibility::NotEligible ? SkipReason::NotEligible : null);
     }
 

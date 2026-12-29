@@ -131,7 +131,8 @@ it('leaves a job on the board that the owner moved while Claude was reading it',
     $check->load('jobPosting');
     JobPosting::find($this->job->id)->update(['stage' => Stage::Applied]);
 
-    app(AssessmentRecorder::class)->record($check, assessmentData(['eligibility' => ['verdict' => 'not_eligible']]));
+    $answer = assessmentData(['eligibility' => ['verdict' => 'not_eligible']]);
+    app(AssessmentRecorder::class)->record($check, readVerdict($answer));
 
     expect($this->job->fresh()->skip_reason)->toBeNull()
         ->and($this->job->fresh()->stage)->toBe(Stage::Applied);

@@ -8,6 +8,7 @@ use App\Assessment\AssessmentSchema;
 use App\Assessment\ClaudeError;
 use App\Assessment\ClaudeGateway;
 use App\Assessment\PromptBuilder;
+use App\Assessment\Verdict\Verdict;
 use App\Enums\AssessmentStatus;
 use App\Models\AppSetting;
 use App\Models\JobAssessment;
@@ -81,7 +82,8 @@ class AssessJobPosting implements ShouldQueue
             return;
         }
 
-        $recorder->record($assessment, $result['data']);
+        $verdict = Verdict::fromAnswer($result['data'], "Claude: assessment {$assessment->id}");
+        $recorder->record($assessment, $verdict);
     }
 
     public function failed(?Throwable $e): void
