@@ -24,7 +24,7 @@ use Throwable;
  *     again once the profile filters they were judged by change;
  *  1. keep postings with at least one must-have keyword (the rest is another trade: not stored at all), and drop
  *     remote ones limited to countries the owner can neither work from nor target, and hybrid or on-site ones in a
- *     place they could not get to (PlaceFilter); none of these are stored;
+ *     place they could not get to (PlaceFilter), and jobs from companies the owner blocked; none of these are stored;
  *  2. drop ones already stored (same board id or URL); the same job from another board only adds its link;
  *  3. a must-not keyword, a must-have keyword only in the description on a board that returns every trade (a
  *     passing mention), or a company known not to hire people in the owner's country, files the job as
@@ -99,8 +99,11 @@ class Discovery
             $matched,
             fn (FoundPosting $p) => Countries::allows($p->allowedCountries ?? [], $countries) !== false,
         ));
-        // Also not stored: a hybrid or on-site job the owner could not get to (company boards list every office).
-        $matched = array_values(array_filter($matched, fn (FoundPosting $p) => PlaceFilter::keeps($p, $profile)));
+        // Also not stored: a hybrid or on-site job the owner could not get to (company boards list every office),
+        // and any job from a company the owner blocked.
+        $blocked = Company::blockedNames();
+        $matched = array_values(array_filter($matched, fn (FoundPosting $p) => PlaceFilter::keeps($p, $profile)
+            && ! Company::isBlockedName($p->company, $blocked)));
         // Jobs named after a keyword first, so passing mentions never take the places of real ones.
         $headline = fn (FoundPosting $p) => $board instanceof KeywordSearch
             || Keywords::mentionsAny($p->headline(), $mustHave);
@@ -157,6 +160,7 @@ class Discovery
         return sha1((string) json_encode([
             array_map('mb_strtolower', $profile->must_have_keywords ?? []), $profile->remoteCountries(),
             $profile->work_modes, $profile->relocation_countries, $profile->places, $profile->residence_country,
+            array_keys(Company::blockedNames()),
         ]));
     }
 
