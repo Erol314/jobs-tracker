@@ -61,7 +61,7 @@ final class DemoStates
         'cv-read-error' => 'API mode, and a newer active CV that Claude could not read',
         'skipped-jobs' => 'twelve more auto-skipped jobs, at least one for each common skip reason',
         'ai-spend' => 'twelve days of Claude calls, from three boards, for the side panel and the Usage page',
-        'blocked-companies' => 'Woodgrove Bank and an agency blocked, with notes',
+        'blocked-companies' => '18 companies blocked, two with notes: enough for the search box',
         'ai-budget' => 'ai-spend with budgets set, today\'s spent: AI use paused for the daily budget; '
             .'an own price for Sonnet 5.5 (on top of the saved copy of Anthropic\'s prices), a call from a model '
             .'with no price',
@@ -283,6 +283,14 @@ final class DemoStates
     {
         Company::findOrCreateByName('Woodgrove Bank')->block('On-site only, and they never answer.');
         Company::findOrCreateByName('Adatum Talent Partners')->block('Recruitment agency reposts');
+        foreach ([
+            'Alpine Ski House', 'Bellows College', 'Blue Yonder Airlines', 'City Power & Light', 'Coho Winery',
+            'Contoso Pharmaceuticals', 'Fabrikam Residences', 'Fourth Coffee', 'Graphic Design Institute',
+            'Humongous Insurance', 'Litware', 'Lucerne Publishing', 'Margie\'s Travel', 'Northwind Traders',
+            'Proseware', 'Tailspin Toys',
+        ] as $name) {
+            Company::findOrCreateByName($name)->block();
+        }
     }
 
     private static function sourceError(): void
