@@ -1,5 +1,6 @@
 <?php
 
+use App\Assessment\Verdict\Verdict;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Log;
@@ -24,4 +25,10 @@ function logWarnings(): ArrayObject
     });
 
     return $warnings;
+}
+
+/** Claude's answer read as the app reads it (Verdict::fromAnswer). */
+function readVerdict(array $answer): Verdict
+{
+    return Verdict::fromAnswer($answer, 'test');
 }

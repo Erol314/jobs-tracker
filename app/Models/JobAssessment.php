@@ -2,8 +2,11 @@
 
 namespace App\Models;
 
+use App\Assessment\Verdict\Verdict;
 use App\Enums\AssessmentStatus;
 use App\Enums\Eligibility;
+use App\Location\LocationResult;
+use App\Support\LooseJson;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -14,6 +17,42 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class JobAssessment extends Model
 {
     protected $guarded = ['id'];
+
+    /** @var array{0: mixed, 1: Verdict|null, 2: LocationResult|null}|null the stored JSON and what it was read into */
+    private ?array $read = null;
+
+    /**
+     * Claude's assessment as typed objects, or null while the check has no answer. A verdict stored before today's
+     * schema is read with today's defaults for what it lacks.
+     */
+    public function verdict(): ?Verdict
+    {
+        return $this->readData()[1];
+    }
+
+    /** What the app's location rule decided when the verdict was stored or last re-checked (LocationRule). */
+    public function locationResult(): ?LocationResult
+    {
+        return $this->readData()[2];
+    }
+
+    /** @return array{0: mixed, 1: Verdict|null, 2: LocationResult|null} */
+    private function readData(): array
+    {
+        $raw = $this->getAttributes()['data'] ?? null;
+        if ($this->read === null || $this->read[0] !== $raw) {
+            $data = $this->data;
+            $label = "Stored assessment {$this->id}";
+            $location = $data['location'] ?? null;
+            $this->read = [
+                $raw,
+                $data === null ? null : Verdict::fromAnswer($data, $label),
+                is_array($location) ? LooseJson::map(LocationResult::class, $location, "{$label}: location") : null,
+            ];
+        }
+
+        return $this->read;
+    }
 
     #[\Override]
     protected function casts(): array
