@@ -1,15 +1,11 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { useClipboard } from '@vueuse/core';
 import { Button } from '@/components/ui/button';
 
 const props = defineProps<{ value: string }>();
 
-const copied = ref(false);
-const copy = async () => {
-    await navigator.clipboard.writeText(props.value);
-    copied.value = true;
-    setTimeout(() => (copied.value = false), 2000);
-};
+const { copy: copyText, copied } = useClipboard({ copiedDuring: 2000 });
+const copy = () => copyText(props.value);
 </script>
 
 <template>

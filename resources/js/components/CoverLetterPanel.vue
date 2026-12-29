@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { router, useForm, usePoll } from '@inertiajs/vue3';
+import { useClipboard } from '@vueuse/core';
 import { computed, ref, watch } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -72,12 +73,8 @@ const save = () =>
         { preserveScroll: true },
     );
 
-const copied = ref(false);
-const copy = async () => {
-    await navigator.clipboard.writeText(text.value);
-    copied.value = true;
-    setTimeout(() => (copied.value = false), 2000);
-};
+const { copy: copyText, copied } = useClipboard({ copiedDuring: 2000 });
+const copy = () => copyText(text.value);
 const download = () => {
     const url = URL.createObjectURL(
         new Blob([text.value], { type: 'text/plain' }),
