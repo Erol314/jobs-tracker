@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Assessment\Verdict;
 
 /** The working hours the posting asks for, as a UTC offset range (UTC-5 to UTC+1 is -5 to 1). */

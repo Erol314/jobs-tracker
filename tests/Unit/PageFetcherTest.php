@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Ingest\PageFetcher;
 
 it('keeps only the main content of a page, as Markdown', function () {

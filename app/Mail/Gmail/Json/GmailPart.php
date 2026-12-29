@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Mail\Gmail\Json;
 
 /** A MIME part of a Gmail message: its headers, its base64url body, and the parts nested in it. */

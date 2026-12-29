@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Auth\CodeMail;
 use App\Auth\EmailCode;
 use App\Models\User;

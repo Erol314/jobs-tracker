@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Discovery\Json;
 
 /** One job from remoteok.com/api. The id comes as a string of digits; epoch is a Unix timestamp. */

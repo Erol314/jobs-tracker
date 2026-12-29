@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Discovery\BoardJson;
 use App\Discovery\Json\GreenhouseJob;
 use App\Support\LooseJson;

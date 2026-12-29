@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Mail\Gmail\GmailClient;
 use App\Mail\MailAuthFailed;
 use App\Models\AppSetting;

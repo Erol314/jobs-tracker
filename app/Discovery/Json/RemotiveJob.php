@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Discovery\Json;
 
 /** One job from remotive.com/api/remote-jobs. */

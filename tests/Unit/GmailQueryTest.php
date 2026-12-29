@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Mail\Gmail\GmailQuery;
 use App\Mail\MailSearch;
 use Carbon\CarbonImmutable;

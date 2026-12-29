@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Discovery\Html;
 
 it('keeps headings, bold, links and lists', function () {

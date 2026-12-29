@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Discovery\Boards\Greenhouse;
 use App\Discovery\Boards\Himalayas;
 use App\Discovery\Discovery;

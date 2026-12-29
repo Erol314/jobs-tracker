@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use Anthropic\Core\Exceptions\APIConnectionException;
 use App\Assessment\ClaudeGateway;
 use App\Assessment\ClaudeModels;

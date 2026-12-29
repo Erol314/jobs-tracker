@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Discovery\Boards\Workable;
 use App\Discovery\FoundPosting;
 use App\Models\AtsCompany;

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Location;
 
 /** Country groups the owner can target in one word, expanded to ISO 3166 codes. */

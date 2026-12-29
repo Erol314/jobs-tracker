@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Assessment\Verdict;
 
 /** Where a hybrid or on-site job is worked. */

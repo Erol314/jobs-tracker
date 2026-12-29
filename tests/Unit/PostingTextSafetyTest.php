@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Discovery\Html;
 use App\Enums\DescriptionFormat;
 use App\Ingest\PageFetcher;
