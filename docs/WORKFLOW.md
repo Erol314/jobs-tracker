@@ -13,7 +13,7 @@ build, verify, video, hand-off); this file holds what is specific to this projec
 One command runs everything CI runs:
 
 ```bash
-composer ci:check   # line length, vp check (format + lint), vue-tsc, Pint, PHPStan 10 + strict-rules, Pest
+composer ci:check   # line length, vp check (format + lint), vue-tsc, Pint, PHPStan (app 10, tests 5), Pest
 ```
 
 No line a branch adds to code may be over 120 characters (`composer lines:check`, which compares with `origin/main`).
@@ -33,6 +33,7 @@ While working, the quicker parts:
 php artisan test --compact --filter=SomeTest
 vendor/bin/pint --dirty
 vendor/bin/phpstan analyse
+vendor/bin/phpstan analyse -c phpstan-tests.neon
 npx vp check --fix
 ```
 
@@ -40,6 +41,12 @@ npx vp check --fix
 a worker stopped with `queue:restart` does not come back by itself.
 
 Tests check the data, not only the response: assert what was stored, not just the redirect or the toast.
+
+PHPStan checks the tests at level 5 (`phpstan-tests.neon`, with Pest's plugin), not at the app's level 10: a null or a
+wrong type in a test already fails it when it runs. It is there for what a run can't show, so give it something to
+check: type the parameter of a callback that may never run (`fn (Request $req)` in Http fakes, the job class in
+`Queue::assertPushed`), and type a helper's model attributes as `array<model-property<JobPosting>, mixed>` so a
+misspelled column is caught.
 
 ## Docs that follow the code
 
