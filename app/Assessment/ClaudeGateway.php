@@ -7,6 +7,7 @@ use Anthropic\Beta\Messages\BetaTextBlock;
 use Anthropic\Client;
 use Anthropic\Core\Exceptions\AnthropicException;
 use GuzzleHttp\Client as GuzzleClient;
+use Illuminate\Support\Facades\Log;
 
 /**
  * The one place that talks to the Claude API. Swapped for a fake in tests.
@@ -30,7 +31,9 @@ class ClaudeGateway
      */
     public function structured(string $apiKey, string $model, string $effort, string $system, string $user, array $schema): array
     {
-        $client = new Client(apiKey: $apiKey, requestOptions: ['transporter' => new GuzzleClient(['timeout' => 120.0])]);
+        // Through the container, so a test can answer in the API's place.
+        $http = app(GuzzleClient::class, ['config' => ['timeout' => 120.0]]);
+        $client = new Client(apiKey: $apiKey, requestOptions: ['transporter' => $http]);
 
         $params = [
             'model' => $model,
@@ -45,6 +48,13 @@ class ClaudeGateway
         }
 
         $message = $client->beta->messages->create(...$params);
+        if ($message->stopReason !== 'end_turn') {
+            // The owner only sees "no answer"; this says why: a token limit, a refusal, a pause.
+            Log::warning('Claude stopped before the end of its answer.', [
+                'model' => $model, 'stop_reason' => $message->stopReason,
+                'tokens' => $message->usage->outputTokens, 'most' => $params['maxTokens'],
+            ]);
+        }
 
         $text = null;
         foreach ($message->content as $block) {
