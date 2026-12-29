@@ -11,6 +11,7 @@ use Illuminate\Process\Exceptions\ProcessTimedOutException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Sleep;
 use Symfony\Component\Process\ExecutableFinder;
 
 /**
@@ -69,10 +70,13 @@ class ClaudeCodeCli
      * Runs one prompt to the end. Returns null on success, otherwise what went wrong, in a line the owner can act on.
      *
      * @param  AiTask  $for  what the run is for, for the usage ledger
+     *
+     * @throws AiPaused
      */
     #[\NoDiscard]
     public function run(string $prompt, AiTask $for, ?string $model = null): ?string
     {
+        AiUse::ensureNotPaused();
         $binary = $this->binary();
         if ($binary === null) {
             return filled(AppSetting::current()->claude_cli_path)
@@ -103,7 +107,16 @@ class ClaudeCodeCli
 
         $started = microtime(true);
         try {
-            $result = Process::path($dir)->timeout(self::TIMEOUT)->input($prompt)->run($command);
+            $process = Process::path($dir)->timeout(self::TIMEOUT)->input($prompt)->start($command);
+            while ($process->running()) {
+                if (AiUse::paused()) {
+                    $process->stop(5); // the owner paused AI use: end the run now, not in 20 minutes
+                    throw new AiPaused;
+                }
+                $process->ensureNotTimedOut();
+                Sleep::for(1)->second();
+            }
+            $result = $process->wait();
         } catch (ProcessTimedOutException) {
             return 'Claude Code took longer than '.intdiv(self::TIMEOUT, 60).' minutes and was stopped.';
         }

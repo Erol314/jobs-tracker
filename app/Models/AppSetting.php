@@ -29,6 +29,7 @@ class AppSetting extends Model
             'auto_check_new_jobs' => 'boolean',
             'claude_code_batch_size' => 'integer',
             'stage_rules' => 'array',
+            'ai_paused_at' => 'datetime',
         ];
     }
 

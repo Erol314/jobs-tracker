@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Jobs;
 
 use Anthropic\Core\Exceptions\AnthropicException;
+use App\Assessment\AiPaused;
+use App\Assessment\AiUse;
 use App\Assessment\AssessmentRecorder;
 use App\Assessment\AssessmentSchema;
 use App\Assessment\ClaudeError;
@@ -38,8 +40,12 @@ class AssessJobPosting implements ShouldQueue
     public function handle(ClaudeGateway $gateway): void
     {
         $assessment = JobAssessment::with('jobPosting.company')->find($this->assessmentId);
-        if ($assessment === null) {
+        // Already done by an earlier copy of this job (resuming queues held checks again): never pay twice.
+        if ($assessment === null || $assessment->status !== AssessmentStatus::Queued) {
             return;
+        }
+        if (AiUse::paused()) {
+            return; // stays as it is; AiUse::resume() sends it again
         }
         $settings = AppSetting::current();
         $profile = Profile::current();
@@ -73,6 +79,10 @@ class AssessJobPosting implements ShouldQueue
                 $prompts->system($profile), $prompts->user($job, $facts), AssessmentSchema::schema(),
                 AiTask::check($assessment),
             );
+        } catch (AiPaused) {
+            $assessment->update(['called_at' => null]); // paused just before the call: not counted for today
+
+            return;
         } catch (AnthropicException $e) {
             $this->markFailed($assessment, ClaudeError::explain($e));
 

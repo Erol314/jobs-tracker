@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
+use App\Assessment\AiUse;
 use App\CoverLetter\CoverLetterPrompt;
 use App\Enums\AssessmentStatus;
 use App\Models\CoverLetter;
@@ -22,6 +23,9 @@ class ListWaitingCoverLetters extends Tool
 {
     public function handle(Request $request): Response
     {
+        if (AiUse::paused()) {
+            return Response::error(AiUse::PAUSED_FOR_AGENTS);
+        }
         $request->validate([
             'cover_letter_ids' => ['nullable', 'array', 'max:20'],
             'cover_letter_ids.*' => ['integer'],

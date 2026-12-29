@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Assessment\AiUse;
 use App\Assessment\Verdict\Verdict;
 use App\Enums\AssessmentStatus;
 use App\Enums\Eligibility;
@@ -69,12 +70,17 @@ class JobAssessment extends Model
         ];
     }
 
-    /** A Claude Code run was asked for this check and may still be going (runs time out well within this window). */
-    public function isRunning(): bool
+    /**
+     * A Claude Code run was asked for this check and may still be going (runs time out well within this window).
+     *
+     * @param  bool|null  $paused  whether AI use is paused, for a caller that asks about many
+     */
+    public function isRunning(?bool $paused = null): bool
     {
         return $this->status === AssessmentStatus::Waiting
             && $this->run_requested_at !== null
-            && $this->run_requested_at->gt(now()->subMinutes(30));
+            && $this->run_requested_at->gt(now()->subMinutes(30))
+            && ! ($paused ?? AiUse::paused()); // held for the resume, not under way
     }
 
     /** @return BelongsTo<JobPosting, $this> */

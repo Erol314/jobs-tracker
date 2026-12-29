@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
+use App\Assessment\AiUse;
 use App\Assessment\AssessmentSchema;
 use App\Assessment\PromptBuilder;
 use App\Enums\AssessmentStatus;
@@ -20,6 +21,9 @@ class GetAssessmentInstructions extends Tool
 {
     public function handle(Request $request, PromptBuilder $prompts): Response
     {
+        if (AiUse::paused()) {
+            return Response::error(AiUse::PAUSED_FOR_AGENTS);
+        }
         $profile = Profile::current();
         if (! $profile->isComplete()) {
             return Response::error('The job profile is incomplete: the owner must set the country of residence and upload a CV in the app first.');

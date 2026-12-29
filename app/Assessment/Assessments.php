@@ -37,7 +37,8 @@ class Assessments
 
     /**
      * Claude Code mode: start Claude Code on this machine for these waiting checks now (all waiting ones when empty),
-     * instead of waiting for the owner to run the command.
+     * instead of waiting for the owner to run the command. While AI use is paused they are only marked: the run starts
+     * when the owner resumes (AiUse::resume).
      *
      * @param  list<int>  $assessmentIds
      */
@@ -50,15 +51,27 @@ class Assessments
             return 0;
         }
 
-        JobAssessment::whereIn('id', $ids)->update(['run_requested_at' => now(), 'error' => null]);
-        // One run per batch, so no run outgrows Claude's context or its time limit, and a failed run loses one batch.
+        JobAssessment::whereIn('id', $ids)
+            ->update(['run_requested_at' => now(), 'run_model' => $model, 'error' => null]);
+        if (! AiUse::paused()) {
+            self::dispatchRuns(array_values($ids), $model);
+        }
+
+        return count($ids);
+    }
+
+    /**
+     * One run per batch, so no run outgrows Claude's context or its time limit, and a failed run loses one batch.
+     *
+     * @param  list<int>  $ids
+     */
+    public static function dispatchRuns(array $ids, ?string $model): void
+    {
         $settings = AppSetting::current();
         $size = max(1, min($settings->claude_code_batch_size, RunClaudeCodeCheck::MAX_BATCH_SIZE));
         foreach (array_chunk($ids, $size) as $batch) {
             RunClaudeCodeCheck::dispatch($batch, $model ?? $settings->default_model);
         }
-
-        return count($ids);
     }
 
     /** After switching to the API: send the jobs still waiting for Claude Code to the worker. Returns how many. */

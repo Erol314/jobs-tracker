@@ -252,6 +252,15 @@ owner wrote, whose voice is matched. Both save through [`CoverLetters`](../app/C
 claim about the owner comes back with the CV fact behind it; anything the posting asks applicants to do is shown to
 the owner, never done in the letter.
 
+**Pausing AI use.** The owner can stop everything that spends tokens at once
+([`AiUse`](../app/Assessment/AiUse.php), `app_settings.ai_paused_at`). While paused, `ClaudeGateway` and `ClaudeCodeCli`
+throw `AiPaused` instead of calling Claude, and a Claude Code run under way is stopped within a second. The jobs
+catch it and leave their row as it was; the MCP tools that hand out work refuse, so the owner's own Claude Code
+session stops too. What the owner asks for meanwhile (a new job, a re-check, a letter, sorting replies) is queued
+as usual but not started. Resuming sends all held work out again: queued API work, the Claude Code runs that were
+asked for (each with its own model, `job_assessments.run_model`), and CVs left unread or without keywords. A job
+that finds its row already done does nothing, so work queued twice is paid for once.
+
 ## 4. Replies from Gmail
 
 Once a job is marked Applied, the app watches the mailbox for mail that names its company (from To apply already,

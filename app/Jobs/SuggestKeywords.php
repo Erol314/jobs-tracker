@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Assessment\AiPaused;
 use App\Assessment\ClaudeGateway;
 use App\Cv\KeywordSuggestions;
 use App\Enums\AiAction;
@@ -24,7 +25,8 @@ class SuggestKeywords implements ShouldQueue
 
     public int $timeout = 300;
 
-    public function __construct(public int $cvVersionId) {}
+    /** @param  bool  $onlyIfMissing  skip a CV that has some by now: resuming AI use may queue the same one twice */
+    public function __construct(public int $cvVersionId, public bool $onlyIfMissing = false) {}
 
     public static function apiAvailable(): bool
     {
@@ -37,12 +39,19 @@ class SuggestKeywords implements ShouldQueue
     {
         $version = CvVersion::find($this->cvVersionId);
         $settings = AppSetting::current();
-        if ($version === null || $version->details === null || blank($settings->claude_api_key)) {
+        if ($version === null || $version->details === null || blank($settings->claude_api_key)
+            || ($this->onlyIfMissing && $version->keyword_suggestions !== null)) {
             return;
         }
-        $result = $gateway->structured($settings->claude_api_key, $settings->default_model, 'low',
-            KeywordSuggestions::INSTRUCTIONS, KeywordSuggestions::input($version, Profile::current()),
-            KeywordSuggestions::schema(), AiTask::of(AiAction::Keywords));
+        try {
+            $result = $gateway->structured($settings->claude_api_key, $settings->default_model, 'low',
+                KeywordSuggestions::INSTRUCTIONS, KeywordSuggestions::input($version, Profile::current()),
+                KeywordSuggestions::schema(), AiTask::of(AiAction::Keywords));
+        } catch (AiPaused) {
+            $version->touch(); // no keywords yet; AiUse::resume() asks again for what was held since the pause
+
+            return;
+        }
         if (is_array($result['data'])) {
             KeywordSuggestions::save($version, $result['data']);
         }
