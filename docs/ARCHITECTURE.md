@@ -69,6 +69,9 @@ Boards are read politely. Himalayas searches by keyword, so each search is read 
 run). A "too many requests" answer is retried once after the wait the server asks for; if it refuses again, the run
 keeps what it already read. An optional free API key, added with a short wizard on the Sources page and
 checked with Himalayas before it is saved, raises its limit.
+The schedule reads every board each `JobBoard::EVERY_HOURS` (6). "Fetch all now" on the Sources page leaves out the
+boards read without an error within that time, so a press between two scheduled runs doesn't ask the same boards
+again; a board's own "Fetch now" still reads it at any time.
 
 Greenhouse, Ashby, Lever and Workable have no search across companies: each company has its own public board. The app
 keeps a list of companies per host (the default list comes from [JobSync](https://github.com/Gsync/jobsync), MIT; the

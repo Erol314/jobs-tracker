@@ -91,6 +91,8 @@ const dot: Record<ReturnType<typeof health>, [string, string]> = {
                     variant="secondary"
                     size="lg"
                     :disabled="!keywords.length || anyActive || !on.length"
+                    title="Skips boards fetched since the last scheduled run. Their own Fetch now still works."
+                    data-test="fetch-all"
                     @click="fetchAll"
                 >
                     <Spinner v-if="anyActive" /><RefreshCw v-else />{{

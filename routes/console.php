@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\JobBoard;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -10,7 +11,7 @@ Artisan::command('inspire', function () {
 
 // Job boards. Remotive asks for at most 4 requests a day; every 6 hours respects that. At minute 17, not 00:
 // Jobicy asks integrations to avoid the top of the hour, when most of them call.
-Schedule::command('jobs:discover')->everySixHours(17)->withoutOverlapping();
+Schedule::command('jobs:discover')->cron('17 */'.JobBoard::EVERY_HOURS.' * * *')->withoutOverlapping();
 
 // Stage rules that look at time: jobs left in the Inbox, applications nobody answered (Settings → Automation).
 Schedule::command('jobs:stage-rules')->daily();

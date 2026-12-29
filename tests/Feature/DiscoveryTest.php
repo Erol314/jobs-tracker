@@ -19,6 +19,7 @@ use App\Models\JobBoard;
 use App\Models\JobPosting;
 use App\Models\Profile;
 use App\Models\User;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -238,6 +239,42 @@ it('fetches from all boards that are on and idle with one press', function () {
 
     $fetched = Queue::pushed(DiscoverJobs::class)->pluck('board');
     expect($fetched)->toContain('remotive')->not->toContain('arbeitnow')->not->toContain('remoteok');
+});
+
+it('leaves out of "Fetch all" the boards fetched within the schedule cycle, but tries a failed one again', function () {
+    Queue::fake();
+    $ran = fn (string $key, int $hoursAgo, ?string $error = null) => JobBoard::for($key)
+        ->update(['last_run_at' => now()->subHours($hoursAgo), 'last_error' => $error]);
+    $ran('remotive', 2);
+    $ran('arbeitnow', JobBoard::EVERY_HOURS + 1);
+    $ran('remoteok', 1, 'Remote OK answered 503 Service Unavailable.');
+
+    $this->actingAs(User::factory()->create())->post('/sources/run')->assertRedirect()
+        ->assertInertiaFlash('toast.message',
+            'Fetching '.(count(Boards::all()) - 1).' boards. 1 fetched in the last 6 hours was left out.');
+
+    $fetched = Queue::pushed(DiscoverJobs::class)->pluck('board');
+    expect($fetched)->not->toContain('remotive')->toContain('arbeitnow')->toContain('remoteok');
+    $this->post('/sources/remotive/run'); // its own button still fetches it
+    Queue::assertPushed(DiscoverJobs::class, fn ($job) => $job->board === 'remotive');
+});
+
+it('says so when every board was fetched within the schedule cycle', function () {
+    Queue::fake();
+    foreach (array_keys(Boards::all()) as $key) {
+        JobBoard::for($key)->update(['last_run_at' => now()->subHour()]);
+    }
+
+    $this->actingAs(User::factory()->create())->post('/sources/run')
+        ->assertInertiaFlash('toast.type', 'info');
+    Queue::assertNothingPushed();
+});
+
+it('fetches the boards on the same cycle that "Fetch all" waits for', function () {
+    $event = collect(app(Schedule::class)->events())
+        ->first(fn ($e) => str_contains((string) $e->command, 'jobs:discover'));
+
+    expect($event?->expression)->toBe('17 */'.JobBoard::EVERY_HOURS.' * * *')->and(JobBoard::EVERY_HOURS)->toBe(6);
 });
 
 it('queues every enabled board on schedule', function () {
