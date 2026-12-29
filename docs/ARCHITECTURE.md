@@ -489,8 +489,8 @@ erDiagram
 found there is stored like any other, under its board, and matched to `companies` by name.
 
 `ai_calls` is the usage ledger: one row for every call to Claude, written in the two places that call it,
-[`ClaudeGateway`](../app/Assessment/ClaudeGateway.php) (API, tokens from the answer, cost from `ClaudeModels::PRICES`)
-and [`ClaudeCodeCli`](../app/Assessment/ClaudeCodeCli.php) (tokens and cost as Claude Code reports them). Each caller
+[`ClaudeGateway`](../app/Assessment/ClaudeGateway.php) (API, tokens from the answer, cost from `ClaudeModels::price()`:
+a [`Price`](../app/Usage/Price.php) per model, its own cache-read rate, Haiku 5.5's dearer long prompts) and [`ClaudeCodeCli`](../app/Assessment/ClaudeCodeCli.php) (tokens and cost as Claude Code reports them). Each caller
 says what the call is for with an [`AiTask`](../app/Usage/AiTask.php). A Claude Code run that checks several jobs
 writes one row for each, splitting its tokens and cost evenly (`shared_by`), so sums per action and per board need no
 other table. A check is a `recheck` when the job already had a finished verdict; a retry after a failed check is not. Checks the owner runs from their own Claude Code session through the MCP tools are not in it:
