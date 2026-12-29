@@ -293,7 +293,9 @@ the settings lifts its pause. The meter shows each budget as a bar and the reaso
 (`ai:prices`, asked every hour, reads once 23 hours have passed, so a computer asleep at the time catches up; also a
 "Check prices now" button). It takes the first table by its column headings (input, 5-minute cache write, cache read,
 output), names each model by the API's id ("Claude Opus 5.5" → `claude-opus-5-5`), and reads Haiku 5.5's second row
-as its price for prompts over 100,000 tokens. What it read is checked first: a missing column, a price that breaks
+as its price for prompts over 100,000 tokens, and the Batch API table into `batch_input_usd` / `batch_output_usd`
+(a batch call costs the price that counts with that share off, its cache tokens too; ledger `via` = `api_batch`).
+What it read is checked first: a missing column, a price that breaks
 the usual pattern (output below input, a cache read dearer than input) or a page listing under half the known models
 leaves the prices as they were and stores the reason in `app_settings.prices_error`, shown in the settings. A price
 that changed gets `changed_at`. The owner's own price (`own_*` columns, set in Settings › AI spend) wins over

@@ -11,11 +11,12 @@ use App\Models\ModelPrice;
 /** The price the app counts with: the owner's own from Settings › AI spend, else Anthropic's. */
 final class Prices
 {
-    public static function of(string $model): ?Price
+    /** @param  bool  $batch  the call went in a Batch API batch, which costs less */
+    public static function of(string $model, bool $batch = false): ?Price
     {
         $row = ModelPrice::where('model', ClaudeModels::baseId($model))->first();
 
-        return $row?->ownPrice() ?? $row?->anthropicPrice();
+        return $batch ? $row?->batchPrice() : ($row?->ownPrice() ?? $row?->anthropicPrice());
     }
 
     /**
@@ -29,7 +30,8 @@ final class Prices
         $filled = 0;
         AiCall::whereNull('cost_usd')->lazyById()->each(function (AiCall $call) use (&$filled): void {
             $cost = AiUsage::estimate($call->model, ['input' => $call->input_tokens, 'output' => $call->output_tokens,
-                'cache_write' => $call->cache_write_tokens, 'cache_read' => $call->cache_read_tokens]);
+                'cache_write' => $call->cache_write_tokens, 'cache_read' => $call->cache_read_tokens],
+                batch: $call->via === AiUsage::BATCH);
             if ($cost !== null) {
                 $call->update(['cost_usd' => $cost]);
                 $filled++;

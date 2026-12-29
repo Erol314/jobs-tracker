@@ -7,6 +7,7 @@ use App\Enums\AiAction;
 use App\Models\AiCall;
 use App\Models\AppSetting;
 use App\Models\ModelPrice;
+use App\Usage\AiTask;
 use App\Usage\AiUsage;
 use App\Usage\AnthropicPrices;
 use App\Usage\PriceListError;
@@ -94,4 +95,28 @@ it('reads the page once a day, asked every hour', function () {
     $events = collect(app(Schedule::class)->events());
     expect($events->contains(fn ($e) => str_contains($e->command ?? '', 'ai:prices')
         && $e->expression === '0 * * * *'))->toBeTrue();
+});
+
+it('reads the Batch API prices, and prices a batch call with the same share off its cache tokens', function () {
+    $listed = collect(AnthropicPrices::parse(pricePage()))->keyBy('model');
+    expect($listed->get('claude-opus-5-5')['batch'] ?? null)->toBe(['input' => 2.0, 'output' => 10.0])
+        ->and($listed->get('claude-haiku-5-5')['batch'] ?? null)->toBe(['input' => 0.05, 'output' => 0.25]);
+
+    anthropicPrices();
+    $tokens = ['input' => 1_000_000, 'output' => 1_000_000, 'cache_write' => 1_000_000, 'cache_read' => 1_000_000];
+
+    expect(Prices::of('claude-opus-5-5', batch: true)?->cost($tokens))->toEqualWithDelta((4 + 20 + 5 + 0.2) / 2, 1e-9)
+        ->and(Prices::of('claude-haiku-5-5', batch: true)?->cost($tokens)) // a long prompt: half the long price
+        ->toEqualWithDelta((0.5 + 2.5 + 0.625 + 0.05) / 2, 1e-9);
+});
+
+it('records a batch call at the batch price, and the owner\'s own price gets the same share off', function () {
+    anthropicPrices();
+    $tokens = ['input' => 1_000_000, 'output' => 0, 'cache_write' => 0, 'cache_read' => 0];
+    AiUsage::record(AiTask::of(AiAction::Check), AiUsage::BATCH, 'claude-opus-5-5', $tokens);
+    ModelPrice::where('model', 'claude-opus-5-5')->update(['own_input_usd' => 3, 'own_output_usd' => 15,
+        'own_cache_write_usd' => 3.75, 'own_cache_read_usd' => 0.15]);
+
+    expect(AiCall::sole()->cost_usd)->toEqualWithDelta(2.0, 1e-9)
+        ->and(AiUsage::estimate('claude-opus-5-5', $tokens, batch: true))->toEqualWithDelta(1.5, 1e-9);
 });

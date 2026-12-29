@@ -27,6 +27,7 @@ class ModelPrice extends Model
             'long_cache_read_usd' => 'float', 'long_prompt_from' => 'integer',
             'own_input_usd' => 'float', 'own_output_usd' => 'float', 'own_cache_write_usd' => 'float',
             'own_cache_read_usd' => 'float', 'changed_at' => 'datetime',
+            'batch_input_usd' => 'float', 'batch_output_usd' => 'float',
         ];
     }
 
@@ -42,6 +43,21 @@ class ModelPrice extends Model
     {
         return self::price($this->own_input_usd, $this->own_output_usd, $this->own_cache_write_usd,
             $this->own_cache_read_usd, $this->longPrompt(), $this->long_prompt_from);
+    }
+
+    /**
+     * The price of a call in a Batch API batch: the price that counts (the owner's, else Anthropic's) with the share
+     * off that Anthropic gives batches. Null when Anthropic lists no batch price for the model.
+     */
+    public function batchPrice(): ?Price
+    {
+        $price = $this->ownPrice() ?? $this->anthropicPrice();
+        if ($price === null || $this->input_usd === null || $this->output_usd === null
+            || $this->batch_input_usd === null || $this->batch_output_usd === null) {
+            return null;
+        }
+
+        return $price->scaled($this->batch_input_usd / $this->input_usd, $this->batch_output_usd / $this->output_usd);
     }
 
     private function longPrompt(): ?Price
