@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router, usePoll } from '@inertiajs/vue3';
+import { Head, router } from '@inertiajs/vue3';
 import { LayoutDashboard, LayoutGrid, List } from '@lucide/vue';
 import { useLocalStorage } from '@vueuse/core';
 import { computed, watch } from 'vue';
@@ -8,8 +8,10 @@ import Heading from '@/components/Heading.vue';
 import SourcesCards from '@/components/sources/SourcesCards.vue';
 import SourcesList from '@/components/sources/SourcesList.vue';
 import SourcesOverview from '@/components/sources/SourcesOverview.vue';
+import { useActivityReload } from '@/composables/useActivity';
 import type { SourcesProps } from '@/composables/useSources';
 import { active } from '@/composables/useSources';
+import { plural } from '@/lib/plural';
 import { board as boardPage } from '@/routes';
 import { index } from '@/routes/sources';
 
@@ -43,17 +45,8 @@ const layout = computed<LayoutKey>({
     set: (key) => (stored.value = key),
 });
 
-// Reload only the boards every 1.5 s while one is fetching; stop when all are idle.
-const poll = usePoll(
-    1500,
-    { only: ['boards'] },
-    { autoStart: false, keepAlive: false },
-);
-watch(
-    () => props.boards.some(active),
-    (fetching) => (fetching ? poll.start() : poll.stop()),
-    { immediate: true },
-);
+// The progress itself comes with the activity check (BoardProgress); the boards reload when one starts or ends.
+useActivityReload({ only: ['boards'] });
 
 // A board that just finished gets a toast with its result.
 watch(
@@ -65,7 +58,7 @@ watch(
             if (b.last_error) {
                 toast.error(`${b.name}: ${b.last_error}`);
             } else if (b.last_added) {
-                toast.success(`${b.name}: ${b.last_added} new jobs`, {
+                toast.success(`${b.name}: ${plural(b.last_added, 'new job')}`, {
                     action: {
                         label: 'View',
                         onClick: () => router.visit(boardPage()),
@@ -87,7 +80,7 @@ watch(
             <Heading title="Sources" :description="description" />
             <div
                 class="flex items-center gap-1 rounded-lg border bg-card p-1 text-sm shadow-sm"
-                role="radiogroup"
+                role="group"
                 aria-label="Layout"
                 data-test="layout-picker"
             >
@@ -95,8 +88,8 @@ watch(
                     v-for="l in layouts"
                     :key="l.key"
                     type="button"
-                    role="radio"
-                    :aria-checked="layout === l.key"
+                    data-slot="toggle"
+                    :aria-pressed="layout === l.key"
                     :title="`Show boards as ${l.label.toLowerCase()}`"
                     class="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition-colors"
                     :class="

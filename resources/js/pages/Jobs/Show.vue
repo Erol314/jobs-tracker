@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { Head, Link, router, useForm, usePoll } from '@inertiajs/vue3';
-import { Clock } from '@lucide/vue';
-import { computed, watch } from 'vue';
+import { Head, Link, router, setLayoutProps, useForm } from '@inertiajs/vue3';
+import { Check, CircleDot, Clock, ExternalLink, X } from '@lucide/vue';
+import { computed, onMounted, ref, useTemplateRef } from 'vue';
 import BlockCompany from '@/components/BlockCompany.vue';
 import CopyValue from '@/components/CopyValue.vue';
 import CoverLetterPanel from '@/components/CoverLetterPanel.vue';
 import type { CoverLetter } from '@/components/CoverLetterPanel.vue';
 import InputError from '@/components/InputError.vue';
 import PostingDescription from '@/components/PostingDescription.vue';
+import PinnedBar from '@/components/PinnedBar.vue';
+import ProgressBar from '@/components/ProgressBar.vue';
 import ReplySuggestion from '@/components/ReplySuggestion.vue';
 import type { ReplyRow } from '@/types';
 import WaitingReplies from '@/components/WaitingReplies.vue';
@@ -23,13 +25,18 @@ import {
     DropdownMenuSubTrigger,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Spinner } from '@/components/ui/spinner';
+import { FileInput } from '@/components/ui/file-input';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
+import { Spinner } from '@/components/ui/spinner';
+import { useInView } from '@/composables/useInView';
+import { useActivity, useActivityReload } from '@/composables/useActivity';
+import { boardReturn, markReturning } from '@/lib/boardReturn';
+import { plural } from '@/lib/plural';
 import { eligibilityClass, STAGES, stageLabel } from '@/lib/stages';
 import {
     effectiveUploadLimit,
-    FILE_FIELD_CLASS,
     fileSizeError,
     formatBytes,
 } from '@/lib/uploadLimit';
@@ -46,7 +53,7 @@ type Requirement = {
     evidence: string | null;
 };
 const importanceOrder = { must: 0, important: 1, nice: 2 };
-const matchMark = { strong: '✓', partial: '◐', none: '✗' };
+const matchMark = { strong: Check, partial: CircleDot, none: X };
 const matchClass = {
     strong: 'text-success',
     partial: 'text-warning',
@@ -139,6 +146,7 @@ const props = defineProps<{
     cvVersions: { id: number; number: number; label: string }[];
     coverLetter: CoverLetter | null;
     assessmentMode: 'api' | 'claude_code';
+    recheckModel: string;
     activeCvId: number | null;
     maxFileBytes: number;
     serverMaxBytes: number | null;
@@ -190,7 +198,7 @@ const fitExplained = computed(() => {
     if (f.red_flag_penalty) parts.push(`−${f.red_flag_penalty} red flags`);
     if (f.cap !== null)
         parts.push(
-            `capped at ${f.cap}: ${f.missing_must} must-have(s) not in your CV`,
+            `capped at ${f.cap}: ${plural(f.missing_must, 'must-have')} not in your CV`,
         );
     return `Fit ${f.score} = ${parts.join(', ')}.`;
 });
@@ -212,19 +220,36 @@ const salary = computed(() => {
     return `${s.min ?? '?'}–${s.max ?? '?'} ${s.currency ?? ''} ${s.period ?? ''}`.trim();
 });
 
-const runCheck = (model: 'default' | 'recheck') =>
-    router.post(recheck(props.job.id).url, { model }, { preserveScroll: true });
-const checkJobNow = () =>
-    router.post(checkNow(props.job.id).url, {}, { preserveScroll: true });
+// The bar with "Back" stays in view while a long posting scrolls; it names the job once the title has scrolled away.
+const back = ref({ url: board().url, label: 'Back to board' });
+onMounted(() => {
+    back.value = boardReturn(board().url);
+    setLayoutProps({
+        breadcrumbs: [
+            { title: 'Board', href: back.value.url, back: true },
+            { title: props.job.title ?? 'Untitled job', href: '' },
+        ],
+    });
+});
+const titleVisible = useInView(useTemplateRef<HTMLElement>('title'));
 
-// Reload every 3 s while a check is under way, so its result shows up on its own.
+// One press is one check: each uses tokens.
+const asking = ref(false);
+const once = {
+    preserveScroll: true,
+    onStart: () => (asking.value = true),
+    onFinish: () => (asking.value = false),
+};
+const runCheck = (model: 'default' | 'recheck') =>
+    router.post(recheck(props.job.id).url, { model }, once);
+const checkJobNow = () => router.post(checkNow(props.job.id).url, {}, once);
+
+// The result shows up on its own when the check is done.
+const { paused } = useActivity();
+useActivityReload();
 const checking = computed(
     () => latest.value?.status === 'queued' || !!latest.value?.running,
 );
-const poll = usePoll(3000, {}, { autoStart: false, keepAlive: false });
-watch(checking, (on) => (on ? poll.start() : poll.stop()), {
-    immediate: true,
-});
 
 const eventForm = useForm<{
     type: string;
@@ -257,7 +282,9 @@ const addEvent = () => {
     eventForm
         .transform((data) => ({
             ...data,
+            // Chosen for "cv sent" and then hidden: neither belongs to another type.
             cv_version_id: data.type === 'cv_sent' ? data.cv_version_id : null,
+            file: data.type === 'cv_sent' ? data.file : null,
         }))
         .submit(storeEvent(props.job.id), {
             preserveScroll: true,
@@ -277,24 +304,55 @@ const pickFile = (e: Event) => {
     }
 };
 const eventTypes = ['note', 'cv_sent', 'contact', 'interview'];
-const field =
-    'w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-xs';
 </script>
 
 <template>
     <Head :title="job.title ?? 'Job'" />
 
+    <PinnedBar
+        :back-url="back.url"
+        :back-label="back.label"
+        :show-title="!titleVisible"
+        @back="markReturning"
+    >
+        <template #title>
+            <span class="font-medium">{{ job.title ?? 'Untitled job' }}</span>
+            <span v-if="job.company" class="text-muted-foreground">
+                · {{ job.company }}</span
+            >
+        </template>
+        <Badge
+            v-if="assessment?.eligibility && !titleVisible"
+            :class="[
+                'hidden sm:inline-flex',
+                eligibilityClass[assessment.eligibility],
+            ]"
+            >{{ label(assessment.eligibility) }}</Badge
+        >
+        <Button
+            v-if="job.url"
+            as-child
+            variant="ghost"
+            size="sm"
+            class="shrink-0"
+        >
+            <a :href="job.url" target="_blank" rel="noopener noreferrer"
+                >Open posting<ExternalLink
+            /></a>
+        </Button>
+    </PinnedBar>
+
     <div class="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4">
         <header class="flex flex-wrap items-start gap-3">
-            <div class="flex-1">
-                <h1 class="text-xl font-semibold">
+            <div class="min-w-0 flex-1">
+                <h1 ref="title" class="text-xl font-semibold wrap-anywhere">
                     {{ job.title ?? 'Untitled job' }}
                 </h1>
-                <div class="text-muted-foreground">
+                <div class="wrap-anywhere text-muted-foreground">
                     {{ job.company ?? '—' }} ·
                     {{ job.location_text ?? 'location unknown' }}
                 </div>
-                <div class="mt-2 flex flex-wrap gap-1">
+                <div class="mt-2 flex flex-wrap items-center gap-1">
                     <Badge variant="secondary"
                         >{{ stageLabel(job.stage)
                         }}{{
@@ -358,14 +416,6 @@ const field =
                 </div>
             </div>
             <div class="flex flex-col items-end gap-1 text-sm">
-                <a
-                    v-if="job.url"
-                    :href="job.url"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="underline"
-                    >Open posting</a
-                >
                 <span class="text-muted-foreground"
                     >{{ job.source === 'added by hand' ? '' : 'via '
                     }}{{ job.source }}</span
@@ -402,22 +452,25 @@ const field =
                 <span v-if="assessment" class="text-xs text-muted-foreground"
                     >by {{ assessment.model }}</span
                 >
-                <div class="ml-auto flex gap-2">
+                <div class="ml-auto flex flex-wrap justify-end gap-2">
                     <Button
                         v-if="latest?.status === 'failed'"
                         size="sm"
                         variant="outline"
+                        :disabled="asking"
                         @click="runCheck('default')"
                         >Retry</Button
                     >
                     <Button
                         size="sm"
                         variant="outline"
-                        :disabled="checking || latest?.status === 'waiting'"
+                        :disabled="
+                            asking || checking || latest?.status === 'waiting'
+                        "
                         @click="runCheck('recheck')"
                         >{{
                             assessmentMode === 'api'
-                                ? 'Re-check with Opus'
+                                ? `Re-check with ${recheckModel.replace('Claude ', '')}`
                                 : 'Check again in Claude Code'
                         }}</Button
                     >
@@ -425,11 +478,25 @@ const field =
             </div>
 
             <p
-                v-if="latest?.status === 'queued'"
-                class="mt-2 text-sm text-muted-foreground"
+                v-if="latest?.status === 'queued' && (paused || latest.error)"
+                class="mt-3 flex items-center gap-2 text-sm text-warning"
             >
-                Assessing… {{ latest.error ?? '' }}
+                <Clock class="size-4 shrink-0" />{{
+                    paused
+                        ? 'Waiting: AI use is paused. Claude checks this job once you resume it.'
+                        : latest.error
+                }}
             </p>
+            <div
+                v-else-if="latest?.status === 'queued'"
+                class="mt-3 grid gap-2 text-sm text-muted-foreground"
+            >
+                <p>Claude is checking this job…</p>
+                <ProgressBar
+                    :percent="null"
+                    label="Claude is checking this job"
+                />
+            </div>
             <div
                 v-if="latest?.running"
                 class="mt-3 flex gap-3 rounded-md border border-info/50 bg-info-soft p-3 text-sm"
@@ -453,7 +520,9 @@ const field =
                     <p v-if="latest.error" class="text-danger">
                         Last try: {{ latest.error }}
                     </p>
-                    <Button size="sm" @click="checkJobNow">Check now</Button>
+                    <Button size="sm" :disabled="asking" @click="checkJobNow"
+                        >Check now</Button
+                    >
                     <p class="text-muted-foreground">
                         Runs Claude Code on this computer with your
                         subscription. Or type this in Claude Code yourself:
@@ -558,12 +627,13 @@ const field =
                             :key="i"
                             class="flex gap-2"
                         >
-                            <span
-                                class="w-4 shrink-0 text-center"
+                            <component
+                                :is="matchMark[r.match]"
+                                class="mt-0.5 size-4 shrink-0"
                                 :class="matchClass[r.match]"
-                                :title="r.match"
-                                >{{ matchMark[r.match] }}</span
-                            >
+                                :aria-label="`${r.match} match`"
+                                role="img"
+                            />
                             <span class="min-w-0">
                                 <Badge
                                     variant="outline"
@@ -637,22 +707,27 @@ const field =
         <section class="rounded-lg border bg-card p-4">
             <h2 class="font-medium">Timeline</h2>
             <form
-                class="mt-3 grid gap-3 sm:grid-cols-[10rem_1fr]"
+                class="mt-3 grid gap-3 sm:grid-cols-[10rem_10rem_1fr]"
                 @submit.prevent="addEvent"
             >
-                <div class="grid gap-1">
+                <div class="grid content-start gap-2">
                     <Label for="event-type">Type</Label>
-                    <select
-                        id="event-type"
-                        v-model="eventForm.type"
-                        :class="field"
-                    >
+                    <NativeSelect id="event-type" v-model="eventForm.type">
                         <option v-for="t in eventTypes" :key="t" :value="t">
                             {{ label(t) }}
                         </option>
-                    </select>
+                    </NativeSelect>
                 </div>
-                <div class="grid gap-1">
+                <div class="grid content-start gap-2">
+                    <Label for="event-date">When</Label>
+                    <Input
+                        id="event-date"
+                        v-model="eventForm.occurred_at"
+                        type="date"
+                    />
+                    <InputError :message="eventForm.errors.occurred_at" />
+                </div>
+                <div class="grid content-start gap-2">
                     <Label for="event-body">Details</Label>
                     <Input
                         id="event-body"
@@ -669,20 +744,14 @@ const field =
                         "
                     />
                 </div>
-                <div class="grid gap-1">
-                    <Label for="event-date">When</Label>
-                    <Input
-                        id="event-date"
-                        v-model="eventForm.occurred_at"
-                        type="date"
-                    />
-                </div>
-                <div v-if="eventForm.type === 'cv_sent'" class="grid gap-1">
+                <div
+                    v-if="eventForm.type === 'cv_sent'"
+                    class="grid content-start gap-2 sm:col-span-2"
+                >
                     <Label for="event-cv">CV version</Label>
-                    <select
+                    <NativeSelect
                         id="event-cv"
                         v-model="eventForm.cv_version_id"
-                        :class="field"
                     >
                         <option :value="null">—</option>
                         <option
@@ -692,27 +761,26 @@ const field =
                         >
                             v{{ v.number }} · {{ v.label }}
                         </option>
-                    </select>
+                    </NativeSelect>
                     <InputError :message="eventForm.errors.cv_version_id" />
                 </div>
                 <div
                     v-if="eventForm.type === 'cv_sent'"
-                    class="grid gap-1 sm:col-span-2"
+                    class="grid content-start gap-2 sm:col-span-2"
                 >
                     <Label for="event-file"
                         >Or a one-off file (pdf, doc, docx, max
                         {{ formatBytes(eventFileLimit) }})</Label
                     >
-                    <input
+                    <FileInput
                         id="event-file"
-                        type="file"
+                        v-model="eventForm.file"
                         accept=".pdf,.doc,.docx"
-                        :class="FILE_FIELD_CLASS"
                         @change="pickFile"
                     />
                     <InputError :message="eventForm.errors.file" />
                 </div>
-                <div class="sm:col-span-2">
+                <div class="sm:col-span-3">
                     <Button size="sm" :disabled="eventForm.processing"
                         >Add to timeline</Button
                     >
@@ -732,7 +800,7 @@ const field =
                         >v{{ event.cv_version.number }} ·
                         {{ event.cv_version.label }}</Link
                     >
-                    <span>{{ event.body }}</span>
+                    <span class="min-w-0 wrap-anywhere">{{ event.body }}</span>
                     <a
                         v-if="event.has_file"
                         :href="eventFile(event.id).url"

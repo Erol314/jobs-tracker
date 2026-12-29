@@ -57,7 +57,8 @@ How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](d
   and can be undone from the card. A rule never puts a job back where you moved it from, and never takes a job out of
   Interviewing or Offer by itself.
 - **Reads your CV** (PDF, DOCX, ODT, Markdown or text), keeps versions, and extracts skills, languages and domains
-  for matching. If Claude can't read it, the CV page says why and reads it again on a click.
+  for matching. After a new CV or a changed profile, one button checks the jobs on the board again. If Claude can't
+  read a CV, the CV page says why and reads it again on a click.
 - **Writes cover letters** from the job page, with your notes, in the posting's language or one you pick. Claude
   writes from the posting, your CV and the requirements the check found, and may only claim what your CV shows:
   each claim comes with the CV line behind it, and requirements your CV lacks are listed instead of glossed over.
@@ -68,6 +69,15 @@ How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](d
   including a Claude Code run already going; what you ask for meanwhile waits and starts when you resume.
 - **Looks the way you like:** light, dark or following your system, and themes such as Windows 95 (Settings →
   Appearance). A theme is one folder of CSS, downloaded only if you pick it.
+- **Has an assistant with a temper.** Clippy, a paperclip in the corner, answers questions about your board and
+  the page you are on, and changes the app's pages for you: "make the job cards more compact", "highlight jobs above
+  80". Every change is saved, shows its code and has an Undo. He can be dragged, thrown and switched off (Settings →
+  Appearance).
+- **Says what is going on.** The header shows what Claude is working on and how far it is, and tells you when the
+  background worker is not running. A CV that could not be read says why, with a button to try again.
+
+If a change of Clippy's ever makes a page unusable, open `/settings/appearance`: no change applies there, and each one
+can be switched off or deleted.
 
 ## Two ways to run the assessments
 

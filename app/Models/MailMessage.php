@@ -100,7 +100,9 @@ class MailMessage extends Model
             'provider_label' => $account?->provider()->label(),
             'error' => $this->error,
             'waiting' => in_array($this->status, [MailStatus::Waiting, MailStatus::Queued], true),
-            'running' => ($this->status === MailStatus::Queued || $this->run_requested_at !== null)
+            'running' => ($this->status === MailStatus::Queued || ($this->status === MailStatus::Waiting
+                && $this->run_requested_at !== null
+                && $this->updated_at?->gt(now()->subMinutes(JobAssessment::RUN_MINUTES))))
                 && ! ($paused ?? AiUse::paused()), // held for the resume, not under way
         ];
     }

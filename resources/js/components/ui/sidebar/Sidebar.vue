@@ -17,7 +17,20 @@ const props = withDefaults(defineProps<SidebarProps>(), {
   collapsible: "offcanvas",
 })
 
-const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
+const { isMobile, state, openMobile, setOpenMobile, peek, hoverPanel, focusPanel } = useSidebar()
+
+// A finger that is lifted also "leaves"; the provider closes the panel after a tap beside it.
+const onHover = (event: PointerEvent, on: boolean) => {
+  if (event.pointerType === "mouse") hoverPanel(on)
+}
+
+// Only the keyboard opens the panel by focus: a click on a link also focuses it, and must not keep the panel out.
+const onFocusIn = (event: FocusEvent) =>
+  focusPanel((event.target as HTMLElement).matches(":focus-visible"))
+const onFocusOut = (event: FocusEvent) => {
+  const next = event.relatedTarget as Node | null
+  if (!next || !(event.currentTarget as HTMLElement).contains(next)) focusPanel(false)
+}
 </script>
 
 <template>
@@ -71,12 +84,37 @@ const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
           : 'group-data-[collapsible=icon]:w-(--sidebar-width-icon)',
       )"
     />
+    <!-- The strip at the screen edge that brings an unpinned panel out. -->
     <div
+      v-if="collapsible === 'offcanvas' && state === 'collapsed'"
+      data-slot="sidebar-edge"
       :class="cn(
-        'fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear md:flex',
-        side === 'left'
-          ? 'left-0 group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]'
-          : 'right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]',
+        'group/edge fixed inset-y-0 z-20 hidden w-4 items-center md:flex',
+        side === 'left' ? 'left-0 justify-start' : 'right-0 justify-end',
+      )"
+      aria-hidden="true"
+      @pointerenter="onHover($event, true)"
+      @pointerleave="onHover($event, false)"
+      @click="hoverPanel(true)"
+    >
+      <span
+        :class="cn(
+          'bg-sidebar-foreground/30 group-hover/edge:bg-sidebar-primary h-14 w-1 rounded-full transition-colors',
+          side === 'left' ? 'ml-0.5' : 'mr-0.5',
+        )"
+      />
+    </div>
+    <div
+      data-slot="sidebar-panel"
+      :data-peek="peek"
+      :class="cn(
+        'fixed inset-y-0 hidden h-svh w-(--sidebar-width) md:flex',
+        'transition-[translate,width,box-shadow] duration-200 ease-out',
+        peek ? 'bg-sidebar z-40 shadow-2xl' : 'z-10',
+        side === 'left' ? 'left-0' : 'right-0',
+        !peek && (side === 'left'
+          ? 'group-data-[collapsible=offcanvas]:-translate-x-full'
+          : 'group-data-[collapsible=offcanvas]:translate-x-full'),
         // Adjust the padding for floating and inset variants.
         variant === 'floating' || variant === 'inset'
           ? 'p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]'
@@ -84,6 +122,10 @@ const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
         props.class,
       )"
       v-bind="$attrs"
+      @pointerenter="onHover($event, true)"
+      @pointerleave="onHover($event, false)"
+      @focusin="onFocusIn"
+      @focusout="onFocusOut"
     >
       <div
         data-sidebar="sidebar"

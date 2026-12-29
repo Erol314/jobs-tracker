@@ -39,7 +39,8 @@ final class Replies
 
     /**
      * Claude Code mode: starts Claude Code on this machine to sort the waiting replies, as if the owner had typed the
-     * command. They show as "being read" until the run saves a verdict or gives up.
+     * command. They show as "being read" until the run saves a verdict or gives up. While AI use is paused they are
+     * only marked: the run starts when the owner resumes (AiUse::resume).
      *
      * @return int how many replies it was started for
      */

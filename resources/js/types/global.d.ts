@@ -1,4 +1,6 @@
 import type { Directive } from 'vue';
+import type { Activity } from '@/composables/useActivity';
+import type { PageChange } from '@/lib/pageApp';
 import type { Auth } from '@/types/auth';
 import type { FlashToast } from '@/types/ui';
 
@@ -22,6 +24,9 @@ declare module '@inertiajs/core' {
             sidebarOpen: boolean;
             repliesNeedingYou: number;
             ai: { paused: boolean; today: number; month: number } | null;
+            activity: Activity | null;
+            clippy: boolean;
+            pageChanges: PageChange[];
             [key: string]: unknown;
         };
         flashDataType: {

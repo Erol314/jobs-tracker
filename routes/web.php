@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\AiUseController;
 use App\Http\Controllers\AtsCompanyController;
 use App\Http\Controllers\BoardController;
 use App\Http\Controllers\BoardRecheckController;
 use App\Http\Controllers\BoardSearchController;
+use App\Http\Controllers\ClippyController;
 use App\Http\Controllers\CompanyBlockController;
 use App\Http\Controllers\CoverLetterController;
 use App\Http\Controllers\CvVersionController;
@@ -23,6 +25,7 @@ use App\Http\Controllers\JobStageController;
 use App\Http\Controllers\JobStepController;
 use App\Http\Controllers\KeywordPreviewController;
 use App\Http\Controllers\MailAccountController;
+use App\Http\Controllers\PageChangeController;
 use App\Http\Controllers\RepliesController;
 use App\Http\Controllers\SourceController;
 use App\Http\Controllers\UsageController;
@@ -42,6 +45,21 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('board/recheck', [BoardRecheckController::class, 'store'])->name('board.recheck');
     Route::put('ai-use', [AiUseController::class, 'update'])->name('ai-use.update');
     Route::get('usage', [UsageController::class, 'index'])->name('usage');
+    Route::get('activity', [ActivityController::class, 'show'])->name('activity');
+    Route::get('clippy', [ClippyController::class, 'index'])->name('clippy.index');
+    Route::post('clippy', [ClippyController::class, 'store'])->middleware('throttle:20,1')->name('clippy.store');
+    Route::delete('clippy', [ClippyController::class, 'destroy'])->name('clippy.destroy');
+    Route::patch('clippy', [ClippyController::class, 'toggle'])->name('clippy.toggle');
+    Route::post('page-changes', [PageChangeController::class, 'store'])->name('page-changes.store');
+    Route::delete('page-changes', [PageChangeController::class, 'allOff'])->name('page-changes.all-off');
+    Route::get('page-changes/{change}/export', [PageChangeController::class, 'export'])->whereNumber('change')
+        ->name('page-changes.export');
+    Route::patch('page-changes/{change}', [PageChangeController::class, 'update'])->whereNumber('change')
+        ->name('page-changes.update');
+    Route::delete('page-changes/{change}', [PageChangeController::class, 'destroy'])->whereNumber('change')
+        ->name('page-changes.destroy');
+    Route::post('page-changes/{change}/run', [PageChangeController::class, 'run'])->whereNumber('change')
+        ->name('page-changes.run');
     Route::patch('jobs/{jobPosting}/stage', [JobStageController::class, 'update'])->name('jobs.stage');
     Route::patch('jobs/{jobPosting}/step', [JobStepController::class, 'update'])->name('jobs.step');
     Route::post('jobs/{jobPosting}/undo-move', [JobRuleMoveController::class, 'undo'])->name('jobs.undo-move');

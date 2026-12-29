@@ -123,7 +123,7 @@
     --muted-foreground: oklch(0.486 0.022 67.3);
     --accent: oklch(0.924 0.017 79.3);
     --accent-foreground: oklch(0.265 0.014 67.2);
-    --destructive: oklch(0.577 0.245 27.325);
+    --destructive: oklch(0.54 0.22 27.325);
     --destructive-foreground: oklch(0.99 0 0);
     --success: oklch(0.5 0.12 150);
     --success-foreground: oklch(0.99 0 0);
@@ -160,7 +160,7 @@
     --verdict-not-eligible-border: transparent;
     --border: oklch(0.889 0.02 77.3);
     --input: oklch(0.859 0.022 76.5);
-    --ring: oklch(0.669 0.07 189.6);
+    --ring: oklch(0.55 0.085 189.6);
     --chart-1: oklch(0.646 0.222 41.116);
     --chart-2: oklch(0.6 0.118 184.704);
     --chart-3: oklch(0.398 0.07 227.392);
@@ -174,7 +174,7 @@
     --sidebar-accent: oklch(0.894 0.018 78.2);
     --sidebar-accent-foreground: oklch(0.265 0.014 67.2);
     --sidebar-border: oklch(0.883 0.02 77.3);
-    --sidebar-ring: oklch(0.669 0.07 189.6);
+    --sidebar-ring: oklch(0.55 0.085 189.6);
 }
 
 /* Night + teal: the same teal on a deep blue-grey ground. Each surface is a step lighter than the one below it
@@ -254,19 +254,88 @@
     --sidebar-ring: oklch(0.7 0.08 189);
 }
 
+/* The part of a progress bar that moves while there is no percentage to show. */
+.progress-sweep {
+    width: 35%;
+    animation: progress-sweep 1.6s ease-in-out infinite;
+}
+
+@keyframes progress-sweep {
+    from {
+        left: -35%;
+    }
+    to {
+        left: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .progress-sweep {
+        width: 100%;
+        opacity: 0.6;
+        animation: none;
+    }
+}
+
+/* The components ask for a focus ring in half its colour, too faint to be seen on a light page. */
+[class*='ring-ring/50']:is(:focus-visible, :focus-within) {
+    --tw-ring-color: var(--ring);
+}
+
 @layer base {
     * {
-        @apply border-border outline-ring/50;
+        @apply border-border outline-ring;
+    }
+
+    /* What gets the focus must not end up under the bar that stays at the top of long pages. */
+    :is(html, [data-slot='sidebar-inset']):has([data-slot='pinned-bar']) {
+        scroll-padding-top: 5rem;
     }
 
     body {
         @apply bg-background text-foreground accent-primary;
     }
 
-    button:not(:disabled),
+    /* Tailwind leaves buttons the arrow. Here everything that can be pressed shows the hand, as links do. */
+    :is(button, select, summary):not(:disabled),
     [role='button']:not([aria-disabled='true']),
+    label:has(:is(input[type='checkbox'], input[type='radio']):not(:disabled)),
+    :is(input[type='checkbox'], input[type='radio']):not(:disabled),
     input[type='file']:not(:disabled),
     input[type='file']:not(:disabled)::file-selector-button {
         cursor: pointer;
+    }
+
+    /* Native ticks sit on the same grid as the text beside them on every page. */
+    input[type='checkbox'],
+    input[type='radio'] {
+        @apply size-4 shrink-0;
+    }
+
+    ::selection {
+        background: var(--selection, var(--primary));
+        color: var(--selection-text, var(--primary-foreground));
+    }
+
+    /* A plain surface on a filled one, such as a light button in a strip, has the usual highlight again. */
+    .bg-background,
+    .bg-card,
+    .bg-popover,
+    .bg-secondary {
+        --selection: var(--primary);
+        --selection-text: var(--primary-foreground);
+    }
+
+    /* On a filled colour that highlight could not be told from the ground, so its two colours swap. */
+    .bg-primary,
+    .bg-sidebar-primary,
+    .bg-info,
+    .bg-success,
+    .bg-warning,
+    .bg-warning\!,
+    .bg-danger,
+    .bg-destructive {
+        --selection: var(--primary-foreground);
+        --selection-text: var(--primary);
     }
 }

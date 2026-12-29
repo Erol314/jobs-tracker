@@ -45,7 +45,7 @@ const stripe: Record<ReturnType<typeof health>, string> = {
 </script>
 
 <template>
-    <div class="grid gap-6">
+    <div class="grid grid-cols-1 gap-6">
         <KeywordStrip :keywords="keywords" :max-new="maxNew" />
 
         <ul class="grid gap-3">

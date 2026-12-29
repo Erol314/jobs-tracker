@@ -94,6 +94,8 @@ const clientReady = computed(() => !!props.clientId && props.hasClientSecret);
                 <button
                     type="button"
                     :title="title"
+                    :aria-label="`Step ${i + 1}: ${title}`"
+                    :aria-current="i === step ? 'step' : undefined"
                     :disabled="i > 0 && !projectId"
                     class="flex size-7 items-center justify-center rounded-full border text-xs disabled:opacity-40"
                     :class="
@@ -322,7 +324,7 @@ const clientReady = computed(() => !!props.clientId && props.hasClientSecret);
                 </li>
             </ol>
             <form class="grid gap-3" @submit.prevent="saveClient">
-                <div class="grid gap-2">
+                <div class="grid content-start gap-2">
                     <Label for="google_client_id">Client ID</Label>
                     <Input
                         id="google_client_id"
@@ -332,7 +334,7 @@ const clientReady = computed(() => !!props.clientId && props.hasClientSecret);
                     />
                     <InputError :message="clientForm.errors.google_client_id" />
                 </div>
-                <div class="grid gap-2">
+                <div class="grid content-start gap-2">
                     <Label for="google_client_secret">Client secret</Label>
                     <Input
                         id="google_client_secret"
@@ -392,7 +394,10 @@ const clientReady = computed(() => !!props.clientId && props.hasClientSecret);
                     the top.
                 </p>
                 <div>
-                    <Button as="a" :href="connect().url">Connect Gmail</Button>
+                    <!-- Google does not show itself inside a window of the Windows 95 desktop. -->
+                    <Button as="a" :href="connect().url" target="_top"
+                        >Connect Gmail</Button
+                    >
                 </div>
             </template>
             <p v-else>

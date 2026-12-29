@@ -16,6 +16,7 @@ use App\Models\AppSetting;
 use App\Models\JobAssessment;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -79,10 +80,13 @@ class ClaudeSettingsController extends Controller
         $sent = 0;
         if ($settings->assessment_mode === AssessmentMode::Api && filled($settings->claude_api_key)) {
             $sent = Assessments::sendWaitingToApi();
+        } elseif ($settings->assessment_mode === AssessmentMode::ClaudeCode) {
+            Assessments::takeBackFromApi();
         }
         Inertia::flash('toast', ['type' => 'success', 'message' => $sent === 0
             ? __('Claude settings saved.')
-            : __('Claude settings saved. :n waiting job(s) sent to the API.', ['n' => $sent])]);
+            : __('Claude settings saved. :n waiting :jobs sent to the API.',
+                ['n' => $sent, 'jobs' => Str::plural('job', $sent)])]);
 
         return to_route('claude-settings.edit');
     }
@@ -100,7 +104,8 @@ class ClaudeSettingsController extends Controller
     {
         $n = Assessments::runInClaudeCode();
         Inertia::flash('toast', ['type' => $n > 0 ? 'success' : 'info', 'message' => $n > 0
-            ? __('Claude Code is checking :n waiting job(s). Results appear on the board as they are saved.', ['n' => $n])
+            ? __('Claude Code is checking :n waiting :jobs. Results appear on the board as they are saved.',
+                ['n' => $n, 'jobs' => Str::plural('job', $n)])
             : __('No jobs are waiting.')]);
 
         return back();

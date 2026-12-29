@@ -9,6 +9,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { HINTS } from '@/lib/chipHints';
 import { STEPS, stepLabel } from '@/lib/stages';
 import { step as setStep } from '@/routes/jobs';
 
@@ -27,12 +28,14 @@ const pick = (step: string | null) =>
 <template>
     <DropdownMenu v-if="steps.length">
         <DropdownMenuTrigger
-            class="inline-flex items-center gap-0.5 rounded-md border px-1.5 py-0.5 text-xs font-medium"
+            class="inline-flex min-h-6 items-center gap-0.5 rounded-md border px-1.5 py-0.5 text-xs font-medium"
             :class="
                 step
                     ? 'border-primary/40 bg-primary/10 text-primary'
                     : 'border-dashed text-muted-foreground hover:text-foreground'
             "
+            :data-hint="HINTS.step"
+            :aria-description="HINTS.step"
             data-test="step-picker"
             @pointerdown.stop
         >

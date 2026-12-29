@@ -266,6 +266,7 @@ it('keeps the reason Claude Code gave when it could not run', function () {
 
 it('does not start Claude Code when nothing asked for it', function () {
     fakeClaudeForReplies();
+    Process::fake();
     MailMessage::factory()->create(['status' => MailStatus::Waiting]);
 
     app()->call([new RunClaudeCodeReplies, 'handle']);

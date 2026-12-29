@@ -7,12 +7,16 @@ namespace App\Assessment;
 use App\Models\AppSetting;
 use App\Usage\AiTask;
 use App\Usage\AiUsage;
+use Carbon\CarbonInterval;
+use Closure;
 use Illuminate\Process\Exceptions\ProcessTimedOutException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Sleep;
+use Illuminate\Support\Str;
 use Symfony\Component\Process\ExecutableFinder;
+use Throwable;
 
 /**
  * Runs the Claude Code command-line program on this machine, signed in with the owner's subscription (no API key).
@@ -67,7 +71,8 @@ class ClaudeCodeCli
     }
 
     /**
-     * Runs one prompt to the end. Returns null on success, otherwise what went wrong, in a line the owner can act on.
+     * Runs one prompt with this app's tools to the end. Returns null on success, otherwise what went wrong, in a line
+     * the owner can act on.
      *
      * @param  AiTask  $for  what the run is for, for the usage ledger
      *
@@ -76,23 +81,69 @@ class ClaudeCodeCli
     #[\NoDiscard]
     public function run(string $prompt, AiTask $for, ?string $model = null): ?string
     {
+        return $this->execute($prompt, $for, $model, ['--allowedTools', 'mcp__jobs-tracker'], self::TIMEOUT)['error'];
+    }
+
+    /**
+     * Asks one question without any tools.
+     *
+     * @param  AiTask  $for  what the question is for, for the usage ledger
+     * @param  Closure|null  $eachSecond  called while Claude Code works; it ends the work by throwing something
+     * @return array{error: string|null, text: string|null}
+     *
+     * @throws AiPaused
+     */
+    public function ask(string $prompt, string $system, AiTask $for, ?string $model = null, int $timeout = 120,
+        ?Closure $eachSecond = null): array
+    {
+        // Through a file, as the prompt goes through the input: Windows cuts a long command line off without a word.
+        $file = $this->folder().'/system-'.Str::ulid().'.md';
+        File::put($file, $system);
+        try {
+            return $this->execute($prompt, $for, $model, ['--system-prompt-file', $file], $timeout, $eachSecond);
+        } finally {
+            File::delete($file);
+        }
+    }
+
+    /** An empty folder of its own to run in, so no project's CLAUDE.md or settings are picked up. */
+    private function folder(): string
+    {
+        $dir = storage_path('app/claude-code');
+        File::ensureDirectoryExists($dir);
+
+        return $dir;
+    }
+
+    /**
+     * @param  list<string>  $options
+     * @return array{error: string|null, text: string|null}
+     *
+     * @throws AiPaused
+     */
+    private function execute(string $prompt, AiTask $for, ?string $model, array $options, int $timeout,
+        ?Closure $eachSecond = null): array
+    {
         AiUse::ensureNotPaused();
         $binary = $this->binary();
         if ($binary === null) {
-            return filled(AppSetting::current()->claude_cli_path)
+            return ['text' => null, 'error' => filled(AppSetting::current()->claude_cli_path)
                 ? 'The Claude Code path in Claude settings does not point to a program.'
-                : 'Claude Code was not found on this computer. Install it, or set its path in Claude settings.';
+                : 'Claude Code was not found on this computer. Install it, or set its path in Claude settings.'];
         }
 
-        $command = [
-            $binary, '-p',
-            '--mcp-config', json_encode(['mcpServers' => ['jobs-tracker' => [
+        $servers = in_array('--allowedTools', $options, true)
+            ? ['jobs-tracker' => [
                 'command' => PHP_BINARY,
                 'args' => [base_path('artisan'), 'mcp:start', 'jobs-tracker'],
-            ]]], JSON_THROW_ON_ERROR),
+            ]]
+            : (object) [];
+        $command = [
+            $binary, '-p',
+            '--mcp-config', json_encode(['mcpServers' => $servers], JSON_THROW_ON_ERROR),
             '--strict-mcp-config',
             '--tools', '',
-            '--allowedTools', 'mcp__jobs-tracker',
+            ...$options,
             '--setting-sources', 'project',
             '--no-session-persistence',
             '--output-format', 'json',
@@ -101,24 +152,25 @@ class ClaudeCodeCli
             array_push($command, '--model', $model);
         }
 
-        // An empty folder of its own, so no project's CLAUDE.md or settings are picked up.
-        $dir = storage_path('app/claude-code');
-        File::ensureDirectoryExists($dir);
-
         $started = microtime(true);
         try {
-            $process = Process::path($dir)->timeout(self::TIMEOUT)->input($prompt)->start($command);
+            $process = Process::path($this->folder())->timeout($timeout)->input($prompt)->start($command);
             while ($process->running()) {
-                if (AiUse::paused()) {
-                    $process->stop(5); // the owner paused AI use: end the run now, not in 20 minutes
-                    throw new AiPaused;
+                try {
+                    AiUse::ensureNotPaused();
+                    $eachSecond && $eachSecond();
+                } catch (Throwable $e) {
+                    $process->stop(5); // the owner paused AI use, say: end the run now, not in 20 minutes
+                    throw $e;
                 }
                 $process->ensureNotTimedOut();
                 Sleep::for(1)->second();
             }
             $result = $process->wait();
         } catch (ProcessTimedOutException) {
-            return 'Claude Code took longer than '.intdiv(self::TIMEOUT, 60).' minutes and was stopped.';
+            $limit = CarbonInterval::seconds($timeout)->cascade()->forHumans();
+
+            return ['error' => "Claude Code took longer than {$limit} and was stopped.", 'text' => null];
         }
         $out = json_decode($result->output(), true);
         $ms = (int) round((microtime(true) - $started) * 1000);
@@ -126,7 +178,7 @@ class ClaudeCodeCli
         if (is_array($out) && ($out['is_error'] ?? false) !== true && $result->successful()) {
             $this->record($out, $for, $model, $ms, null);
 
-            return null;
+            return ['error' => null, 'text' => is_string($out['result'] ?? null) ? $out['result'] : null];
         }
         $reason = is_array($out) && is_string($out['result'] ?? null) && trim($out['result']) !== ''
             ? $out['result']
@@ -139,7 +191,7 @@ class ClaudeCodeCli
             $this->record($out, $for, $model, $ms, $error); // a run that failed half-way has still used tokens
         }
 
-        return $error;
+        return ['error' => $error, 'text' => null];
     }
 
     /**

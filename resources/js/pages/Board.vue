@@ -1,8 +1,16 @@
 <script setup lang="ts">
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { Info } from '@lucide/vue';
+import { Info, Plus } from '@lucide/vue';
 import { useDebounceFn } from '@vueuse/core';
-import { computed, ref, watch } from 'vue';
+import {
+    computed,
+    nextTick,
+    onBeforeUnmount,
+    onMounted,
+    ref,
+    useTemplateRef,
+    watch,
+} from 'vue';
 import { VueDraggable } from 'vue-draggable-plus';
 import BoardSearch from '@/components/BoardSearch.vue';
 import FirstSteps from '@/components/FirstSteps.vue';
@@ -26,6 +34,8 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { useActivityReload } from '@/composables/useActivity';
+import { rememberBoard, takeReturnSpot } from '@/lib/boardReturn';
 import {
     activeClauses,
     descriptionTerms,
@@ -33,6 +43,7 @@ import {
     search,
     serverQuery,
 } from '@/lib/boardSearch';
+import { scrollPageTo } from '@/lib/pageScroll';
 import { reasonLabel, STAGES } from '@/lib/stages';
 import type { StageInfo } from '@/lib/stages';
 import { board } from '@/routes';
@@ -58,11 +69,13 @@ defineOptions({
 const checkAll = () =>
     router.post(checkWaiting().url, {}, { preserveScroll: true });
 
-// Local copy the drag library can mutate, one lane per stage; refreshed whenever the server sends new props.
-// The library only moves cards between the lists, so copying the lists is enough.
+const label = (v: string) => v.replaceAll('_', ' ');
+
+// Local copy the drag library can mutate, one lane per stage; refreshed whenever the server sends new props, and
+// put back as the server has it when a move fails. The library only moves cards between the lists, so copying the
+// lists is enough.
 type Lane = StageInfo & { cards: JobCardData[] };
 const lanes = ref<Lane[]>([]);
-// Also called when a move fails: the card goes back to the lane the server has it in.
 const putBack = () => {
     lanes.value = STAGES.map((stage) => ({
         ...stage,
@@ -152,7 +165,29 @@ const marks = computed(() =>
         : undefined,
 );
 
+// "Back" on a job returns to this list as it was: same search, same scroll position.
+const lanesBox = useTemplateRef('lanesBox');
+const stopRemembering = router.on('start', () =>
+    rememberBoard(
+        lanesBox.value?.scrollLeft ?? 0,
+        lanesBox.value?.scrollTop ?? 0,
+    ),
+);
+onBeforeUnmount(stopRemembering);
+onMounted(async () => {
+    const spot = takeReturnSpot();
+    if (!spot) return;
+    await nextTick();
+    lanesBox.value?.scrollTo(spot.x, spot.laneY ?? 0);
+    scrollPageTo(spot.y);
+});
+
 const closing = ref<number | null>(null);
+// New verdicts show up on their own, but never while a card is being dragged or waits for its reason.
+const dragging = ref(false);
+useActivityReload({ hold: () => dragging.value || closing.value !== null });
+const recordFact = ref<Record<number, boolean>>({});
+
 const moveTo = (id: number, to: string, closedReason?: string) =>
     router.patch(
         stage(id).url,
@@ -184,15 +219,15 @@ const close = (reason: string) => {
 const cancelClose = (open: boolean) => {
     if (open || closing.value === null) return;
     closing.value = null;
-    putBack(); // the card goes back where it was, without asking the server
+    putBack();
 };
 </script>
 
 <template>
     <Head title="Board" />
 
-    <div class="flex h-full flex-col gap-4 p-4">
-        <div class="flex items-center gap-3">
+    <div class="flex h-full flex-col gap-4 p-4" data-slot="board-page">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
             <h1 class="text-lg font-semibold">
                 {{ view === 'skipped' ? 'Auto-skipped jobs' : 'Board' }}
             </h1>
@@ -219,8 +254,8 @@ const cancelClose = (open: boolean) => {
                     @click="checkAll"
                     >Check {{ waiting_count }} waiting</Button
                 >
-                <Button as-child size="sm">
-                    <Link :href="create()">Add job</Link>
+                <Button as-child size="sm" variant="outline">
+                    <Link :href="create()"><Plus />Add job</Link>
                 </Button>
             </div>
         </div>
@@ -252,14 +287,16 @@ const cancelClose = (open: boolean) => {
 
         <div
             v-if="view === 'board'"
-            class="flex flex-1 gap-3 overflow-x-auto pb-2"
+            ref="lanesBox"
+            data-slot="lanes"
+            class="grid flex-1 auto-cols-[16rem] grid-flow-col grid-rows-[auto] gap-3 overflow-x-auto pb-2"
         >
             <section
                 v-for="lane in lanes"
                 :key="lane.key"
-                :data-test="`lane-${lane.key}`"
                 data-slot="lane"
-                class="flex w-64 shrink-0 flex-col gap-2 rounded-lg bg-muted/50 p-2"
+                :data-test="`lane-${lane.key}`"
+                class="flex min-w-0 flex-col gap-2 rounded-lg bg-muted/50 p-2"
             >
                 <h2 class="flex items-center gap-1 px-1 text-sm font-medium">
                     {{ lane.title }}
@@ -270,7 +307,10 @@ const cancelClose = (open: boolean) => {
                     <TooltipProvider :delay-duration="100">
                         <Tooltip>
                             <TooltipTrigger
-                                class="ml-auto text-muted-foreground hover:text-foreground"
+                                :class="[
+                                    'relative ml-auto text-muted-foreground after:absolute after:-inset-1.5',
+                                    'hover:text-foreground',
+                                ]"
                                 :aria-label="`What ${lane.title} means`"
                                 data-test="stage-hint"
                             >
@@ -293,6 +333,8 @@ const cancelClose = (open: boolean) => {
                     group="jobs"
                     :animation="150"
                     class="flex min-h-24 flex-1 flex-col gap-2"
+                    @start="dragging = true"
+                    @end="dragging = false"
                     @add="(e: { newIndex?: number }) => onAdd(lane, e)"
                 >
                     <JobCard

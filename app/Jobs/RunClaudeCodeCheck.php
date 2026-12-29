@@ -7,8 +7,10 @@ namespace App\Jobs;
 use App\Assessment\AiPaused;
 use App\Assessment\ClaudeCodeCli;
 use App\Enums\AssessmentStatus;
+use App\Enums\MailStatus;
 use App\Mcp\Prompts\CheckJobs;
 use App\Models\JobAssessment;
+use App\Models\MailMessage;
 use App\Usage\AiTask;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -33,14 +35,16 @@ class RunClaudeCodeCheck implements ShouldQueue
 
     public function handle(ClaudeCodeCli $cli): void
     {
-        $pending = fn () => JobAssessment::where('status', AssessmentStatus::Waiting)
+        // One a run gave up on keeps its error until the owner asks again: no retry on its own.
+        $pending = fn () => JobAssessment::where('status', AssessmentStatus::Waiting)->whereNull('error')
             ->when($this->assessmentIds, fn ($q, array $ids) => $q->whereIn('id', $ids));
         $ids = array_values($pending()->get(['id'])->map(fn (JobAssessment $a) => $a->id)->all());
         if ($ids === []) {
-            return; // an earlier run already checked them
+            return; // an earlier run already checked them, or tried and said why it could not
         }
         // The batch starts now: a batch queued behind others is not taken for a run that stopped.
         JobAssessment::whereIn('id', $ids)->update(['run_requested_at' => now()]);
+        self::keepWaiting();
 
         $for = AiTask::checks(JobAssessment::with('jobPosting')->findMany($ids));
         try {
@@ -56,9 +60,16 @@ class RunClaudeCodeCheck implements ShouldQueue
         ]);
     }
 
+    /** One run at a time, 20 minutes each: what stands in line behind this one must not look given up meanwhile. */
+    public static function keepWaiting(): void
+    {
+        JobAssessment::where('status', AssessmentStatus::Waiting)->whereNotNull('run_requested_at')->touch();
+        MailMessage::where('status', MailStatus::Waiting)->whereNotNull('run_requested_at')->touch();
+    }
+
     public function failed(): void
     {
-        JobAssessment::where('status', AssessmentStatus::Waiting)->whereNotNull('run_requested_at')
+        JobAssessment::where('status', AssessmentStatus::Waiting)
             ->when($this->assessmentIds, fn ($q, array $ids) => $q->whereIn('id', $ids))
             ->update(['run_requested_at' => null, 'error' => 'The Claude Code run stopped before it finished.']);
     }

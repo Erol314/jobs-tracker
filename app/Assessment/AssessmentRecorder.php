@@ -25,7 +25,7 @@ class AssessmentRecorder
 {
     public function record(JobAssessment $assessment, Verdict $verdict, ?string $model = null): void
     {
-        // As it is now: the owner may have moved the job while Claude was reading it.
+        // As it is now: the owner may have moved the job or taken it back while Claude was reading.
         $job = $assessment->jobPosting->refresh();
         $profile = Profile::current();
         $eligibility = $verdict->eligibility();

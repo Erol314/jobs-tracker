@@ -50,6 +50,19 @@ it('gives Claude Code the rules, the profile, the CV and the answer schema', fun
         ->assertOk()->assertSee(['Country of residence: RS', 'Senior PHP developer, Laravel and Vue', '"fit_score"']);
 });
 
+it('remembers which CV Claude Code judged with, not the one saved while it was reading', function () {
+    $a = Assessments::queue($this->job);
+    $read = Profile::current()->verdictHash();
+    JobsTrackerServer::tool(GetAssessmentInstructions::class)->assertOk();
+
+    Profile::current()->update(['cv_text' => 'a new CV']);
+    JobsTrackerServer::tool(SubmitAssessment::class, [
+        'assessment_id' => $a->id, 'assessment' => verdict(), 'model' => 'claude-opus-5-5',
+    ])->assertOk();
+
+    expect($a->fresh()->profile_hash)->toBe($read)->not->toBe(Profile::current()->verdictHash());
+});
+
 it('refuses to hand out instructions while the profile is incomplete', function () {
     Profile::current()->update(['cv_text' => null]);
 

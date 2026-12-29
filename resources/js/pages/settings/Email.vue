@@ -33,6 +33,15 @@ const showSetup = ref(props.account === null);
 const lastChecked = (iso: string | null) =>
     iso ? new Date(iso).toLocaleString() : 'not yet';
 
+// The check runs while the owner waits; the answer comes back as a toast.
+const checking = ref(false);
+const checkNow = () =>
+    router.visit(check(), {
+        preserveScroll: true,
+        onStart: () => (checking.value = true),
+        onFinish: () => (checking.value = false),
+    });
+
 const disconnectMail = () => {
     if (confirm('Disconnect? The app stops checking for replies.')) {
         router.visit(disconnect());
@@ -76,6 +85,7 @@ const disconnectMail = () => {
                     v-if="account.last_error"
                     as="a"
                     :href="connect().url"
+                    target="_top"
                     size="sm"
                     >Reconnect</Button
                 >
@@ -83,8 +93,9 @@ const disconnectMail = () => {
                     v-else
                     type="button"
                     size="sm"
-                    @click="router.visit(check())"
-                    >Check now</Button
+                    :disabled="checking"
+                    @click="checkNow"
+                    >{{ checking ? 'Checking…' : 'Check now' }}</Button
                 >
                 <Button
                     type="button"

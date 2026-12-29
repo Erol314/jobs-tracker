@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import WaitingReplies from '@/components/WaitingReplies.vue';
 import type { RepliesProps } from '@/composables/useReplies';
+import { useActivityReload } from '@/composables/useActivity';
 import { ago, linkClass } from '@/composables/useSources';
 import { edit as editEmail } from '@/routes/email-settings';
 import { check } from '@/routes/mail';
@@ -22,6 +23,7 @@ defineOptions({
 const description =
     'Emails about your applications, sorted by Claude. Nothing moves on the board until you accept it.';
 
+useActivityReload();
 const checking = ref(false);
 
 // The check runs while the owner waits; the answer comes back as a toast and the page reloads on Replies.

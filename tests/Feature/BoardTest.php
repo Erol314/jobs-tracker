@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Assessment\Assessments;
+use App\Enums\AssessmentStatus;
 use App\Enums\ClosedReason;
 use App\Enums\EventType;
 use App\Enums\SkipReason;
@@ -10,6 +11,7 @@ use App\Enums\Stage;
 use App\Models\AppSetting;
 use App\Models\Company;
 use App\Models\CompanyHiringFact;
+use App\Models\JobAssessment;
 use App\Models\JobPosting;
 use App\Models\Profile;
 use App\Models\User;
@@ -42,6 +44,12 @@ it('redirects guests', function () {
 
 it('sends the dashboard to the board', function () {
     $this->get('/dashboard')->assertRedirect('/board');
+});
+
+it('starts with the side panel pinned, until the owner unpins it', function () {
+    $this->get('/board')->assertInertia(fn (Assert $page) => $page->where('sidebarOpen', true));
+    $this->withUnencryptedCookie('sidebar_state', 'false')->get('/board')
+        ->assertInertia(fn (Assert $page) => $page->where('sidebarOpen', false));
 });
 
 it('groups jobs by stage and orders the inbox by eligibility then score', function () {
@@ -165,4 +173,15 @@ it('counts the waiting checks that no Claude Code run has started for', function
 
     AppSetting::current()->update(['assessment_mode' => 'api']);
     $this->get('/board')->assertInertia(fn (Assert $page) => $page->where('waiting_count', 0));
+});
+
+it('says on the card that Claude Code is at work on it', function () {
+    $job = jobWith('eligible', 70);
+    JobAssessment::create(['job_posting_id' => $job->id, 'model' => 'claude-code',
+        'status' => AssessmentStatus::Waiting, 'run_requested_at' => now()]);
+
+    $this->get('/board')->assertInertia(fn (Assert $page) => $page
+        ->where('lanes.inbox.0.running', true)->where('lanes.inbox.0.eligibility', 'eligible'));
+    $this->travel(JobAssessment::RUN_MINUTES + 1)->minutes();
+    $this->get('/board')->assertInertia(fn (Assert $page) => $page->where('lanes.inbox.0.running', false));
 });

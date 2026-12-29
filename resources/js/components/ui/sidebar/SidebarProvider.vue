@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import type { HTMLAttributes, Ref } from "vue"
-import { defaultDocument, useEventListener, useMediaQuery, useVModel } from "@vueuse/core"
+import { defaultDocument, useEventListener, useMediaQuery, useMounted, useVModel } from "@vueuse/core"
 import { TooltipProvider } from "reka-ui"
-import { computed, ref } from "vue"
+import { router } from "@inertiajs/vue3"
+import { computed, onBeforeUnmount, ref } from "vue"
+import { framed } from "@/lib/framed"
 import { cn } from "@/lib/utils"
 import { provideSidebarContext, SIDEBAR_COOKIE_MAX_AGE, SIDEBAR_COOKIE_NAME, SIDEBAR_KEYBOARD_SHORTCUT, SIDEBAR_WIDTH, SIDEBAR_WIDTH_ICON } from "./utils"
 
@@ -19,7 +21,10 @@ const emits = defineEmits<{
   "update:open": [open: boolean]
 }>()
 
-const isMobile = useMediaQuery("(max-width: 768px)")
+// The server does not know the screen, so the page starts as on a desktop and switches once it is up.
+const mounted = useMounted()
+const small = useMediaQuery("(max-width: 768px)")
+const isMobile = computed(() => mounted.value && small.value)
 const openMobile = ref(false)
 
 const open = useVModel(props, "open", emits, {
@@ -44,6 +49,7 @@ function toggleSidebar() {
 }
 
 useEventListener("keydown", (event: KeyboardEvent) => {
+  if (framed) return // a page inside a window has no panel
   if (event.key === SIDEBAR_KEYBOARD_SHORTCUT && (event.metaKey || event.ctrlKey)) {
     event.preventDefault()
     toggleSidebar()
@@ -54,7 +60,49 @@ useEventListener("keydown", (event: KeyboardEvent) => {
 // This makes it easier to style the sidebar with Tailwind classes.
 const state = computed(() => open.value ? "expanded" : "collapsed")
 
+// "open" means pinned. An unpinned panel hides at the left edge and peeks out over the page while the pointer is on
+// it, the keyboard is in it, or one of its menus is open. The short delays keep it from flickering.
+const hovered = ref(false)
+const focused = ref(false)
+const held = ref(false)
+const peek = computed(() => !open.value && !isMobile.value && (hovered.value || focused.value || held.value))
+
+let timer: ReturnType<typeof setTimeout> | undefined
+function hoverPanel(on: boolean) {
+  clearTimeout(timer)
+  timer = setTimeout(() => (hovered.value = on), on ? 60 : 220)
+}
+onBeforeUnmount(() => clearTimeout(timer))
+/** Away at once, even with the pointer still on it. */
+function hidePanel() {
+  clearTimeout(timer)
+  hovered.value = focused.value = held.value = false
+}
+
+const PANEL = "[data-slot='sidebar-panel']"
+useEventListener("keydown", (event: KeyboardEvent) => {
+  if (event.key === "Escape" && peek.value && !held.value) {
+    // Focus must not stay in a panel that is out of sight.
+    if (document.activeElement?.closest(PANEL)) {
+      document.querySelector<HTMLElement>("[data-sidebar='trigger']")?.focus()
+    }
+    hidePanel()
+  }
+})
+// A finger does not hover: a tap at the screen edge brings the panel out until the next tap beside it.
+useEventListener(defaultDocument, "pointerdown", (event: PointerEvent) => {
+  if (event.pointerType === "mouse" || !hovered.value) return
+  if (!(event.target as Element).closest(`${PANEL}, [data-slot='sidebar-edge'], [role=menu]`)) hovered.value = false
+})
+// On a phone the panel lies over the page that was just opened.
+onBeforeUnmount(router.on("navigate", () => (openMobile.value = false)))
+
 provideSidebarContext({
+  peek,
+  hoverPanel,
+  focusPanel: on => (focused.value = on),
+  holdPanel: on => (held.value = on),
+  hidePanel,
   state,
   open,
   setOpen,

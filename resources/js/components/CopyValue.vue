@@ -11,7 +11,7 @@ const copy = () => copyText(props.value);
 <template>
     <span class="inline-flex max-w-full items-center gap-1 align-middle">
         <code
-            class="rounded bg-background px-2 py-0.5 font-mono text-xs break-all"
+            class="rounded border bg-muted px-2 py-0.5 font-mono text-xs break-all"
             >{{ value }}</code
         >
         <Button

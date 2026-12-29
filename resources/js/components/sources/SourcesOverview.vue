@@ -50,38 +50,36 @@ const dot: Record<ReturnType<typeof health>, [string, string]> = {
 </script>
 
 <template>
-    <div class="grid gap-6">
+    <div class="grid grid-cols-1 gap-6">
         <section
             :class="[
                 'grid gap-5 rounded-2xl p-6 shadow-md',
-                'bg-gradient-to-br from-primary to-primary/75 text-primary-foreground',
+                'bg-primary text-primary-foreground',
             ]"
         >
             <div class="flex flex-wrap items-end justify-between gap-4">
                 <dl class="flex flex-wrap gap-8">
                     <div>
-                        <dt class="text-sm opacity-80">Boards on</dt>
+                        <dt class="text-sm">Boards on</dt>
                         <dd class="text-3xl font-semibold tabular-nums">
                             {{ on.length
-                            }}<span class="text-lg opacity-70"
-                                >/{{ boards.length }}</span
-                            >
+                            }}<span class="text-lg">/{{ boards.length }}</span>
                         </dd>
                     </div>
                     <div>
-                        <dt class="text-sm opacity-80">Jobs saved</dt>
+                        <dt class="text-sm">Jobs saved</dt>
                         <dd class="text-3xl font-semibold tabular-nums">
                             {{ saved }}
                         </dd>
                     </div>
                     <div>
-                        <dt class="text-sm opacity-80">Kept, not skipped</dt>
+                        <dt class="text-sm">Kept, not skipped</dt>
                         <dd class="text-3xl font-semibold tabular-nums">
                             {{ kept }}
                         </dd>
                     </div>
                     <div>
-                        <dt class="text-sm opacity-80">New, last runs</dt>
+                        <dt class="text-sm">New, last runs</dt>
                         <dd class="text-3xl font-semibold tabular-nums">
                             {{ lastNew }}
                         </dd>
@@ -103,9 +101,7 @@ const dot: Record<ReturnType<typeof health>, [string, string]> = {
 
             <div class="flex flex-wrap items-center gap-2 text-sm">
                 <template v-if="keywords.length">
-                    <span class="opacity-80"
-                        >Keeping postings that mention</span
-                    >
+                    <span class="shrink-0">Keeping postings that mention</span>
                     <span
                         v-for="k in keywords"
                         :key="k"

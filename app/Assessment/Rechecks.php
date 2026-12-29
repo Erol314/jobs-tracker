@@ -77,7 +77,8 @@ final class Rechecks
         // Verdicts from before the hash was kept: the time of the last profile or CV change has to do.
         $changed = max($profile->updated_at, $profile->activeCv?->updated_at);
         $checks = JobAssessment::whereIn('job_posting_id', self::open())
-            ->orderBy('id')->get(['id', 'job_posting_id', 'status', 'run_requested_at', 'profile_hash', 'created_at'])
+            ->orderBy('id')->get(['id', 'job_posting_id', 'status', 'run_requested_at', 'profile_hash', 'created_at',
+                'updated_at'])
             ->groupBy('job_posting_id');
 
         $jobs = collect();

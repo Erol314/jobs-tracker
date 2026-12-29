@@ -25,6 +25,7 @@ import {
     pages,
     saved,
 } from '@/composables/useSources';
+import { plural } from '@/lib/plural';
 import { board as boardPage } from '@/routes';
 import { create as createJob } from '@/routes/jobs';
 
@@ -34,7 +35,7 @@ const host = (url: string) => new URL(url).host.replace(/^www\./, '');
 </script>
 
 <template>
-    <div class="grid gap-6">
+    <div class="grid grid-cols-1 gap-6">
         <KeywordStrip :keywords="keywords" :max-new="maxNew" />
 
         <div class="grid gap-4 md:grid-cols-2">
@@ -46,7 +47,6 @@ const host = (url: string) => new URL(url).host.replace(/^www\./, '');
                     'flex flex-col gap-4 rounded-2xl border bg-card p-5',
                     'shadow-sm transition-shadow hover:shadow-md',
                     {
-                        'opacity-70': !b.enabled,
                         'border-danger/50': health(b) === 'error',
                         'border-primary/50 ring-1 ring-primary/20':
                             health(b) === 'fresh',
@@ -58,11 +58,12 @@ const host = (url: string) => new URL(url).host.replace(/^www\./, '');
                         :board-key="b.key"
                         :name="b.name"
                         size="size-12"
+                        :class="{ 'opacity-60 grayscale': !b.enabled }"
                     />
                     <div class="min-w-0 flex-1">
-                        <h3 class="text-lg leading-tight font-semibold">
+                        <h2 class="text-lg leading-tight font-semibold">
                             {{ b.name }}
-                        </h3>
+                        </h2>
                         <a
                             :href="b.homepage"
                             target="_blank"
@@ -154,7 +155,7 @@ const host = (url: string) => new URL(url).host.replace(/^www\./, '');
                         class="inline-flex items-center gap-1 text-sm"
                         :class="linkClass"
                         ><CircleCheck class="size-4" />See the
-                        {{ b.last_added }} new jobs →</Link
+                        {{ plural(b.last_added ?? 0, 'new job') }} →</Link
                     >
                 </div>
 
@@ -180,9 +181,9 @@ const host = (url: string) => new URL(url).host.replace(/^www\./, '');
                         size="size-12"
                     />
                     <div>
-                        <h3 class="text-lg leading-tight font-semibold">
+                        <h2 class="text-lg leading-tight font-semibold">
                             Added by hand
-                        </h3>
+                        </h2>
                         <p class="text-sm text-muted-foreground">
                             {{ saved(manual) }}
                         </p>

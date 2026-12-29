@@ -81,9 +81,9 @@ const price = (p: [number, number]) =>
 </script>
 
 <template>
-    <div class="grid gap-2">
+    <div class="grid min-w-0 gap-2">
         <Select v-model="choice">
-            <SelectTrigger :id="id" class="w-full">
+            <SelectTrigger :id="id" class="w-full min-w-0">
                 <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -108,8 +108,9 @@ const price = (p: [number, number]) =>
         <Input
             v-if="custom"
             v-model="model"
-            class="font-mono text-xs"
+            class="font-mono"
             placeholder="claude-…"
+            aria-label="Model ID"
         />
         <p v-if="chosen?.deprecated" class="text-xs text-warning">
             Anthropic is retiring {{ chosen.name

@@ -26,6 +26,8 @@ class AssessJobPosting implements ShouldQueue
 {
     use Queueable;
 
+    public const DAILY_LIMIT = 'Waiting: daily limit reached';
+
     /** Unlimited attempts so a job held back by the daily limit can be released and run later. */
     public int $tries = 0;
 
@@ -61,8 +63,9 @@ class AssessJobPosting implements ShouldQueue
             return;
         }
         if (JobAssessment::whereDate('called_at', today())->count() >= $settings->max_assessments_per_day) {
-            $assessment->update(['error' => 'Waiting: daily limit reached']);
-            $this->release((int) now()->diffInSeconds(today()->addDay()->addMinutes(5)));
+            $assessment->update(['error' => self::DAILY_LIMIT]);
+            // SQLite may refuse it for a moment while the app writes something else.
+            retry(5, fn () => $this->release((int) now()->diffInSeconds(today()->addDay()->addMinutes(5))), 100);
 
             return;
         }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Check, ChevronDown, Search, X } from '@lucide/vue';
-import { useEventListener } from '@vueuse/core';
+import { refDebounced, useEventListener } from '@vueuse/core';
 import { computed, ref, watch } from 'vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -20,8 +20,18 @@ import {
 import type { SearchCard, Suggestion } from '@/lib/boardSearch';
 import { cn } from '@/lib/utils';
 
-const query = defineModel<string>({ required: true });
+/** What the board is searched for. */
+const model = defineModel<string>({ required: true });
 const props = defineProps<{ cards: SearchCard[] }>();
+
+/** Redrawing more cards than this for every letter would hold up the typing. */
+const MANY = 200;
+/** What is in the field. A very full board follows it once the typing pauses, any other at once. */
+const query = ref(model.value);
+const settled = refDebounced(query, () =>
+    props.cards.length > MANY ? 200 : 0,
+);
+watch(settled, (text) => (model.value = text), { flush: 'sync' });
 
 const input = ref<HTMLInputElement | null>(null);
 const focused = ref(false);

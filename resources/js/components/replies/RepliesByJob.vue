@@ -57,7 +57,7 @@ const stats = computed(() => [
 </script>
 
 <template>
-    <div class="grid gap-6">
+    <div class="grid grid-cols-1 gap-6">
         <dl
             class="grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-primary/20 shadow-sm md:grid-cols-4"
             data-test="replies-stats"
@@ -72,12 +72,12 @@ const stats = computed(() => [
                         : 'bg-primary/5'
                 "
             >
-                <component :is="s.icon" class="size-5 shrink-0 opacity-80" />
-                <div>
+                <component :is="s.icon" class="size-5 shrink-0" />
+                <div class="min-w-0">
                     <dd class="text-2xl leading-none font-bold tabular-nums">
                         {{ s.value }}
                     </dd>
-                    <dt class="mt-1 text-xs opacity-80">{{ s.label }}</dt>
+                    <dt class="mt-1 text-xs">{{ s.label }}</dt>
                 </div>
             </div>
         </dl>
@@ -104,7 +104,7 @@ const stats = computed(() => [
                 class="flex items-center gap-3 border-b bg-muted/40 px-4 py-3"
             >
                 <CompanyAvatar :name="g.job.company ?? '?'" />
-                <div class="grid min-w-0 flex-1">
+                <div class="grid min-w-0 flex-1 grid-cols-1">
                     <span class="font-semibold">{{ g.job.company }}</span>
                     <JobLink :job="g.job" class="text-sm" />
                 </div>
@@ -114,7 +114,7 @@ const stats = computed(() => [
                     >{{ stageLabel(g.job.stage) }}</span
                 >
             </header>
-            <ol class="relative grid gap-4 p-4 pl-10">
+            <ol class="relative grid grid-cols-1 gap-4 p-4 pl-10">
                 <span
                     class="absolute top-6 bottom-6 left-[1.4rem] w-px bg-border"
                     aria-hidden="true"
@@ -122,7 +122,7 @@ const stats = computed(() => [
                 <li
                     v-for="r in g.rows"
                     :key="r.id"
-                    class="relative grid gap-2"
+                    class="relative grid grid-cols-1 gap-2"
                     data-test="reply"
                 >
                     <span
@@ -137,13 +137,15 @@ const stats = computed(() => [
                         >
                         <OpenInMail :reply="r" compact class="ml-auto" />
                     </div>
-                    <p class="text-sm">{{ r.summary ?? r.subject }}</p>
+                    <p class="text-sm wrap-anywhere">
+                        {{ r.summary ?? r.subject }}
+                    </p>
                     <SuggestionBar :reply="r" />
                 </li>
             </ol>
         </article>
 
-        <section v-if="unmatched.length" class="grid gap-2">
+        <section v-if="unmatched.length" class="grid grid-cols-1 gap-2">
             <h2
                 class="flex items-center gap-2 text-sm font-semibold text-muted-foreground"
             >
@@ -153,13 +155,16 @@ const stats = computed(() => [
                 <li
                     v-for="r in unmatched"
                     :key="r.id"
-                    class="flex items-center gap-3 px-4 py-2.5"
+                    class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5"
                     data-test="reply"
                 >
                     <CompanyAvatar :name="r.from" size="size-7 text-[10px]" />
-                    <span class="font-medium">{{ r.from }}</span>
+                    <span class="min-w-0 font-medium wrap-anywhere">{{
+                        r.from
+                    }}</span>
                     <span
-                        class="min-w-0 flex-1 truncate text-muted-foreground"
+                        class="min-w-0 flex-1 basis-48 truncate text-muted-foreground"
+                        :title="r.summary ?? r.subject ?? undefined"
                         >{{ r.summary ?? r.subject }}</span
                     >
                     <span v-if="r.error" class="text-destructive">{{

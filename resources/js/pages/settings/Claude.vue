@@ -9,6 +9,7 @@ import type { ClaudeModel } from '@/components/ModelPicker.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { plural } from '@/lib/plural';
 import {
     checkWaiting,
     edit,
@@ -109,7 +110,7 @@ const submit = () =>
                         type="radio"
                         name="assessment_mode"
                         :value="m.value"
-                        class="mt-1"
+                        class="mt-0.5"
                     />
                     <span>
                         <span class="font-medium">{{ m.title }}</span>
@@ -123,7 +124,7 @@ const submit = () =>
 
             <div
                 v-if="form.assessment_mode === 'claude_code'"
-                class="grid gap-3 rounded-md bg-muted p-4 text-sm"
+                class="grid gap-3 rounded-md border bg-card p-4 text-sm"
             >
                 <label class="flex items-start gap-2">
                     <input
@@ -139,12 +140,12 @@ const submit = () =>
                         ></span
                     >
                 </label>
-                <div class="grid gap-1">
+                <div class="grid content-start gap-2">
                     <Label for="claude_cli_path">Claude Code program</Label>
                     <Input
                         id="claude_cli_path"
                         v-model="form.claude_cli_path"
-                        class="bg-background font-mono text-xs"
+                        class="font-mono"
                         :placeholder="claudeCli ?? '/path/to/claude'"
                     />
                     <p
@@ -183,7 +184,7 @@ const submit = () =>
                 </div>
                 <div v-if="waiting" class="flex items-center gap-3">
                     <Button type="button" size="sm" @click="checkAll"
-                        >Check {{ waiting }} waiting job(s) now</Button
+                        >Check {{ plural(waiting, 'waiting job') }} now</Button
                     >
                 </div>
                 <p class="font-medium">
@@ -192,7 +193,7 @@ const submit = () =>
                 </p>
                 <div class="flex items-start gap-2">
                     <code
-                        class="flex-1 rounded bg-background px-2 py-1 font-mono text-xs break-all"
+                        class="min-w-0 flex-1 rounded-md bg-muted px-3 py-2 font-mono text-xs break-all"
                         >{{ mcpCommand }}</code
                     >
                     <Button
@@ -212,16 +213,16 @@ const submit = () =>
                     (or just ask: "check my waiting jobs").
                 </p>
                 <p class="text-muted-foreground">
-                    {{ waiting }} job(s) waiting now. Checks count against your
-                    subscription's usage limits.
+                    {{ plural(waiting, 'job') }} waiting now. Checks count
+                    against your subscription's usage limits.
                 </p>
             </div>
             <p v-else-if="waiting" class="text-sm text-muted-foreground">
-                {{ waiting }} job(s) waiting for Claude Code will be sent to the
-                API when you save with a key.
+                {{ plural(waiting, 'job') }} waiting for Claude Code will be
+                sent to the API when you save with a key.
             </p>
 
-            <div class="grid gap-2">
+            <div class="grid content-start gap-2">
                 <Label for="claude_api_key">API key</Label>
                 <Input
                     id="claude_api_key"
@@ -240,7 +241,7 @@ const submit = () =>
                 </p>
                 <InputError :message="form.errors.claude_api_key" />
             </div>
-            <div class="grid gap-2">
+            <div class="grid content-start gap-2">
                 <Label for="default_model">Model for every job</Label>
                 <ModelPicker
                     id="default_model"
@@ -250,7 +251,7 @@ const submit = () =>
                 />
                 <InputError :message="form.errors.default_model" />
             </div>
-            <div class="grid gap-2">
+            <div class="grid content-start gap-2">
                 <Label for="recheck_model">Model for "re-check"</Label>
                 <ModelPicker
                     id="recheck_model"
@@ -260,7 +261,7 @@ const submit = () =>
                 />
                 <InputError :message="form.errors.recheck_model" />
             </div>
-            <p class="-mt-3 text-xs text-muted-foreground">
+            <p class="-mt-4 text-xs text-muted-foreground">
                 <template v-if="models.live"
                     >Anthropic's current list for your API key, refreshed daily.
                     <button
@@ -278,7 +279,7 @@ const submit = () =>
                     itself.</template
                 >
             </p>
-            <div class="grid gap-2">
+            <div class="grid content-start gap-2">
                 <Label for="max_assessments_per_day"
                     >Maximum assessments per day</Label
                 >

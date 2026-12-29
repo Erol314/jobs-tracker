@@ -1,26 +1,25 @@
 <script setup lang="ts">
-import { Link, router, usePoll } from '@inertiajs/vue3';
-import { CircleAlert, Sparkles } from '@lucide/vue';
-import { ref, watch } from 'vue';
+import { Link, router } from '@inertiajs/vue3';
+import { CircleAlert, Clock, Sparkles } from '@lucide/vue';
+import { ref } from 'vue';
 import CopyValue from '@/components/CopyValue.vue';
+import ProgressBar from '@/components/ProgressBar.vue';
 import { Button } from '@/components/ui/button';
 import { edit as editClaude } from '@/routes/claude-settings';
 import { read } from '@/routes/cv';
 
 /** Why Claude has not read this CV yet (App\\Models\\CvVersion::unread), and what to do about it. */
 export type Unread = {
-    state: 'claude_code' | 'no_key' | 'failed' | 'reading' | 'unread';
+    state:
+        | 'claude_code'
+        | 'no_key'
+        | 'paused'
+        | 'failed'
+        | 'reading'
+        | 'unread';
     error: string | null;
 };
 const props = defineProps<{ cvId: number; unread: Unread }>();
-
-// While Claude reads, the page asks again every few seconds; once it has read the CV, this notice goes away.
-const poll = usePoll(3000, {}, { autoStart: false, keepAlive: false });
-watch(
-    () => props.unread.state === 'reading',
-    (on) => (on ? poll.start() : poll.stop()),
-    { immediate: true },
-);
 
 const asking = ref(false);
 const readNow = () =>
@@ -38,9 +37,16 @@ const readNow = () =>
 
 <template>
     <div class="grid justify-items-start gap-2 text-sm" data-test="cv-unread">
-        <p v-if="unread.state === 'reading'" class="text-muted-foreground">
-            Claude is reading this CV. What it finds appears here by itself.
-        </p>
+        <template v-if="unread.state === 'reading'">
+            <p class="text-muted-foreground">
+                Claude is reading this CV. What it finds appears here by itself.
+            </p>
+            <ProgressBar
+                :percent="null"
+                label="Claude is reading this CV"
+                class="w-full"
+            />
+        </template>
         <p v-else-if="unread.state === 'claude_code'">
             Claude has not read this CV yet. It does so at the next job check,
             or when you run this in Claude Code:
@@ -51,6 +57,13 @@ const readNow = () =>
             <Link :href="editClaude()" class="underline"
                 >Add one in Settings → Claude</Link
             >
+        </p>
+        <p
+            v-else-if="unread.state === 'paused'"
+            class="flex items-start gap-2 text-warning"
+        >
+            <Clock class="mt-0.5 size-4 shrink-0" />AI use is paused. Claude
+            reads this CV once you resume it.
         </p>
         <template v-else>
             <p v-if="unread.error" class="flex items-start gap-2 text-danger">

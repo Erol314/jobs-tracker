@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Assessment\AiUse;
 use App\Assessment\Assessments;
+use App\Assessment\ClaudeModels;
 use App\Discovery\Boards;
 use App\Enums\AssessmentStatus;
 use App\Enums\ClosedReason;
@@ -59,6 +60,10 @@ class JobPostingController extends Controller
         if ($assessment->status === AssessmentStatus::Waiting && AppSetting::current()->auto_check_new_jobs) {
             Assessments::runInClaudeCode([$assessment->id]);
         }
+        if (AiUse::paused()) {
+            $message = __('Saved. Claude checks it once you resume AI use.');
+            Inertia::flash('toast', ['type' => 'info', 'message' => $message]);
+        }
 
         return to_route('jobs.show', $job);
     }
@@ -92,9 +97,11 @@ class JobPostingController extends Controller
                 'posting_closed' => $jobPosting->posting_closed_at !== null,
             ],
             'assessment' => $jobPosting->assessments()->where('status', 'done')->latest('id')->first()?->only(['model', 'eligibility', 'fit_score', 'data', 'created_at']),
-            'assessments' => $jobPosting->assessments()->latest('id')->get(['id', 'model', 'status', 'error', 'created_at', 'run_requested_at'])
+            'assessments' => $jobPosting->assessments()->latest('id')
+                ->get(['id', 'model', 'status', 'error', 'created_at', 'updated_at', 'run_requested_at'])
                 ->map(fn (JobAssessment $a) => [
-                    ...$a->only(['id', 'model', 'status', 'error', 'created_at']), 'running' => $a->isRunning($paused),
+                    ...$a->only(['id', 'model', 'status', 'error', 'created_at']),
+                    'running' => $a->isRunning($paused),
                 ]),
             'events' => $jobPosting->events()->with('cvVersion:id,number,label')->latest('occurred_at')->latest('id')
                 ->get(['id', 'type', 'body', 'file_path', 'cv_version_id', 'occurred_at'])
@@ -111,11 +118,13 @@ class JobPostingController extends Controller
             'maxFileBytes' => UploadError::MAX_CV_BYTES,
             'serverMaxBytes' => UploadError::serverLimitBytes(),
             'assessmentMode' => AppSetting::current()->assessment_mode->value,
+            'recheckModel' => ClaudeModels::nameOf(AppSetting::current()->recheck_model),
             'pendingReplies' => $jobPosting->mailMessages()->whereNotNull('suggested_stage')->whereNull('suggestion_handled_at')
                 ->with('jobPosting.company')->latest('received_at')->get()
                 ->map(fn (MailMessage $m) => $m->toRow($account, $paused)),
             'waitingReplies' => $jobPosting->mailMessages()->whereIn('status', [MailStatus::Waiting, MailStatus::Queued])
-                ->latest('received_at')->get()->map(fn (MailMessage $m) => $m->toRow($account, $paused)),
+                ->with('jobPosting.company')->latest('received_at')->get()
+                ->map(fn (MailMessage $m) => $m->toRow($account, $paused)),
             'facts' => $jobPosting->company?->hiringFacts()->when($country, fn ($q) => $q->where('country', $country))
                 ->latest('learned_at')->get(['id', 'country', 'can_hire', 'evidence', 'source', 'learned_at']) ?? [],
         ]);

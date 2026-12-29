@@ -21,6 +21,7 @@ export type RecheckSummary = {
     model: string;
     /** Checks left today under the daily limit; null when there is none. */
     left_today: number | null;
+    paused: boolean;
 };
 
 /** "Check all jobs again", after the CV changed. Says how many checks that is before it spends anything. */
@@ -150,13 +151,17 @@ const start = () =>
                 >
                 The old verdicts stay visible until the new ones are in.
             </p>
+            <p v-if="recheck.paused" class="text-sm text-warning">
+                AI use is paused. Resume it first, with the button at the top of
+                the page.
+            </p>
             <DialogFooter>
                 <Button type="button" variant="outline" @click="open = false"
                     >Cancel</Button
                 >
                 <Button
                     type="button"
-                    :disabled="starting || !count"
+                    :disabled="starting || recheck.paused || !count"
                     data-test="recheck-start"
                     @click="start"
                     >Check {{ jobs(count) }}</Button

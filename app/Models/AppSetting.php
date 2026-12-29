@@ -30,6 +30,7 @@ class AppSetting extends Model
             'claude_code_batch_size' => 'integer',
             'stage_rules' => 'array',
             'ai_paused_at' => 'datetime',
+            'clippy_enabled' => 'boolean',
         ];
     }
 

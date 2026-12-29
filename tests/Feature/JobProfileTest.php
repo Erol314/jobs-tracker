@@ -104,3 +104,15 @@ it('defaults the commute distance to 30 km and keeps further places', function (
     expect(array_column(Profile::current()->places, 'name'))->toBe(['Novi Sad', 'Kragujevac'])
         ->and(Profile::current()->homePlace()['radius_km'])->toBe(30);
 });
+
+it('says in plain words what is wrong with a list, wherever in it that is', function () {
+    $this->actingAs(User::factory()->create())
+        ->put('/job-profile', validProfile([
+            'citizenships' => 'RS, Germany', 'timezone' => 'Belgrade', 'salary_currency' => 'euro',
+        ]))
+        ->assertSessionHasErrors([
+            'citizenships.1' => 'Use 2-letter country codes, like DE.',
+            'timezone' => 'Use a timezone name like Europe/Belgrade.',
+            'salary_currency' => 'Use a 3-letter currency code, like EUR.',
+        ]);
+});

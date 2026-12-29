@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { router, usePoll } from '@inertiajs/vue3';
+import { router } from '@inertiajs/vue3';
 import { Clock, Sparkles } from '@lucide/vue';
-import { computed, watch } from 'vue';
+import { computed } from 'vue';
 import CopyValue from '@/components/CopyValue.vue';
+import ProgressBar from '@/components/ProgressBar.vue';
 import CompanyAvatar from '@/components/replies/CompanyAvatar.vue';
 import JobLink from '@/components/replies/JobLink.vue';
 import OpenInMail from '@/components/replies/OpenInMail.vue';
@@ -21,10 +22,6 @@ const props = defineProps<{
 const running = computed(() => props.replies.some((r) => r.running));
 const plural = (n: number) => (n === 1 ? 'email' : 'emails');
 
-// Reload every 3 s while Claude reads them, so the verdicts show up on their own.
-const poll = usePoll(3000, {}, { autoStart: false, keepAlive: false });
-watch(running, (on) => (on ? poll.start() : poll.stop()), { immediate: true });
-
 const sortNow = () => router.post(sort().url, {}, { preserveScroll: true });
 </script>
 
@@ -41,7 +38,7 @@ const sortNow = () => router.post(sort().url, {}, { preserveScroll: true });
     >
         <Spinner v-if="running" class="mt-0.5 size-4 shrink-0 text-info" />
         <Clock v-else class="mt-0.5 size-4 shrink-0 text-warning" />
-        <div class="flex-1 space-y-2">
+        <div class="min-w-0 flex-1 space-y-2">
             <p class="font-medium">
                 <template v-if="running"
                     >Claude is reading {{ replies.length }}
@@ -52,14 +49,14 @@ const sortNow = () => router.post(sort().url, {}, { preserveScroll: true });
                     not read by Claude yet</template
                 >
             </p>
-            <ul class="grid gap-2">
+            <ul class="grid grid-cols-1 gap-2">
                 <li
                     v-for="r in replies"
                     :key="r.id"
                     class="flex items-center gap-3 rounded-lg bg-background/70 p-2"
                 >
                     <CompanyAvatar :name="r.job?.company ?? r.from" />
-                    <div class="grid min-w-0 flex-1 gap-0.5">
+                    <div class="grid min-w-0 flex-1 grid-cols-1 gap-0.5">
                         <p class="flex flex-wrap items-baseline gap-x-2">
                             <span class="font-medium">{{ r.from }}</span>
                             <span class="text-xs text-muted-foreground">{{
@@ -71,7 +68,7 @@ const sortNow = () => router.post(sort().url, {}, { preserveScroll: true });
                         </p>
                         <p
                             v-if="showJobLink && r.job"
-                            class="flex items-center gap-1 text-xs"
+                            class="flex min-w-0 items-center gap-1 text-xs"
                         >
                             <span class="text-muted-foreground">probably</span>
                             <JobLink :job="r.job" with-company />
@@ -83,6 +80,11 @@ const sortNow = () => router.post(sort().url, {}, { preserveScroll: true });
                     <OpenInMail :reply="r" compact />
                 </li>
             </ul>
+            <ProgressBar
+                v-if="running"
+                :percent="null"
+                label="Claude is reading the replies"
+            />
             <p v-if="running" class="text-muted-foreground">
                 It usually takes a minute or two. The result appears here on its
                 own.

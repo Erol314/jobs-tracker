@@ -11,6 +11,9 @@
         {{-- Inline script to detect system dark mode preference and apply it immediately --}}
         <script>
             (function() {
+                {{-- A page in a window of the Windows 95 desktop, see resources/js/lib/framed.ts --}}
+                document.documentElement.classList.toggle('framed', !!window.frameElement);
+
                 const appearance = '{{ $appearance ?? "system" }}';
 
                 {{-- A theme without a dark look stays light, see app/Support/Themes.php --}}
@@ -46,6 +49,12 @@
         @if ($themeStylesheet ?? null)
             <link rel="stylesheet" href="{{ Vite::asset($themeStylesheet) }}" data-theme-css>
         @endif
+        {{-- What Clippy changed about this page, before anything is drawn; see composables/usePageChanges.ts --}}
+        @foreach ($page['props']['pageChanges'] ?? [] as $change)
+            @if ($change['css'] !== null && in_array($change['component'], [null, $page['component']], true))
+                <style data-page-change="{{ $change['id'] }}">{!! str_replace('</', '<\/', $change['css']) !!}</style>
+            @endif
+        @endforeach
         <x-inertia::head>
             <title>{{ config('app.name', 'Jobs Tracker') }}</title>
         </x-inertia::head>

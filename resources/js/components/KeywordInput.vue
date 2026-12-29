@@ -166,7 +166,10 @@ const groupStarts = (i: number) => {
                 >
                 <button
                     type="button"
-                    class="rounded-full p-0.5 text-muted-foreground hover:bg-background hover:text-foreground"
+                    :class="[
+                        'relative rounded-full p-0.5 text-muted-foreground after:absolute after:-inset-1',
+                        'hover:bg-background hover:text-foreground',
+                    ]"
                     :aria-label="`Remove ${chip}`"
                     @click.stop="remove(i)"
                 >
@@ -181,6 +184,10 @@ const groupStarts = (i: number) => {
                 autocomplete="off"
                 :aria-expanded="open && items.length > 0"
                 :aria-controls="listId"
+                aria-autocomplete="list"
+                :aria-activedescendant="
+                    open && items.length ? `${listId}-${active}` : undefined
+                "
                 :placeholder="chips.length ? '' : placeholder"
                 class="h-6 min-w-24 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground md:text-sm"
                 @input="onInput"
@@ -209,6 +216,7 @@ const groupStarts = (i: number) => {
                     {{ item.group }}
                 </li>
                 <li
+                    :id="`${listId}-${i}`"
                     role="option"
                     :aria-selected="i === active"
                     class="flex cursor-pointer items-baseline gap-2 rounded-sm px-2 py-1.5 text-sm"

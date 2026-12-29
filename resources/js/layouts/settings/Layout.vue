@@ -48,6 +48,7 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
         <Heading
             title="Settings"
             description="Manage your profile and account settings"
+            class="mb-6"
         />
 
         <div class="flex flex-col lg:flex-row lg:space-x-12">
@@ -66,7 +67,14 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
                         ]"
                         as-child
                     >
-                        <Link :href="item.href">
+                        <Link
+                            :href="item.href"
+                            :aria-current="
+                                isCurrentOrParentUrl(item.href)
+                                    ? 'page'
+                                    : undefined
+                            "
+                        >
                             <component :is="item.icon" class="h-4 w-4" />
                             {{ item.title }}
                         </Link>

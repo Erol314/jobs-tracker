@@ -52,6 +52,7 @@ flowchart LR
 | Laravel app  | Validates input, stores data, and decides what to queue. The domain code lives in folders by topic.       |
 | Scheduler    | `jobs:discover` every six hours, `mail:sync` every hour ([`routes/console.php`](../routes/console.php)).  |
 | Queue worker | Runs the slow work: one queued job per board fetch, per Claude check, per email, per CV read.             |
+| Chat worker  | A second worker for the `chat` queue, so Clippy never waits behind a long run of job checks.              |
 | MCP server   | Lets a Claude Code session read the waiting work and save verdicts, with the same rules as the API mode.  |
 | SQLite       | All state: jobs, checks, companies, CVs, mail metadata, settings. Secrets (API key, OAuth) are encrypted. |
 
@@ -251,6 +252,34 @@ own batch, and a posting that hides instructions can sway only the jobs in its b
 - Claude Code mode: [`RunClaudeCodeCheck`](../app/Jobs/RunClaudeCodeCheck.php) →
   [`ClaudeCodeCli`](../app/Assessment/ClaudeCodeCli.php), and the tools and prompts in [`app/Mcp`](../app/Mcp).
 - Choosing the mode and moving waiting work between modes: [`Assessments`](../app/Assessment/Assessments.php).
+- Pausing: [`AiUse`](../app/Assessment/AiUse.php). The gateway and the Claude Code runner refuse every call while AI
+  use is paused, so nothing can slip through; resuming queues what waited.
+- Checking the board again after a new CV or profile: [`Rechecks`](../app/Assessment/Rechecks.php).
+- What the header says about work under way: [`BackgroundActivity`](../app/Activity/BackgroundActivity.php). Pages ask
+  for it only while something runs, and load their data again when its `version` changes. Work that waits with no
+  worker running ([`QueueWorker`](../app/Activity/QueueWorker.php)) is reported as stalled instead of as progress.
+- A CV that Claude could not read keeps the reason in `cv_versions.read_error` and can be read again from its page.
+
+### Clippy, and what he may change
+
+[`AnswerClippy`](../app/Jobs/AnswerClippy.php) asks Claude for an answer, knowing the board and the words of the page the
+owner has open ([`pageText`](../resources/js/lib/pageText.ts)): its texts, hints and kinds of fields, never what was
+typed into them or what stands inside `data-private`. When the owner asked for a change to a page, a second, separate
+call writes CSS or a script for it ([`PageCoder`](../app/Clippy/PageCoder.php)). What it writes runs in the owner's browser, so that call never sees text
+from job boards or emails: only the owner's own messages, the changes that are switched on, the page's Vue source and
+an outline of its elements without their text ([`pageOutline`](../resources/js/lib/pageOutline.ts)).
+
+Changes are rows in `page_changes`, laid over the page by
+[`usePageChanges`](../resources/js/composables/usePageChanges.ts); the app's files stay as they are. An answer that is
+cut off saves nothing. In the Windows 95 theme each window is a page of its own; a change marked `overlay`, such as a
+floating button, runs only on the desktop around them. No change applies on Settings → Appearance, where they are
+listed, and a script that freezes a page is switched off on the next load, in whichever tab that is
+([`scriptGuard`](../resources/js/lib/scriptGuard.ts)). Of a very long change, such as a big
+imported effect, the call sees only the title and the event that starts it, as its code would be paid for each time.
+
+A change can be exported there to a file and imported by someone else
+([`changeFile`](../resources/js/lib/changeFile.ts)). A script acts as the owner of the app, so an import shows its code
+first and is saved switched off. An effect that waits for a `clippy-…` event on the window gets a Run button.
 
 Cover letters, written on request from the job page, use the same two modes. In API mode
 [`WriteCoverLetter`](../app/Jobs/WriteCoverLetter.php) calls the gateway; in Claude Code mode
@@ -398,6 +427,7 @@ erDiagram
     PROFILES }o--o| CV_VERSIONS : "active CV"
     MAIL_ACCOUNTS ||--o{ MAIL_MESSAGES : "found in"
     JOB_POSTINGS |o--o{ AI_CALLS : "tokens spent on"
+    CLIPPY_MESSAGES |o--o| PAGE_CHANGES : "asked for in"
 
     COMPANIES {
         string name
@@ -565,6 +595,8 @@ app/
   Cv/           CV text extraction, CV details and keyword suggestions
   CoverLetter/  cover letter prompt and answer schema, asking for a letter and saving it
   Mail/         mail provider interface, Gmail client, reply sorting and stage suggestions
+  Activity/     what runs in the background, for the progress bar
+  Clippy/       the assistant: his chat, and the changes he writes for pages
   Mcp/          MCP server, tools and prompts for Claude Code
   Jobs/         queued work: discover, assess, classify reply, sync mailbox, write cover letter, run Claude Code
   Board/        stage rules: moves and suggestions made by Settings → Automation

@@ -19,6 +19,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class JobAssessment extends Model
 {
+    /** A run without a sign of life (updated_at) for longer than this has ended or crashed. */
+    public const RUN_MINUTES = 30;
+
     #[\Override]
     protected $guarded = ['id'];
 
@@ -79,7 +82,7 @@ class JobAssessment extends Model
     {
         return $this->status === AssessmentStatus::Waiting
             && $this->run_requested_at !== null
-            && $this->run_requested_at->gt(now()->subMinutes(30))
+            && (bool) $this->updated_at?->gt(now()->subMinutes(self::RUN_MINUTES))
             && ! ($paused ?? AiUse::paused()); // held for the resume, not under way
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Assessment\AiUse;
 use App\Assessment\Rechecks;
 use App\Board\StageRules;
 use App\Enums\AssessmentMode;
@@ -35,13 +36,18 @@ class BoardController extends Controller
     /** Loaded once per request, on first use. */
     private ?StageRules $rules = null;
 
+    private bool $paused = false;
+
     public function index(Request $request): Response
     {
+        $this->rules = StageRules::load();
+        $this->paused = AiUse::paused();
         $query = JobPosting::with([
             'company', 'latestVerdict',
-            // Only its status: the verdict shown comes from latestVerdict.
+            // Only what the status badge needs: the verdict shown comes from latestVerdict.
             'latestAssessment' => fn (Relation $q) => $q->select([
-                'job_assessments.id', 'job_assessments.job_posting_id', 'job_assessments.status',
+                'job_assessments.id', 'job_assessments.job_posting_id', 'status', 'run_requested_at',
+                'job_assessments.updated_at',
             ]),
         ])->withCount([
             'mailMessages as replies_waiting' => fn (Builder $q) => $q->whereIn('status', [MailStatus::Waiting, MailStatus::Queued]),
@@ -137,8 +143,10 @@ class BoardController extends Controller
             'source' => $job->source,
             'eligibility' => $a?->eligibility?->value,
             'fit_score' => $a?->fit_score,
+            'fit' => data_get($a?->data, 'fit'), // for the chip hints (chipHints.ts)
             'remote_policy_type' => $verdict?->remotePolicy->type,
             'assessment_status' => $job->latestAssessment?->status->value,
+            'running' => (bool) $job->latestAssessment?->isRunning($this->paused),
             'days_in_stage' => (int) $job->stage_changed_at->diffInDays(now()),
             'step' => $job->step?->value,
             'closed_reason' => $job->closed_reason?->value,

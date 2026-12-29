@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Jobs;
 
 use App\Assessment\AiPaused;
+use App\Assessment\ClaudeError;
 use App\Assessment\ClaudeGateway;
 use App\Cv\KeywordSuggestions;
 use App\Enums\AiAction;
@@ -15,6 +16,7 @@ use App\Models\Profile;
 use App\Usage\AiTask;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Throwable;
 
 /** API mode: asks Claude for search keywords from one CV version's details. In Claude Code mode the MCP tools do this. */
 class SuggestKeywords implements ShouldQueue
@@ -54,6 +56,13 @@ class SuggestKeywords implements ShouldQueue
         }
         if (is_array($result['data'])) {
             KeywordSuggestions::save($version, $result['data']);
+        } else {
+            $version->update(['read_error' => __('Claude gave no usable answer. Try again.')]);
         }
+    }
+
+    public function failed(?Throwable $e): void
+    {
+        CvVersion::find($this->cvVersionId)?->update(['read_error' => ClaudeError::explain($e)]);
     }
 }

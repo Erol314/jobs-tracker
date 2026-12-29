@@ -74,6 +74,18 @@ class Assessments
         }
     }
 
+    /** After switching to Claude Code: it takes over the checks the API has not done yet. */
+    public static function takeBackFromApi(): void
+    {
+        $ids = array_values(JobAssessment::where('status', AssessmentStatus::Queued)->oldest('id')
+            ->pluck('id')->map(intval(...))->all());
+        if ($ids !== []) {
+            JobAssessment::whereIn('id', $ids)
+                ->update(['status' => AssessmentStatus::Waiting, 'model' => self::CLAUDE_CODE]);
+            self::runInClaudeCode($ids);
+        }
+    }
+
     /** After switching to the API: send the jobs still waiting for Claude Code to the worker. Returns how many. */
     public static function sendWaitingToApi(): int
     {

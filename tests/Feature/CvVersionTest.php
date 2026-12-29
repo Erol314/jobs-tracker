@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Activity\BackgroundActivity;
 use App\Assessment\ClaudeGateway;
 use App\Enums\AssessmentMode;
 use App\Http\UploadError;
 use App\Jobs\ExtractCv;
+use App\Jobs\SuggestKeywords;
 use App\Models\AppSetting;
 use App\Models\CvVersion;
 use App\Models\JobPosting;
@@ -289,7 +291,7 @@ describe('a CV that Claude has not read', function () {
         expect(($this->state)())->toBeNull();
     });
 
-    it('says what went wrong, and reads it again when asked', function () {
+    it('says what went wrong, stops the progress bar, and reads it again when asked', function () {
         $this->mock(ClaudeGateway::class)->shouldReceive('structured')
             ->andThrow(new RuntimeException('Your credit balance is too low'));
         rescue(fn () => ExtractCv::dispatchSync($this->cv->id), report: false);
@@ -299,12 +301,14 @@ describe('a CV that Claude has not read', function () {
             ->where('version.unread.error', fn (string $error) => str_contains($error, 'credits are used up')));
         $this->get('/job-profile')->assertInertia(fn (Assert $page) => $page
             ->where('profile.active_cv.unread.state', 'failed'));
+        expect(BackgroundActivity::current()['tasks'])->toBe([]);
 
         Queue::fake();
         $this->post("/cv/{$this->cv->id}/read")->assertRedirect();
         Queue::assertPushed(ExtractCv::class, 1);
         expect(($this->state)())->toBe('reading')
-            ->and($this->cv->read_error)->toBeNull();
+            ->and($this->cv->read_error)->toBeNull()
+            ->and(array_column(BackgroundActivity::current()['tasks'], 'key'))->toBe(['cv']);
     });
 
     it('says so when Claude answers with nothing usable', function () {
@@ -324,5 +328,20 @@ describe('a CV that Claude has not read', function () {
 
         expect($this->cv->refresh()->read_error)->toBeNull()
             ->and($this->cv->unread())->toBeNull();
+    });
+
+    it('shows a version being read that is not the active one', function () {
+        $this->cv->update(['details' => ['skills' => []], 'skills' => [], 'keyword_suggestions' => []]);
+        CvVersion::create(['number' => 2, 'label' => 'Two', 'text' => 'Vue developer']);
+
+        expect(array_column(BackgroundActivity::current()['tasks'], 'key'))->toBe(['cv']);
+    });
+
+    it('does not go on about keywords that Claude could not pick', function () {
+        $this->cv->update(['details' => ['skills' => []], 'skills' => ['PHP']]);
+        expect(array_column(BackgroundActivity::current()['tasks'], 'key'))->toBe(['keywords']);
+        (new SuggestKeywords($this->cv->id))->failed(new RuntimeException('no'));
+
+        expect(BackgroundActivity::current()['tasks'])->toBe([]);
     });
 });

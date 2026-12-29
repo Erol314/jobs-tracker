@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue"
+import { computed } from "vue"
 import { PanelLeftClose, PanelLeftOpen } from "@lucide/vue"
 import { cn } from "@/lib/utils"
 import { Button } from '@/components/ui/button'
@@ -10,6 +11,10 @@ const props = defineProps<{
 }>()
 
 const { isMobile, state, toggleSidebar } = useSidebar()
+const title = computed(() => {
+  if (isMobile.value) return "Open the side panel"
+  return state.value === "collapsed" ? "Pin the side panel (Ctrl+B)" : "Hide the side panel (Ctrl+B)"
+})
 </script>
 
 <template>
@@ -19,10 +24,11 @@ const { isMobile, state, toggleSidebar } = useSidebar()
     variant="ghost"
     size="icon"
     :class="cn('h-7 w-7', props.class)"
+    :title="title"
     @click="toggleSidebar"
   >
     <PanelLeftOpen v-if="isMobile || state === 'collapsed'" />
     <PanelLeftClose v-else />
-    <span class="sr-only">Toggle sidebar</span>
+    <span class="sr-only">{{ title }}</span>
   </Button>
 </template>

@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/vue3';
 import { formatTimeAgo } from '@vueuse/core';
+import { plural } from '@/lib/plural';
 import { run, update } from '@/routes/sources';
 
 export type Board = {
@@ -54,7 +55,7 @@ export const ago = (v: string) => formatTimeAgo(new Date(v));
 export const pages = (n: number) => `${n} ${n === 1 ? 'page' : 'pages'}`;
 
 export const saved = (s: { jobs: number; kept: number }) =>
-    `${s.jobs} jobs saved` +
+    `${plural(s.jobs, 'job')} saved` +
     (s.jobs > s.kept ? `, ${s.jobs - s.kept} of them auto-skipped` : '');
 
 export const toggle = (b: Board) =>

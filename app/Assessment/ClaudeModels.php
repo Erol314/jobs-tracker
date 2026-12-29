@@ -118,15 +118,18 @@ class ClaudeModels
     /** @return list<Model>|null null when the API cannot be reached */
     private function fetch(string $apiKey): ?array
     {
+        $cached = Cache::get(self::CACHE_KEY);
+        if (is_array($cached)) {
+            return $cached === [] ? null : array_values($cached);
+        }
         try {
             $models = Cache::remember(self::CACHE_KEY, now()->addDay(), fn () => $this->gateway->models($apiKey));
         } catch (AnthropicException $e) {
             Log::warning('Could not list Claude models: '.$e->getMessage());
-
-            return null; // not cached: the next page load tries again
+            $models = [];
         }
         if ($models === []) {
-            self::forget(); // nor is an empty list
+            Cache::put(self::CACHE_KEY, [], now()->addMinute()); // the page would wait for the same error every time
 
             return null;
         }
