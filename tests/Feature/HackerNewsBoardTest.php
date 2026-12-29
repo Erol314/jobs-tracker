@@ -5,6 +5,7 @@ use App\Discovery\Discovery;
 use App\Discovery\FoundPosting;
 use App\Models\JobPosting;
 use App\Models\Profile;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
@@ -47,7 +48,7 @@ it('reads the newest Who is hiring thread, one posting per company post', functi
         ->tags->toBe(['REMOTE (EU)', 'Full-time', '$120k'])
         ->and($p->description)->toContain('We use PHP and Go.')
         ->and($p->postedAt->timestamp)->toBe(1796140800);
-    Http::assertNotSent(fn ($req) => str_contains($req->url(), 'items/2'));
+    Http::assertNotSent(fn (Request $req) => str_contains($req->url(), 'items/2'));
 });
 
 it('leaves out comments that are not job posts, and names posts without a role', function () {

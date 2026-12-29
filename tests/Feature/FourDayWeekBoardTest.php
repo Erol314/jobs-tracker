@@ -7,6 +7,7 @@ use App\Models\JobBoard;
 use App\Models\JobPosting;
 use App\Models\Profile;
 use Illuminate\Http\Client\Factory;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
@@ -37,7 +38,7 @@ function fourDayWeekPage(int $from, int $count = 5, int $daysAgo = 3): array
 function fakeFourDayWeekPages(array $pages): void
 {
     Http::swap(new Factory);
-    Http::fake(['4dayweek.io/*' => function ($request) use ($pages) {
+    Http::fake(['4dayweek.io/*' => function (Request $request) use ($pages) {
         $page = (int) ($request->data()['page'] ?? 1);
 
         return Http::response(['data' => $pages[$page] ?? [], 'page' => $page, 'has_more' => isset($pages[$page + 1])]);
@@ -67,7 +68,7 @@ it('asks 4dayweek.io for remote engineering jobs, newest first, and reads each j
         ->location->toBe('Remote (Serbia, Europe)')->allowedCountries->toBe(['Serbia', 'Europe'])
         ->workplace->toBe('remote')->tags->toBe(['Engineer', 'Python'])
         ->description->toBe("## About\n\nWe build things.");
-    Http::assertSent(fn ($req) => str_ends_with(
+    Http::assertSent(fn (Request $req) => str_ends_with(
         $req->url(), '/api/v2/jobs?category=engineering&work_arrangement=remote&sort=date&limit=100&page=1'
     ));
 });
