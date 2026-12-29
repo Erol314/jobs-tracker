@@ -13,6 +13,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useUnsavedChangesGuard } from '@/composables/useUnsavedChangesGuard';
+import {
+    codeOptions,
+    countries,
+    countryName,
+    regionGroups,
+    timezones,
+} from '@/lib/countries';
 import { index as cvIndex, show as showCv } from '@/routes/cv';
 import { edit, suggestKeywords, update } from '@/routes/job-profile';
 
@@ -311,6 +318,13 @@ const submit = () =>
         }))
         .submit(update());
 
+const countryOptions = codeOptions(countries, 'Countries');
+const regionOptions = [
+    ...codeOptions(regionGroups, 'Regions'),
+    ...countryOptions,
+];
+const selectClass =
+    'h-9 w-full rounded-md border border-input bg-card px-3 text-sm shadow-xs';
 const intro =
     'Your situation. Claude judges every job against it, so be precise about where you live and how you can be hired.';
 const suggestChip =
@@ -355,28 +369,39 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                 <section class="grid gap-4 sm:grid-cols-2">
                     <div class="grid content-start gap-2">
                         <Label for="residence_country"
-                            >Country of residence (2-letter code)</Label
+                            >Country of residence</Label
                         >
-                        <Input
+                        <select
                             id="residence_country"
                             v-model="form.residence_country"
-                            placeholder="RS"
-                            maxlength="2"
-                        />
+                            :class="selectClass"
+                        >
+                            <option value="">Not set</option>
+                            <option
+                                v-for="c in countries"
+                                :key="c.code"
+                                :value="c.code"
+                            >
+                                {{ c.name }}
+                            </option>
+                        </select>
                         <CvHint
-                            :value="hint('residence_country')"
+                            :value="
+                                hint('residence_country') &&
+                                countryName(hint('residence_country')!)
+                            "
                             @use="useSuggestion('residence_country')"
                         />
                         <InputError :message="form.errors.residence_country" />
                     </div>
                     <div class="grid content-start gap-2">
-                        <Label for="citizenships"
-                            >Citizenships (codes, comma-separated)</Label
-                        >
-                        <Input
+                        <Label for="citizenships">Citizenships</Label>
+                        <KeywordInput
                             id="citizenships"
                             v-model="form.citizenships"
-                            placeholder="RS"
+                            :options="countryOptions"
+                            closed
+                            placeholder="Type a country"
                         />
                         <InputError
                             :message="
@@ -390,6 +415,8 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                         <Input
                             id="timezone"
                             v-model="form.timezone"
+                            list="timezones"
+                            autocomplete="off"
                             placeholder="Europe/Belgrade"
                         />
                         <CvHint
@@ -400,12 +427,14 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                     </div>
                     <div class="grid content-start gap-2">
                         <Label for="relocation_countries"
-                            >Would relocate to (codes)</Label
+                            >Would relocate to</Label
                         >
-                        <Input
+                        <KeywordInput
                             id="relocation_countries"
                             v-model="form.relocation_countries"
-                            placeholder="RO, PL"
+                            :options="countryOptions"
+                            closed
+                            placeholder="Type a country"
                         />
                         <InputError :message="err('relocation_countries.0')" />
                     </div>
@@ -515,16 +544,18 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                             <Label for="target_regions"
                                 >Target regions for remote jobs</Label
                             >
-                            <Input
+                            <KeywordInput
                                 id="target_regions"
                                 v-model="form.target_regions"
-                                placeholder="EU"
+                                :options="regionOptions"
+                                closed
+                                placeholder="EU, or a country"
                             />
                             <p class="text-xs text-muted-foreground">
-                                Country codes or EU, EEA, EUROPE. Remote jobs
-                                limited to these are checked for a contractor or
-                                employer-of-record route instead of being
-                                skipped.
+                                Countries, or EU, EEA or all of Europe. Remote
+                                jobs limited to these are checked for a
+                                contractor or employer-of-record route instead
+                                of being skipped.
                             </p>
                             <InputError :message="err('target_regions.0')" />
                         </div>
@@ -532,10 +563,12 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                             <Label for="priority_countries"
                                 >Rank first (codes)</Label
                             >
-                            <Input
+                            <KeywordInput
                                 id="priority_countries"
                                 v-model="form.priority_countries"
-                                placeholder="RO, NL, PL, FR, IT, DE"
+                                :options="countryOptions"
+                                closed
+                                placeholder="Type a country"
                             />
                             <p class="text-xs text-muted-foreground">
                                 Jobs at companies in these countries rank higher
@@ -553,6 +586,8 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                                 <Input
                                     id="tz_window_center"
                                     v-model="form.tz_window_center"
+                                    list="timezones"
+                                    autocomplete="off"
                                     class="max-w-56"
                                     :placeholder="
                                         form.timezone || 'Europe/Paris'
@@ -904,6 +939,10 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                 />
             </aside>
         </div>
+
+        <datalist id="timezones">
+            <option v-for="z in timezones" :key="z" :value="z" />
+        </datalist>
 
         <div
             class="sticky bottom-0 -mx-4 flex items-center gap-3 border-t bg-background/95 px-4 py-3 backdrop-blur"
