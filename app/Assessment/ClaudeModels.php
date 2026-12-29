@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Assessment;
 
 use Anthropic\Core\Exceptions\AnthropicException;
+use App\Usage\Price;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
@@ -24,24 +25,29 @@ class ClaudeModels
         ['id' => 'claude-fable-5-2', 'name' => 'Claude Fable 5.2', 'line' => 'fable'],
     ];
 
-    /** USD per million input / output tokens, for the models whose price is known here. The API does not give prices. */
-    public const PRICES = [
-        'claude-haiku-5-5' => [0.1, 0.5],
-        'claude-haiku-4-5' => [1, 5],
-        'claude-sonnet-5-5' => [2, 10],
-        'claude-sonnet-5' => [2, 10],
-        'claude-sonnet-4-6' => [3, 15],
-        'claude-opus-5-5' => [4, 20],
-        'claude-opus-5' => [5, 25],
-        'claude-opus-4-8' => [5, 25],
-        'claude-opus-4-7' => [5, 25],
-        'claude-opus-4-6' => [5, 25],
-        'claude-fable-5-2' => [8, 40],
-        'claude-fable-5-1' => [10, 50],
-        'claude-fable-5' => [10, 50],
-        'claude-mythos-5-2' => [8, 40],
-        'claude-mythos-5-1' => [10, 50],
-    ];
+    /**
+     * A model's API price, or null when it is not known here: the API does not give prices.
+     * Compared with https://platform.claude.com/docs/en/about-claude/pricing on 2026-12-29.
+     * Older models answer with a dated id (claude-haiku-4-5-20251001): the date is ignored.
+     */
+    public static function price(string $id): ?Price
+    {
+        return match (preg_replace('/-\d{8}$/', '', $id)) {
+            'claude-haiku-5-5' => new Price(0.1, 0.5, cacheRead: 0.01,
+                longPrompt: new Price(0.5, 2.5, cacheRead: 0.05)),
+            'claude-haiku-4-5' => new Price(1, 5, cacheRead: 0.1),
+            'claude-sonnet-5-6', 'claude-sonnet-5-5' => new Price(2, 10, cacheRead: 0.1),
+            'claude-sonnet-5' => new Price(2, 10, cacheRead: 0.2),
+            'claude-sonnet-4-6' => new Price(3, 15, cacheRead: 0.3),
+            'claude-opus-5-6', 'claude-opus-5-5' => new Price(4, 20, cacheRead: 0.2),
+            'claude-opus-5', 'claude-opus-4-8', 'claude-opus-4-7' => new Price(5, 25, cacheRead: 0.5),
+            'claude-opus-4-6', 'claude-opus-4-5' => new Price(5, 25, cacheRead: 0.5),
+            'claude-fable-5-2', 'claude-mythos-5-2' => new Price(8, 40, cacheRead: 0.2),
+            'claude-fable-5-1', 'claude-mythos-5-1' => new Price(10, 50, cacheRead: 0.25),
+            'claude-fable-5', 'claude-mythos-5' => new Price(10, 50, cacheRead: 1),
+            default => null,
+        };
+    }
 
     /** Lines from cheapest to dearest; the order of the groups in the list. */
     private const LINE_ORDER = ['haiku', 'sonnet', 'opus', 'fable', 'mythos'];
@@ -77,9 +83,17 @@ class ClaudeModels
                 'line' => $m['line'],
                 'deprecated' => $m['deprecated'],
                 'retires_at' => $m['retires_at'],
-                'price' => self::PRICES[$m['id']] ?? null,
+                'price' => self::listPrice($m['id']),
             ], $models),
         ];
+    }
+
+    /** @return array{float, float}|null input and output price, for the model picker */
+    private static function listPrice(string $id): ?array
+    {
+        $price = self::price($id);
+
+        return $price === null ? null : [$price->input, $price->output];
     }
 
     /** A model's name as people say it: from the list when it is known here, else made from the id. Asks nobody. */

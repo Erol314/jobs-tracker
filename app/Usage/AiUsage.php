@@ -21,11 +21,6 @@ final class AiUsage
 
     public const CLAUDE_CODE = 'claude_code';
 
-    /** API prices for writing to and reading from the prompt cache, as a share of the input price. */
-    private const CACHE_WRITE = 1.25;
-
-    private const CACHE_READ = 0.1;
-
     /**
      * @param  Tokens  $tokens
      * @param  float|null  $cost  what Claude Code reported; null to work it out from the model's price
@@ -77,15 +72,7 @@ final class AiUsage
      */
     public static function estimate(string $model, array $tokens): ?float
     {
-        $price = ClaudeModels::PRICES[$model] ?? null;
-        if ($price === null) {
-            return null;
-        }
-        [$in, $out] = $price;
-        $input = $tokens['input'] + $tokens['cache_write'] * self::CACHE_WRITE
-            + $tokens['cache_read'] * self::CACHE_READ;
-
-        return ($input * $in + $tokens['output'] * $out) / 1_000_000;
+        return ClaudeModels::price($model)?->cost($tokens);
     }
 
     /** Whole tokens for part $i of $n; the first part takes the remainder, so the parts add up to the call. */
