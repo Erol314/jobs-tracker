@@ -14,6 +14,11 @@ The job board icons in `public/images/sources` (Himalayas, Remotive, Remote OK, 
 Work Remotely, Hacker News, Greenhouse, Ashby, Lever, Workable) are the marks of those sites, taken from their own
 websites. They are used only to show which board a job came from, and are not covered by any license here.
 
+The Windows 95 theme in `resources/js/themes/win95` recreates the look of Windows 95 with its own CSS and drawings. It
+contains no artwork, icons, fonts or sounds from Windows: it only names fonts the computer may already have. Microsoft
+and Windows are trademarks of Microsoft Corporation. This project is not affiliated with, sponsored or endorsed by
+Microsoft.
+
 ## Laravel Vue starter kit: MIT license
 
 Copyright (c) Taylor Otwell
