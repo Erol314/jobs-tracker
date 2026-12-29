@@ -33,6 +33,7 @@ final class AiUsage
         // The answer is paid for by now: a ledger that can't be written must not cost the owner the answer too.
         try {
             self::write($for, $via, $model, $tokens, $cost, $ms, $stopReason, $error);
+            AiBudget::enforce(); // the meter shows the pause at once, not at the next call
         } catch (Throwable $e) {
             Log::warning('Could not write the AI usage ledger: '.$e->getMessage());
         }

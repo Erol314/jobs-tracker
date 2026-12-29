@@ -34,6 +34,30 @@ const toggle = () =>
         },
     );
 
+const HEADINGS = {
+    owner: 'AI use is paused',
+    day_budget: "Paused: today's budget is spent",
+    month_budget: "Paused: this month's budget is spent",
+} as const;
+const heading = computed(() =>
+    paused.value ? HEADINGS[ai.value?.reason ?? 'owner'] : 'Claude spend',
+);
+
+// One row per period; a bar only when the owner set a budget for it.
+const rows = computed(() => {
+    const a = ai.value;
+    if (!a) {
+        return [];
+    }
+    return [
+        { label: 'Today', spent: a.today, budget: a.budget_day },
+        { label: 'This month', spent: a.month, budget: a.budget_month },
+    ].map((r) => ({
+        ...r,
+        share: r.budget ? Math.min(1, r.spent / r.budget) : null,
+    }));
+});
+
 const hint = computed(() =>
     paused.value
         ? 'AI use is paused: nothing spends Claude tokens. Resume to start the work that waits.'
@@ -50,7 +74,7 @@ const hint = computed(() =>
         >
             <p class="flex items-baseline justify-between gap-2">
                 <span class="font-medium text-sidebar-foreground">
-                    {{ paused ? 'AI use is paused' : 'Claude spend' }}
+                    {{ heading }}
                 </span>
                 <Link
                     :href="usage()"
@@ -59,21 +83,41 @@ const hint = computed(() =>
                     >Details</Link
                 >
             </p>
-            <dl
-                class="mt-2 grid grid-cols-[1fr_auto] gap-x-2 gap-y-1 text-muted-foreground"
-            >
-                <dt>Today</dt>
-                <dd
-                    class="text-right font-medium text-sidebar-foreground tabular-nums"
-                >
-                    {{ usd(ai.today) }}
-                </dd>
-                <dt>This month</dt>
-                <dd
-                    class="text-right font-medium text-sidebar-foreground tabular-nums"
-                >
-                    {{ usd(ai.month) }}
-                </dd>
+            <dl class="mt-2 grid gap-y-1.5 text-muted-foreground">
+                <div v-for="r in rows" :key="r.label">
+                    <div class="flex items-baseline justify-between gap-2">
+                        <dt>{{ r.label }}</dt>
+                        <dd
+                            class="font-medium text-sidebar-foreground tabular-nums"
+                        >
+                            {{ usd(r.spent)
+                            }}<span
+                                v-if="r.budget"
+                                class="font-normal text-muted-foreground"
+                            >
+                                / {{ usd(r.budget) }}</span
+                            >
+                        </dd>
+                    </div>
+                    <div
+                        v-if="r.share !== null"
+                        class="mt-1 h-1.5 overflow-hidden rounded-full bg-muted"
+                        role="meter"
+                        :aria-label="`${r.label}: share of the budget spent`"
+                        aria-valuemin="0"
+                        aria-valuemax="100"
+                        :aria-valuenow="Math.round(r.share * 100)"
+                        data-test="ai-budget-bar"
+                    >
+                        <div
+                            class="h-full rounded-full"
+                            :class="
+                                r.share >= 0.8 ? 'bg-warning' : 'bg-primary'
+                            "
+                            :style="{ width: `${r.share * 100}%` }"
+                        />
+                    </div>
+                </div>
             </dl>
             <Button
                 type="button"

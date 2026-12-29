@@ -23,6 +23,8 @@ use App\Models\JobBoard;
 use App\Models\JobPosting;
 use App\Models\MailMessage;
 use App\Models\Profile;
+use App\Usage\AiBudget;
+use App\Usage\AiSpend;
 use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 
@@ -59,6 +61,7 @@ final class DemoStates
         'skipped-jobs' => 'twelve more auto-skipped jobs, at least one for each common skip reason',
         'ai-spend' => 'twelve days of Claude calls, from three boards, for the side panel and the Usage page',
         'blocked-companies' => 'Woodgrove Bank and an agency blocked, with notes',
+        'ai-budget' => 'ai-spend with budgets set, today\'s spent: AI use paused for the daily budget',
     ];
 
     public static function apply(string $name): void
@@ -76,6 +79,7 @@ final class DemoStates
             'skipped-jobs' => self::skippedJobs(),
             'ai-spend' => self::aiSpend(),
             'blocked-companies' => self::blockedCompanies(),
+            'ai-budget' => self::aiBudget(),
             default => throw new InvalidArgumentException(
                 "Unknown demo state \"{$name}\". Known: ".implode(', ', array_keys(self::STATES)),
             ),
@@ -160,6 +164,14 @@ final class DemoStates
         $call(AiAction::CoverLetter, 'claude-sonnet-5-5', 0.08, 2, $jobs->get(2));
         $call(AiAction::CvRead, 'claude-haiku-5-5', 0.03, 9);
         $call(AiAction::Keywords, 'claude-haiku-5-5', 0.01, 9);
+    }
+
+    private static function aiBudget(): void
+    {
+        self::aiSpend();
+        // A daily budget a little under today's spend, a monthly one with room left.
+        AppSetting::current()->update(['ai_budget_day' => floor(AiSpend::today() * 10) / 10, 'ai_budget_month' => 30]);
+        AiBudget::enforce();
     }
 
     private static function checks(): void

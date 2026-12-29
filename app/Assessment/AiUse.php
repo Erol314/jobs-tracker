@@ -6,6 +6,7 @@ namespace App\Assessment;
 
 use App\Enums\AssessmentStatus;
 use App\Enums\MailStatus;
+use App\Enums\PauseReason;
 use App\Jobs\AssessJobPosting;
 use App\Jobs\ClassifyReply;
 use App\Jobs\ExtractCv;
@@ -19,6 +20,7 @@ use App\Models\CvVersion;
 use App\Models\JobAssessment;
 use App\Models\MailMessage;
 use App\Models\Profile;
+use App\Usage\AiBudget;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
@@ -40,19 +42,26 @@ final class AiUse
         return AppSetting::current()->ai_paused_at !== null;
     }
 
-    /** @throws AiPaused */
+    public static function reason(): ?PauseReason
+    {
+        return AppSetting::current()->ai_paused_reason;
+    }
+
+    /** Also pauses here when a budget is spent, so the call that would pass it is never made. @throws AiPaused */
     public static function ensureNotPaused(): void
     {
+        AiBudget::enforce();
         if (self::paused()) {
             throw new AiPaused;
         }
     }
 
-    public static function pause(): void
+    /** A pause that is already on keeps its first reason. */
+    public static function pause(PauseReason $reason = PauseReason::Owner): void
     {
         $settings = AppSetting::current();
         if ($settings->ai_paused_at === null) {
-            $settings->update(['ai_paused_at' => now()]);
+            $settings->update(['ai_paused_at' => now(), 'ai_paused_reason' => $reason]);
         }
     }
 
@@ -64,7 +73,7 @@ final class AiUse
         if ($since === null) {
             return 0;
         }
-        $settings->update(['ai_paused_at' => null]);
+        $settings->update(['ai_paused_at' => null, 'ai_paused_reason' => null]);
 
         // In one go: hundreds of separate writes would hold up the whole app.
         return DB::transaction(fn () => self::startApiWork() + self::startClaudeCodeRuns($settings)
