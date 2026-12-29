@@ -7,6 +7,7 @@ import { actionOf, tokens } from '@/lib/aiActions';
 import { usd } from '@/lib/usd';
 import { show as showJob } from '@/routes/jobs';
 import { usage } from '@/routes';
+import { edit as editSpend } from '@/routes/ai-spend-settings';
 
 type Sums = { name: string; cost: number; calls: number; tokens: number };
 
@@ -20,6 +21,7 @@ const props = defineProps<{
         jobs: number;
         unpriced: number;
     };
+    unpriced_models: string[];
     days: { date: string; action: string; cost: number }[];
     actions: Sums[];
     boards: {
@@ -49,7 +51,17 @@ const props = defineProps<{
         } | null;
     }[];
     claudeCode: boolean;
+    pricesCheckedAt: string | null;
 }>();
+
+// Prices are read daily; a week without a reading means the costs may be off.
+const STALE_DAYS = 7;
+const pricesStale = computed(
+    () =>
+        props.pricesCheckedAt === null ||
+        Date.now() - new Date(props.pricesCheckedAt).getTime() >
+            STALE_DAYS * 86_400_000,
+);
 
 defineOptions({
     layout: { breadcrumbs: [{ title: 'Usage', href: usage() }] },
@@ -154,11 +166,31 @@ const cutOff = (r: (typeof props.recent)[number]) =>
             </div>
         </dl>
         <p
+            v-if="pricesStale"
+            class="-mt-4 rounded-md border border-warning/50 bg-warning-soft px-3 py-2 text-xs"
+            data-test="usage-prices-stale"
+        >
+            {{
+                pricesCheckedAt
+                    ? `Anthropic's prices were last read on ${new Date(pricesCheckedAt).toLocaleDateString()}`
+                    : "Anthropic's prices have not been read yet"
+            }}, so these costs may be off.
+            <Link :href="editSpend()" class="underline underline-offset-2"
+                >Check them</Link
+            >.
+        </p>
+        <p
             v-if="totals.unpriced > 0"
-            class="-mt-4 text-xs text-muted-foreground"
+            class="-mt-4 rounded-md border border-warning/50 bg-warning-soft px-3 py-2 text-xs"
+            data-test="usage-unpriced"
         >
             {{ totals.unpriced }} call(s) used a model whose price this app does
-            not know; their cost is not in the sums.
+            not know ({{ unpriced_models.join(', ') }}); their cost is not in
+            the sums.
+            <Link :href="editSpend()" class="underline underline-offset-2"
+                >Set its price</Link
+            >
+            and they are counted.
         </p>
 
         <section
@@ -396,8 +428,13 @@ const cutOff = (r: (typeof props.recent)[number]) =>
         </section>
 
         <p class="text-xs text-muted-foreground">
-            Costs are estimates at the API's list prices; on a Claude
-            subscription, Claude Code runs are paid by the plan instead.
+            Costs are estimates at Anthropic's API prices, read from its price
+            page every day (<Link
+                :href="editSpend()"
+                class="underline underline-offset-2"
+                >see or change them in Settings › AI spend</Link
+            >); on a Claude subscription, Claude Code runs are paid by the plan
+            instead.
             <template v-if="claudeCode">
                 Checks you run from your own Claude Code session (the MCP tools)
                 are not counted: those tokens never reach this app.

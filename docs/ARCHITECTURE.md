@@ -283,6 +283,20 @@ scheduled check every five minutes lifts a daily pause on the next day, or turns
 is spent too; a monthly pause waits for the owner. Resume is refused while a budget is spent; raising the budget in
 the settings lifts its pause. The meter shows each budget as a bar and the reason for a pause.
 
+**Prices.** The code holds no price: every one is in `model_prices`. The API does not give prices, so
+[`AnthropicPrices`](../app/Usage/AnthropicPrices.php) reads them from the markdown version of Anthropic's price page
+(`ai:prices`, asked every hour, reads once 23 hours have passed, so a computer asleep at the time catches up; also a
+"Check prices now" button). It takes the first table by its column headings (input, 5-minute cache write, cache read,
+output), names each model by the API's id ("Claude Opus 5.5" → `claude-opus-5-5`), and reads Haiku 5.5's second row
+as its price for prompts over 100,000 tokens. What it read is checked first: a missing column, a price that breaks
+the usual pattern (output below input, a cache read dearer than input) or a page listing under half the known models
+leaves the prices as they were and stores the reason in `app_settings.prices_error`, shown in the settings. A price
+that changed gets `changed_at`. The owner's own price (`own_*` columns, set in Settings › AI spend) wins over
+Anthropic's; a long prompt still pays Anthropic's long-prompt price. A new price counts from then on: calls recorded
+without any price get their cost from it, and priced calls keep what they cost then. The Usage page names models
+without a price and warns when the prices have not been read for a week. The demo data and the tests read a saved
+copy of the page, `database/data/anthropic-pricing.md` (left out of the formatter).
+
 ## 4. Replies from Gmail
 
 Once a job is marked Applied, the app watches the mailbox for mail that names its company (from To apply already,
@@ -505,8 +519,9 @@ erDiagram
 found there is stored like any other, under its board, and matched to `companies` by name.
 
 `ai_calls` is the usage ledger: one row for every call to Claude, written in the two places that call it,
-[`ClaudeGateway`](../app/Assessment/ClaudeGateway.php) (API, tokens from the answer, cost from `ClaudeModels::price()`:
-a [`Price`](../app/Usage/Price.php) per model, its own cache-read rate, Haiku 5.5's dearer long prompts) and [`ClaudeCodeCli`](../app/Assessment/ClaudeCodeCli.php) (tokens and cost as Claude Code reports them). Each caller
+[`ClaudeGateway`](../app/Assessment/ClaudeGateway.php) (API, tokens from the answer, cost from
+[`Prices::of()`](../app/Usage/Prices.php), a [`Price`](../app/Usage/Price.php) per model from `model_prices`, see
+Prices above) and [`ClaudeCodeCli`](../app/Assessment/ClaudeCodeCli.php) (tokens and cost as Claude Code reports them). Each caller
 says what the call is for with an [`AiTask`](../app/Usage/AiTask.php). A Claude Code run that checks several jobs
 writes one row for each, splitting its tokens and cost evenly (`shared_by`), so sums per action and per board need no
 other table. A check is a `recheck` when the job already had a finished verdict; a retry after a failed check is not. Checks the owner runs from their own Claude Code session through the MCP tools are not in it:

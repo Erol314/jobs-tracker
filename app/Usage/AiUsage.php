@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Usage;
 
-use App\Assessment\ClaudeModels;
 use App\Models\AiCall;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -73,7 +72,7 @@ final class AiUsage
      */
     public static function estimate(string $model, array $tokens): ?float
     {
-        return ClaudeModels::price($model)?->cost($tokens);
+        return Prices::of($model)?->cost($tokens);
     }
 
     /** Whole tokens for part $i of $n; the first part takes the remainder, so the parts add up to the call. */

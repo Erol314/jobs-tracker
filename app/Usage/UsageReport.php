@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Usage;
 
+use App\Assessment\ClaudeModels;
 use App\Discovery\Boards;
 use App\Enums\AiAction;
 use App\Enums\Eligibility;
@@ -45,6 +46,7 @@ final class UsageReport
      * @return array{
      *     from: string,
      *     totals: array{cost: float, calls: float, tokens: int, jobs: int, unpriced: int},
+     *     unpriced_models: list<string>,
      *     days: list<array{date: string, action: string, cost: float}>,
      *     actions: list<Sums>,
      *     boards: list<array{source: string, name: string, cost: float, jobs: int, eligible: int}>,
@@ -57,6 +59,7 @@ final class UsageReport
         return [
             'from' => $this->from->toDateString(),
             'totals' => $this->totals(),
+            'unpriced_models' => $this->unpricedModels(),
             'days' => $this->days(),
             'actions' => $this->sumsBy('action'),
             'boards' => $this->boards(),
@@ -87,6 +90,17 @@ final class UsageReport
             'jobs' => $jobs,
             'unpriced' => (int) self::num($row->unpriced ?? null), // models whose price is not known here
         ];
+    }
+
+    /** @return list<string> the models of calls whose cost is not known, so the owner can price them */
+    private function unpricedModels(): array
+    {
+        $models = [];
+        foreach ($this->calls()->whereNull('cost_usd')->distinct()->pluck('model') as $model) {
+            $models[] = ClaudeModels::baseId(self::str($model));
+        }
+
+        return array_values(array_unique($models));
     }
 
     /** @return list<array{date: string, action: string, cost: float}> */

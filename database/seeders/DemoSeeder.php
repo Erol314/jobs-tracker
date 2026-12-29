@@ -17,6 +17,7 @@ use App\Models\MailAccount;
 use App\Models\MailMessage;
 use App\Models\Profile;
 use App\Models\User;
+use App\Usage\AnthropicPrices;
 use Illuminate\Database\Seeder;
 
 /**
@@ -78,6 +79,9 @@ class DemoSeeder extends Seeder
 
     public function run(): void
     {
+        // Anthropic's prices from a saved copy of its price page: the demo never asks the internet.
+        AnthropicPrices::read((string) file_get_contents(database_path('data/anthropic-pricing.md')));
+
         User::create(['name' => 'Demo Developer', 'email' => self::EMAIL, 'password' => self::PASSWORD])
             ->forceFill(['email_verified_at' => now()])->save();
 

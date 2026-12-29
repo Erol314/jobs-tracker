@@ -66,7 +66,8 @@ How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](d
   month, counted from every call. The Usage page breaks it down per day, per action, per model and per job board,
   with the cost of each eligible job a board brought in, and lists the latest calls. One button pauses all AI use,
   including a Claude Code run already going; what you ask for meanwhile waits and starts when you resume. Set a
-  daily or monthly budget and AI use pauses by itself when it is spent (a daily pause lifts the next day).
+  daily or monthly budget and AI use pauses by itself when it is spent (a daily pause lifts the next day). The app
+  reads Anthropic's prices from its price page every day; set your own in Settings › AI spend if you need to.
 - **Looks the way you like:** light, dark or following your system, and themes such as Windows 95 (Settings →
   Appearance). A theme is one folder of CSS, downloaded only if you pick it.
 

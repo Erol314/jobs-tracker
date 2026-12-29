@@ -66,6 +66,7 @@ function liveModel(string $id, ?string $line, array $overrides = []): array
 }
 
 it('offers the built-in models without an API key', function () {
+    anthropicPrices();
     $this->mock(ClaudeGateway::class)->shouldNotReceive('models');
 
     $this->actingAs(User::factory()->create())->get('/settings/claude')
