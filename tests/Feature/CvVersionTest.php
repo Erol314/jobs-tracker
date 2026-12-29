@@ -46,7 +46,7 @@ function cvPdf(array $lines): string
 
 function cvZip(string $name, string $entry, string $xml): UploadedFile
 {
-    $path = tempnam(sys_get_temp_dir(), 'cv');
+    $path = tempFile('cv');
     $zip = new ZipArchive;
     $zip->open($path, ZipArchive::OVERWRITE);
     $zip->addFromString($entry, $xml);
@@ -218,7 +218,7 @@ it('records which version was sent to a job', function () {
 });
 
 it('reports the specific PHP upload error instead of a generic message', function () {
-    $path = tempnam(sys_get_temp_dir(), 'cv-err');
+    $path = tempFile('cv-err');
     file_put_contents($path, 'x');
 
     $iniSize = new UploadedFile($path, 'Resume.pdf', 'application/pdf', UPLOAD_ERR_INI_SIZE, true);

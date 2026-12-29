@@ -3,6 +3,15 @@
 use App\Discovery\AtsCompanies;
 use App\Models\AtsCompany;
 
+/** @param  array<model-property<AtsCompany>, mixed>  $extra */
+function greenhouseCompany(string $token, string $origin, ?string $fetched, array $extra = []): AtsCompany
+{
+    return AtsCompany::create([
+        'provider' => 'greenhouse', 'token' => $token, 'name' => ucfirst($token), 'origin' => $origin,
+        'last_fetched_at' => $fetched, ...$extra,
+    ]);
+}
+
 it('adds the default list once and keeps the owner\'s choices', function () {
     $list = json_decode((string) file_get_contents(resource_path('data/ats/greenhouse.json')), true);
 
@@ -18,16 +27,12 @@ it('adds the default list once and keeps the owner\'s choices', function () {
 });
 
 it('lists user companies first, then the ones read longest ago', function () {
-    $row = fn (string $token, string $origin, ?string $fetched, array $extra = []) => AtsCompany::create([
-        'provider' => 'greenhouse', 'token' => $token, 'name' => ucfirst($token), 'origin' => $origin,
-        'last_fetched_at' => $fetched, ...$extra,
-    ]);
-    $row('recent', 'default', '2026-12-25 10:00:00');
-    $row('old', 'default', '2026-12-20 10:00:00');
-    $row('never', 'default', null);
-    $row('mine', 'user', '2026-12-25 12:00:00');
-    $row('gone', 'default', null, ['gone_at' => now()]);
-    $row('off', 'default', null, ['enabled' => false]);
+    greenhouseCompany('recent', 'default', '2026-12-25 10:00:00');
+    greenhouseCompany('old', 'default', '2026-12-20 10:00:00');
+    greenhouseCompany('never', 'default', null);
+    greenhouseCompany('mine', 'user', '2026-12-25 12:00:00');
+    greenhouseCompany('gone', 'default', null, ['gone_at' => now()]);
+    greenhouseCompany('off', 'default', null, ['enabled' => false]);
     AtsCompany::create(['provider' => 'ashby', 'token' => 'other', 'name' => 'Other', 'origin' => 'default']);
 
     expect(AtsCompany::due('greenhouse')->pluck('token')->all())->toBe(['mine', 'never', 'old', 'recent']);

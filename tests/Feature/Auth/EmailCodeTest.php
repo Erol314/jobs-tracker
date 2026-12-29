@@ -124,7 +124,7 @@ it('says so when the email cannot be sent', function () {
 
 it('writes the code where the app runs only when there is no mail server', function (string $mailer, bool $shown) {
     config(['mail.default' => $mailer]);
-    $log = tempnam(sys_get_temp_dir(), 'log');
+    $log = tempFile('log');
     $before = ini_set('error_log', $log);
     try {
         $this->post('/login/code', ['email' => User::factory()->create()->email]);

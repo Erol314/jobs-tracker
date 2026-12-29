@@ -30,7 +30,10 @@ function fourDayWeekPage(int $from, int $count = 5, int $daysAgo = 3): array
     return array_map(fn (int $n) => fourDayWeekJob($n, daysAgo: $daysAgo), range($from, $from + $count - 1));
 }
 
-/** @param  array<int, list<array<string, mixed>>>  $pages  page number => jobs; has_more while pages follow */
+/**
+ * @param  array<int, list<array<string, mixed>>|string>  $pages  page number => jobs (a string: a broken answer);
+ *                                                                has_more while pages follow
+ */
 function fakeFourDayWeekPages(array $pages): void
 {
     Http::swap(new Factory);

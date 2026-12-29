@@ -1,0 +1,17 @@
+# The tests, at level 5 with Pest's PHPStan plugin (#93). Higher levels make a test prove what running it already
+# proves: a null or a wrong type there fails the test anyway. What a run can't show, PHPStan checks here: callbacks
+# that may never run (Http::assertNotSent, Queue::assertPushed), unknown methods and columns, always-true checks.
+includes:
+    - phpstan.neon
+    - vendor/pestphp/pest-plugin-phpstan/extension.neon
+    - vendor/phpstan/phpstan-mockery/extension.neon
+
+parameters:
+    level: 5
+    paths!:
+        - tests/
+
+    ignoreErrors:
+        # `foreach (range(1, 5) as $try)` repeats a step: the counter needs no use, and a for loop reads worse.
+        - identifier: foreach.unusedValue
+        - identifier: foreach.valueOverwritten

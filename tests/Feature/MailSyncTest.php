@@ -52,6 +52,7 @@ function fakeGmail(array $ids = [], ?Closure $make = null): object
 
         public function __construct(private array $ids, private ?Closure $make) {}
 
+        #[Override]
         public function search(MailAccount $account, MailSearch $search, int $max): array
         {
             $this->queries[] = (string) GmailQuery::build($search);
@@ -59,9 +60,10 @@ function fakeGmail(array $ids = [], ?Closure $make = null): object
             return $this->ids;
         }
 
+        #[Override]
         public function message(MailAccount $account, string $id): FoundMessage
         {
-            return $this->make ? ($this->make)($id) : gmailMessage($id);
+            return $this->make !== null ? ($this->make)($id) : gmailMessage($id);
         }
     };
     app()->instance(GmailClient::class, $fake);
@@ -69,6 +71,7 @@ function fakeGmail(array $ids = [], ?Closure $make = null): object
     return $fake;
 }
 
+/** @param  array<model-property<MailAccount>, mixed>  $attributes */
 function connectGmail(array $attributes = []): MailAccount
 {
     return MailAccount::create($attributes + ['provider' => 'gmail', 'email' => 'marko@example.test', 'refresh_token' => 'rt']);
@@ -239,6 +242,7 @@ it('records a refused Google grant and stops checking', function () {
     {
         public int $calls = 0;
 
+        #[Override]
         public function search(MailAccount $account, MailSearch $search, int $max): array
         {
             $this->calls++;
@@ -332,6 +336,7 @@ it('reports a refused mailbox when checking now', function () {
     activeJob();
     app()->instance(GmailClient::class, new class extends GmailClient
     {
+        #[Override]
         public function search(MailAccount $account, MailSearch $search, int $max): array
         {
             throw new MailAuthFailed('invalid_grant');
@@ -359,6 +364,7 @@ it('links a new message by the sender\'s domain', function () {
     $synmatch = activeJob('Synmatch AI (recruiter for an unnamed client)');
     fakeGmail(['m1', 'm2', 'm3'], fn (string $id) => new FoundMessage($id, null, 'Ana', match ($id) {
         'm1' => 'ana@synmatch.ai', 'm2' => 'ana@mail.synmatch.app', 'm3' => 'ana@gmail.com',
+        default => throw new UnexpectedValueException("No sender for {$id}"),
     }, 'Your application', 'Hi Marko', CarbonImmutable::parse('2026-12-20 10:00')));
 
     runMailSync();

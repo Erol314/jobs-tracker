@@ -30,21 +30,21 @@ function askForJson(): array
 }
 
 it('logs why an answer ended early, with the tokens it used', function () {
-    Log::spy();
+    $log = Log::spy();
     apiAnswers('max_tokens', '{"fit": 8');
 
     expect(askForJson())->toBe(['stop_reason' => 'max_tokens', 'data' => null]);
 
-    Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $line, array $context) => $context === [
+    $log->shouldHaveReceived('warning')->once()->withArgs(fn (string $line, array $context) => $context === [
         'model' => 'claude-haiku-5-5', 'stop_reason' => 'max_tokens', 'tokens' => 16000, 'most' => 16000,
     ]);
 });
 
 it('logs nothing for a whole answer', function () {
-    Log::spy();
+    $log = Log::spy();
     apiAnswers('end_turn', '{"fit": 80}');
 
     expect(askForJson())->toBe(['stop_reason' => 'end_turn', 'data' => ['fit' => 80]]);
 
-    Log::shouldNotHaveReceived('warning');
+    $log->shouldNotHaveReceived('warning');
 });

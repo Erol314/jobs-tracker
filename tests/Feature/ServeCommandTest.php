@@ -12,7 +12,7 @@ it('resolves artisan serve to the app ServeCommand override', function () {
 });
 
 it('splices raised upload limits before -S when PHP defaults are too low', function () {
-    $command = app(Kernel::class)->all()['serve'];
+    $command = expect(app(Kernel::class)->all()['serve'])->toBeInstanceOf(ServeCommand::class)->value;
     $input = new ArrayInput([], $command->getDefinition());
     $command->setInput($input);
 

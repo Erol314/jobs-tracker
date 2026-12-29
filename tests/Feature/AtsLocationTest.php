@@ -7,7 +7,8 @@ it('reads remote, regions and US states', function (string $in, string $workplac
     $r = AtsLocation::parse($in);
 
     expect($r['workplace'])->toBe($workplace)
-        ->and(array_values(array_filter(array_column($r['places'], 'country'))))->toBe($countries)
+        ->and(array_values(array_filter(array_column($r['places'], 'country'), fn ($c) => $c !== null)))
+        ->toBe($countries)
         ->and($r['regions'])->toBe($regions);
 })->with([
     ['Remote', 'remote', [], []],

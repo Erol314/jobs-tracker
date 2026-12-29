@@ -31,6 +31,18 @@ beforeEach(function () {
     $this->actingAs(User::factory()->create());
 });
 
+/**
+ * The argument after $flag in a command line, or null when the flag is missing.
+ *
+ * @param  array<array-key, string>  $command
+ */
+function argAfter(array $command, string $flag): ?string
+{
+    $i = array_search($flag, $command, true);
+
+    return is_int($i) ? ($command[$i + 1] ?? null) : null;
+}
+
 it('starts Claude Code on a job added by hand', function () {
     Queue::fake();
 
@@ -95,10 +107,10 @@ it('runs Claude Code headless with only the jobs-tracker tools, for only the ask
         return $c[0] === $bin
             && str_contains($p->input, "assessment_ids [{$a->id}]")
             && in_array('--strict-mcp-config', $c, true)
-            && $c[array_search('--tools', $c) + 1] === ''
-            && $c[array_search('--allowedTools', $c) + 1] === 'mcp__jobs-tracker'
-            && $c[array_search('--model', $c) + 1] === 'claude-opus-5-5'
-            && str_contains($c[array_search('--mcp-config', $c) + 1], 'mcp:start');
+            && argAfter($c, '--tools') === ''
+            && argAfter($c, '--allowedTools') === 'mcp__jobs-tracker'
+            && argAfter($c, '--model') === 'claude-opus-5-5'
+            && str_contains(argAfter($c, '--mcp-config') ?? '', 'mcp:start');
     });
 });
 
@@ -147,7 +159,7 @@ it('skips a run whose jobs an earlier run already checked', function () {
 });
 
 it('lists only the asked waiting jobs to Claude Code', function () {
-    $a = Assessments::queue(JobPosting::create(['description' => 'first job']));
+    Assessments::queue(JobPosting::create(['description' => 'first job']));
     $b = Assessments::queue(JobPosting::create(['description' => 'second job']));
 
     JobsTrackerServer::tool(ListWaitingJobs::class, ['assessment_ids' => [$b->id]])

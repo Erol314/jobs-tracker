@@ -41,8 +41,7 @@ it('maps an Ashby posting', function () {
 
     $p = (new Ashby)->fetch(['php'])[0];
 
-    expect($p)->toBeInstanceOf(FoundPosting::class)
-        ->and($p->externalId)->toBe('a1')
+    expect($p->externalId)->toBe('a1')
         ->and($p->url)->toBe('https://jobs.ashbyhq.com/Acme/a1')
         ->and($p->company)->toBe('Acme Labs')
         ->and($p->location)->toBe('Remote - European Union; Spain')

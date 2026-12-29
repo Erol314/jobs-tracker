@@ -5,7 +5,7 @@ use Database\Seeders\DemoSeeder;
 use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
-    $this->demoFile = tempnam(sys_get_temp_dir(), 'demo-db-');
+    $this->demoFile = tempFile('demo-db-');
     config(['database.connections.demo.database' => $this->demoFile]);
 });
 

@@ -17,7 +17,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 function jobWith(?string $eligibility, ?int $score, array $attrs = []): JobPosting
 {
     $job = JobPosting::create(['description' => 'x', 'title' => "job {$eligibility} {$score}"] + $attrs);
-    if ($eligibility) {
+    if ($eligibility !== null) {
         $job->assessments()->create([
             'model' => 'claude-haiku-5-5', 'status' => 'done', 'eligibility' => $eligibility, 'fit_score' => $score,
             'data' => ['eligibility' => ['verdict' => $eligibility, 'reason' => 'because', 'quote' => 'q'], 'remote_policy' => ['type' => 'remote_regions', 'allowed_regions' => []]],
