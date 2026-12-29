@@ -11,6 +11,7 @@ import InputError from '@/components/InputError.vue';
 import KeywordInput from '@/components/KeywordInput.vue';
 import type { KeywordOption } from '@/components/KeywordInput.vue';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useUnsavedChangesGuard } from '@/composables/useUnsavedChangesGuard';
@@ -106,7 +107,16 @@ const routeLabels: Record<string, string> = {
         'Contractor / B2B through my own company or sole-trader registration',
     eor: 'Through an employer-of-record (Deel, Remote.com...)',
 };
-const workModes = ['remote', 'hybrid', 'onsite'];
+const workModes: Record<string, string> = {
+    remote: 'Remote',
+    hybrid: 'Hybrid',
+    onsite: 'On-site',
+};
+// Work modes are a list; each checkbox adds or removes its own.
+const toggleMode = (mode: string, on: boolean | 'indeterminate') => {
+    const rest = form.work_modes.filter((m) => m !== mode);
+    form.work_modes = on === true ? [...rest, mode] : rest;
+};
 
 const joined = (list: string[]) => (list ?? []).join(', ');
 const p = props.profile;
@@ -440,16 +450,20 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                         <InputError :message="err('relocation_countries.0')" />
                     </div>
                     <label class="flex items-center gap-2 text-sm">
-                        <input
-                            v-model="form.has_eu_work_authorization"
-                            type="checkbox"
+                        <Checkbox
+                            :model-value="form.has_eu_work_authorization"
+                            @update:model-value="
+                                form.has_eu_work_authorization = $event === true
+                            "
                         />
                         I am authorized to work in the EU
                     </label>
                     <label class="flex items-center gap-2 text-sm">
-                        <input
-                            v-model="form.needs_visa_sponsorship"
-                            type="checkbox"
+                        <Checkbox
+                            :model-value="form.needs_visa_sponsorship"
+                            @update:model-value="
+                                form.needs_visa_sponsorship = $event === true
+                            "
                         />
                         I need visa sponsorship to work on-site abroad
                     </label>
@@ -469,7 +483,12 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                             <label
                                 class="flex flex-1 items-center gap-2 text-sm"
                             >
-                                <input v-model="row.enabled" type="checkbox" />
+                                <Checkbox
+                                    :model-value="row.enabled"
+                                    @update:model-value="
+                                        row.enabled = $event === true
+                                    "
+                                />
                                 {{ routeLabels[row.route] ?? row.route }}
                             </label>
                             <Input
@@ -501,16 +520,19 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                             <Label>Work modes you want</Label>
                             <div class="flex gap-4">
                                 <label
-                                    v-for="mode in workModes"
+                                    v-for="(name, mode) in workModes"
                                     :key="mode"
                                     class="flex items-center gap-2 text-sm"
                                 >
-                                    <input
-                                        v-model="form.work_modes"
-                                        type="checkbox"
-                                        :value="mode"
+                                    <Checkbox
+                                        :model-value="
+                                            form.work_modes.includes(mode)
+                                        "
+                                        @update:model-value="
+                                            toggleMode(mode, $event)
+                                        "
                                     />
-                                    {{ mode }}
+                                    {{ name }}
                                 </label>
                             </div>
                             <InputError :message="err('work_modes.0')" />
