@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { router, usePage, usePoll } from '@inertiajs/vue3';
+import { Link, router, usePage, usePoll } from '@inertiajs/vue3';
 import { Pause, Play } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { usd } from '@/lib/usd';
+import { usage } from '@/routes';
 import { update } from '@/routes/ai-use';
 
 /** What Claude cost today and this month, and the switch that stops all of it. */
@@ -47,8 +48,16 @@ const hint = computed(() =>
             :class="paused ? 'border-warning/50 bg-warning-soft' : 'bg-sidebar'"
             aria-label="Claude spend"
         >
-            <p class="font-medium text-sidebar-foreground">
-                {{ paused ? 'AI use is paused' : 'Claude spend' }}
+            <p class="flex items-baseline justify-between gap-2">
+                <span class="font-medium text-sidebar-foreground">
+                    {{ paused ? 'AI use is paused' : 'Claude spend' }}
+                </span>
+                <Link
+                    :href="usage()"
+                    class="text-muted-foreground underline-offset-2 hover:text-sidebar-foreground hover:underline"
+                    data-test="ai-meter-details"
+                    >Details</Link
+                >
             </p>
             <dl
                 class="mt-2 grid grid-cols-[1fr_auto] gap-x-2 gap-y-1 text-muted-foreground"

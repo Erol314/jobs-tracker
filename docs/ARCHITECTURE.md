@@ -495,6 +495,10 @@ says what the call is for with an [`AiTask`](../app/Usage/AiTask.php). A Claude 
 writes one row for each, splitting its tokens and cost evenly (`shared_by`), so sums per action and per board need no
 other table. A check is a `recheck` when the job already had a finished verdict; a retry after a failed check is not. Checks the owner runs from their own Claude Code session through the MCP tools are not in it:
 those tokens never reach the app.
+The Usage page ([`UsageController`](../app/Http/Controllers/UsageController.php),
+[`UsageReport`](../app/Usage/UsageReport.php)) sums it for a period: per day and action (the chart), per action, per
+model and per board. A row of a shared run counts as `1/shared_by` call. The board table also counts the jobs checked
+there whose latest verdict is eligible, for the cost of each eligible job.
 
 `job_search` is the full-text index for board search: an SQLite FTS5 table (trigram tokenizer, so any part of a word,
 without regard to case or accents) with one row per job, its rowid the job's id, holding the title, company name,
