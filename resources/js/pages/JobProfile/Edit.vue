@@ -454,26 +454,35 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                     </label>
                 </section>
 
-                <section class="grid gap-3">
+                <section class="grid gap-2">
                     <Label>How companies can hire me</Label>
-                    <div
-                        v-for="(row, i) in form.routeRows"
-                        :key="row.route"
-                        class="grid gap-2 rounded-md border bg-card p-3"
+                    <ul
+                        class="divide-y rounded-md border bg-card"
+                        data-test="hiring-routes"
                     >
-                        <label class="flex items-center gap-2 text-sm">
-                            <input v-model="row.enabled" type="checkbox" />
-                            {{ routeLabels[row.route] ?? row.route }}
-                        </label>
-                        <Input
-                            v-if="row.enabled"
-                            v-model="row.notes"
-                            placeholder="Notes (e.g. own company registered, freelancer tax status)"
-                        />
-                        <InputError
-                            :message="err(`hiring_routes.${i}.route`)"
-                        />
-                    </div>
+                        <li
+                            v-for="(row, i) in form.routeRows"
+                            :key="row.route"
+                            class="flex flex-col gap-2 px-3 py-2 sm:min-h-12 sm:flex-row sm:items-center"
+                        >
+                            <label
+                                class="flex flex-1 items-center gap-2 text-sm"
+                            >
+                                <input v-model="row.enabled" type="checkbox" />
+                                {{ routeLabels[row.route] ?? row.route }}
+                            </label>
+                            <Input
+                                v-if="row.enabled"
+                                v-model="row.notes"
+                                class="h-8 sm:w-60"
+                                :aria-label="`Notes: ${routeLabels[row.route] ?? row.route}`"
+                                placeholder="Notes (e.g. own company)"
+                            />
+                            <InputError
+                                :message="err(`hiring_routes.${i}.route`)"
+                            />
+                        </li>
+                    </ul>
                 </section>
 
                 <section class="grid gap-4 rounded-lg border bg-card p-4">
