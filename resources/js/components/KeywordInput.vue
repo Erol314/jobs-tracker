@@ -17,6 +17,8 @@ const props = defineProps<{
     id?: string;
     options?: KeywordOption[];
     placeholder?: string;
+    /** Only the options can be picked (country codes): typing searches their notes too, chips show the note. */
+    closed?: boolean;
 }>();
 
 // The form keeps keywords as one comma-separated string; this edits it as chips.
@@ -29,6 +31,10 @@ const chips = computed(() =>
         .filter(Boolean),
 );
 const chosen = computed(() => new Set(chips.value.map((k) => k.toLowerCase())));
+const byKeyword = computed(
+    () =>
+        new Map((props.options ?? []).map((o) => [o.keyword.toLowerCase(), o])),
+);
 
 const query = ref('');
 const open = ref(false);
@@ -40,12 +46,12 @@ const items = computed<Item[]>(() => {
     const q = query.value.trim().toLowerCase();
     // A keyword matches when it, or one of its words, starts with what was typed: "li" finds Livewire and Linux,
     // not "Application security".
-    const matches = (o: KeywordOption) => {
-        const k = o.keyword.toLowerCase();
-        return (
-            k.startsWith(q) || k.split(/[\s./-]+/).some((w) => w.startsWith(q))
-        );
-    };
+    const starts = (text: string) =>
+        text.startsWith(q) ||
+        text.split(/[\s./-]+/).some((w) => w.startsWith(q));
+    const matches = (o: KeywordOption) =>
+        starts(o.keyword.toLowerCase()) ||
+        (!!props.closed && starts((o.note ?? '').toLowerCase()));
     const options = (props.options ?? []).filter(
         (o) =>
             !chosen.value.has(o.keyword.toLowerCase()) &&
@@ -56,7 +62,7 @@ const items = computed<Item[]>(() => {
         options.some((o) => o.keyword.toLowerCase() === q);
 
     // The typed text itself comes last, so Enter picks the best suggestion; alone, it is the only choice.
-    return q !== '' && !exact
+    return q !== '' && !exact && !props.closed
         ? [
               ...options,
               {
@@ -72,9 +78,16 @@ const items = computed<Item[]>(() => {
 // One model update for all: the model only changes once the parent re-renders, so adding one at a time would
 // start each from the same old chips and keep only the last.
 const add = (...keywords: string[]) => {
+    let list = keywords.map((k) => k.trim().replace(/,/g, ' '));
+    if (props.closed) {
+        list = list
+            .map((k) => byKeyword.value.get(k.toLowerCase())?.keyword ?? '')
+            .filter(Boolean);
+        // No known code: keep what was typed, so it can be corrected.
+        if (!list.length) return;
+    }
     const next = [...chips.value];
-    for (const keyword of keywords) {
-        const k = keyword.trim().replace(/,/g, ' ');
+    for (const k of list) {
         if (k && !next.some((c) => c.toLowerCase() === k.toLowerCase())) {
             next.push(k);
         }
@@ -146,6 +159,11 @@ const groupStarts = (i: number) => {
                 class="inline-flex items-center gap-1 rounded-full bg-muted py-0.5 pr-1 pl-2.5 text-sm"
             >
                 {{ chip }}
+                <span
+                    v-if="closed && byKeyword.get(chip.toLowerCase())?.note"
+                    class="text-muted-foreground"
+                    >{{ byKeyword.get(chip.toLowerCase())?.note }}</span
+                >
                 <button
                     type="button"
                     class="rounded-full p-0.5 text-muted-foreground hover:bg-background hover:text-foreground"
