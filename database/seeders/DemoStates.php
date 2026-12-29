@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Enums\AiAction;
 use App\Enums\AssessmentMode;
 use App\Enums\AssessmentStatus;
 use App\Enums\MailStatus;
 use App\Enums\ReplyCategory;
 use App\Enums\SkipReason;
 use App\Mail\ReplyClassification;
+use App\Models\AiCall;
 use App\Models\AppSetting;
 use App\Models\Company;
 use App\Models\CvVersion;
@@ -52,6 +54,7 @@ final class DemoStates
         'cover-letter' => 'a cover letter Claude wrote for the job in To apply',
         'cv-read-error' => 'API mode, and a newer active CV that Claude could not read',
         'skipped-jobs' => 'twelve more auto-skipped jobs, at least one for each common skip reason',
+        'ai-spend' => 'Claude calls today and earlier this month, so the side panel shows a spend',
     ];
 
     public static function apply(string $name): void
@@ -67,6 +70,7 @@ final class DemoStates
             'cover-letter' => self::coverLetter(),
             'cv-read-error' => self::cvReadError(),
             'skipped-jobs' => self::skippedJobs(),
+            'ai-spend' => self::aiSpend(),
             default => throw new InvalidArgumentException(
                 "Unknown demo state \"{$name}\". Known: ".implode(', ', array_keys(self::STATES)),
             ),
@@ -112,6 +116,20 @@ final class DemoStates
                     'company_fact' => null,
                 ],
             ]);
+        }
+    }
+
+    private static function aiSpend(): void
+    {
+        $calls = [
+            [AiAction::Check, 'claude-haiku-5-5', 0.18, 0], [AiAction::Recheck, 'claude-opus-5-5', 0.24, 0],
+            [AiAction::CoverLetter, 'claude-sonnet-5-5', 0.05, 0], [AiAction::Check, 'claude-haiku-5-5', 2.31, 3],
+        ];
+        foreach ($calls as [$action, $model, $cost, $daysAgo]) {
+            // Earlier calls stay within this month, so "This month" counts them.
+            $at = now()->subDays(min($daysAgo, now()->day - 1))->setTime(9, 0);
+            AiCall::create(['action' => $action, 'via' => 'api', 'model' => $model, 'cost_usd' => $cost,
+                'input_tokens' => 3000, 'output_tokens' => 800, 'created_at' => $at]);
         }
     }
 

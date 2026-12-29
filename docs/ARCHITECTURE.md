@@ -260,6 +260,9 @@ session stops too. What the owner asks for meanwhile (a new job, a re-check, a l
 as usual but not started. Resuming sends all held work out again: queued API work, the Claude Code runs that were
 asked for (each with its own model, `job_assessments.run_model`), and CVs left unread or without keywords. A job
 that finds its row already done does nothing, so work queued twice is paid for once.
+The switch and the spend sit in the side panel ([`AiMeter`](../resources/js/components/AiMeter.vue), shared prop
+`ai` from [`AiSpend`](../app/Usage/AiSpend.php): paused, and today's and this month's cost summed from `ai_calls`);
+it asks for that prop again every 30 seconds, so background work shows up while the page stands still.
 
 ## 4. Replies from Gmail
 

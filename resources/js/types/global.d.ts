@@ -21,6 +21,7 @@ declare module '@inertiajs/core' {
             auth: Auth;
             sidebarOpen: boolean;
             repliesNeedingYou: number;
+            ai: { paused: boolean; today: number; month: number } | null;
             [key: string]: unknown;
         };
         flashDataType: {

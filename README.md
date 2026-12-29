@@ -61,6 +61,9 @@ How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](d
   writes from the posting, your CV and the requirements the check found, and may only claim what your CV shows:
   each claim comes with the CV line behind it, and requirements your CV lacks are listed instead of glossed over.
   Paste a letter of your own in the job profile and new letters follow its voice. Edit, copy or download the result.
+- **Shows what Claude costs, and stops it on request.** The side panel shows the estimated spend today and this
+  month, counted from every call. One button pauses all AI use, including a Claude Code run already going; what you
+  ask for meanwhile waits and starts when you resume.
 
 ## Two ways to run the assessments
 
