@@ -41,7 +41,7 @@ class AssessJobPosting implements ShouldQueue
     {
         $assessment = JobAssessment::with('jobPosting.company')->find($this->assessmentId);
         // Already done by an earlier copy of this job (resuming queues held checks again): never pay twice.
-        if ($assessment === null || $assessment->status !== AssessmentStatus::Queued) {
+        if ($assessment === null || $assessment->status !== AssessmentStatus::Queued || $assessment->in_batch) {
             return;
         }
         if (AiUse::paused()) {
@@ -50,13 +50,9 @@ class AssessJobPosting implements ShouldQueue
         $settings = AppSetting::current();
         $profile = Profile::current();
 
-        if (blank($settings->claude_api_key)) {
-            $this->markFailed($assessment, 'Add your Claude API key in Settings → Claude.');
-
-            return;
-        }
-        if (! $profile->isComplete()) {
-            $this->markFailed($assessment, 'Complete your job profile (country of residence and CV) first.');
+        $blocked = self::blocker($settings, $profile);
+        if ($blocked !== null) {
+            self::markFailed($assessment, $blocked);
 
             return;
         }
@@ -67,31 +63,56 @@ class AssessJobPosting implements ShouldQueue
             return;
         }
 
-        $job = $assessment->jobPosting;
-        $facts = $job->company?->hiringFacts()->where('country', $profile->residence_country)->latest('learned_at')->get() ?? collect();
-        $prompts = new PromptBuilder;
-        $effort = $assessment->model === $settings->default_model ? 'low' : 'medium';
-
+        $ask = self::prompts($assessment, $settings, $profile);
         $assessment->update(['called_at' => now(), 'error' => null, 'profile_hash' => $profile->verdictHash()]);
         try {
-            $result = $gateway->structured(
-                $settings->claude_api_key, $assessment->model, $effort,
-                $prompts->system($profile), $prompts->user($job, $facts), AssessmentSchema::schema(),
-                AiTask::check($assessment),
-            );
+            $result = $gateway->structured((string) $settings->claude_api_key, $assessment->model, $ask['effort'],
+                $ask['system'], $ask['user'], AssessmentSchema::schema(), AiTask::check($assessment));
         } catch (AiPaused) {
             $assessment->update(['called_at' => null]); // paused just before the call: not counted for today
 
             return;
         } catch (AnthropicException $e) {
-            $this->markFailed($assessment, ClaudeError::explain($e));
+            self::markFailed($assessment, ClaudeError::explain($e));
 
             return;
         }
+        self::recordAnswer($assessment, $result);
+    }
 
+    /** Why no check can be sent now, or null. */
+    public static function blocker(AppSetting $settings, Profile $profile): ?string
+    {
+        if (blank($settings->claude_api_key)) {
+            return 'Add your Claude API key in Settings → Claude.';
+        }
+
+        return $profile->isComplete() ? null : 'Complete your job profile (country of residence and CV) first.';
+    }
+
+    /**
+     * What to ask Claude about this job, for a call now or a request in a batch.
+     *
+     * @return array{system: string, user: string, effort: 'low'|'medium'}
+     */
+    public static function prompts(JobAssessment $assessment, AppSetting $settings, Profile $profile): array
+    {
+        $job = $assessment->jobPosting;
+        $facts = $job->company?->hiringFacts()->where('country', $profile->residence_country)->latest('learned_at')
+            ->get() ?? collect();
+        $prompts = new PromptBuilder;
+
+        return ['system' => $prompts->system($profile), 'user' => $prompts->user($job, $facts),
+            'effort' => $assessment->model === $settings->default_model ? 'low' : 'medium'];
+    }
+
+    /** @param  array{stop_reason: string, data: array<mixed>|null}  $result */
+    public static function recordAnswer(JobAssessment $assessment, array $result): void
+    {
         $recorder = app(AssessmentRecorder::class);
         if ($result['stop_reason'] === 'refusal' || ! is_array($result['data'])) {
-            $recorder->recordNoVerdict($assessment, $result['stop_reason'] === 'refusal' ? 'Claude declined to assess this posting' : 'Claude returned no assessment');
+            $recorder->recordNoVerdict($assessment, $result['stop_reason'] === 'refusal'
+                ? 'Claude declined to assess this posting' : 'Claude returned no assessment');
 
             return;
         }
@@ -104,11 +125,11 @@ class AssessJobPosting implements ShouldQueue
     {
         $assessment = JobAssessment::find($this->assessmentId);
         if ($assessment !== null && $assessment->status === AssessmentStatus::Queued) {
-            $this->markFailed($assessment, 'The check stopped unexpectedly: '.ClaudeError::explain($e));
+            self::markFailed($assessment, 'The check stopped unexpectedly: '.ClaudeError::explain($e));
         }
     }
 
-    private function markFailed(JobAssessment $assessment, string $message): void
+    public static function markFailed(JobAssessment $assessment, string $message): void
     {
         $assessment->update(['status' => AssessmentStatus::Failed, 'error' => $message]);
     }

@@ -27,3 +27,6 @@ Schedule::call(fn () => AiBudget::liftEnded())->everyFiveMinutes()->name('ai-bud
 
 // Anthropic's prices, read once a day; asked every hour so a computer asleep at the time catches up.
 Schedule::command('ai:prices')->hourly()->withoutOverlapping();
+
+// Batch API checks: answers of ended batches, then the held checks out in one batch.
+Schedule::command('ai:batches')->everyFiveMinutes()->withoutOverlapping();

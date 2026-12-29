@@ -114,6 +114,15 @@ it('blocks enough companies for the search box in the blocked-companies state, t
         ->toBe(['Adatum Talent Partners', 'Woodgrove Bank']);
 });
 
+it('holds one check and sends one in a batch for the batch-checks state', function () {
+    $this->artisan('demo:state', ['names' => ['batch-checks']])->assertSuccessful();
+
+    $checks = $this->demo->table('job_assessments')->where('in_batch', true);
+    expect($this->demo->table('app_settings')->value('batch_checks'))->toBe(1)
+        ->and((clone $checks)->whereNull('batch_id')->count())->toBe(1)
+        ->and((clone $checks)->where('batch_id', 'msgbatch_demo')->count())->toBe(1);
+});
+
 it('pauses AI use for the daily budget in the ai-budget state, with an own price and an unpriced call', function () {
     $this->artisan('demo:state', ['names' => ['ai-budget']])->assertSuccessful();
 

@@ -83,7 +83,9 @@ final class AiUse
     /** A task may still be on the queue too; the jobs skip a row that is already done, so none is paid for twice. */
     private static function startApiWork(): int
     {
-        $checks = JobAssessment::where('status', AssessmentStatus::Queued)->oldest('id')->get(['id']);
+        // Checks held for a batch go out with the next one (BatchChecks::send).
+        $checks = JobAssessment::where('status', AssessmentStatus::Queued)->where('in_batch', false)->oldest('id')
+            ->get(['id']);
         foreach ($checks as $check) {
             AssessJobPosting::dispatch($check->id);
         }

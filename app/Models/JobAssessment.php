@@ -66,6 +66,7 @@ class JobAssessment extends Model
             'eligibility' => Eligibility::class,
             'data' => 'array',
             'called_at' => 'datetime',
+            'in_batch' => 'boolean',
             'run_requested_at' => 'datetime',
         ];
     }

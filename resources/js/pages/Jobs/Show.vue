@@ -125,6 +125,7 @@ const props = defineProps<{
         model: string;
         status: string;
         error: string | null;
+        in_batch: boolean;
         created_at: string;
         running: boolean;
     }[];
@@ -217,9 +218,12 @@ const runCheck = (model: 'default' | 'recheck') =>
 const checkJobNow = () =>
     router.post(checkNow(props.job.id).url, {}, { preserveScroll: true });
 
-// Reload every 3 s while a check is under way, so its result shows up on its own.
+// Reload every 3 s while a check is under way, so its result shows up on its own. Not for a check in a batch:
+// its answer takes up to a day.
 const checking = computed(
-    () => latest.value?.status === 'queued' || !!latest.value?.running,
+    () =>
+        (latest.value?.status === 'queued' && !latest.value.in_batch) ||
+        !!latest.value?.running,
 );
 const poll = usePoll(3000, {}, { autoStart: false, keepAlive: false });
 watch(checking, (on) => (on ? poll.start() : poll.stop()), {
@@ -425,7 +429,17 @@ const field =
             </div>
 
             <p
-                v-if="latest?.status === 'queued'"
+                v-if="latest?.status === 'queued' && latest.in_batch"
+                class="mt-2 text-sm text-muted-foreground"
+                data-test="check-in-batch"
+            >
+                {{
+                    latest.error ??
+                    'Waiting for the next batch: cheaper, back within 24 hours.'
+                }}
+            </p>
+            <p
+                v-else-if="latest?.status === 'queued'"
                 class="mt-2 text-sm text-muted-foreground"
             >
                 Assessing… {{ latest.error ?? '' }}

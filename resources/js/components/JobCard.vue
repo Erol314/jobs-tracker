@@ -23,6 +23,8 @@ export type JobCardData = {
     fit_score: number | null;
     remote_policy_type: string | null;
     assessment_status: string | null;
+    /** Queued for a Batch API batch: back within 24 hours. */
+    assessment_in_batch?: boolean;
     days_in_stage: number;
     step?: string | null;
     closed_reason?: string | null;
@@ -114,6 +116,16 @@ const post = (route: { url: string; method: 'post' }) =>
                 v-if="card.assessment_status === 'failed'"
                 variant="destructive"
                 >check failed</Badge
+            >
+            <Badge
+                v-else-if="
+                    card.assessment_status === 'queued' &&
+                    card.assessment_in_batch
+                "
+                variant="secondary"
+                title="Checked in a batch: cheaper, back within 24 hours"
+                data-test="in-batch"
+                >in a batch</Badge
             >
             <Badge
                 v-else-if="card.assessment_status === 'queued'"
