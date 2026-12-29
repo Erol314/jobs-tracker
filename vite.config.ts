@@ -114,6 +114,7 @@ export default defineConfig({
         ignorePatterns: [
             '.github/**',
             'composer.json',
+            'database/data/**', // a verbatim copy of Anthropic's price page
             'resources/data/**',
             'resources/js/components/ui/*',
             'resources/views/mail/*',

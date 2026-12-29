@@ -42,6 +42,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('settings/ai-spend', [AiSpendSettingsController::class, 'edit'])->name('ai-spend-settings.edit');
     Route::put('settings/ai-spend', [AiSpendSettingsController::class, 'update'])->name('ai-spend-settings.update');
+    Route::put('settings/ai-spend/prices', [AiSpendSettingsController::class, 'updatePrices'])
+        ->name('ai-spend-settings.update-prices');
+    Route::post('settings/ai-spend/check-prices', [AiSpendSettingsController::class, 'checkPrices'])
+        ->name('ai-spend-settings.check-prices');
 
     Route::get('settings/automation', [AutomationSettingsController::class, 'edit'])
         ->name('automation-settings.edit');

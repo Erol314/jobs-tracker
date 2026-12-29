@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Assessment\Verdict\Verdict;
+use App\Usage\AnthropicPrices;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Process\FakeProcessResult;
@@ -52,4 +53,16 @@ function logWarnings(): ArrayObject
 function readVerdict(array $answer): Verdict
 {
     return Verdict::fromAnswer($answer, 'test');
+}
+
+/** The saved copy of Anthropic's price page. */
+function pricePage(): string
+{
+    return (string) file_get_contents(database_path('data/anthropic-pricing.md'));
+}
+
+/** Anthropic's prices from the saved copy of its price page, as the daily check would store them. */
+function anthropicPrices(): void
+{
+    AnthropicPrices::read(pricePage());
 }

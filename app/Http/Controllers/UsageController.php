@@ -23,6 +23,7 @@ class UsageController extends Controller
             'period' => $period,
             ...UsageReport::for($period)->toArray(),
             'claudeCode' => AppSetting::current()->assessment_mode === AssessmentMode::ClaudeCode,
+            'pricesCheckedAt' => AppSetting::current()->prices_checked_at?->toIso8601String(),
         ]);
     }
 }

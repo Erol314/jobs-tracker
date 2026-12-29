@@ -24,3 +24,6 @@ Schedule::command('mail:sync')->hourly()->withoutOverlapping();
 
 // A pause for today's budget lifts on the next day: checked often, so a computer asleep at midnight still catches up.
 Schedule::call(fn () => AiBudget::liftEnded())->everyFiveMinutes()->name('ai-budget');
+
+// Anthropic's prices, read once a day; asked every hour so a computer asleep at the time catches up.
+Schedule::command('ai:prices')->hourly()->withoutOverlapping();

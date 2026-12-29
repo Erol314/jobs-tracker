@@ -11,17 +11,16 @@ namespace App\Usage;
  */
 final readonly class Price
 {
-    /** Writing to the prompt cache for five minutes, the app's only cache, costs this share of the input price. */
-    private const CACHE_WRITE = 1.25;
-
-    /** A prompt longer than this (cached parts included) pays $longPrompt, for a model that has one. */
-    public const LONG_PROMPT = 100_000;
-
-    /** @param  float  $cacheRead  reading from the prompt cache: its share of the input price differs per model */
+    /**
+     * @param  float  $cacheWrite  writing to the five-minute prompt cache, the app's only cache
+     * @param  int|null  $longPromptFrom  a prompt longer than this (cached parts included) pays $longPrompt
+     */
     public function __construct(
         public float $input,
         public float $output,
+        public float $cacheWrite,
         public float $cacheRead,
+        public ?int $longPromptFrom = null,
         public ?self $longPrompt = null,
     ) {}
 
@@ -29,11 +28,11 @@ final readonly class Price
     public function cost(array $tokens): float
     {
         $prompt = $tokens['input'] + $tokens['cache_write'] + $tokens['cache_read'];
-        if ($this->longPrompt !== null && $prompt > self::LONG_PROMPT) {
+        if ($this->longPrompt !== null && $this->longPromptFrom !== null && $prompt > $this->longPromptFrom) {
             return $this->longPrompt->cost($tokens);
         }
 
-        return ($tokens['input'] * $this->input + $tokens['cache_write'] * $this->input * self::CACHE_WRITE
+        return ($tokens['input'] * $this->input + $tokens['cache_write'] * $this->cacheWrite
             + $tokens['cache_read'] * $this->cacheRead + $tokens['output'] * $this->output) / 1_000_000;
     }
 }

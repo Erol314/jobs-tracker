@@ -22,6 +22,7 @@ use App\Models\JobAssessment;
 use App\Models\JobBoard;
 use App\Models\JobPosting;
 use App\Models\MailMessage;
+use App\Models\ModelPrice;
 use App\Models\Profile;
 use App\Usage\AiBudget;
 use App\Usage\AiSpend;
@@ -61,7 +62,9 @@ final class DemoStates
         'skipped-jobs' => 'twelve more auto-skipped jobs, at least one for each common skip reason',
         'ai-spend' => 'twelve days of Claude calls, from three boards, for the side panel and the Usage page',
         'blocked-companies' => 'Woodgrove Bank and an agency blocked, with notes',
-        'ai-budget' => 'ai-spend with budgets set, today\'s spent: AI use paused for the daily budget',
+        'ai-budget' => 'ai-spend with budgets set, today\'s spent: AI use paused for the daily budget; '
+            .'an own price for Sonnet 5.5 (on top of the saved copy of Anthropic\'s prices), a call from a model '
+            .'with no price',
     ];
 
     public static function apply(string $name): void
@@ -168,10 +171,16 @@ final class DemoStates
 
     private static function aiBudget(): void
     {
-        self::aiSpend();
+        if (! AiCall::exists()) { // also on top of ai-spend: the before/after kit seeds that on both sides
+            self::aiSpend();
+        }
         // A daily budget a little under today's spend, a monthly one with room left.
         AppSetting::current()->update(['ai_budget_day' => floor(AiSpend::today() * 10) / 10, 'ai_budget_month' => 30]);
         AiBudget::enforce();
+        ModelPrice::where('model', 'claude-sonnet-5-5')->update(['own_input_usd' => 2.5, 'own_output_usd' => 12,
+            'own_cache_write_usd' => 3.125, 'own_cache_read_usd' => 0.12]);
+        AiCall::create(['action' => AiAction::Check, 'via' => 'api', 'model' => 'claude-newmodel-6-20270101',
+            'input_tokens' => 6000, 'output_tokens' => 900, 'stop_reason' => 'end_turn', 'created_at' => now()]);
     }
 
     private static function checks(): void

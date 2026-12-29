@@ -55,6 +55,7 @@ it('logs nothing for a whole answer', function () {
 });
 
 it('writes each call to the usage ledger, with its tokens and an estimated cost', function () {
+    anthropicPrices();
     apiAnswers('end_turn', '{"fit": 80}');
 
     askForJson();

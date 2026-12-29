@@ -112,8 +112,11 @@ it('blocks two companies for the blocked-companies state', function () {
         ->toBe(['Adatum Talent Partners', 'Woodgrove Bank']);
 });
 
-it('pauses AI use for the daily budget in the ai-budget state', function () {
+it('pauses AI use for the daily budget in the ai-budget state, with an own price and an unpriced call', function () {
     $this->artisan('demo:state', ['names' => ['ai-budget']])->assertSuccessful();
 
-    expect(DB::connection('demo')->table('app_settings')->value('ai_paused_reason'))->toBe('day_budget');
+    $demo = DB::connection('demo');
+    expect($demo->table('app_settings')->value('ai_paused_reason'))->toBe('day_budget')
+        ->and($demo->table('model_prices')->whereNotNull('own_input_usd')->count())->toBe(1)
+        ->and($demo->table('ai_calls')->whereNull('cost_usd')->count())->toBe(1);
 });

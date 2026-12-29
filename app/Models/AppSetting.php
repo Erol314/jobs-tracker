@@ -34,6 +34,7 @@ class AppSetting extends Model
             'ai_paused_reason' => PauseReason::class,
             'ai_budget_day' => 'float',
             'ai_budget_month' => 'float',
+            'prices_checked_at' => 'datetime',
         ];
     }
 
