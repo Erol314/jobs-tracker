@@ -1,5 +1,6 @@
 import type { ComputedRef, Ref } from 'vue';
 import { computed, onMounted, ref } from 'vue';
+import { activeThemeId, hasDark } from '@/themes/registry';
 import type { Appearance, ResolvedAppearance } from '@/types';
 
 export type { Appearance, ResolvedAppearance };
@@ -15,7 +16,9 @@ export function updateTheme(value: Appearance): void {
         return;
     }
 
-    if (value === 'system') {
+    if (!hasDark(activeThemeId())) {
+        document.documentElement.classList.remove('dark');
+    } else if (value === 'system') {
         const mediaQueryList = window.matchMedia(
             '(prefers-color-scheme: dark)',
         );
@@ -30,7 +33,7 @@ export function updateTheme(value: Appearance): void {
     }
 }
 
-const setCookie = (name: string, value: string, days = 365) => {
+export const setCookie = (name: string, value: string, days = 365) => {
     if (typeof document === 'undefined') {
         return;
     }

@@ -1,5 +1,9 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}"  @class(['dark' => ($appearance ?? 'system') == 'dark'])>
+<html
+    lang="{{ str_replace('_', '-', app()->getLocale()) }}"
+    data-theme="{{ $theme ?? 'default' }}"
+    @class(['dark' => ($themeHasDark ?? true) && ($appearance ?? 'system') == 'dark'])
+>
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,7 +13,8 @@
             (function() {
                 const appearance = '{{ $appearance ?? "system" }}';
 
-                if (appearance === 'system') {
+                {{-- A theme without a dark look stays light, see app/Support/Themes.php --}}
+                if (appearance === 'system' && @json($themeHasDark ?? true)) {
                     const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
 
                     if (prefersDark) {
@@ -37,6 +42,10 @@
         @fonts
 
         @vite(['resources/css/app.css', 'resources/js/app.ts', "resources/js/pages/{$page['component']}.vue"])
+        {{-- The picked theme's own stylesheet, only for those who use it; see resources/js/themes/README.md --}}
+        @if ($themeStylesheet ?? null)
+            <link rel="stylesheet" href="{{ Vite::asset($themeStylesheet) }}" data-theme-css>
+        @endif
         <x-inertia::head>
             <title>{{ config('app.name', 'Jobs Tracker') }}</title>
         </x-inertia::head>

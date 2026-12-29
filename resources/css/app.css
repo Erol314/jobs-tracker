@@ -6,6 +6,8 @@
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
+/* A theme styles itself in its own theme.css, so it adds nothing here; see resources/js/themes/README.md. */
+@source not '../js/themes';
 
 @custom-variant dark (&:is(.dark *));
 

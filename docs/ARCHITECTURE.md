@@ -547,6 +547,12 @@ Tables from the Laravel starter kit (users, passkeys, cache, queue) are left out
   ([`EmailCode`](../app/Auth/EmailCode.php)). Only a keyed hash is stored, tries are counted outside the session, and a
   stranger's address looks the same as the owner's.
 
+- **Themes are folders, not code paths.** A theme (Settings → Appearance) is a folder in `resources/js/themes` with
+  a `theme.json` and a `theme.css` that restyles the components through their colour variables and `data-slot`
+  attributes. Each `theme.css` is built as a file of its own and sent only to those who picked that theme
+  ([`Themes`](../app/Support/Themes.php) checks the `theme` cookie against the folders), so a theme costs the others
+  nothing, and no file outside the folder names a theme (`themes.test.ts`).
+
 ## Where things live
 
 ```
@@ -567,6 +573,7 @@ app/
 resources/js/
   pages/        Board, Jobs, Cv, JobProfile, Replies, Sources, settings
   components/   shared Vue components (shadcn-vue)
+  themes/       one folder per theme (theme.json + theme.css), see its README
 routes/
   web.php, settings.php   pages
   console.php             schedule (boards, mail, daily stage rules)

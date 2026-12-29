@@ -1,8 +1,14 @@
 <script setup lang="ts">
 import { Monitor, Moon, Sun } from '@lucide/vue';
+import { computed } from 'vue';
 import { useAppearance } from '@/composables/useAppearance';
+import { useTheme } from '@/composables/useTheme';
+import { hasDark } from '@/themes/registry';
 
 const { appearance, updateAppearance } = useAppearance();
+const { theme } = useTheme();
+/** A theme without a dark look is always light. */
+const lightOnly = computed(() => !hasDark(theme.value));
 
 const tabs = [
     { value: 'light', Icon: Sun, label: 'Light' },
@@ -15,7 +21,7 @@ const tabs = [
     <div
         class="inline-flex flex-wrap gap-1 rounded-lg border bg-card p-1"
         role="radiogroup"
-        aria-label="Theme"
+        aria-label="Light or dark"
     >
         <button
             v-for="{ value, Icon, label } in tabs"
@@ -23,12 +29,14 @@ const tabs = [
             type="button"
             role="radio"
             :aria-checked="appearance === value"
+            :disabled="lightOnly && value !== 'light'"
             :data-test="`theme-${value}`"
             :class="[
                 'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
                 appearance === value
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                'disabled:opacity-50',
             ]"
             @click="updateAppearance(value)"
         >
