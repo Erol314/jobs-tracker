@@ -3,12 +3,20 @@
 use App\Assessment\Verdict\Verdict;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Process\FakeProcessResult;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Process;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
     ->in('Feature');
+
+/** What a faked Claude Code run prints at the end: its JSON result line. */
+function claudeCodeResult(string $result = 'done', bool $isError = false): FakeProcessResult
+{
+    return Process::result(json_encode(['is_error' => $isError, 'result' => $result], JSON_THROW_ON_ERROR));
+}
 
 /** A new empty file in the temp folder, for a test that deletes it afterwards. */
 function tempFile(string $prefix): string

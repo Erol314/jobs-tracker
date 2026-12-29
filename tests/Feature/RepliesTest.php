@@ -240,7 +240,7 @@ it('sorts now through the API in API mode', function () {
 
 it('runs Claude Code with the replies prompt and says why a reply stayed unsorted', function () {
     fakeClaudeForReplies();
-    Process::fake(['*' => Process::result(json_encode(['is_error' => false, 'result' => 'done']))]);
+    Process::fake(['*' => claudeCodeResult()]);
     $message = MailMessage::factory()->create(['status' => MailStatus::Waiting, 'run_requested_at' => now()]);
 
     app()->call([new RunClaudeCodeReplies, 'handle']);
@@ -254,7 +254,7 @@ it('runs Claude Code with the replies prompt and says why a reply stayed unsorte
 
 it('keeps the reason Claude Code gave when it could not run', function () {
     fakeClaudeForReplies();
-    Process::fake(['*' => Process::result(json_encode(['is_error' => true, 'result' => 'Not logged in · Please run /login']))]);
+    Process::fake(['*' => claudeCodeResult('Not logged in · Please run /login', isError: true)]);
     $message = MailMessage::factory()->create(['status' => MailStatus::Waiting, 'run_requested_at' => now()]);
 
     app()->call([new RunClaudeCodeReplies, 'handle']);
