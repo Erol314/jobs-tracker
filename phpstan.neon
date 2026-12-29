@@ -32,6 +32,9 @@ parameters:
     checkMissingCallableSignature: true
     checkTooWideReturnTypesInProtectedAndPublicMethods: true
     checkMissingOverrideMethodAttribute: true
+    reportAnyTypeWideningInVarTag: true
+    reportNonIntStringArrayKey: true
+    checkTooWideThrowTypesInProtectedAndPublicMethods: true
 
     # generalizeEnvReturnType stays off: it types env('X', 90) as int, but a variable set in .env comes back as the
     # string "120", so the (int) and (string) casts in config/ are needed. Larastan's stub (bool|string|default) is right.
