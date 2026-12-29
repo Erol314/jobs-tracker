@@ -177,7 +177,7 @@ it('gives Claude Code the rules, the CV and the waiting letters, and saves its l
 
 it('marks the letter failed when the Claude Code run saves none', function () {
     AppSetting::current()->update(['claude_cli_path' => PHP_BINARY]);
-    Process::fake(['*' => Process::result(json_encode(['is_error' => false, 'result' => 'done']))]);
+    Process::fake(['*' => claudeCodeResult()]);
     $letter = letterJob()->coverLetters()->create(['model' => 'claude-code', 'status' => 'waiting',
         'run_requested_at' => now()]);
 

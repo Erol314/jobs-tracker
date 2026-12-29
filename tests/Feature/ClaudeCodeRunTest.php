@@ -96,7 +96,7 @@ it('starts nothing in API mode, where the worker checks every job anyway', funct
 
 it('runs Claude Code headless with only the jobs-tracker tools, for only the asked jobs', function () {
     $bin = fakeClaudeBinary();
-    Process::fake(['*' => Process::result(json_encode(['is_error' => false, 'result' => 'done']))]);
+    Process::fake(['*' => claudeCodeResult()]);
     $a = Assessments::queue(JobPosting::create(['description' => 'Laravel role']));
 
     (new RunClaudeCodeCheck([$a->id], 'claude-opus-5-5'))->handle(app(ClaudeCodeCli::class));
@@ -116,7 +116,7 @@ it('runs Claude Code headless with only the jobs-tracker tools, for only the ask
 
 it('says on the job why a run left it unchecked', function () {
     fakeClaudeBinary();
-    Process::fake(['*' => Process::result(json_encode(['is_error' => true, 'result' => 'Not logged in · Please run /login']))]);
+    Process::fake(['*' => claudeCodeResult('Not logged in · Please run /login', isError: true)]);
     $a = Assessments::queue(JobPosting::create(['description' => 'Laravel role']));
     $a->update(['run_requested_at' => now()]);
 
@@ -202,7 +202,7 @@ it('marks a queued batch as started when its run begins', function () {
     Process::fake(function () use ($a, &$duringRun) {
         $duringRun = $a->fresh()->run_requested_at;
 
-        return Process::result(json_encode(['is_error' => false, 'result' => 'done']));
+        return claudeCodeResult();
     });
 
     (new RunClaudeCodeCheck([$a->id]))->handle(app(ClaudeCodeCli::class));
