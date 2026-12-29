@@ -58,6 +58,7 @@ final class DemoStates
         'cv-read-error' => 'API mode, and a newer active CV that Claude could not read',
         'skipped-jobs' => 'twelve more auto-skipped jobs, at least one for each common skip reason',
         'ai-spend' => 'twelve days of Claude calls, from three boards, for the side panel and the Usage page',
+        'blocked-companies' => 'Woodgrove Bank and an agency blocked, with notes',
     ];
 
     public static function apply(string $name): void
@@ -74,6 +75,7 @@ final class DemoStates
             'cv-read-error' => self::cvReadError(),
             'skipped-jobs' => self::skippedJobs(),
             'ai-spend' => self::aiSpend(),
+            'blocked-companies' => self::blockedCompanies(),
             default => throw new InvalidArgumentException(
                 "Unknown demo state \"{$name}\". Known: ".implode(', ', array_keys(self::STATES)),
             ),
@@ -254,6 +256,12 @@ final class DemoStates
             $cv->update(['read_error' => 'Your Claude API credits are used up. '
                 .'Add some in the Claude Console, then try again.']);
         }
+    }
+
+    private static function blockedCompanies(): void
+    {
+        Company::findOrCreateByName('Woodgrove Bank')->block('On-site only, and they never answer.');
+        Company::findOrCreateByName('Adatum Talent Partners')->block('Recruitment agency reposts');
     }
 
     private static function sourceError(): void
