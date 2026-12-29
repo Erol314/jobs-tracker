@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class CoverLetter extends Model
 {
+    #[\Override]
     protected $guarded = ['id'];
 
     public const LENGTHS = ['short', 'medium'];

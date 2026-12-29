@@ -8,6 +8,7 @@ use Illuminate\Support\Str;
 
 class Company extends Model
 {
+    #[\Override]
     protected $guarded = ['id'];
 
     public static function findOrCreateByName(string $name): self

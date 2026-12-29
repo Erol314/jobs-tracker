@@ -13,7 +13,7 @@
     ],
     "license": "PolyForm-Noncommercial-1.0.0",
     "require": {
-        "php": "^8.4",
+        "php": "^8.5",
         "anthropic-ai/sdk": "^1.23",
         "cuyz/valinor": "^2.8",
         "fivefilters/readability.php": "^4.1",

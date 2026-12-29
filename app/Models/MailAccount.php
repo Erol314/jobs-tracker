@@ -13,8 +13,10 @@ use Illuminate\Database\Eloquent\Model;
  */
 class MailAccount extends Model
 {
+    #[\Override]
     protected $guarded = ['id'];
 
+    #[\Override]
     protected $hidden = ['refresh_token', 'access_token'];
 
     #[\Override]

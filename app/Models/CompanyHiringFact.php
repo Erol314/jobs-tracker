@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class CompanyHiringFact extends Model
 {
+    #[\Override]
     protected $guarded = ['id'];
 
     #[\Override]

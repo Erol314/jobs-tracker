@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 /** The install's single settings row. */
 class AppSetting extends Model
 {
+    #[\Override]
     protected $guarded = ['id'];
 
     #[\Override]

@@ -20,6 +20,7 @@ class MailMessage extends Model
     /** @use HasFactory<MailMessageFactory> */
     use HasFactory;
 
+    #[\Override]
     protected $guarded = ['id'];
 
     #[\Override]

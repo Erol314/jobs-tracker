@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class Profile extends Model
 {
+    #[\Override]
     protected $guarded = ['id'];
 
     private const LISTS = ['citizenships', 'hiring_routes', 'relocation_countries', 'work_modes', 'places',

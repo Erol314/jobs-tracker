@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class JobAssessment extends Model
 {
+    #[\Override]
     protected $guarded = ['id'];
 
     /** @var array{0: mixed, 1: Verdict|null, 2: LocationResult|null}|null the stored JSON and what it was read into */

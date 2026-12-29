@@ -25,8 +25,10 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  */
 class JobPosting extends Model
 {
+    #[\Override]
     protected $guarded = ['id'];
 
+    #[\Override]
     protected $attributes = ['stage' => 'inbox', 'source' => 'manual', 'description_format' => 'text'];
 
     #[\Override]

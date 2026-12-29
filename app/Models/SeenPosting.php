@@ -7,8 +7,10 @@ use Illuminate\Database\Eloquent\Model;
 /** A posting a board returned on an earlier run: skipped by the next runs until pruned. */
 class SeenPosting extends Model
 {
+    #[\Override]
     public $timestamps = false;
 
+    #[\Override]
     protected $guarded = ['id'];
 
     #[\Override]

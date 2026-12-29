@@ -37,6 +37,7 @@ use Laravel\Mcp\Server\Attributes\Version;
 )]
 class JobsTrackerServer extends Server
 {
+    #[\Override]
     protected array $tools = [
         GetAssessmentInstructions::class,
         ListWaitingJobs::class,
@@ -50,6 +51,7 @@ class JobsTrackerServer extends Server
         SubmitCoverLetter::class,
     ];
 
+    #[\Override]
     protected array $prompts = [
         CheckJobs::class,
         ExtractCv::class,
