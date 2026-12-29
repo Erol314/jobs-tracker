@@ -2,7 +2,7 @@
 
 namespace App\Providers;
 
-use App\Discovery\BoardJson;
+use App\Support\LooseJson;
 use Carbon\CarbonImmutable;
 use CuyZ\Valinor\Cache\FileSystemCache;
 use CuyZ\Valinor\Cache\FileWatchingCache;
@@ -22,12 +22,12 @@ class AppServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
-        // Checks untrusted JSON (job boards) against typed classes; see App\Discovery\BoardJson.
+        // Checks untrusted JSON (job boards) against typed classes; see App\Support\LooseJson.
         $this->app->singleton(TreeMapper::class, function (): TreeMapper {
             $builder = (new MapperBuilder)
                 ->allowSuperfluousKeys()
                 // absolute_url fills $absoluteUrl
-                ->registerKeyConverter(BoardJson::camel(...));
+                ->registerKeyConverter(LooseJson::camel(...));
             if (! $this->app->runningUnitTests()) {
                 // Remembers each class's shape between requests, and notices when a class file changes.
                 $builder = $builder->withCache(
