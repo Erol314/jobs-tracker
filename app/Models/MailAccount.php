@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Model;
  * The connected mailbox; the install has at most one. `provider` is a key of MailProviders::ALL.
  * `watched_companies` holds the company names (lower case) the last complete check covered: a name not in it is new,
  * and its older mail is searched too.
+ *
+ * @property list<string>|null $watched_companies
  */
 class MailAccount extends Model
 {
