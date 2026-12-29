@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { Check, Plus, RefreshCw, Sparkles } from '@lucide/vue';
+import { Check, FileText, Plus, RefreshCw, Sparkles } from '@lucide/vue';
 import { computed, ref } from 'vue';
+import CvHint from '@/components/CvHint.vue';
 import CvUnread from '@/components/CvUnread.vue';
 import type { Unread } from '@/components/CvUnread.vue';
 import Heading from '@/components/Heading.vue';
@@ -158,14 +159,6 @@ type Field =
     | 'languages'
     | 'seniority'
     | 'target_roles';
-const suggestionLabels: Record<Field, string> = {
-    residence_country: 'Country of residence',
-    home_city: 'Home city',
-    timezone: 'Timezone',
-    languages: 'Languages',
-    seniority: 'Seniority',
-    target_roles: 'Target roles',
-};
 const suggested: Partial<Record<Field, string>> = details
     ? {
           residence_country: details.residence.country ?? '',
@@ -181,12 +174,11 @@ const suggested: Partial<Record<Field, string>> = details
 const suggestions = computed(() =>
     (Object.keys(suggested) as Field[])
         .filter((f) => suggested[f] && suggested[f] !== String(form[f] ?? ''))
-        .map((f) => ({
-            field: f,
-            label: suggestionLabels[f],
-            value: suggested[f]!,
-        })),
+        .map((f) => ({ field: f, value: suggested[f]! })),
 );
+// Shown under each field; empty when the CV has nothing new for it.
+const hint = (field: Field) =>
+    suggestions.value.find((s) => s.field === field)?.value;
 const useSuggestion = (field: Field) => (form[field] = suggested[field] ?? '');
 const useAllSuggestions = () =>
     suggestions.value.forEach((s) => useSuggestion(s.field));
@@ -319,6 +311,17 @@ const submit = () =>
         }))
         .submit(update());
 
+const intro =
+    'Your situation. Claude judges every job against it, so be precise about where you live and how you can be hired.';
+const suggestChip =
+    'inline-flex items-center gap-1 rounded-full border border-dashed px-2.5 py-0.5 text-xs hover:bg-muted';
+const refreshLink =
+    'inline-flex items-center gap-1 text-xs text-muted-foreground underline disabled:opacity-50';
+const skillChip =
+    'inline-flex items-center gap-1 rounded-full border px-3 py-1 text-sm transition-colors';
+// Beside the form on wide screens, scrolling on its own when the skills run long.
+const cvPanel =
+    'grid gap-3 rounded-lg border bg-card p-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto';
 const textarea =
     'w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none';
 const err = (key: string) => (form.errors as Record<string, string>)[key];
@@ -328,541 +331,578 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
     <Head title="Job profile" />
 
     <form
-        class="mx-auto flex max-w-3xl flex-col gap-8 p-4"
+        class="mx-auto flex max-w-6xl flex-col gap-8 p-4"
         @submit.prevent="submit"
     >
-        <Heading
-            title="Job profile"
-            description="Your situation. Claude judges every job against it, so be precise about where you live and how you can be hired."
-        />
-
-        <section class="grid gap-4 sm:grid-cols-2">
-            <div class="grid gap-2">
-                <Label for="residence_country"
-                    >Country of residence (2-letter code)</Label
-                >
-                <Input
-                    id="residence_country"
-                    v-model="form.residence_country"
-                    placeholder="RS"
-                    maxlength="2"
-                />
-                <InputError :message="form.errors.residence_country" />
-            </div>
-            <div class="grid gap-2">
-                <Label for="citizenships"
-                    >Citizenships (codes, comma-separated)</Label
-                >
-                <Input
-                    id="citizenships"
-                    v-model="form.citizenships"
-                    placeholder="RS"
-                />
-                <InputError
-                    :message="form.errors.citizenships || err('citizenships.0')"
-                />
-            </div>
-            <div class="grid gap-2">
-                <Label for="timezone">Timezone</Label>
-                <Input
-                    id="timezone"
-                    v-model="form.timezone"
-                    placeholder="Europe/Belgrade"
-                />
-                <InputError :message="form.errors.timezone" />
-            </div>
-            <div class="grid gap-2">
-                <Label for="relocation_countries"
-                    >Would relocate to (codes)</Label
-                >
-                <Input
-                    id="relocation_countries"
-                    v-model="form.relocation_countries"
-                    placeholder="RO, PL"
-                />
-                <InputError :message="err('relocation_countries.0')" />
-            </div>
-            <label class="flex items-center gap-2 text-sm">
-                <input
-                    v-model="form.has_eu_work_authorization"
-                    type="checkbox"
-                />
-                I am authorized to work in the EU
-            </label>
-            <label class="flex items-center gap-2 text-sm">
-                <input v-model="form.needs_visa_sponsorship" type="checkbox" />
-                I need visa sponsorship to work on-site abroad
-            </label>
-        </section>
-
-        <section class="grid gap-3">
-            <Label>How companies can hire me</Label>
-            <div
-                v-for="(row, i) in form.routeRows"
-                :key="row.route"
-                class="grid gap-2 rounded-md border bg-card p-3"
+        <div class="flex flex-wrap items-start justify-between gap-4">
+            <Heading title="Job profile" :description="intro" />
+            <Button
+                v-if="suggestions.length"
+                type="button"
+                variant="outline"
+                size="sm"
+                data-test="fill-from-cv"
+                @click="useAllSuggestions"
             >
-                <label class="flex items-center gap-2 text-sm">
-                    <input v-model="row.enabled" type="checkbox" />
-                    {{ routeLabels[row.route] ?? row.route }}
-                </label>
-                <Input
-                    v-if="row.enabled"
-                    v-model="row.notes"
-                    placeholder="Notes (e.g. own company registered, freelancer tax status)"
-                />
-                <InputError :message="err(`hiring_routes.${i}.route`)" />
-            </div>
-        </section>
+                <FileText class="size-3.5" />
+                Fill {{ suggestions.length }}
+                {{ suggestions.length === 1 ? 'field' : 'fields' }} from CV
+            </Button>
+        </div>
 
-        <section class="grid gap-4 rounded-lg border bg-card p-4">
-            <div>
-                <h2 class="text-sm font-medium">Where and when you work</h2>
-                <p class="text-xs text-muted-foreground">
-                    Remote work is done from home. Hybrid and on-site jobs count
-                    only within the distance below, or in a country you would
-                    relocate to; the rest are skipped.
-                </p>
-            </div>
-            <div class="grid gap-4 sm:grid-cols-2">
-                <div class="grid gap-2">
-                    <Label>Work modes you want</Label>
-                    <div class="flex gap-4">
-                        <label
-                            v-for="mode in workModes"
-                            :key="mode"
-                            class="flex items-center gap-2 text-sm"
+        <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+            <div class="flex min-w-0 flex-col gap-8">
+                <section class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid content-start gap-2">
+                        <Label for="residence_country"
+                            >Country of residence (2-letter code)</Label
                         >
-                            <input
-                                v-model="form.work_modes"
-                                type="checkbox"
-                                :value="mode"
-                            />
-                            {{ mode }}
+                        <Input
+                            id="residence_country"
+                            v-model="form.residence_country"
+                            placeholder="RS"
+                            maxlength="2"
+                        />
+                        <CvHint
+                            :value="hint('residence_country')"
+                            @use="useSuggestion('residence_country')"
+                        />
+                        <InputError :message="form.errors.residence_country" />
+                    </div>
+                    <div class="grid content-start gap-2">
+                        <Label for="citizenships"
+                            >Citizenships (codes, comma-separated)</Label
+                        >
+                        <Input
+                            id="citizenships"
+                            v-model="form.citizenships"
+                            placeholder="RS"
+                        />
+                        <InputError
+                            :message="
+                                form.errors.citizenships ||
+                                err('citizenships.0')
+                            "
+                        />
+                    </div>
+                    <div class="grid content-start gap-2">
+                        <Label for="timezone">Timezone</Label>
+                        <Input
+                            id="timezone"
+                            v-model="form.timezone"
+                            placeholder="Europe/Belgrade"
+                        />
+                        <CvHint
+                            :value="hint('timezone')"
+                            @use="useSuggestion('timezone')"
+                        />
+                        <InputError :message="form.errors.timezone" />
+                    </div>
+                    <div class="grid content-start gap-2">
+                        <Label for="relocation_countries"
+                            >Would relocate to (codes)</Label
+                        >
+                        <Input
+                            id="relocation_countries"
+                            v-model="form.relocation_countries"
+                            placeholder="RO, PL"
+                        />
+                        <InputError :message="err('relocation_countries.0')" />
+                    </div>
+                    <label class="flex items-center gap-2 text-sm">
+                        <input
+                            v-model="form.has_eu_work_authorization"
+                            type="checkbox"
+                        />
+                        I am authorized to work in the EU
+                    </label>
+                    <label class="flex items-center gap-2 text-sm">
+                        <input
+                            v-model="form.needs_visa_sponsorship"
+                            type="checkbox"
+                        />
+                        I need visa sponsorship to work on-site abroad
+                    </label>
+                </section>
+
+                <section class="grid gap-3">
+                    <Label>How companies can hire me</Label>
+                    <div
+                        v-for="(row, i) in form.routeRows"
+                        :key="row.route"
+                        class="grid gap-2 rounded-md border bg-card p-3"
+                    >
+                        <label class="flex items-center gap-2 text-sm">
+                            <input v-model="row.enabled" type="checkbox" />
+                            {{ routeLabels[row.route] ?? row.route }}
                         </label>
+                        <Input
+                            v-if="row.enabled"
+                            v-model="row.notes"
+                            placeholder="Notes (e.g. own company registered, freelancer tax status)"
+                        />
+                        <InputError
+                            :message="err(`hiring_routes.${i}.route`)"
+                        />
                     </div>
-                    <InputError :message="err('work_modes.0')" />
-                </div>
-                <div class="grid gap-2">
-                    <Label for="home_city"
-                        >Home city, and how far you commute</Label
-                    >
-                    <div class="flex items-center gap-2">
-                        <Input
-                            id="home_city"
-                            v-model="form.home_city"
-                            placeholder="Belgrade"
-                        />
-                        <Input
-                            v-model="form.commute_radius_km"
-                            class="w-20"
-                            type="number"
-                            min="0"
-                            max="500"
-                            aria-label="Commute distance in km"
-                        />
-                        <span class="text-sm text-muted-foreground">km</span>
+                </section>
+
+                <section class="grid gap-4 rounded-lg border bg-card p-4">
+                    <div>
+                        <h2 class="text-sm font-medium">
+                            Where and when you work
+                        </h2>
+                        <p class="text-xs text-muted-foreground">
+                            Remote work is done from home. Hybrid and on-site
+                            jobs count only within the distance below, or in a
+                            country you would relocate to; the rest are skipped.
+                        </p>
                     </div>
-                    <InputError
-                        :message="
-                            form.errors.home_city ||
-                            (form.errors as Record<string, string>)
-                                .commute_radius_km
-                        "
-                    />
-                </div>
-                <div class="grid gap-2">
-                    <Label for="target_regions"
-                        >Target regions for remote jobs</Label
-                    >
-                    <Input
-                        id="target_regions"
-                        v-model="form.target_regions"
-                        placeholder="EU"
-                    />
-                    <p class="text-xs text-muted-foreground">
-                        Country codes or EU, EEA, EUROPE. Remote jobs limited to
-                        these are checked for a contractor or employer-of-record
-                        route instead of being skipped.
-                    </p>
-                    <InputError :message="err('target_regions.0')" />
-                </div>
-                <div class="grid gap-2">
-                    <Label for="priority_countries">Rank first (codes)</Label>
-                    <Input
-                        id="priority_countries"
-                        v-model="form.priority_countries"
-                        placeholder="RO, NL, PL, FR, IT, DE"
-                    />
-                    <p class="text-xs text-muted-foreground">
-                        Jobs at companies in these countries rank higher in the
-                        Inbox.
-                    </p>
-                    <InputError :message="err('priority_countries.0')" />
-                </div>
-                <div class="grid gap-2 sm:col-span-2">
-                    <Label for="tz_window_center">Working hours window</Label>
-                    <div class="flex items-center gap-2">
-                        <Input
-                            id="tz_window_center"
-                            v-model="form.tz_window_center"
-                            class="max-w-56"
-                            :placeholder="form.timezone || 'Europe/Paris'"
-                        />
-                        <span class="text-sm">±</span>
-                        <Input
-                            v-model="form.tz_window_hours"
-                            class="w-20"
-                            type="number"
-                            min="0"
-                            max="12"
-                            aria-label="Hours either side"
-                        />
-                        <span class="text-sm text-muted-foreground">hours</span>
-                    </div>
-                    <p class="text-xs text-muted-foreground">
-                        E.g. Europe/Paris ± 3 for CET ± 3 (empty timezone: your
-                        own). Jobs whose working hours fall outside rank last,
-                        and are skipped unless their fit is 70 or more. Empty
-                        hours: no window.
-                    </p>
-                    <InputError
-                        :message="
-                            form.errors.tz_window_center ||
-                            form.errors.tz_window_hours
-                        "
-                    />
-                </div>
-            </div>
-        </section>
-
-        <section class="grid gap-4 sm:grid-cols-2">
-            <div class="grid gap-2">
-                <Label for="languages">Languages and level</Label>
-                <Input
-                    id="languages"
-                    v-model="form.languages"
-                    placeholder="English C1, Romanian native"
-                />
-            </div>
-            <div class="grid gap-2">
-                <Label for="seniority">Seniority</Label>
-                <Input
-                    id="seniority"
-                    v-model="form.seniority"
-                    placeholder="senior"
-                />
-            </div>
-            <div class="grid gap-2">
-                <Label for="min_salary">Minimum salary (per month)</Label>
-                <div class="flex gap-2">
-                    <Input
-                        id="min_salary"
-                        v-model="form.min_salary"
-                        type="number"
-                        min="0"
-                    />
-                    <Input
-                        v-model="form.salary_currency"
-                        class="w-24"
-                        placeholder="EUR"
-                        maxlength="3"
-                    />
-                </div>
-                <InputError
-                    :message="
-                        form.errors.min_salary || form.errors.salary_currency
-                    "
-                />
-            </div>
-            <div class="grid gap-2">
-                <Label for="target_roles">Target roles</Label>
-                <Input
-                    id="target_roles"
-                    v-model="form.target_roles"
-                    placeholder="Senior PHP / Laravel developer"
-                />
-            </div>
-            <div class="grid gap-2">
-                <Label for="must_have_keywords">Must-have keywords</Label>
-                <KeywordInput
-                    id="must_have_keywords"
-                    v-model="form.must_have_keywords"
-                    :options="mustHaveOptions"
-                    placeholder="php, laravel"
-                />
-                <p class="text-xs text-muted-foreground">
-                    A job is kept when it mentions any one of these, so keep
-                    them to your core stack (Himalayas searches the first 5).
-                </p>
-                <div
-                    v-if="keywordSuggestions"
-                    class="flex flex-wrap items-center gap-1.5"
-                >
-                    <span
-                        class="inline-flex items-center gap-1 text-xs text-muted-foreground"
-                        ><Sparkles class="size-3.5" /> Claude suggests</span
-                    >
-                    <button
-                        v-for="s in quickPicks(
-                            keywordSuggestions.must_have,
-                            form.must_have_keywords,
-                        )"
-                        :key="s.keyword"
-                        type="button"
-                        class="inline-flex items-center gap-1 rounded-full border border-dashed px-2.5 py-0.5 text-xs hover:bg-muted"
-                        :title="s.reason ?? undefined"
-                        @click="addTo('must_have_keywords', s.keyword)"
-                    >
-                        <Plus class="size-3" />{{ s.keyword }}
-                    </button>
-                    <button
-                        type="button"
-                        class="inline-flex items-center gap-1 text-xs text-muted-foreground underline disabled:opacity-50"
-                        :disabled="suggesting"
-                        title="Ask Claude for new suggestions from your CV"
-                        @click="refreshSuggestions"
-                    >
-                        <RefreshCw
-                            class="size-3"
-                            :class="suggesting ? 'animate-spin' : ''"
-                        />
-                        {{ suggesting ? 'asking Claude…' : 'refresh' }}
-                    </button>
-                </div>
-                <p
-                    v-else-if="details && assessmentMode === 'claude_code'"
-                    class="inline-flex items-center gap-1 text-xs text-muted-foreground"
-                >
-                    <Sparkles class="size-3.5" /> Claude Code suggests keywords
-                    from your CV at the next job check.
-                </p>
-                <div v-else-if="details">
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        :disabled="suggesting"
-                        @click="refreshSuggestions"
-                    >
-                        <Sparkles
-                            class="size-3.5"
-                            :class="suggesting ? 'animate-pulse' : ''"
-                        />
-                        {{
-                            suggesting
-                                ? 'Asking Claude…'
-                                : 'Suggest keywords from my CV'
-                        }}
-                    </Button>
-                </div>
-            </div>
-            <div class="grid gap-2">
-                <Label for="must_not_keywords">Must-not keywords</Label>
-                <KeywordInput
-                    id="must_not_keywords"
-                    v-model="form.must_not_keywords"
-                    :options="mustNotOptions"
-                    placeholder="wordpress"
-                />
-                <div
-                    v-if="
-                        quickPicks(
-                            keywordSuggestions?.must_not,
-                            form.must_not_keywords,
-                        ).length
-                    "
-                    class="flex flex-wrap items-center gap-1.5"
-                >
-                    <span
-                        class="inline-flex items-center gap-1 text-xs text-muted-foreground"
-                        ><Sparkles class="size-3.5" /> Claude suggests</span
-                    >
-                    <button
-                        v-for="s in quickPicks(
-                            keywordSuggestions?.must_not,
-                            form.must_not_keywords,
-                        )"
-                        :key="s.keyword"
-                        type="button"
-                        class="inline-flex items-center gap-1 rounded-full border border-dashed px-2.5 py-0.5 text-xs hover:bg-muted"
-                        :title="s.reason ?? undefined"
-                        @click="addTo('must_not_keywords', s.keyword)"
-                    >
-                        <Plus class="size-3" />{{ s.keyword }}
-                    </button>
-                </div>
-            </div>
-        </section>
-
-        <div class="grid gap-2">
-            <Label for="dealbreakers">Dealbreakers</Label>
-            <textarea
-                id="dealbreakers"
-                v-model="form.dealbreakers"
-                rows="2"
-                :class="textarea"
-                placeholder="No gambling or crypto, no agency reposts"
-            />
-        </div>
-
-        <div class="grid gap-2" data-test="cover-letter-sample">
-            <Label for="cover-letter-sample">A cover letter you wrote</Label>
-            <textarea
-                id="cover-letter-sample"
-                v-model="form.cover_letter_sample"
-                rows="6"
-                :class="textarea"
-                placeholder="Paste one letter you like. Claude copies its voice, not its facts."
-            />
-            <p class="text-sm text-muted-foreground">
-                Optional. Cover letters on the job page follow its tone,
-                sentence length and the way you introduce yourself.
-            </p>
-        </div>
-
-        <section
-            v-if="p.active_cv"
-            class="grid gap-3 rounded-lg border bg-card p-4"
-        >
-            <div class="flex items-baseline justify-between gap-4">
-                <h2 class="text-sm font-medium">From your CV</h2>
-                <Link
-                    :href="showCv(p.active_cv.id)"
-                    class="text-xs text-muted-foreground underline"
-                    >v{{ p.active_cv.number }} · edit</Link
-                >
-            </div>
-
-            <div v-if="suggestions.length" class="grid gap-2">
-                <div class="flex items-baseline justify-between gap-4">
-                    <p class="text-xs text-muted-foreground">
-                        Claude read these from your CV. Use them, check them,
-                        then save.
-                    </p>
-                    <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        @click="useAllSuggestions"
-                        >Use all</Button
-                    >
-                </div>
-                <div
-                    v-for="s in suggestions"
-                    :key="s.field"
-                    class="flex items-center justify-between gap-4 rounded-md bg-muted/50 px-3 py-2 text-sm"
-                >
-                    <span
-                        ><span class="text-muted-foreground"
-                            >{{ s.label }}:</span
-                        >
-                        {{ s.value }}</span
-                    >
-                    <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        @click="useSuggestion(s.field)"
-                        >Use</Button
-                    >
-                </div>
-            </div>
-
-            <dl
-                v-if="details"
-                class="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]"
-            >
-                <template v-if="details.residence.city">
-                    <dt class="text-muted-foreground">Lives in</dt>
-                    <dd>
-                        {{ details.residence.city }},
-                        {{ details.residence.country }}
-                    </dd>
-                </template>
-                <template v-if="details.years_experience">
-                    <dt class="text-muted-foreground">Experience</dt>
-                    <dd>
-                        {{ details.years_experience }} years{{
-                            details.seniority ? `, ${details.seniority}` : ''
-                        }}
-                    </dd>
-                </template>
-                <template v-if="details.domains.length">
-                    <dt class="text-muted-foreground">Domains</dt>
-                    <dd>
-                        {{ details.domains.map((d) => d.name).join(', ') }}
-                    </dd>
-                </template>
-                <template v-if="details.remote_work">
-                    <dt class="text-muted-foreground">Remote work</dt>
-                    <dd>{{ details.remote_work }}</dd>
-                </template>
-            </dl>
-
-            <template v-if="skillGroups.length">
-                <p class="text-xs text-muted-foreground">
-                    Skills: bold ones are core. Click one to add it to your
-                    must-have keywords, then save.
-                </p>
-                <div
-                    v-for="group in skillGroups"
-                    :key="group.category"
-                    class="grid gap-1"
-                >
-                    <span class="text-xs text-muted-foreground capitalize">{{
-                        group.category
-                    }}</span>
-                    <div class="flex flex-wrap gap-2">
-                        <button
-                            v-for="skill in group.skills"
-                            :key="skill.name"
-                            type="button"
-                            class="inline-flex items-center gap-1 rounded-full border px-3 py-1 text-sm transition-colors"
-                            :class="[
-                                isKeyword(skill.name)
-                                    ? 'border-primary bg-primary/10 text-primary'
-                                    : 'hover:bg-muted',
-                                skill.level === 'core' ? 'font-semibold' : '',
-                                skill.level === 'familiar'
-                                    ? 'text-muted-foreground'
-                                    : '',
-                            ]"
-                            :title="skillTitle(skill)"
-                            @click="addKeyword(skill.name)"
-                        >
-                            {{ skill.name }}
-                            <Check
-                                v-if="isKeyword(skill.name)"
-                                class="size-3.5"
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div class="grid content-start gap-2">
+                            <Label>Work modes you want</Label>
+                            <div class="flex gap-4">
+                                <label
+                                    v-for="mode in workModes"
+                                    :key="mode"
+                                    class="flex items-center gap-2 text-sm"
+                                >
+                                    <input
+                                        v-model="form.work_modes"
+                                        type="checkbox"
+                                        :value="mode"
+                                    />
+                                    {{ mode }}
+                                </label>
+                            </div>
+                            <InputError :message="err('work_modes.0')" />
+                        </div>
+                        <div class="grid content-start gap-2">
+                            <Label for="home_city"
+                                >Home city, and how far you commute</Label
+                            >
+                            <div class="flex items-center gap-2">
+                                <Input
+                                    id="home_city"
+                                    v-model="form.home_city"
+                                    placeholder="Belgrade"
+                                />
+                                <Input
+                                    v-model="form.commute_radius_km"
+                                    class="w-20"
+                                    type="number"
+                                    min="0"
+                                    max="500"
+                                    aria-label="Commute distance in km"
+                                />
+                                <span class="text-sm text-muted-foreground"
+                                    >km</span
+                                >
+                            </div>
+                            <CvHint
+                                :value="hint('home_city')"
+                                @use="useSuggestion('home_city')"
                             />
-                            <Plus v-else class="size-3.5" />
-                        </button>
+                            <InputError
+                                :message="
+                                    form.errors.home_city ||
+                                    (form.errors as Record<string, string>)
+                                        .commute_radius_km
+                                "
+                            />
+                        </div>
+                        <div class="grid content-start gap-2">
+                            <Label for="target_regions"
+                                >Target regions for remote jobs</Label
+                            >
+                            <Input
+                                id="target_regions"
+                                v-model="form.target_regions"
+                                placeholder="EU"
+                            />
+                            <p class="text-xs text-muted-foreground">
+                                Country codes or EU, EEA, EUROPE. Remote jobs
+                                limited to these are checked for a contractor or
+                                employer-of-record route instead of being
+                                skipped.
+                            </p>
+                            <InputError :message="err('target_regions.0')" />
+                        </div>
+                        <div class="grid content-start gap-2">
+                            <Label for="priority_countries"
+                                >Rank first (codes)</Label
+                            >
+                            <Input
+                                id="priority_countries"
+                                v-model="form.priority_countries"
+                                placeholder="RO, NL, PL, FR, IT, DE"
+                            />
+                            <p class="text-xs text-muted-foreground">
+                                Jobs at companies in these countries rank higher
+                                in the Inbox.
+                            </p>
+                            <InputError
+                                :message="err('priority_countries.0')"
+                            />
+                        </div>
+                        <div class="grid gap-2 sm:col-span-2">
+                            <Label for="tz_window_center"
+                                >Working hours window</Label
+                            >
+                            <div class="flex items-center gap-2">
+                                <Input
+                                    id="tz_window_center"
+                                    v-model="form.tz_window_center"
+                                    class="max-w-56"
+                                    :placeholder="
+                                        form.timezone || 'Europe/Paris'
+                                    "
+                                />
+                                <span class="text-sm">±</span>
+                                <Input
+                                    v-model="form.tz_window_hours"
+                                    class="w-20"
+                                    type="number"
+                                    min="0"
+                                    max="12"
+                                    aria-label="Hours either side"
+                                />
+                                <span class="text-sm text-muted-foreground"
+                                    >hours</span
+                                >
+                            </div>
+                            <p class="text-xs text-muted-foreground">
+                                E.g. Europe/Paris ± 3 for CET ± 3 (empty
+                                timezone: your own). Jobs whose working hours
+                                fall outside rank last, and are skipped unless
+                                their fit is 70 or more. Empty hours: no window.
+                            </p>
+                            <InputError
+                                :message="
+                                    form.errors.tz_window_center ||
+                                    form.errors.tz_window_hours
+                                "
+                            />
+                        </div>
                     </div>
-                </div>
-            </template>
-            <CvUnread
-                v-else-if="p.active_cv?.unread"
-                :cv-id="p.active_cv.id"
-                :unread="p.active_cv.unread"
-            />
-        </section>
+                </section>
 
-        <div class="grid gap-2">
-            <Label>CV</Label>
-            <p class="text-sm">
-                <template v-if="p.active_cv">
-                    Claude reads
-                    <Link :href="showCv(p.active_cv.id)" class="underline"
-                        >v{{ p.active_cv.number }} ·
-                        {{ p.active_cv.label }}</Link
-                    >.
-                </template>
-                <template v-else>No CV yet.</template>
-                <Link :href="cvIndex()" class="ml-1 underline"
-                    >Upload or manage CV versions</Link
+                <section class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid content-start gap-2">
+                        <Label for="languages">Languages and level</Label>
+                        <Input
+                            id="languages"
+                            v-model="form.languages"
+                            placeholder="English C1, Romanian native"
+                        />
+                        <CvHint
+                            :value="hint('languages')"
+                            @use="useSuggestion('languages')"
+                        />
+                    </div>
+                    <div class="grid content-start gap-2">
+                        <Label for="seniority">Seniority</Label>
+                        <Input
+                            id="seniority"
+                            v-model="form.seniority"
+                            placeholder="senior"
+                        />
+                        <CvHint
+                            :value="hint('seniority')"
+                            @use="useSuggestion('seniority')"
+                        />
+                    </div>
+                    <div class="grid content-start gap-2">
+                        <Label for="min_salary"
+                            >Minimum salary (per month)</Label
+                        >
+                        <div class="flex gap-2">
+                            <Input
+                                id="min_salary"
+                                v-model="form.min_salary"
+                                type="number"
+                                min="0"
+                            />
+                            <Input
+                                v-model="form.salary_currency"
+                                class="w-24"
+                                placeholder="EUR"
+                                maxlength="3"
+                            />
+                        </div>
+                        <InputError
+                            :message="
+                                form.errors.min_salary ||
+                                form.errors.salary_currency
+                            "
+                        />
+                    </div>
+                    <div class="grid content-start gap-2">
+                        <Label for="target_roles">Target roles</Label>
+                        <Input
+                            id="target_roles"
+                            v-model="form.target_roles"
+                            placeholder="Senior PHP / Laravel developer"
+                        />
+                        <CvHint
+                            :value="hint('target_roles')"
+                            @use="useSuggestion('target_roles')"
+                        />
+                    </div>
+                    <div class="grid content-start gap-2">
+                        <Label for="must_have_keywords"
+                            >Must-have keywords</Label
+                        >
+                        <KeywordInput
+                            id="must_have_keywords"
+                            v-model="form.must_have_keywords"
+                            :options="mustHaveOptions"
+                            placeholder="php, laravel"
+                        />
+                        <p class="text-xs text-muted-foreground">
+                            A job is kept when it mentions any one of these, so
+                            keep them to your core stack (Himalayas searches the
+                            first 5).
+                        </p>
+                        <div
+                            v-if="keywordSuggestions"
+                            class="flex flex-wrap items-center gap-1.5"
+                        >
+                            <span
+                                class="inline-flex items-center gap-1 text-xs text-muted-foreground"
+                                ><Sparkles class="size-3.5" /> Claude
+                                suggests</span
+                            >
+                            <button
+                                v-for="s in quickPicks(
+                                    keywordSuggestions.must_have,
+                                    form.must_have_keywords,
+                                )"
+                                :key="s.keyword"
+                                type="button"
+                                :class="suggestChip"
+                                :title="s.reason ?? undefined"
+                                @click="addTo('must_have_keywords', s.keyword)"
+                            >
+                                <Plus class="size-3" />{{ s.keyword }}
+                            </button>
+                            <button
+                                type="button"
+                                :class="refreshLink"
+                                :disabled="suggesting"
+                                title="Ask Claude for new suggestions from your CV"
+                                @click="refreshSuggestions"
+                            >
+                                <RefreshCw
+                                    class="size-3"
+                                    :class="suggesting ? 'animate-spin' : ''"
+                                />
+                                {{ suggesting ? 'asking Claude…' : 'refresh' }}
+                            </button>
+                        </div>
+                        <p
+                            v-else-if="
+                                details && assessmentMode === 'claude_code'
+                            "
+                            class="inline-flex items-center gap-1 text-xs text-muted-foreground"
+                        >
+                            <Sparkles class="size-3.5" /> Claude Code suggests
+                            keywords from your CV at the next job check.
+                        </p>
+                        <div v-else-if="details">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                :disabled="suggesting"
+                                @click="refreshSuggestions"
+                            >
+                                <Sparkles
+                                    class="size-3.5"
+                                    :class="suggesting ? 'animate-pulse' : ''"
+                                />
+                                {{
+                                    suggesting
+                                        ? 'Asking Claude…'
+                                        : 'Suggest keywords from my CV'
+                                }}
+                            </Button>
+                        </div>
+                    </div>
+                    <div class="grid content-start gap-2">
+                        <Label for="must_not_keywords">Must-not keywords</Label>
+                        <KeywordInput
+                            id="must_not_keywords"
+                            v-model="form.must_not_keywords"
+                            :options="mustNotOptions"
+                            placeholder="wordpress"
+                        />
+                        <div
+                            v-if="
+                                quickPicks(
+                                    keywordSuggestions?.must_not,
+                                    form.must_not_keywords,
+                                ).length
+                            "
+                            class="flex flex-wrap items-center gap-1.5"
+                        >
+                            <span
+                                class="inline-flex items-center gap-1 text-xs text-muted-foreground"
+                                ><Sparkles class="size-3.5" /> Claude
+                                suggests</span
+                            >
+                            <button
+                                v-for="s in quickPicks(
+                                    keywordSuggestions?.must_not,
+                                    form.must_not_keywords,
+                                )"
+                                :key="s.keyword"
+                                type="button"
+                                :class="suggestChip"
+                                :title="s.reason ?? undefined"
+                                @click="addTo('must_not_keywords', s.keyword)"
+                            >
+                                <Plus class="size-3" />{{ s.keyword }}
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="grid content-start gap-2">
+                    <Label for="dealbreakers">Dealbreakers</Label>
+                    <textarea
+                        id="dealbreakers"
+                        v-model="form.dealbreakers"
+                        rows="2"
+                        :class="textarea"
+                        placeholder="No gambling or crypto, no agency reposts"
+                    />
+                </div>
+
+                <div
+                    class="grid content-start gap-2"
+                    data-test="cover-letter-sample"
                 >
-            </p>
+                    <Label for="cover-letter-sample"
+                        >A cover letter you wrote</Label
+                    >
+                    <textarea
+                        id="cover-letter-sample"
+                        v-model="form.cover_letter_sample"
+                        rows="6"
+                        :class="textarea"
+                        placeholder="Paste one letter you like. Claude copies its voice, not its facts."
+                    />
+                    <p class="text-sm text-muted-foreground">
+                        Optional. Cover letters on the job page follow its tone,
+                        sentence length and the way you introduce yourself.
+                    </p>
+                </div>
+            </div>
+
+            <aside :class="cvPanel" data-test="cv-panel">
+                <div class="grid gap-1">
+                    <h2 class="text-sm font-medium">From your CV</h2>
+                    <p class="text-xs text-muted-foreground">
+                        <template v-if="p.active_cv">
+                            Claude reads
+                            <Link
+                                :href="showCv(p.active_cv.id)"
+                                class="underline"
+                                >v{{ p.active_cv.number }} ·
+                                {{ p.active_cv.label }}</Link
+                            >.
+                        </template>
+                        <template v-else>No CV yet.</template>
+                        <Link :href="cvIndex()" class="ml-1 underline"
+                            >Manage CV versions</Link
+                        >
+                    </p>
+                </div>
+
+                <dl
+                    v-if="details"
+                    class="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]"
+                >
+                    <template v-if="details.residence.city">
+                        <dt class="text-muted-foreground">Lives in</dt>
+                        <dd>
+                            {{ details.residence.city }},
+                            {{ details.residence.country }}
+                        </dd>
+                    </template>
+                    <template v-if="details.years_experience">
+                        <dt class="text-muted-foreground">Experience</dt>
+                        <dd>
+                            {{ details.years_experience }} years{{
+                                details.seniority
+                                    ? `, ${details.seniority}`
+                                    : ''
+                            }}
+                        </dd>
+                    </template>
+                    <template v-if="details.domains.length">
+                        <dt class="text-muted-foreground">Domains</dt>
+                        <dd>
+                            {{ details.domains.map((d) => d.name).join(', ') }}
+                        </dd>
+                    </template>
+                    <template v-if="details.remote_work">
+                        <dt class="text-muted-foreground">Remote work</dt>
+                        <dd>{{ details.remote_work }}</dd>
+                    </template>
+                </dl>
+
+                <template v-if="skillGroups.length">
+                    <p class="text-xs text-muted-foreground">
+                        Skills: bold ones are core. Click one to add it to your
+                        must-have keywords, then save.
+                    </p>
+                    <div
+                        v-for="group in skillGroups"
+                        :key="group.category"
+                        class="grid gap-1"
+                    >
+                        <span
+                            class="text-xs text-muted-foreground capitalize"
+                            >{{ group.category }}</span
+                        >
+                        <div class="flex flex-wrap gap-2">
+                            <button
+                                v-for="skill in group.skills"
+                                :key="skill.name"
+                                type="button"
+                                :class="[
+                                    skillChip,
+                                    isKeyword(skill.name)
+                                        ? 'border-primary bg-primary/10 text-primary'
+                                        : 'hover:bg-muted',
+                                    skill.level === 'core'
+                                        ? 'font-semibold'
+                                        : '',
+                                    skill.level === 'familiar'
+                                        ? 'text-muted-foreground'
+                                        : '',
+                                ]"
+                                :title="skillTitle(skill)"
+                                @click="addKeyword(skill.name)"
+                            >
+                                {{ skill.name }}
+                                <Check
+                                    v-if="isKeyword(skill.name)"
+                                    class="size-3.5"
+                                />
+                                <Plus v-else class="size-3.5" />
+                            </button>
+                        </div>
+                    </div>
+                </template>
+                <CvUnread
+                    v-else-if="p.active_cv?.unread"
+                    :cv-id="p.active_cv.id"
+                    :unread="p.active_cv.unread"
+                />
+            </aside>
         </div>
 
         <div
