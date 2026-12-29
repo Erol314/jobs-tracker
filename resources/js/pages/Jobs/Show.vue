@@ -2,6 +2,7 @@
 import { Head, Link, router, useForm, usePoll } from '@inertiajs/vue3';
 import { Clock } from '@lucide/vue';
 import { computed, watch } from 'vue';
+import BlockCompany from '@/components/BlockCompany.vue';
 import CopyValue from '@/components/CopyValue.vue';
 import CoverLetterPanel from '@/components/CoverLetterPanel.vue';
 import type { CoverLetter } from '@/components/CoverLetterPanel.vue';
@@ -99,6 +100,8 @@ const props = defineProps<{
         id: number;
         title: string | null;
         company: string | null;
+        company_id: number | null;
+        company_blocked: boolean;
         location_text: string | null;
         url: string | null;
         source: string;
@@ -303,6 +306,12 @@ const field =
                     <Badge v-if="job.skip_reason" variant="destructive"
                         >auto-skipped: {{ label(job.skip_reason) }}</Badge
                     >
+                    <BlockCompany
+                        v-if="job.company_id && job.company"
+                        :company-id="job.company_id"
+                        :company-name="job.company"
+                        :blocked="job.company_blocked"
+                    />
                     <StepPicker
                         :job-id="job.id"
                         :stage="job.stage"

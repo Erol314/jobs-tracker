@@ -25,7 +25,8 @@ How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](d
   hybrid or on-site job whether you can get to its office are all checked before any AI call. Working hours are
   checked after the AI has read them from the posting. Remote jobs limited to countries you can't work from are not
   stored. A job that only mentions your keyword in its description, on a board that returns every trade, is not sent
-  to the AI. Jobs that fail are auto-skipped with the reason shown, never deleted, and can be restored.
+  to the AI. Jobs that fail are auto-skipped with the reason shown, never deleted, and can be restored. A company you
+  block from one of its jobs is never processed again: its new jobs are not stored, so they cost no AI call.
 - **Asks Claude the hard question:** given where you live, your citizenships and how you can be hired (local
   employee, contractor/B2B, employer-of-record), can this company hire you for this role? The answer is a structured
   verdict (eligible, likely, unclear or not eligible) with a quote from the posting as evidence.

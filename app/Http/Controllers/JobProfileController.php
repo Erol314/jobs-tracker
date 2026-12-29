@@ -11,6 +11,7 @@ use App\Enums\HiringRoute;
 use App\Http\Requests\JobProfileRequest;
 use App\Jobs\SuggestKeywords;
 use App\Models\AppSetting;
+use App\Models\Company;
 use App\Models\Profile;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -33,6 +34,8 @@ class JobProfileController extends Controller
             ],
             'assessmentMode' => AppSetting::current()->assessment_mode->value,
             'routes' => array_map(fn (HiringRoute $r) => $r->value, HiringRoute::cases()),
+            'blockedCompanies' => Company::whereNotNull('blocked_at')->orderBy('name')
+                ->get(['id', 'name', 'block_note', 'blocked_at']),
         ]);
     }
 

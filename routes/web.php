@@ -7,6 +7,7 @@ use App\Http\Controllers\AtsCompanyController;
 use App\Http\Controllers\BoardController;
 use App\Http\Controllers\BoardRecheckController;
 use App\Http\Controllers\BoardSearchController;
+use App\Http\Controllers\CompanyBlockController;
 use App\Http\Controllers\CoverLetterController;
 use App\Http\Controllers\CvVersionController;
 use App\Http\Controllers\EmailCodeController;
@@ -55,6 +56,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('jobs/{jobPosting}/cover-letters', [CoverLetterController::class, 'store'])
         ->name('jobs.cover-letters.store');
     Route::patch('cover-letters/{coverLetter}', [CoverLetterController::class, 'update'])->name('cover-letters.update');
+    Route::post('companies/{company}/block', [CompanyBlockController::class, 'store'])->name('companies.block');
+    Route::delete('companies/{company}/block', [CompanyBlockController::class, 'destroy'])->name('companies.unblock');
     Route::get('events/{jobEvent}/file', [JobEventFileController::class, 'show'])->name('jobs.events.file');
 
     Route::get('job-profile', [JobProfileController::class, 'edit'])->name('job-profile.edit');

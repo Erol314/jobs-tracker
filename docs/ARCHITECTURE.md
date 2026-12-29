@@ -60,7 +60,10 @@ flowchart LR
 The checks run cheapest first, so Claude only sees postings that can matter. Postings in another trade, remote
 jobs limited to countries the owner can neither work from nor target, and hybrid or on-site jobs in a place the owner
 could not get to (by the same rules the place check applies after Claude reads a job) are not stored: a keyword search
-or a company's full job board can return hundreds of those. They are found again on a later run if the profile changes. A stored job that fails a check is
+or a company's full job board can return hundreds of those. Neither are jobs from a company the owner **blocked**
+(from one of its jobs; the list, with Unblock, is on the Job profile page). Blocking also skips that company's jobs
+still in the Inbox, drops their checks that have not started, and turns off its company board; jobs the owner already
+moved on stay where they are. They are found again on a later run if the profile changes. A stored job that fails a check is
 never deleted: it is **auto-skipped** with the reason shown, and the owner can restore it. A job the owner adds by
 hand goes straight to Claude, because they already chose it.
 
@@ -145,7 +148,9 @@ flowchart TD
     L -- "no: limited to<br/>other countries" --> X4["Not stored<br/>(found again if your<br/>countries change)"]
     L -- yes --> P{"Hybrid or on-site<br/>in a place you<br/>can get to?"}
     P -- "no: too far,<br/>or a mode you don't want" --> X5["Not stored"]
-    P -- "yes, or remote,<br/>or not said" --> C{"Seen<br/>before?"}
+    P -- "yes, or remote,<br/>or not said" --> K{"Company<br/>blocked?"}
+    K -- yes --> X6["Not stored"]
+    K -- no --> C{"Seen<br/>before?"}
     C -- "same board id or URL" --> X2["Ignored"]
     C -- "same company + title<br/>on another board" --> X3["Link added to<br/>the existing job"]
     C -- new --> E{"Passes the<br/>cheap checks?"}
@@ -160,7 +165,7 @@ flowchart TD
     classDef skip fill:#fef2f2,stroke:#ef4444,color:#7f1d1d
     classDef good fill:#ecfdf5,stroke:#10b981,color:#064e3b
     classDef claude fill:#fff7ed,stroke:#f97316,color:#7c2d12
-    class X1,X2,X3,X4,X5,S1,S2 skip
+    class X1,X2,X3,X4,X5,X6,S1,S2 skip
     class J good
     class G claude
 ```
@@ -397,6 +402,8 @@ erDiagram
     COMPANIES {
         string name
         string normalized_name
+        datetime blocked_at "never process its jobs"
+        string block_note
     }
     JOB_POSTINGS {
         string title
