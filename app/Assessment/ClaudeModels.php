@@ -30,6 +30,9 @@ class ClaudeModels
 
     private const CACHE_KEY = 'claude-models';
 
+    /** Set for a minute after the API could not be reached, so a page load does not wait for the same error. */
+    private const FAILED_KEY = 'claude-models-failed';
+
     public function __construct(private ClaudeGateway $gateway) {}
 
     /**
@@ -95,20 +98,24 @@ class ClaudeModels
     public static function forget(): void
     {
         Cache::forget(self::CACHE_KEY);
+        Cache::forget(self::FAILED_KEY);
     }
 
     /** @return list<Model>|null null when the API cannot be reached */
     private function fetch(string $apiKey): ?array
     {
+        if (Cache::has(self::FAILED_KEY)) {
+            return null;
+        }
         try {
             $models = Cache::remember(self::CACHE_KEY, now()->addDay(), fn () => $this->gateway->models($apiKey));
         } catch (AnthropicException $e) {
             Log::warning('Could not list Claude models: '.$e->getMessage());
-
-            return null; // not cached: the next page load tries again
+            $models = [];
         }
         if ($models === []) {
-            self::forget(); // nor is an empty list
+            self::forget(); // an empty list is not kept for a day
+            Cache::put(self::FAILED_KEY, true, now()->addMinute()); // a page load after that minute tries again
 
             return null;
         }
