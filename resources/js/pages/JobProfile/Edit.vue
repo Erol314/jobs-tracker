@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { Check, FileText, Plus, RefreshCw, Sparkles } from '@lucide/vue';
+import {
+    Check,
+    ChevronRight,
+    FileText,
+    Plus,
+    RefreshCw,
+    Sparkles,
+} from '@lucide/vue';
 import { computed, ref } from 'vue';
 import CvHint from '@/components/CvHint.vue';
 import CvUnread from '@/components/CvUnread.vue';
@@ -336,6 +343,15 @@ const regionOptions = [
 ];
 const selectClass =
     'h-9 w-full rounded-md border border-input bg-card px-3 text-sm shadow-xs';
+// Closed by default: shows whether a sample is set, without its text.
+const letterState = computed(() => {
+    const words = form.cover_letter_sample.trim().split(/\s+/).filter(Boolean);
+
+    return words.length ? `set, ${words.length} words` : 'optional, not set';
+});
+const letterSummary =
+    'flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium ' +
+    '[&::-webkit-details-marker]:hidden';
 const intro =
     'Your situation. Claude judges every job against it, so be precise about where you live and how you can be hired.';
 const suggestChip =
@@ -858,25 +874,38 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                     />
                 </div>
 
-                <div
-                    class="grid content-start gap-2"
+                <details
+                    class="group rounded-lg border bg-card"
                     data-test="cover-letter-sample"
                 >
-                    <Label for="cover-letter-sample"
-                        >A cover letter you wrote</Label
-                    >
-                    <textarea
-                        id="cover-letter-sample"
-                        v-model="form.cover_letter_sample"
-                        rows="6"
-                        :class="textarea"
-                        placeholder="Paste one letter you like. Claude copies its voice, not its facts."
-                    />
-                    <p class="text-sm text-muted-foreground">
-                        Optional. Cover letters on the job page follow its tone,
-                        sentence length and the way you introduce yourself.
-                    </p>
-                </div>
+                    <summary :class="letterSummary">
+                        <ChevronRight
+                            class="size-4 transition-transform group-open:rotate-90"
+                        />
+                        A cover letter you wrote
+                        <span
+                            class="text-xs font-normal text-muted-foreground"
+                            >{{ letterState }}</span
+                        >
+                    </summary>
+                    <div class="grid gap-2 px-4 pb-4">
+                        <Label for="cover-letter-sample" class="sr-only"
+                            >A cover letter you wrote</Label
+                        >
+                        <textarea
+                            id="cover-letter-sample"
+                            v-model="form.cover_letter_sample"
+                            rows="6"
+                            :class="textarea"
+                            placeholder="Paste one letter you like. Claude copies its voice, not its facts."
+                        />
+                        <p class="text-sm text-muted-foreground">
+                            Optional. Cover letters on the job page follow its
+                            tone, sentence length and the way you introduce
+                            yourself.
+                        </p>
+                    </div>
+                </details>
             </div>
 
             <aside :class="cvPanel" data-test="cv-panel">
