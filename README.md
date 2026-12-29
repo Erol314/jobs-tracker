@@ -61,6 +61,13 @@ How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](d
   writes from the posting, your CV and the requirements the check found, and may only claim what your CV shows:
   each claim comes with the CV line behind it, and requirements your CV lacks are listed instead of glossed over.
   Paste a letter of your own in the job profile and new letters follow its voice. Edit, copy or download the result.
+- **Trains you for the interview.** When a job reaches Interviewing, Claude writes ten questions an interviewer
+  for it is likely to ask, from the posting's requirements and your CV, the ones most worth practising first. They
+  work for any profession: knowledge, what would you do, tell me about a time, about a line of your CV, about a
+  requirement your CV lacks, a short case, explaining it simply. Answer in your own words and get a 1-4 grade
+  against the points a complete answer covers, with the words that earned each point, what you missed, one next
+  step, and your answer tightened using only your own facts (gaps are left as [questions] for you, never
+  invented). Try again as often as you like; "I disagree" grades it again with your note.
 - **Shows what Claude costs, and stops it on request.** The side panel shows the estimated spend today and this
   month, counted from every call. One button pauses all AI use, including a Claude Code run already going; what you
   ask for meanwhile waits and starts when you resume.
