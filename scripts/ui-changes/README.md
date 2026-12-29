@@ -59,6 +59,7 @@ export default {
             mode: 'dark', // light (default) | dark
             storage: { 'sources-layout': 'overview' }, // localStorage before the page loads
             // viewport: { width: 1400, height: 900 },
+            // fit: false,                               // keep the viewport: don't grow it to the page (sticky UI)
             // act: async (page, ctx) => {},             // clicks before the shot
             before: {
                 marks: [
@@ -94,7 +95,7 @@ export default {
 };
 ```
 
-Any shot option (`url`, `mode`, `storage`, `viewport`, `act`) can also be set per side, inside `before` / `after`.
+Any shot option (`url`, `mode`, `storage`, `viewport`, `fit`, `act`) can also be set per side, inside `before` / `after`.
 
 ## What the app offers
 

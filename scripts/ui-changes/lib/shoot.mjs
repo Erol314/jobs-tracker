@@ -100,7 +100,8 @@ async function shoot(f, browser, url, state, side, shot, ctx, screenshots) {
         const act = opt(shot, side, 'act');
         if (act) await act(page, ctx);
         await page.waitForTimeout(800);
-        if (screenshots) {
+        // fit: false keeps the window size, so sticky bars and other viewport-bound UI show where they stick.
+        if (screenshots && opt(shot, side, 'fit') !== false) {
             const extra = await fitHeight(page);
             await page.setViewportSize({
                 width: viewport.width,
