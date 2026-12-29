@@ -1,0 +1,103 @@
+/* The Windows 95 look: grey 3D surfaces, a navy title bar on a teal desktop, square corners, system fonts.
+   Everything is drawn here with plain CSS; no artwork from Windows is used. Outside any @layer on purpose: rules
+   outside a layer win over Tailwind's utility classes (which are in one) without !important. Every rule starts with
+   the theme's :root[data-theme] so that it does nothing while another theme is on. */
+
+/* Colours. :root[data-theme] also wins over .dark, so a stale dark mode cannot leak in: this theme has none. */
+:root[data-theme='win95'] {
+    color-scheme: light;
+    font-size: 14px;
+    --text-xs: 0.82rem;
+    --radius: 0px;
+
+    /* The four lines of a 3D edge: raised (buttons, windows), pressed (a held button), sunken (fields, lists). */
+    --w95-face: #c0c0c0;
+    --w95-raised:
+        inset -1px -1px #0a0a0a, inset 1px 1px #fff, inset -2px -2px #808080,
+        inset 2px 2px #dfdfdf;
+    --w95-pressed:
+        inset -1px -1px #fff, inset 1px 1px #0a0a0a, inset -2px -2px #dfdfdf,
+        inset 2px 2px #808080;
+    --w95-sunken:
+        inset -1px -1px #fff, inset 1px 1px #808080, inset -2px -2px #dfdfdf,
+        inset 2px 2px #0a0a0a;
+    --w95-title: linear-gradient(90deg, #000080, #1084d0);
+
+    --background: #c0c0c0;
+    --foreground: #000;
+    --card: #c0c0c0;
+    --card-foreground: #000;
+    --popover: #c0c0c0;
+    --popover-foreground: #000;
+    --primary: #000080;
+    --primary-foreground: #fff;
+    --secondary: #d4d0c8;
+    --secondary-foreground: #000;
+    --muted: #d4d0c8;
+    --muted-foreground: #383838;
+    --accent: #000080;
+    --accent-foreground: #fff;
+    --destructive: #8b0000;
+    --destructive-foreground: #fff;
+    --success: #004d00;
+    --success-foreground: #fff;
+    --success-soft: #d5e8d5;
+    --warning: #633600;
+    --warning-foreground: #fff;
+    --warning-soft: #ffffe1;
+    --danger: #8b0000;
+    --danger-foreground: #fff;
+    --danger-soft: #f6dada;
+    --info: #000080;
+    --info-foreground: #fff;
+    --info-soft: #dbe4f6;
+    --border: #808080;
+    --input: #808080;
+    --ring: #000;
+    --sidebar: #c0c0c0;
+    --sidebar-foreground: #000;
+    --sidebar-primary: #000080;
+    --sidebar-primary-foreground: #fff;
+    --sidebar-accent: #000080;
+    --sidebar-accent-foreground: #fff;
+    --sidebar-border: #808080;
+    --sidebar-ring: #000;
+
+    /* Verdicts in the 16 colours of the time: green, olive, yellow, maroon. */
+    --verdict-eligible: #008000;
+    --verdict-eligible-foreground: #fff;
+    --verdict-likely: #808000;
+    --verdict-likely-foreground: #000;
+    --verdict-unclear: #ff0;
+    --verdict-unclear-foreground: #000;
+    --verdict-not-eligible: #800000;
+    --verdict-not-eligible-foreground: #fff;
+}
+
+/* The teal desktop behind everything. */
+:root[data-theme='win95'],
+:root[data-theme='win95'] body {
+    background: #008080;
+}
+
+/* The system font, without smoothing: Windows 95 drew its letters on whole pixels. */
+:root[data-theme='win95'] body,
+:root[data-theme='win95'] :is(button, input, select, textarea) {
+    font-family:
+        'MS Sans Serif', 'Microsoft Sans Serif', Tahoma, Geneva, Verdana,
+        sans-serif;
+    -webkit-font-smoothing: none;
+}
+
+/* Square corners, and nothing slides or fades: Windows 95 had no animations. */
+:root[data-theme='win95'] *,
+:root[data-theme='win95'] *::before,
+:root[data-theme='win95'] *::after {
+    border-radius: 0;
+    transition-duration: 0s;
+}
+
+:root[data-theme='win95'] ::selection {
+    background: #000080;
+    color: #fff;
+}

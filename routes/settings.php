@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Settings\AppearanceController;
 use App\Http\Controllers\Settings\AutomationSettingsController;
 use App\Http\Controllers\Settings\ClaudeSettingsController;
 use App\Http\Controllers\Settings\EmailSettingsController;
@@ -28,7 +29,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('throttle:6,1')
         ->name('user-password.update');
 
-    Route::inertia('settings/appearance', 'settings/Appearance')->name('appearance.edit');
+    Route::get('settings/appearance', [AppearanceController::class, 'edit'])->name('appearance.edit');
 
     Route::get('settings/claude', [ClaudeSettingsController::class, 'edit'])->name('claude-settings.edit');
     Route::put('settings/claude', [ClaudeSettingsController::class, 'update'])->name('claude-settings.update');

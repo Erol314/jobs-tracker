@@ -4,12 +4,18 @@ import tailwindcss from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
 import laravel from 'laravel-vite-plugin';
 import { bunny } from 'laravel-vite-plugin/fonts';
+import { globSync } from 'node:fs';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
 export default defineConfig({
     plugins: lazyPlugins(() => [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.ts'],
+            input: [
+                'resources/css/app.css',
+                'resources/js/app.ts',
+                // Each theme's stylesheet is a file of its own, sent only to those who picked that theme.
+                ...globSync('resources/js/themes/*/theme.css'),
+            ],
             refresh: true,
             // Not in tests: when the test runner closes, it deletes the font list that a running `composer dev` serves.
             fonts: process.env.VITEST

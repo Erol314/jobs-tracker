@@ -1,0 +1,39 @@
+# Themes
+
+A theme changes how the whole app looks (Settings → Appearance → Theme). Light / dark / system is a separate choice
+that works inside a theme, if the theme has a dark look.
+
+## Adding one
+
+Make a folder here named after the theme (`a-z`, `0-9`, `-`; not `default`) with two files:
+
+- `theme.json`: `{ "label": "Shown in Settings", "modes": ["light", "dark"] }`. Use `["light"]` for a theme without
+  a dark look: the app then stays light while it is on.
+- `theme.css`: plain CSS, no Tailwind. Nothing else has to change: Vite builds every `theme.css` as a file of its
+  own, the server sends only the picked one, and the settings page lists every `theme.json`.
+
+## Rules (`themes.test.ts` checks them)
+
+- **Every selector starts with `:root[data-theme='<id>']`**, so the stylesheet does nothing while another theme is on.
+  That prefix also wins over `.dark`.
+- **Style what the app has, through its colour variables and `data-slot` attributes** (`[data-slot='button']`,
+  `[data-slot='card']`...). Components colour themselves only through the variables in `resources/css/app.css`
+  (`themeContract.test.ts`), so setting those variables already recolours everything. A `data-slot` a theme uses must
+  exist in some component. If a theme needs a hook the app lacks, add a neutral `data-slot` to the component; never
+  change a component's markup or behaviour for one theme.
+- **The app never names a theme.** No `if (theme === ...)` outside this folder.
+- Keep the stylesheet outside any `@layer`: rules outside a layer win over Tailwind's utilities without `!important`.
+- Tailwind does not read this folder (`@source not` in `app.css`), so nothing here adds to the app's own stylesheet.
+  Code a theme adds later (a Vue component) styles itself in its `theme.css`, not with utility classes.
+
+## Speed
+
+A theme's stylesheet is downloaded only by those who picked it, but for them it runs on every page, so:
+
+- no `:has()` on the board, whose cards change while you drag them; add a `data-slot` instead;
+- no `backdrop-filter` or `filter: blur()` on cards or anything repeated, only on a few large surfaces (panel,
+  header, dialogs);
+- shadows with 0 blur (cheap) rather than large blurred ones; nothing animated behind a blur.
+
+Check a board with about 100 cards while dragging one: DevTools Performance at 4x CPU slowdown should look the same
+as the default theme.
