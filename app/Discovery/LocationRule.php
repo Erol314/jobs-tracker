@@ -49,14 +49,15 @@ class LocationRule
             ->whereHas('assessments', fn ($q) => $q->where('status', AssessmentStatus::Done))
             ->each(function (JobPosting $job) use ($profile, &$result) {
                 $a = $job->latestVerdict;
-                if ($a === null || $a->status !== AssessmentStatus::Done || ! is_array($a->data)) {
+                $verdict = $a?->verdict();
+                if ($a === null || $a->status !== AssessmentStatus::Done || $verdict === null) {
                     return;
                 }
-                $data = $a->data;
-                $data['location'] = LocationCheck::evaluate($profile, $data, $job);
-                $a->update(['data' => $data]);
+                $location = LocationCheck::evaluate($profile, $verdict, $a->fit_score ?? 0, $job);
+                // Only the location part changes: the rest stays as it was stored.
+                $a->update(['data' => [...$a->data ?? [], 'location' => $location->toArray()]]);
 
-                $skip = AssessmentRecorder::skipReason($a->eligibility, $data['location']);
+                $skip = AssessmentRecorder::skipReason($a->eligibility, $location);
                 if ($skip !== null && $job->skip_reason === null) {
                     $job->update(['skip_reason' => $skip]);
                     $result['skipped']++;

@@ -13,16 +13,6 @@ class AssessmentSchema
         return self::object(self::properties());
     }
 
-    /**
-     * The answer's top-level keys: anything else Claude sends is dropped.
-     *
-     * @return list<string>
-     */
-    public static function keys(): array
-    {
-        return array_keys(self::properties());
-    }
-
     /** @return array<string, mixed> */
     private static function properties(): array
     {

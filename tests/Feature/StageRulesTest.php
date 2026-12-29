@@ -70,10 +70,10 @@ describe('rule 1 and 2: a check finished', function () {
             'text' => 'PHP', 'importance' => $importance, 'category' => 'skill', 'match' => $match, 'evidence' => null,
         ];
 
-        app(AssessmentRecorder::class)->record(Assessments::queue($job), [
+        app(AssessmentRecorder::class)->record(Assessments::queue($job), readVerdict([
             'eligibility' => ['verdict' => 'eligible', 'reason' => 'ok', 'quote' => null],
             'requirements' => [$need('must', 'strong'), $need('nice', 'none')], // fit 75
-        ]);
+        ]));
 
         expect($job->fresh()->stage)->toBe(Stage::ToApply);
     });
@@ -174,9 +174,9 @@ describe('undo', function () {
 describe('a new check that no longer passes the job', function () {
     /** Runs a check through the recorder, as the queue worker does. */
     $check = function (JobPosting $job, string $verdict): JobPosting {
-        app(AssessmentRecorder::class)->record(Assessments::queue($job), [
+        app(AssessmentRecorder::class)->record(Assessments::queue($job), readVerdict([
             'eligibility' => ['verdict' => $verdict, 'reason' => 'x', 'quote' => null], 'fit_score' => 90,
-        ]);
+        ]));
 
         return $job->fresh();
     };

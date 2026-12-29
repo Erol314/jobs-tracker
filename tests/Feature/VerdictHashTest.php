@@ -44,7 +44,8 @@ it('stores on each verdict the profile it was made with', function () {
     $check = Assessments::queue(JobPosting::create(['description' => 'x']));
     $hash = Profile::current()->verdictHash();
 
-    app(AssessmentRecorder::class)->record($check, ['eligibility' => ['verdict' => 'eligible'], 'fit_score' => 70]);
+    $answer = ['eligibility' => ['verdict' => 'eligible'], 'fit_score' => 70];
+    app(AssessmentRecorder::class)->record($check, readVerdict($answer));
 
     expect($check->fresh()->profile_hash)->toBe($hash);
 });
@@ -56,7 +57,8 @@ it('keeps the profile a check started with, though the owner changed it while Cl
     ]);
     Profile::current()->update(['cv_text' => 'a new CV']);
 
-    app(AssessmentRecorder::class)->record($check, ['eligibility' => ['verdict' => 'eligible'], 'fit_score' => 70]);
+    $answer = ['eligibility' => ['verdict' => 'eligible'], 'fit_score' => 70];
+    app(AssessmentRecorder::class)->record($check, readVerdict($answer));
 
     expect($check->fresh()->profile_hash)->toBe('started-with');
 });

@@ -32,7 +32,8 @@ function recordedJob(array $attributes = [], string $verdict = 'eligible', int $
 {
     $job = JobPosting::create(['description' => 'Senior PHP', 'title' => 'PHP', ...$attributes]);
     $check = Assessments::queue($job);
-    app(AssessmentRecorder::class)->record($check, ['eligibility' => ['verdict' => $verdict], 'fit_score' => $fit]);
+    $answer = ['eligibility' => ['verdict' => $verdict], 'fit_score' => $fit];
+    app(AssessmentRecorder::class)->record($check, readVerdict($answer));
 
     return $job;
 }
@@ -126,7 +127,7 @@ it('takes a job the new CV rules out back from To apply, if a rule put it there'
 
     foreach ([$ruleMoved, $ownerMoved] as $job) {
         app(AssessmentRecorder::class)->record($job->latestAssessment()->first(),
-            ['eligibility' => ['verdict' => 'not_eligible'], 'fit_score' => 70]);
+            readVerdict(['eligibility' => ['verdict' => 'not_eligible'], 'fit_score' => 70]));
     }
 
     expect($ruleMoved->fresh()->stage)->toBe(Stage::Inbox)->and($ruleMoved->fresh()->skip_reason)->not->toBeNull()

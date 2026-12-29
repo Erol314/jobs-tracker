@@ -2,6 +2,8 @@
 
 namespace App\Location;
 
+use App\Assessment\Verdict\TimezoneRequirement;
+use App\Assessment\Verdict\Verdict;
 use App\Discovery\Countries;
 use App\Enums\SkipReason;
 use App\Models\JobPosting;
@@ -21,34 +23,32 @@ final class LocationCheck
     /** A job outside the timezone window is kept only from this fit score up. */
     public const TIMEZONE_MIN_FIT = 70;
 
-    /**
-     * @param  array<mixed>  $data  an assessment, with its computed fit
-     * @return array{skip: string|null, reason: string|null, distance_km: int|null, timezone_mismatch: bool, priority: bool}
-     */
-    public static function evaluate(Profile $profile, array $data, ?JobPosting $job = null): array
-    {
-        [$skip, $reason, $distance] = self::place($profile, $data);
-        $mismatch = self::timezoneMismatch($profile, $data);
-        if ($skip === null && $mismatch && data_get($data, 'fit.score', 0) < self::TIMEZONE_MIN_FIT) {
+    /** @param  int  $fitScore  the job's computed fit (FitScore) */
+    public static function evaluate(
+        Profile $profile,
+        Verdict $verdict,
+        int $fitScore,
+        ?JobPosting $job = null,
+    ): LocationResult {
+        [$skip, $reason, $distance] = self::place($profile, $verdict);
+        $mismatch = self::timezoneMismatch($profile, $verdict->timezoneRequirement);
+        if ($skip === null && $mismatch && $fitScore < self::TIMEZONE_MIN_FIT) {
             [$skip, $reason] = [SkipReason::Timezone, 'Working hours outside your timezone window, and the fit is below '.self::TIMEZONE_MIN_FIT.'.'];
         }
 
-        return [
-            'skip' => $skip?->value,
-            'reason' => $reason,
-            'distance_km' => $distance,
-            'timezone_mismatch' => $mismatch,
-            'priority' => self::priority($profile, $data, $job),
-        ];
+        return new LocationResult(
+            skip: $skip,
+            reason: $reason,
+            distanceKm: $distance,
+            timezoneMismatch: $mismatch,
+            priority: self::priority($profile, $verdict, $job),
+        );
     }
 
-    /**
-     * @param  array<mixed>  $data
-     * @return array{0: SkipReason|null, 1: string|null, 2: int|null}
-     */
-    private static function place(Profile $profile, array $data): array
+    /** @return array{0: SkipReason|null, 1: string|null, 2: int|null} */
+    private static function place(Profile $profile, Verdict $verdict): array
     {
-        $mode = data_get($data, 'remote_policy.type');
+        $mode = $verdict->remotePolicy->type;
         if (! in_array($mode, ['hybrid', 'onsite'], true)) {
             return [null, null, null];
         }
@@ -57,14 +57,13 @@ final class LocationCheck
             return [SkipReason::WorkMode, "{$label} work, which you do not want.", null];
         }
 
-        $country = data_get($data, 'work_location.country');
-        $country = is_string($country) && $country !== '' ? strtoupper($country) : null;
+        $country = $verdict->workLocation->countryCode();
         if ($country !== null && in_array($country, $profile->relocation_countries ?? [], true)) {
             return [null, null, null];
         }
 
-        $cityName = data_get($data, 'work_location.city');
-        $city = is_string($cityName) ? Cities::find($cityName, $country) : null;
+        $cityName = $verdict->workLocation->city;
+        $city = $cityName !== null ? Cities::find($cityName, $country) : null;
         if ($city !== null && ($profile->places ?? []) !== []) {
             $nearest = collect($profile->places)
                 ->map(fn (array $p) => [...$p, 'km' => (int) round(Cities::distanceKm($p['lat'], $p['lng'], $city['lat'], $city['lng']))])
@@ -85,32 +84,28 @@ final class LocationCheck
         return [null, null, null]; // somewhere in the home country, or not said: Claude's verdict stands
     }
 
-    /** @param  array<mixed>  $data */
-    private static function timezoneMismatch(Profile $profile, array $data): bool
+    private static function timezoneMismatch(Profile $profile, TimezoneRequirement $hours): bool
     {
         $window = $profile->timezoneWindow();
-        $from = data_get($data, 'timezone_requirement.utc_from');
-        $to = data_get($data, 'timezone_requirement.utc_to');
-        if ($window === null || ! is_numeric($from) || ! is_numeric($to)) {
+        [$from, $to] = [$hours->utcFrom, $hours->utcTo];
+        if ($window === null || $from === null || $to === null) {
             return false;
         }
 
-        return max((float) $from, (float) $to) < $window[0] || min((float) $from, (float) $to) > $window[1];
+        return max($from, $to) < $window[0] || min($from, $to) > $window[1];
     }
 
-    /** @param  array<mixed>  $data */
-    private static function priority(Profile $profile, array $data, ?JobPosting $job): bool
+    private static function priority(Profile $profile, Verdict $verdict, ?JobPosting $job): bool
     {
         $wanted = $profile->priority_countries ?? [];
         if ($wanted === []) {
             return false;
         }
         // A short country list ties the job to those countries; "anywhere in the EU" names every one of them.
-        $regions = (array) data_get($data, 'remote_policy.allowed_regions', []);
-        $allowed = array_filter([...$regions, ...($job->allowed_countries ?? [])], 'is_string');
+        $allowed = [...$verdict->remotePolicy->allowedRegions, ...($job->allowed_countries ?? [])];
         $allowed = count($allowed) <= 3 ? array_map(Countries::code(...), $allowed) : [];
-        $countries = [$data['company_country'] ?? null, data_get($data, 'work_location.country'), ...$allowed];
-        $countries = array_map(fn ($c) => is_string($c) ? strtoupper($c) : null, $countries);
+        $countries = [$verdict->companyCountry, $verdict->workLocation->country, ...$allowed];
+        $countries = array_map(fn (?string $c) => $c !== null ? strtoupper($c) : null, $countries);
 
         return array_intersect($wanted, $countries) !== [];
     }

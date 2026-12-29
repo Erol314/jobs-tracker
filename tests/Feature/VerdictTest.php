@@ -1,10 +1,14 @@
 <?php
 
+use App\Assessment\AssessmentRecorder;
+use App\Assessment\Assessments;
 use App\Assessment\Verdict\Verdict;
 use App\Enums\AssessmentStatus;
 use App\Enums\Eligibility;
 use App\Models\JobAssessment;
 use App\Models\JobPosting;
+use App\Models\Profile;
+use Illuminate\Support\Facades\Queue;
 
 /** A full answer, as the API sends it: every key of the schema. */
 function fullAnswer(): array
@@ -32,6 +36,18 @@ function fullAnswer(): array
         'company_fact' => ['can_hire' => true, 'routes' => ['contractor'], 'evidence' => 'Contractors across Europe.'],
     ];
 }
+
+it('stores a full answer exactly as it was sent, with the fit and location added', function () {
+    Queue::fake();
+    Profile::current()->update(['residence_country' => 'RS']);
+    $a = Assessments::queue(JobPosting::create(['source' => 'manual', 'title' => 'Dev', 'description' => 'PHP']));
+
+    app(AssessmentRecorder::class)->record($a, readVerdict(fullAnswer()));
+
+    $data = $a->fresh()->data;
+    expect(array_diff_key($data, array_flip(['fit', 'location'])))->toEqual(fullAnswer())
+        ->and(array_keys($data))->toBe([...array_keys(fullAnswer()), 'fit', 'location']);
+});
 
 it('keeps an answer whose only problem is an optional field, without that field, and logs it', function () {
     $warnings = logWarnings();

@@ -27,6 +27,12 @@ function belgradeProfile(array $overrides = []): Profile
     return $profile->fresh();
 }
 
+/** The location rule's result for an answer, as the stored array; the fit comes from the answer's fit.score. */
+function located(Profile $profile, array $answer, ?JobPosting $job = null): array
+{
+    return LocationCheck::evaluate($profile, readVerdict($answer), $answer['fit']['score'] ?? 0, $job)->toArray();
+}
+
 function placed(string $mode, ?string $city, ?string $country, array $extra = []): array
 {
     return [
@@ -59,45 +65,57 @@ it('expands region groups', function () {
 it('keeps hybrid and on-site jobs within the commute radius only', function () {
     $p = belgradeProfile();
 
-    expect(LocationCheck::evaluate($p, placed('hybrid', 'Belgrade', 'RS')))->toMatchArray(['skip' => null, 'distance_km' => 0])
-        ->and(LocationCheck::evaluate($p, placed('onsite', 'Novi Sad', 'RS')))->toMatchArray(['skip' => 'distance'])
-        ->and(LocationCheck::evaluate($p, placed('hybrid', 'Bucharest', 'RO'))['reason'])->toContain('km from Belgrade (your limit is 30 km)')
-        ->and(LocationCheck::evaluate($p, placed('hybrid', null, 'DE'))['skip'])->toBe('distance') // abroad, city unknown
-        ->and(LocationCheck::evaluate($p, placed('hybrid', null, null))['skip'])->toBeNull() // not said: Claude decides
-        ->and(LocationCheck::evaluate($p, placed('remote_regions', null, null))['skip'])->toBeNull();
+    expect(located($p, placed('hybrid', 'Belgrade', 'RS')))->toMatchArray(['skip' => null, 'distance_km' => 0])
+        ->and(located($p, placed('onsite', 'Novi Sad', 'RS')))->toMatchArray(['skip' => 'distance'])
+        ->and(located($p, placed('hybrid', 'Bucharest', 'RO'))['reason'])
+        ->toContain('km from Belgrade (your limit is 30 km)')
+        ->and(located($p, placed('hybrid', null, 'DE'))['skip'])->toBe('distance') // abroad, city unknown
+        ->and(located($p, placed('hybrid', null, null))['skip'])->toBeNull() // not said: Claude decides
+        ->and(located($p, placed('remote_regions', null, null))['skip'])->toBeNull();
 
     $wider = belgradeProfile(['places' => [[...Cities::find('Belgrade', 'RS'), 'radius_km' => 150]]]);
-    expect(LocationCheck::evaluate($wider, placed('onsite', 'Novi Sad', 'RS'))['skip'])->toBeNull();
+    expect(located($wider, placed('onsite', 'Novi Sad', 'RS'))['skip'])->toBeNull();
 });
 
 it('allows hybrid in a relocation country, and skips modes the owner does not want', function () {
-    expect(LocationCheck::evaluate(belgradeProfile(['relocation_countries' => ['RO']]), placed('hybrid', 'Bucharest', 'RO'))['skip'])->toBeNull()
-        ->and(LocationCheck::evaluate(belgradeProfile(['work_modes' => ['remote']]), placed('hybrid', 'Belgrade', 'RS'))['skip'])->toBe('work_mode');
+    $relocates = belgradeProfile(['relocation_countries' => ['RO']]);
+    $remoteOnly = belgradeProfile(['work_modes' => ['remote']]);
+
+    expect(located($relocates, placed('hybrid', 'Bucharest', 'RO'))['skip'])->toBeNull()
+        ->and(located($remoteOnly, placed('hybrid', 'Belgrade', 'RS'))['skip'])->toBe('work_mode');
 });
 
 it('ranks jobs outside the timezone window last, and skips the weaker ones', function () {
     $p = belgradeProfile(['tz_window_center' => 'UTC', 'tz_window_hours' => 3]); // UTC-3 to UTC+3
     $us = ['timezone_requirement' => ['utc_from' => -8, 'utc_to' => -5, 'quote' => 'PST hours']];
 
-    expect(LocationCheck::evaluate($p, placed('remote_worldwide', null, null, $us)))->toMatchArray(['timezone_mismatch' => true, 'skip' => null])
-        ->and(LocationCheck::evaluate($p, placed('remote_worldwide', null, null, [...$us, 'fit' => ['score' => 50]]))['skip'])->toBe('timezone')
-        ->and(LocationCheck::evaluate($p, placed('remote_worldwide', null, null, ['timezone_requirement' => ['utc_from' => -4, 'utc_to' => -2, 'quote' => null]]))['timezone_mismatch'])->toBeFalse()
-        ->and(LocationCheck::evaluate(belgradeProfile(['tz_window_hours' => null]), placed('remote_worldwide', null, null, $us))['timezone_mismatch'])->toBeFalse(); // no window set
+    $east = ['timezone_requirement' => ['utc_from' => -4, 'utc_to' => -2, 'quote' => null]];
+    $noWindow = belgradeProfile(['tz_window_hours' => null]);
+    $remote = fn (array $extra = []) => placed('remote_worldwide', null, null, $extra);
+
+    expect(located($p, $remote($us)))->toMatchArray(['timezone_mismatch' => true, 'skip' => null])
+        ->and(located($p, $remote([...$us, 'fit' => ['score' => 50]]))['skip'])->toBe('timezone')
+        ->and(located($p, $remote($east))['timezone_mismatch'])->toBeFalse()
+        ->and(located($noWindow, $remote($us))['timezone_mismatch'])->toBeFalse(); // no window set
 });
 
 it('marks jobs tied to a priority country', function () {
     $p = belgradeProfile(['priority_countries' => ['RO', 'NL']]);
 
-    expect(LocationCheck::evaluate($p, placed('remote_regions', null, null, ['company_country' => 'nl']))['priority'])->toBeTrue()
-        ->and(LocationCheck::evaluate($p, placed('remote_regions', null, null), new JobPosting(['allowed_countries' => ['Romania']]))['priority'])->toBeTrue()
-        ->and(LocationCheck::evaluate($p, placed('remote_regions', null, null), new JobPosting(['allowed_countries' => ['Romania', 'France', 'Spain', 'Italy']]))['priority'])->toBeFalse();
+    $regions = placed('remote_regions', null, null);
+    $romania = new JobPosting(['allowed_countries' => ['Romania']]);
+    $fourCountries = new JobPosting(['allowed_countries' => ['Romania', 'France', 'Spain', 'Italy']]);
+
+    expect(located($p, placed('remote_regions', null, null, ['company_country' => 'nl']))['priority'])->toBeTrue()
+        ->and(located($p, $regions, $romania)['priority'])->toBeTrue()
+        ->and(located($p, $regions, $fourCountries)['priority'])->toBeFalse();
 });
 
 it('skips a checked job by distance, and brings it back when the radius grows', function () {
     Queue::fake();
     belgradeProfile();
     $job = JobPosting::create(['source' => 'manual', 'title' => 'Dev', 'description' => 'x']);
-    app(AssessmentRecorder::class)->record(Assessments::queue($job), placed('onsite', 'Novi Sad', 'RS'));
+    app(AssessmentRecorder::class)->record(Assessments::queue($job), readVerdict(placed('onsite', 'Novi Sad', 'RS')));
 
     expect($job->fresh()->skip_reason)->toBe(SkipReason::Distance);
 
@@ -111,7 +129,7 @@ it('judges a job by its last verdict while a newer check is still queued', funct
     Queue::fake();
     belgradeProfile();
     $job = JobPosting::create(['source' => 'manual', 'title' => 'Dev', 'description' => 'x']);
-    app(AssessmentRecorder::class)->record(Assessments::queue($job), placed('onsite', 'Novi Sad', 'RS'));
+    app(AssessmentRecorder::class)->record(Assessments::queue($job), readVerdict(placed('onsite', 'Novi Sad', 'RS')));
     Assessments::queue($job); // a re-check, not done yet
 
     Profile::current()->update(['places' => [[...Cities::find('Belgrade', 'RS'), 'radius_km' => 150]]]);

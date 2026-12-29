@@ -5,6 +5,7 @@ namespace App\Mcp\Tools;
 use App\Assessment\AssessmentRecorder;
 use App\Assessment\Assessments;
 use App\Assessment\AssessmentSchema;
+use App\Assessment\Verdict\Verdict;
 use App\Enums\AssessmentStatus;
 use App\Enums\Eligibility;
 use App\Models\JobAssessment;
@@ -48,11 +49,11 @@ class SubmitAssessment extends Tool
                 .'Call list-waiting-jobs for the current ones.');
         }
 
-        // Keep only the keys the app knows, so stray output never reaches the job page.
-        // validate() returns only the keys it has rules for, so read the whole answer; then keep the known keys.
-        $data = array_intersect_key($request->array('assessment'), array_flip(AssessmentSchema::keys()));
+        // validate() returns only the keys it has rules for, so read the whole answer. Only the schema's keys are
+        // kept, so stray output never reaches the job page.
+        $verdict = Verdict::fromAnswer($request->array('assessment'), "Claude Code: assessment {$id}");
         $model = $request->string('model')->trim()->value();
-        $recorder->record($assessment, $data, Assessments::CLAUDE_CODE.($model !== '' ? " · {$model}" : ''));
+        $recorder->record($assessment, $verdict, Assessments::CLAUDE_CODE.($model !== '' ? " · {$model}" : ''));
 
         $left = JobAssessment::where('status', AssessmentStatus::Waiting)->count();
 
