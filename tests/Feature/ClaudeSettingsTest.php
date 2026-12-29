@@ -100,16 +100,20 @@ it('offers the live list, cheapest line first and newest first, asking the API o
     }
 });
 
-it('falls back to the built-in list when the API cannot be reached, and tries again next time', function () {
+it('falls back to the built-in list when the API cannot be reached, and tries again a minute later', function () {
     AppSetting::current()->update(['claude_api_key' => 'sk-ant-abc']);
-    $this->mock(ClaudeGateway::class)->shouldReceive('models')->twice()
+    $this->mock(ClaudeGateway::class)->shouldReceive('models')->times(3)
         ->andThrow(new APIConnectionException(new Request('GET', '/v1/models'), new RuntimeException('offline')));
     $user = User::factory()->create();
+    $visit = fn () => $this->actingAs($user)->get('/settings/claude')
+        ->assertInertia(fn (Assert $page) => $page->where('models.live', false));
 
-    foreach ([1, 2] as $_) {
-        $this->actingAs($user)->get('/settings/claude')
-            ->assertInertia(fn (Assert $page) => $page->where('models.live', false));
-    }
+    $visit();
+    $visit(); // does not wait for the same error again
+    $this->travel(2)->minutes();
+    $visit();
+    $this->actingAs($user)->post('/settings/claude/refresh-models');
+    $visit(); // asked for, so it tries at once
 });
 
 it('asks the API again after the key changes or on request', function () {
