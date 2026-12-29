@@ -95,3 +95,11 @@ it('adds skipped jobs for every common reason, once', function () {
         'work_mode' => 2, 'timezone' => 1,
     ]);
 });
+
+it('adds Claude calls, so the side panel shows a spend', function () {
+    $this->artisan('demo:state', ['names' => ['ai-spend']])->assertSuccessful();
+
+    $demo = DB::connection('demo');
+    expect($demo->table('ai_calls')->count())->toBe(4)
+        ->and((float) $demo->table('ai_calls')->sum('cost_usd'))->toEqualWithDelta(2.78, 1e-9);
+});

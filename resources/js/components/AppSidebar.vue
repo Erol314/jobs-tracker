@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AiMeter from '@/components/AiMeter.vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import {
     FileText,
@@ -95,6 +96,7 @@ const footerNavItems: NavItem[] = [
         </SidebarContent>
 
         <SidebarFooter>
+            <AiMeter />
             <NavFooter :items="footerNavItems" />
             <NavUser />
         </SidebarFooter>

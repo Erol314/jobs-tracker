@@ -23,6 +23,7 @@ use App\Jobs\WriteCoverLetter;
 use App\Mail\Replies;
 use App\Mcp\Servers\JobsTrackerServer;
 use App\Mcp\Tools\ListWaitingJobs;
+use App\Models\AiCall;
 use App\Models\AppSetting;
 use App\Models\CvVersion;
 use App\Models\JobAssessment;
@@ -35,6 +36,7 @@ use Illuminate\Process\FakeInvokedProcess;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
+use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     Profile::current()->update(['residence_country' => 'RS', 'citizenships' => ['RS'], 'cv_text' => 'PHP developer']);
@@ -43,6 +45,36 @@ beforeEach(function () {
 });
 
 $verdict = ['stop_reason' => 'end_turn', 'data' => null];
+
+it('is for signed-in owners only', function () {
+    auth()->logout();
+
+    $this->put('/ai-use', ['paused' => true])->assertRedirect('/login');
+    expect(AiUse::paused())->toBeFalse();
+});
+
+it('pauses and resumes from the side panel, and every page shows it', function () {
+    $this->put('/ai-use', ['paused' => true])->assertRedirect();
+    expect(AppSetting::current()->ai_paused_at)->not->toBeNull();
+    $this->get('/cv')->assertInertia(fn (Assert $page) => $page->where('ai.paused', true));
+
+    $this->put('/ai-use', ['paused' => false])->assertRedirect()
+        ->assertInertiaFlash('toast.message', 'AI use is on again.');
+    $this->get('/cv')->assertInertia(fn (Assert $page) => $page->where('ai.paused', false));
+});
+
+it('shows what Claude cost today and this month', function () {
+    $this->travelTo(now()->setDate(2026, 12, 20)->setTime(15, 0));
+    $call = fn (string $at, ?float $cost) => AiCall::create(['action' => AiAction::Check, 'via' => 'api',
+        'model' => 'claude-haiku-5-5', 'cost_usd' => $cost, 'created_at' => $at]);
+    $call('2026-12-20 09:00', 0.25);
+    $call('2026-12-20 10:00', null); // a model whose price is not known here
+    $call('2026-12-03 10:00', 1.5);
+    $call('2026-11-30 23:59', 9.0);
+
+    $this->get('/cv')->assertInertia(fn (Assert $page) => $page
+        ->where('ai.today', 0.25)->where('ai.month', 1.75));
+});
 
 it('holds a queued check while paused and runs it once after the resume', function () use ($verdict) {
     config(['queue.default' => 'database']);
