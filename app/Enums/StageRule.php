@@ -34,7 +34,8 @@ enum StageRule: string
         return match ($this) {
             self::EligibleFit, self::ApplicationSent, self::Acknowledged => RuleMode::Auto,
             self::ApplyReminder => RuleMode::On,
-            default => RuleMode::Suggest,
+            self::LikelyFit, self::StaleInbox, self::Interview => RuleMode::Suggest,
+            self::Ghosted, self::Offer, self::Rejection => RuleMode::Suggest,
         };
     }
 
@@ -47,7 +48,7 @@ enum StageRule: string
             self::StaleInbox => ['days' => 30],
             self::Ghosted => ['days' => 21],
             self::ApplyReminder => ['days' => 14],
-            default => [],
+            self::ApplicationSent, self::Acknowledged, self::Interview, self::Offer, self::Rejection => [],
         };
     }
 

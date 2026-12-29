@@ -90,7 +90,9 @@ final class DemoStates
                 'model' => 'claude-haiku-5-5', 'status' => AssessmentStatus::Done,
                 'eligibility' => $verdict, 'fit_score' => $fit,
                 'data' => [
-                    'eligibility' => ['verdict' => $verdict, 'reason' => $reason, 'quote' => "{$job->location_text}."],
+                    'eligibility' => [
+                        'verdict' => $verdict, 'reason' => $reason, 'quote' => ($job->location_text ?? 'Remote').'.',
+                    ],
                     'remote_policy' => [
                         'type' => $remote, 'allowed_regions' => $remote === 'remote_regions' ? ['EU'] : [],
                     ],
@@ -104,7 +106,7 @@ final class DemoStates
                         self::requirement('Payments domain', 'nice', 'domain', 'partial', 'invoicing and payments'),
                     ],
                     'domain_overlap' => [], 'red_flags' => [], 'fit_score' => $fit,
-                    'summary' => "{$job->title}: Laravel and Vue, a close match to the CV.",
+                    'summary' => ($job->title ?? 'This job').': Laravel and Vue, a close match to the CV.',
                     'company_fact' => null,
                 ],
             ]);

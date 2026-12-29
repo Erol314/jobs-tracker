@@ -4,6 +4,7 @@ includes:
     - vendor/phpstan/phpstan/conf/bleedingEdge.neon
     - vendor/phpstan/phpstan-strict-rules/rules.neon
     - vendor/phpstan/phpstan-deprecation-rules/rules.neon
+    - vendor/shipmonk/phpstan-rules/rules.neon
     # Valinor: the exact type a TreeMapper::map() call returns.
     - vendor/cuyz/valinor/qa/PHPStan/valinor-phpstan-configuration.php
 
@@ -43,3 +44,14 @@ parameters:
         # Off: Larastan declares Eloquent's builder methods (where, first, count...) and Request::validate (a macro)
         # as static, so every ordinary $query->where() call would be reported as a static method called on an object.
         dynamicCallOnStaticMethod: false
+
+    # shipmonk: only the rules that found real problems (#96). Left off: forbidNullInBinaryOperations and
+    # allowComparingOnlyComparableTypes, whose findings were all correct code (log messages, tuple sorts).
+    shipmonkRules:
+        enableAllRules: false
+        # A null printed into Claude's prompt reads as an empty line; say "not set" instead.
+        forbidNullInInterpolatedString:
+            enabled: true
+        # A new enum case must fail the analysis, not fall into a default arm.
+        forbidMatchDefaultArmForEnums:
+            enabled: true

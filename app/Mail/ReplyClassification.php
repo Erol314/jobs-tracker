@@ -87,7 +87,11 @@ class ReplyClassification
         $jobs = $activeJobs->map(fn (JobPosting $job) => "#{$job->id} ".($job->title ?? 'Untitled')
             .' at '.($job->company->name ?? 'unknown company')." ({$job->stage->value})")->implode("\n");
 
-        return "<email>\nFrom: {$from}\nSubject: {$message->subject}\nDate: {$message->received_at->toDateString()}\n\n{$body}\n</email>\n\n"
+        $subject = $message->subject ?? '(no subject)';
+
+        $date = $message->received_at->toDateString();
+
+        return "<email>\nFrom: {$from}\nSubject: {$subject}\nDate: {$date}\n\n{$body}\n</email>\n\n"
             ."Applications:\n".($jobs === '' ? '(none)' : $jobs);
     }
 

@@ -41,7 +41,7 @@ class SubmitReplyVerdict extends Tool
         $left = MailMessage::where('status', MailStatus::Waiting)->count();
         $saved = $message->job_posting_id === null
             ? 'not about an active application'
-            : "job #{$message->job_posting_id}, {$message->category?->value}";
+            : "job #{$message->job_posting_id}, ".($message->category->value ?? 'no category');
 
         return Response::text("Saved: {$saved}. {$left} reply(ies) still waiting.");
     }

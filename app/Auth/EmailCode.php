@@ -175,7 +175,7 @@ class EmailCode
 
     private function hash(string $id, string $email, string $code): string
     {
-        $digits = preg_replace('/\D/', '', $code);
+        $digits = preg_replace('/\D/', '', $code) ?? '';
 
         return hash_hmac('sha256', "{$this->purpose}|{$id}|{$email}|{$digits}", (string) config('app.key'));
     }
