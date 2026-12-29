@@ -24,11 +24,13 @@ To get a page back: `gio trash --list`, then
 Output goes to `ui-changes/<feature>/` in the repo you run it from (git-ignored): `{before,after}-<shot>.png`,
 `report.md`, `contact.png`, `index.html`. The exit code is 1 when a page fails or a mark is missing.
 
-For a pull request, `pr` puts `contact.png` and the full-size pairs in a new secret gist (not in the repo, so clones
-don't grow) and prints a "Before / after" section: the contact sheet; under it, each shot's `description` and its mark
-titles, numbered as on the screenshots; then the full-size pairs in a collapsed block. Paste it into the PR body after
-"What changes". It needs `gh` signed in with the `gist` scope (`gh auth refresh -s gist`). The images show demo data
-only. A later run makes a new gist: replace the section rather than adding a second one.
+For a pull request, `pr` puts the full-size pairs in a new secret gist (not in the repo, so clones don't grow), with
+each screen cropped to the area its marks cover (on both sides, the same area), and prints a "Before / after" section:
+each shot's `description`, then per side its mark titles, numbered as on the screenshots, over the cropped screen; then
+the full-size pairs in a collapsed block. A PR is read at about 900 px wide, too narrow for a whole screen or the
+contact sheet. The crops go only to the gist: `ui-changes/<feature>/` is not changed. Paste the section into the PR
+body after "What changes". It needs `gh` signed in with the `gist` scope (`gh auth refresh -s gist`). The images show
+demo data only. A later run makes a new gist: replace the section rather than adding a second one.
 
 How it runs:
 
@@ -132,7 +134,7 @@ object (`loadFeature`: `root`, `name`, `dir`, `spec`, `base`) instead of shared 
 | `lib/checks/`       | what runs on every screen: `marks.mjs`, listed in `index.mjs`        |
 | `lib/report.mjs`    | `report.md` and `contact.png` from `<side>.json`                     |
 | `lib/page.mjs`      | `index.html`                                                         |
-| `lib/pr-images.mjs` | step `pr`: the gist and the PR body section                          |
+| `lib/pr-images.mjs` | step `pr`: the crops, the gist and the PR body section               |
 | `lib/prune.mjs`     | step `prune`                                                         |
 
 Tests: `lib/*.test.mjs` (the prune rule, the report, the PR section), run by `npm test` with the app's.
