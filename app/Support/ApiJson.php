@@ -21,6 +21,7 @@ final class ApiJson
      *
      * @throws UnexpectedValueException
      */
+    #[\NoDiscard]
     public static function map(string $api, string $class, mixed $json): object
     {
         try {

@@ -102,6 +102,7 @@ final class CvExtraction
      * @param  array<mixed>  $a  Claude's answer, as sent: any key may be missing or of another type
      * @return CvDetails
      */
+    #[\NoDiscard]
     public static function normalize(array $a): array
     {
         $text = fn (mixed $v, int $max = 200) => is_scalar($v) && trim((string) $v) !== ''
@@ -160,6 +161,7 @@ final class CvExtraction
      * @param  list<string>  $names
      * @return CvDetails|null
      */
+    #[\NoDiscard]
     public static function withSkills(?array $details, array $names): ?array
     {
         if ($details === null) {
@@ -182,6 +184,7 @@ final class CvExtraction
      * @param  array<int, mixed>  $skills
      * @return list<string>
      */
+    #[\NoDiscard]
     public static function clean(array $skills): array
     {
         return self::strings($skills, self::MAX_SKILLS, 60);

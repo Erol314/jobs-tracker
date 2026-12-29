@@ -31,6 +31,7 @@ final class LooseJson
      * @param  string  $label  who is logged, e.g. "Greenhouse: posting 3"
      * @return T|null
      */
+    #[\NoDiscard]
     public static function map(string $class, mixed $source, string $label): ?object
     {
         return self::attempt($class, $source, $label)[0] ?? null;
@@ -45,6 +46,7 @@ final class LooseJson
      * @param  string  $label  who is logged; each item's index is added
      * @return list<array<mixed>>
      */
+    #[\NoDiscard]
     public static function fittingItems(string $class, mixed $items, string $label): array
     {
         if (! is_array($items) || ! array_is_list($items)) {
