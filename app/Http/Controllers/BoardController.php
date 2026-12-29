@@ -124,7 +124,8 @@ class BoardController extends Controller
     private function card(JobPosting $job): array
     {
         $a = $job->latestVerdict; // stays on the card while a new check is under way
-        $data = $a?->data; // once: each read of the attribute decodes the whole JSON again
+        $verdict = $a?->verdict();
+        $location = $a?->locationResult();
 
         return [
             'id' => $job->id,
@@ -134,18 +135,18 @@ class BoardController extends Controller
             'source' => $job->source,
             'eligibility' => $a?->eligibility?->value,
             'fit_score' => $a?->fit_score,
-            'remote_policy_type' => data_get($data, 'remote_policy.type'),
+            'remote_policy_type' => $verdict?->remotePolicy->type,
             'assessment_status' => $job->latestAssessment?->status->value,
             'days_in_stage' => (int) $job->stage_changed_at->diffInDays(now()),
             'step' => $job->step?->value,
             'closed_reason' => $job->closed_reason?->value,
             'posting_closed' => $job->posting_closed_at !== null,
             'skip_reason' => $job->skip_reason?->value,
-            'eligibility_reason' => data_get($data, 'location.reason') ?? data_get($data, 'eligibility.reason'),
-            'priority' => (bool) data_get($data, 'location.priority', false),
-            'outside_hours' => (bool) data_get($data, 'location.timezone_mismatch', false),
-            'distance_km' => data_get($data, 'location.distance_km'),
-            'quote' => data_get($data, 'eligibility.quote'),
+            'eligibility_reason' => $location->reason ?? $verdict?->eligibility->reason,
+            'priority' => $location->priority ?? false,
+            'outside_hours' => $location->timezoneMismatch ?? false,
+            'distance_km' => $location?->distanceKm,
+            'quote' => $verdict?->eligibility->quote,
             'auto_move' => $this->autoMove($job),
             'suggestion' => $job->suggested_stage === null || $job->suggested_rule === null ? null : [
                 'stage' => $job->suggested_stage->value,

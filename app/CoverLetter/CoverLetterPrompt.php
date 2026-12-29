@@ -3,6 +3,7 @@
 namespace App\CoverLetter;
 
 use App\Assessment\PromptBuilder;
+use App\Assessment\Verdict\Requirement;
 use App\Models\CoverLetter;
 use App\Models\Profile;
 
@@ -54,12 +55,10 @@ class CoverLetterPrompt
     {
         $job = $letter->jobPosting;
         $check = $job->assessments()->where('status', 'done')->latest('id')->first();
-        /** @var list<array{text: string, importance: string, match: string, evidence?: string|null}> $list */
-        $list = $check?->data['requirements'] ?? [];
         $requirements = implode("\n", array_map(
-            fn (array $r) => "- [{$r['importance']}] {$r['text']}: CV match {$r['match']}"
-                .(filled($r['evidence'] ?? null) ? " ({$r['evidence']})" : ''),
-            $list,
+            fn (Requirement $r) => "- [{$r->importance}] {$r->text}: CV match {$r->match}"
+                .($r->evidence !== null ? " ({$r->evidence})" : ''),
+            $check?->verdict()->requirements ?? [],
         ));
         $language = filled($letter->language) ? $letter->language : 'the language of the posting';
 
