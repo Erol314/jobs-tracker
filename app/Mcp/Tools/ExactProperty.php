@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Mcp\Tools;
 
 /** For a tool that publishes one argument's exact JSON schema (nullable unions included), which the builder cannot. */

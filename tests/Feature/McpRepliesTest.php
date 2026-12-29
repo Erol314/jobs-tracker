@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Enums\EventType;
 use App\Enums\MailStatus;
 use App\Enums\Stage;

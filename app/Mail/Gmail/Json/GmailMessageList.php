@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Mail\Gmail\Json;
 
 /** One page of gmail/v1/users/me/messages: the IDs of the messages that match a search. */

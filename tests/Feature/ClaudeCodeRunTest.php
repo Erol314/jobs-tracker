@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Assessment\Assessments;
 use App\Assessment\ClaudeCodeCli;
 use App\Enums\AssessmentMode;

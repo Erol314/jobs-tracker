@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Assessment\ClaudeGateway;
 use GuzzleHttp\Client as GuzzleClient;
 use GuzzleHttp\Handler\MockHandler;

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Assessment\Verdict;
 
 /** Whether the job is remote, and from where: remote_worldwide, remote_regions, hybrid, onsite or unknown. */

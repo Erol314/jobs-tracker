@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Discovery\Json;
 
 /** One job from jobicy.com/api/v2/remote-jobs. Title and company name come HTML-escaped. */

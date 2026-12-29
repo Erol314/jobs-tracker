@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Discovery\Json;
 
 /** One job from himalayas.app/jobs/api/search. pubDate is a Unix timestamp; guid is the job's page. */

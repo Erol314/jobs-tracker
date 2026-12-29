@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Http\Controllers\Settings\AutomationSettingsController;
 use App\Http\Controllers\Settings\ClaudeSettingsController;
 use App\Http\Controllers\Settings\EmailSettingsController;

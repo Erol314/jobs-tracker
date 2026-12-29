@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Enums\Stage;
 use App\Mail\Gmail\GmailClient;
 use App\Mail\MailProviders;

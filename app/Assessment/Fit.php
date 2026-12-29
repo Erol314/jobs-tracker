@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Assessment;
 
 /** The fit score and how it was reached (FitScore), stored with the verdict so the job page can explain it. */

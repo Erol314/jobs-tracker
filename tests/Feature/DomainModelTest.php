@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Enums\ClosedReason;
 use App\Enums\Eligibility;
 use App\Enums\EventType;

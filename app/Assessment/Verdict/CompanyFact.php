@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Assessment\Verdict;
 
 /** What Claude learned about whether the company can hire someone in the owner's country, and how. */

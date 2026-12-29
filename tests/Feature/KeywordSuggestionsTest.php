@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Assessment\ClaudeGateway;
 use App\Cv\CvExtraction;
 use App\Cv\KeywordSuggestions;

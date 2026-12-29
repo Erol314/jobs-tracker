@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Discovery\Boards;
 use App\Discovery\Boards\Arbeitnow;
 use App\Discovery\Boards\Himalayas;
