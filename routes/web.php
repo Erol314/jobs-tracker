@@ -64,6 +64,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('sources/{board}/companies/{company}', [AtsCompanyController::class, 'update'])
         ->name('sources.companies.update');
     Route::patch('sources/{board}', [SourceController::class, 'update'])->name('sources.update');
+    Route::post('sources/run', [SourceController::class, 'runAll'])->name('sources.run-all');
     Route::post('sources/{board}/run', [SourceController::class, 'run'])->name('sources.run');
 
     Route::get('cv', [CvVersionController::class, 'index'])->name('cv.index');
