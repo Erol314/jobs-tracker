@@ -104,3 +104,10 @@ it('adds Claude calls of every kind, from three boards', function () {
         ->and($demo->table('ai_calls')->distinct()->whereNotNull('source')->count('source'))->toBe(3)
         ->and($demo->table('ai_calls')->where('stop_reason', 'max_tokens')->count())->toBe(1);
 });
+
+it('blocks two companies for the blocked-companies state', function () {
+    $this->artisan('demo:state', ['names' => ['blocked-companies']])->assertSuccessful();
+
+    expect($this->demo->table('companies')->whereNotNull('blocked_at')->orderBy('name')->pluck('name')->all())
+        ->toBe(['Adatum Talent Partners', 'Woodgrove Bank']);
+});
