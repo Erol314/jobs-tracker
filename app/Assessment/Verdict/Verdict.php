@@ -62,6 +62,7 @@ final readonly class Verdict
      *
      * @param  string  $label  who is logged, e.g. "Claude: assessment 12"
      */
+    #[\NoDiscard]
     public static function fromAnswer(mixed $answer, string $label): self
     {
         if (! is_array($answer)) {

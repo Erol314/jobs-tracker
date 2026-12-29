@@ -27,6 +27,7 @@ final class BoardJson
      *
      * @throws UnexpectedValueException
      */
+    #[\NoDiscard]
     public static function items(string $board, string $class, mixed $items): array
     {
         if (! is_array($items) || ! array_is_list($items)) {
@@ -51,6 +52,7 @@ final class BoardJson
      * @param  class-string<T>  $class
      * @return T|null
      */
+    #[\NoDiscard]
     public static function one(string $board, string $class, mixed $json): ?object
     {
         return LooseJson::map($class, $json, "{$board}: answer");

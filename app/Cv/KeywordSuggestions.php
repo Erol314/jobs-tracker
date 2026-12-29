@@ -82,6 +82,7 @@ class KeywordSuggestions
      * @param  array<mixed>  $answer  Claude's answer, as sent: any key may be missing or of another type
      * @return Suggestions
      */
+    #[\NoDiscard]
     public static function normalize(array $answer): array
     {
         $seen = [];

@@ -62,6 +62,7 @@ class ClaudeCodeCli
     }
 
     /** Runs one prompt to the end. Returns null on success, otherwise what went wrong, in a line the owner can act on. */
+    #[\NoDiscard]
     public function run(string $prompt, ?string $model = null): ?string
     {
         $binary = $this->binary();

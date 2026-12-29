@@ -46,6 +46,7 @@ final class StageRules
      * @param  array<mixed>  $stored  as saved in app settings; any key may be missing or of another type
      * @return array<string, array{mode: RuleMode, fit?: int, days?: int}>
      */
+    #[\NoDiscard]
     public static function merge(array $stored): array
     {
         $rules = [];

@@ -44,6 +44,7 @@ class CoverLetters
     }
 
     /** Why a letter cannot be asked for now, in a line the owner can act on; null when it can. */
+    #[\NoDiscard]
     public static function blocker(): ?string
     {
         $settings = AppSetting::current();
