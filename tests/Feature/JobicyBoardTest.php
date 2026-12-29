@@ -27,7 +27,10 @@ function jobicyPage(int $from, int $count = 5): array
     return array_map(fn (int $n) => jobicyJob($n), range($from, $from + $count - 1));
 }
 
-/** @param  array<int, list<array<string, mixed>>>  $pages  page number => jobs; nextCursor "c<n>" leads to page n */
+/**
+ * @param  array<int, list<array<string, mixed>>|string>  $pages  page number => jobs (a string: a broken answer);
+ *                                                                nextCursor "c<n>" leads to page n
+ */
 function fakeJobicyPages(array $pages): void
 {
     Http::swap(new Factory);

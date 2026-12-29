@@ -75,21 +75,25 @@ it('does not store postings whose place or remote limit rules the owner out', fu
         /** @param  list<FoundPosting>  $postings */
         public function __construct(private array $postings) {}
 
+        #[Override]
         public function key(): string
         {
             return 'fake';
         }
 
+        #[Override]
         public function name(): string
         {
             return 'Fake';
         }
 
+        #[Override]
         public function homepage(): string
         {
             return 'https://example.test';
         }
 
+        #[Override]
         public function fetch(array $keywords, ?Closure $progress = null): array
         {
             return $this->postings;

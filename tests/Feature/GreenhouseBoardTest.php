@@ -55,7 +55,7 @@ function fakeGreenhouse(array $boards): void
         if (isset($m[2])) {
             $job = collect($board)->firstWhere('id', (int) $m[2]);
 
-            return $job ? Http::response($job) : Http::response(['status' => 404], 404);
+            return $job !== null ? Http::response($job) : Http::response(['status' => 404], 404);
         }
 
         return Http::response(['jobs' => array_map(
@@ -71,8 +71,7 @@ it('maps a Greenhouse posting', function () {
 
     $p = (new Greenhouse)->fetch(['php'])[0];
 
-    expect($p)->toBeInstanceOf(FoundPosting::class)
-        ->and($p->externalId)->toBe('7')
+    expect($p->externalId)->toBe('7')
         ->and($p->url)->toBe('https://job-boards.greenhouse.io/acme/jobs/7')
         ->and($p->company)->toBe('Acme')
         ->and($p->location)->toBe('Remote (Europe)')

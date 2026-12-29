@@ -27,7 +27,7 @@ beforeEach(function () {
     $this->actingAs(User::factory()->create());
 });
 
-/** @param array<string, mixed> $attributes */
+/** @param array<model-property<JobPosting>, mixed> $attributes */
 function recordedJob(array $attributes = [], string $verdict = 'eligible', int $fit = 70): JobPosting
 {
     $job = JobPosting::create(['description' => 'Senior PHP', 'title' => 'PHP', ...$attributes]);

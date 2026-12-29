@@ -29,7 +29,12 @@ function rules(array $rules): void
     AppSetting::current()->update(['stage_rules' => $rules]);
 }
 
-/** A job in the Inbox whose check is done. */
+/**
+ * A job in the Inbox whose check is done.
+ *
+ * @param  array<string, mixed>  $location
+ * @param  array<model-property<JobPosting>, mixed>  $job
+ */
 function checkedJob(string $verdict = 'eligible', int $fit = 75, array $location = [], array $job = []): JobPosting
 {
     $posting = JobPosting::create(['title' => 'PHP developer', 'description' => 'x', ...$job]);

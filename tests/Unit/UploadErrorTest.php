@@ -38,7 +38,7 @@ it('computes the effective server upload limit with post_max_size headroom', fun
 });
 
 it('returns a clear message for each PHP upload error code', function () {
-    $path = tempnam(sys_get_temp_dir(), 'upload-err');
+    $path = tempFile('upload-err');
     file_put_contents($path, 'x');
 
     $cases = [

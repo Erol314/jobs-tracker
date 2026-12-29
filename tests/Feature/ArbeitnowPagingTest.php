@@ -29,7 +29,8 @@ function arbeitnowPage(int $from, int $count = 5, int $daysAgo = 1): array
 }
 
 /**
- * @param  array<int, list<array<string, mixed>>>  $pages  page number => jobs; links.next points on while pages follow
+ * @param  array<int, list<array<string, mixed>>|string>  $pages  page number => jobs (a string: a broken answer);
+ *                                                                links.next points on while pages follow
  */
 function fakeArbeitnowPages(array $pages): void
 {

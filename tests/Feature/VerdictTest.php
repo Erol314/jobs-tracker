@@ -44,7 +44,7 @@ it('stores a full answer exactly as it was sent, with the fit and location added
 
     app(AssessmentRecorder::class)->record($a, readVerdict(fullAnswer()));
 
-    $data = $a->fresh()->data;
+    $data = $a->refresh()->data ?? [];
     expect(array_diff_key($data, array_flip(['fit', 'location'])))->toEqual(fullAnswer())
         ->and(array_keys($data))->toBe([...array_keys(fullAnswer()), 'fit', 'location']);
 });

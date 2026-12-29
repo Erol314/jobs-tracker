@@ -21,6 +21,7 @@ function aSearch(): MailSearch
     return MailSearch::make(['Tailspin Travel'], now()->subDay());
 }
 
+/** @param  array<model-property<MailAccount>, mixed>  $attributes */
 function connectedAccount(array $attributes = []): MailAccount
 {
     return MailAccount::create($attributes + [

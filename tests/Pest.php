@@ -10,6 +10,17 @@ pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
     ->in('Feature');
 
+/** A new empty file in the temp folder, for a test that deletes it afterwards. */
+function tempFile(string $prefix): string
+{
+    $path = tempnam(sys_get_temp_dir(), $prefix);
+    if ($path === false) {
+        throw new RuntimeException('Could not create a file in '.sys_get_temp_dir());
+    }
+
+    return $path;
+}
+
 /**
  * Every warning logged from now on, in order: `$warnings = logWarnings();`, then read `$warnings->getArrayCopy()`.
  *

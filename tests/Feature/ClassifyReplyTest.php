@@ -44,7 +44,9 @@ function claudeAnswers(?array $data, ?callable $inspect = null): void
 {
     test()->mock(ClaudeGateway::class)->shouldReceive('structured')->once()
         ->andReturnUsing(function (...$args) use ($data, $inspect) {
-            $inspect && $inspect(...$args);
+            if ($inspect !== null) {
+                $inspect(...$args);
+            }
 
             return ['stop_reason' => 'end_turn', 'data' => $data];
         });
@@ -220,11 +222,13 @@ it('queues classification for each new message in API mode', function () {
     replyJob();
     app()->instance(GmailClient::class, new class extends GmailClient
     {
+        #[Override]
         public function search(MailAccount $account, MailSearch $search, int $max): array
         {
             return ['m1', 'm2'];
         }
 
+        #[Override]
         public function message(MailAccount $account, string $id): FoundMessage
         {
             return new FoundMessage($id, 't', null, 'jobs@tailspin.example', 'Hi', null, CarbonImmutable::now());

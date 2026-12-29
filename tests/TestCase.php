@@ -8,6 +8,7 @@ use Laravel\Fortify\Features;
 
 abstract class TestCase extends BaseTestCase
 {
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();

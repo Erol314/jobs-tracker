@@ -19,6 +19,7 @@ use App\Models\JobBoard;
 use App\Models\JobPosting;
 use App\Models\Profile;
 use App\Models\User;
+use Carbon\CarbonInterval;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\DB;
@@ -299,7 +300,7 @@ it('shows a fetch as queued, then running with its steps, then idle', function (
 
     $steps = [];
     JobBoard::updated(function (JobBoard $b) use (&$steps) {
-        if ($b->wasChanged('progress') && $b->progress) {
+        if ($b->wasChanged('progress') && $b->progress !== null) {
             $steps[] = $b->progress['step'];
         }
     });
@@ -453,7 +454,7 @@ it('keeps what Himalayas gave when it starts refusing', function () {
 
     expect((new Himalayas)->fetch(['php', 'laravel']))->toHaveCount(20);
     Http::assertSentCount(3); // page 2 tried twice, waiting as asked, then the run stops
-    Sleep::assertSlept(fn ($d) => $d->totalSeconds == 5, 1);
+    Sleep::assertSlept(fn (CarbonInterval $d) => $d->totalSeconds === 5.0, 1);
 });
 
 it('reports a refusal before anything was read as an error', function () {

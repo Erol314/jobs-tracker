@@ -40,6 +40,8 @@
         "nunomaduro/collision": "^8.9.3",
         "pestphp/pest": "^5.5",
         "pestphp/pest-plugin-laravel": "^5.0",
+        "pestphp/pest-plugin-phpstan": "^5.4",
+        "phpstan/phpstan-mockery": "^2.0",
         "phpstan/phpstan-strict-rules": "^2.1",
         "phpunit/phpunit": "^13.4"
     },
@@ -92,7 +94,8 @@
             "git diff -U0 origin/main -- \"*.php\" \"*.ts\" \"*.js\" \"*.vue\" \"*.css\" \":!resources/js/routes\" \":!resources/js/actions\" | grep -P \"^\\+(?!\\+\\+).{121,}\" && exit 1 || true"
         ],
         "types:check": [
-            "phpstan analyse"
+            "phpstan analyse",
+            "phpstan analyse -c phpstan-tests.neon"
         ],
         "test": [
             "@php artisan config:clear --ansi",
