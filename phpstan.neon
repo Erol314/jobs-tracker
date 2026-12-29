@@ -3,6 +3,7 @@ includes:
     - vendor/nesbot/carbon/extension.neon
     - vendor/phpstan/phpstan/conf/bleedingEdge.neon
     - vendor/phpstan/phpstan-strict-rules/rules.neon
+    - vendor/phpstan/phpstan-deprecation-rules/rules.neon
     # Valinor: the exact type a TreeMapper::map() call returns.
     - vendor/cuyz/valinor/qa/PHPStan/valinor-phpstan-configuration.php
 
