@@ -16,11 +16,13 @@ import Heading from '@/components/Heading.vue';
 import HelpTip from '@/components/HelpTip.vue';
 import InputError from '@/components/InputError.vue';
 import KeywordInput from '@/components/KeywordInput.vue';
+import KeywordPreview from '@/components/KeywordPreview.vue';
 import type { KeywordOption } from '@/components/KeywordInput.vue';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useKeywordPreview } from '@/composables/useKeywordPreview';
 import { useUnsavedChangesGuard } from '@/composables/useUnsavedChangesGuard';
 import {
     codeOptions,
@@ -321,6 +323,14 @@ const refreshSuggestions = () =>
     );
 
 useUnsavedChangesGuard(() => form.isDirty);
+
+const { current: previewNow, before: previewBefore } = useKeywordPreview(
+    () => [form.must_have_keywords, form.must_not_keywords],
+    () => [
+        joined(props.profile.must_have_keywords),
+        joined(props.profile.must_not_keywords),
+    ],
+);
 
 const submit = () =>
     form
@@ -861,6 +871,11 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                             </button>
                         </div>
                     </div>
+                    <KeywordPreview
+                        class="sm:col-span-2"
+                        :now="previewNow"
+                        :before="previewBefore"
+                    />
                 </section>
 
                 <div class="grid content-start gap-2">
