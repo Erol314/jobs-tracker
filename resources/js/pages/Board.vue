@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { Info } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import { VueDraggable } from 'vue-draggable-plus';
@@ -72,11 +72,14 @@ const putBack = () => {
 watch(() => props.lanes, putBack, { immediate: true });
 
 // Search: cards that do not match are only hidden, never taken out of the lanes, so the drag library's
-// indexes (onAdd) stay right while a search is on. The query lives in ?q= so a reload keeps it.
+// indexes (onAdd) stay right while a search is on. The query lives in ?q= so a reload keeps it. On the server there is
+// no window: the page's URL gives the same query, so the server's HTML and the browser's match.
 const urlQuery = () =>
-    typeof window === 'undefined'
-        ? ''
-        : (new URLSearchParams(window.location.search).get('q') ?? '');
+    new URLSearchParams(
+        typeof window === 'undefined'
+            ? (usePage().url.split('?')[1] ?? '')
+            : window.location.search,
+    ).get('q') ?? '';
 const query = ref(urlQuery());
 watch(query, (q) => {
     const url = new URL(window.location.href);
