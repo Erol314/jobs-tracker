@@ -62,15 +62,14 @@ const label = (v: string) => v.replaceAll('_', ' ');
 // The library only moves cards between the lists, so copying the lists is enough.
 type Lane = StageInfo & { cards: JobCardData[] };
 const lanes = ref<Lane[]>([]);
-watch(
-    () => props.lanes,
-    (value) =>
-        (lanes.value = STAGES.map((stage) => ({
-            ...stage,
-            cards: [...(value?.[stage.key] ?? [])],
-        }))),
-    { immediate: true },
-);
+// Also called when a move fails: the card goes back to the lane the server has it in.
+const putBack = () => {
+    lanes.value = STAGES.map((stage) => ({
+        ...stage,
+        cards: [...(props.lanes?.[stage.key] ?? [])],
+    }));
+};
+watch(() => props.lanes, putBack, { immediate: true });
 
 // Search: cards that do not match are only hidden, never taken out of the lanes, so the drag library's
 // indexes (onAdd) stay right while a search is on. The query lives in ?q= so a reload keeps it.
@@ -162,7 +161,13 @@ const moveTo = (id: number, to: string, closedReason?: string) =>
     router.patch(
         stage(id).url,
         { stage: to, closed_reason: closedReason ?? null },
-        { preserveScroll: true },
+        {
+            preserveScroll: true,
+            // Not moved after all, so the card must not look as if it was.
+            onError: putBack,
+            onHttpException: putBack,
+            onNetworkError: putBack,
+        },
     );
 
 const onAdd = (to: Lane, event: { newIndex?: number }) => {
@@ -183,7 +188,7 @@ const close = (reason: string) => {
 const cancelClose = (open: boolean) => {
     if (open || closing.value === null) return;
     closing.value = null;
-    router.reload(); // put the card back where it was
+    putBack(); // the card goes back where it was, without asking the server
 };
 
 const restore = (id: number) =>
