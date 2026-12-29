@@ -8,7 +8,7 @@
 //   all (default)  before + after + report + contact sheet + index.html
 //   check [side]   load every shot and find every mark, no screenshots (side: after (default), before, both)
 //   before | after shoot one side;  report | build  rebuild report.md / contact.png / index.html from what is there
-//   pr             screenshots to a secret gist, prints a PR body section
+//   pr             screenshots, and crops around the marks, to a secret gist; prints a PR body section
 //   clean          remove the cached "before" worktrees of this repo
 //   prune [--dry-run]  trash old pages of merged branches, keeping $UI_CHANGES_KEEP (default 15, 0 = off); also runs
 //                  after every page build
@@ -86,8 +86,8 @@ const steps = {
     report: () => shots([]),
     build: () => shots([]),
     check: () => check(sideArg === 'both' ? ['before', 'after'] : [sideArg]),
-    pr: () => {
-        console.log(prImages(f.dir, f.spec));
+    pr: async () => {
+        console.log(await prImages(f));
         return 0;
     },
 };
