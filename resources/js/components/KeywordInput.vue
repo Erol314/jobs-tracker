@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Plus, TriangleAlert, X } from '@lucide/vue';
 import { computed, ref, useId } from 'vue';
+import { splitTyped } from '@/lib/splitTyped';
 
 export type KeywordOption = {
     keyword: string;
@@ -68,10 +69,18 @@ const items = computed<Item[]>(() => {
         : options;
 });
 
-const add = (keyword: string) => {
-    const k = keyword.trim().replace(/,/g, ' ');
-    if (k && !chosen.value.has(k.toLowerCase())) {
-        model.value = [...chips.value, k].join(', ');
+// One model update for all: the model only changes once the parent re-renders, so adding one at a time would
+// start each from the same old chips and keep only the last.
+const add = (...keywords: string[]) => {
+    const next = [...chips.value];
+    for (const keyword of keywords) {
+        const k = keyword.trim().replace(/,/g, ' ');
+        if (k && !next.some((c) => c.toLowerCase() === k.toLowerCase())) {
+            next.push(k);
+        }
+    }
+    if (next.length > chips.value.length) {
+        model.value = next.join(', ');
     }
     query.value = '';
     active.value = 0;
@@ -84,11 +93,11 @@ const onInput = () => {
     open.value = true;
     active.value = 0;
     // Typing or pasting a comma finishes the keywords before it.
+    // add() clears the input, so the rest is put back after the finished keywords are added.
     if (query.value.includes(',')) {
-        const parts = query.value.split(',');
-        query.value = parts.pop() ?? '';
-        parts.forEach(add);
-        query.value = query.value.trimStart();
+        const { done, rest } = splitTyped(query.value);
+        add(...done);
+        query.value = rest;
     }
 };
 
