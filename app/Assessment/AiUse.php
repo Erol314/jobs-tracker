@@ -9,7 +9,9 @@ use App\Enums\MailStatus;
 use App\Jobs\AssessJobPosting;
 use App\Jobs\ClassifyReply;
 use App\Jobs\ExtractCv;
+use App\Jobs\MakePracticeQuestions;
 use App\Jobs\RunClaudeCodeCoverLetter;
+use App\Jobs\RunClaudeCodePractice;
 use App\Jobs\RunClaudeCodeReplies;
 use App\Jobs\SuggestKeywords;
 use App\Jobs\WriteCoverLetter;
@@ -18,6 +20,7 @@ use App\Models\CoverLetter;
 use App\Models\CvVersion;
 use App\Models\JobAssessment;
 use App\Models\MailMessage;
+use App\Models\PracticeSet;
 use App\Models\Profile;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
@@ -87,7 +90,12 @@ final class AiUse
             WriteCoverLetter::dispatch($letter->id);
         }
 
-        return $checks->count() + $replies->count() + $letters->count();
+        $sets = PracticeSet::where('status', AssessmentStatus::Queued)->oldest('id')->get(['id']);
+        foreach ($sets as $set) {
+            MakePracticeQuestions::dispatch($set->id);
+        }
+
+        return $checks->count() + $replies->count() + $letters->count() + $sets->count();
     }
 
     /** Only runs that were asked for; jobs that simply wait for the owner to press "Check now" keep waiting. */
@@ -114,7 +122,13 @@ final class AiUse
             RunClaudeCodeCoverLetter::dispatch($letter->id, $settings->default_model);
         }
 
-        return $checks->count() + $replies + $letters->count();
+        $sets = PracticeSet::where('status', AssessmentStatus::Waiting)->whereNotNull('run_requested_at')
+            ->oldest('id')->get(['id']);
+        foreach ($sets as $set) {
+            RunClaudeCodePractice::dispatch($set->id, $settings->default_model);
+        }
+
+        return $checks->count() + $replies + $letters->count() + $sets->count();
     }
 
     /** The active CV, and any version saved during the pause, that Claude has not read or taken keywords from yet. */

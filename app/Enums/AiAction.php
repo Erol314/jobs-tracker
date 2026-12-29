@@ -13,4 +13,5 @@ enum AiAction: string
     case CoverLetter = 'cover_letter';
     case CvRead = 'cv_read';
     case Keywords = 'keywords';
+    case PracticeQuestions = 'practice_questions';
 }

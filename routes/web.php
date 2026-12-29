@@ -22,6 +22,7 @@ use App\Http\Controllers\JobStageController;
 use App\Http\Controllers\JobStepController;
 use App\Http\Controllers\KeywordPreviewController;
 use App\Http\Controllers\MailAccountController;
+use App\Http\Controllers\PracticeController;
 use App\Http\Controllers\RepliesController;
 use App\Http\Controllers\SourceController;
 use Illuminate\Support\Facades\Route;
@@ -52,6 +53,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('jobs/{jobPosting}/check-now', [JobRecheckController::class, 'now'])->name('jobs.check-now');
     Route::post('jobs/{jobPosting}/cover-letters', [CoverLetterController::class, 'store'])
         ->name('jobs.cover-letters.store');
+    Route::post('jobs/{jobPosting}/practice', [PracticeController::class, 'store'])->name('jobs.practice.store');
     Route::patch('cover-letters/{coverLetter}', [CoverLetterController::class, 'update'])->name('cover-letters.update');
     Route::get('events/{jobEvent}/file', [JobEventFileController::class, 'show'])->name('jobs.events.file');
 

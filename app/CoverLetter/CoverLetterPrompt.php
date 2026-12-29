@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\CoverLetter;
 
 use App\Assessment\PromptBuilder;
-use App\Assessment\Verdict\Requirement;
 use App\Models\CoverLetter;
 use App\Models\Profile;
 
@@ -58,12 +57,7 @@ class CoverLetterPrompt
     public static function user(CoverLetter $letter): string
     {
         $job = $letter->jobPosting;
-        $check = $job->assessments()->where('status', 'done')->latest('id')->first();
-        $requirements = implode("\n", array_map(
-            fn (Requirement $r) => "- [{$r->importance}] {$r->text}: CV match {$r->match}"
-                .($r->evidence !== null ? " ({$r->evidence})" : ''),
-            $check?->verdict()->requirements ?? [],
-        ));
+        $requirements = (new PromptBuilder)->requirements($job);
         $language = filled($letter->language) ? $letter->language : 'the language of the posting';
         $given = fn (?string $v, string $otherwise = 'not given') => filled($v) ? $v : $otherwise;
 

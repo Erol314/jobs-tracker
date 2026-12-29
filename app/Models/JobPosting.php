@@ -196,6 +196,18 @@ class JobPosting extends Model
         return $q->where('status', AssessmentStatus::Done);
     }
 
+    /** @return HasMany<PracticeSet, $this> */
+    public function practiceSets(): HasMany
+    {
+        return $this->hasMany(PracticeSet::class);
+    }
+
+    /** @return HasMany<PracticeItem, $this> */
+    public function practiceItems(): HasMany
+    {
+        return $this->hasMany(PracticeItem::class);
+    }
+
     /** @return HasMany<MailMessage, $this> */
     public function mailMessages(): HasMany
     {

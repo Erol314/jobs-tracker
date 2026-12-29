@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Assessment;
 
+use App\Assessment\Verdict\Requirement;
 use App\Cv\CvExtraction;
 use App\Models\CompanyHiringFact;
 use App\Models\JobPosting;
@@ -137,6 +138,18 @@ class PromptBuilder
         ]);
 
         return $lines !== [] ? "CV details (read from the CV):\n".implode("\n", $lines)."\n\n" : '';
+    }
+
+    /** The requirements the job's latest check found, one line each with how well the CV shows it; '' when none. */
+    public function requirements(JobPosting $job): string
+    {
+        $check = $job->assessments()->where('status', 'done')->latest('id')->first();
+
+        return implode("\n", array_map(
+            fn (Requirement $r) => "- [{$r->importance}] {$r->text}: CV match {$r->match}"
+                .($r->evidence !== null ? " ({$r->evidence})" : ''),
+            $check?->verdict()->requirements ?? [],
+        ));
     }
 
     /** @param Collection<int, CompanyHiringFact> $facts */

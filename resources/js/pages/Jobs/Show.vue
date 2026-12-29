@@ -5,6 +5,8 @@ import { computed, watch } from 'vue';
 import CopyValue from '@/components/CopyValue.vue';
 import CoverLetterPanel from '@/components/CoverLetterPanel.vue';
 import type { CoverLetter } from '@/components/CoverLetterPanel.vue';
+import PracticePanel from '@/components/PracticePanel.vue';
+import type { Practice } from '@/components/PracticePanel.vue';
 import InputError from '@/components/InputError.vue';
 import PostingDescription from '@/components/PostingDescription.vue';
 import ReplySuggestion from '@/components/ReplySuggestion.vue';
@@ -135,6 +137,7 @@ const props = defineProps<{
     }[];
     cvVersions: { id: number; number: number; label: string }[];
     coverLetter: CoverLetter | null;
+    practice: Practice;
     assessmentMode: 'api' | 'claude_code';
     activeCvId: number | null;
     maxFileBytes: number;
@@ -590,6 +593,13 @@ const field =
             :job-id="job.id"
             :letter="coverLetter"
             :highlight="job.stage === 'to_apply'"
+        />
+
+        <PracticePanel
+            v-if="job.stage !== 'closed' || practice.items.length"
+            :job-id="job.id"
+            :practice="practice"
+            :highlight="job.stage === 'interviewing'"
         />
 
         <section v-if="facts.length" class="rounded-lg border bg-card p-4">
