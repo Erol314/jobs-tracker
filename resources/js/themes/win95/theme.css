@@ -101,3 +101,159 @@
     background: #000080;
     color: #fff;
 }
+
+/* Buttons: raised grey, pressed in while held. */
+:root[data-theme='win95'] [data-slot='button']:not([data-variant='link']),
+:root[data-theme='win95']
+    :is([data-slot='dialog-close'], [data-slot='dropdown-menu-trigger']):is(
+        [data-variant='secondary'],
+        [data-variant='outline']
+    ) {
+    border: 0;
+    color: #000;
+    font-weight: 400;
+    opacity: 1;
+    background: var(--w95-face);
+    box-shadow: var(--w95-raised);
+}
+
+/* The main button of a form has the black frame that showed which one Enter would press. */
+:root[data-theme='win95'] [data-slot='button'][data-variant='default'] {
+    box-shadow:
+        0 0 0 1px #000,
+        var(--w95-raised);
+}
+
+:root[data-theme='win95'] [data-slot='button'][data-variant='destructive'] {
+    color: #8b0000;
+}
+
+/* Toolbar buttons: flat until the pointer is on them. */
+:root[data-theme='win95'] [data-slot='button'][data-variant='ghost'] {
+    background: transparent;
+    box-shadow: none;
+}
+
+:root[data-theme='win95'] [data-slot='button'][data-variant='ghost']:hover {
+    box-shadow:
+        inset 1px 1px #fff,
+        inset -1px -1px #808080;
+}
+
+:root[data-theme='win95']
+    [data-slot='button']:active:not(:disabled, [data-variant='link']) {
+    box-shadow: var(--w95-pressed);
+}
+
+/* Greyed out with the white shadow that made it look etched into the face. */
+:root[data-theme='win95'] [data-slot='button']:disabled {
+    color: #808080;
+    text-shadow: 1px 1px #fff;
+}
+
+/* Choices where one is on (layout, mode and theme pickers, filter chips): the one that is on stays pressed in, on
+   the checkered face Windows 95 used for that, instead of being coloured. Found by their ARIA state, which every
+   such control has. */
+:root[data-theme='win95'] button:is([role='radio'], [aria-pressed]) {
+    color: #000;
+    background: var(--w95-face);
+    box-shadow: var(--w95-raised);
+}
+
+:root[data-theme='win95']
+    button:is([role='radio'][aria-checked='true'], [aria-pressed='true']) {
+    font-weight: 700;
+    background: #dfdfdf repeating-conic-gradient(#fff 0% 25%, #c0c0c0 0% 50%) 0
+        0 / 2px 2px;
+    box-shadow: var(--w95-pressed);
+}
+
+/* The keyboard's place: a dotted line in the colour of the text, inside the button's edge. */
+:root[data-theme='win95'] :is(a, summary, [role='button']):focus-visible {
+    outline: 1px dotted currentcolor;
+    outline-offset: 1px;
+}
+
+:root[data-theme='win95'] button:focus-visible {
+    outline: 1px dotted currentcolor;
+    outline-offset: -4px;
+}
+
+/* Fields: white, sunk into the face. */
+:root[data-theme='win95']
+    :is(
+        [data-slot='input'],
+        [data-slot='sidebar-input'],
+        [data-slot='select-trigger'],
+        [data-slot='input-otp-slot'],
+        textarea,
+        select
+    ) {
+    border: 0;
+    color: #000;
+    background: #fff;
+    box-shadow: var(--w95-sunken);
+}
+
+:root[data-theme='win95']
+    :is(
+        [data-slot='input'],
+        [data-slot='sidebar-input'],
+        [data-slot='select-trigger'],
+        [data-slot='input-otp-slot'],
+        textarea,
+        select
+    ):focus-visible {
+    outline: 2px solid #000080;
+    outline-offset: 0;
+}
+
+:root[data-theme='win95'] :is(input, textarea)::placeholder {
+    color: #5a5a5a;
+}
+
+/* Tick boxes and radio buttons: small white wells with a black tick or dot. */
+:root[data-theme='win95'] input:is([type='checkbox'], [type='radio']),
+:root[data-theme='win95'] [data-slot='checkbox'] {
+    appearance: none;
+    width: 13px;
+    height: 13px;
+    border: 0;
+    color: #000;
+    background: #fff center / 100% no-repeat;
+    box-shadow: var(--w95-sunken);
+}
+
+:root[data-theme='win95'] input[type='radio'] {
+    border-radius: 50%;
+}
+
+:root[data-theme='win95'] input[type='checkbox']:checked {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 13'\
+ shape-rendering='crispEdges'%3E\
+%3Cpath d='M3 5h1v1h1v1h1V6h1V5h1V4h1V3h1v3H9v1H8v1H7v1H6v1H5V9H4V8H3z'/%3E%3C/svg%3E");
+}
+
+:root[data-theme='win95'] input[type='radio']:checked {
+    background-image: radial-gradient(#000 0 2px, transparent 2.6px);
+}
+
+:root[data-theme='win95'] [data-slot='checkbox'][data-state='checked'] {
+    color: #000;
+    background-color: #fff;
+}
+
+:root[data-theme='win95'] [data-slot='checkbox-indicator'] svg {
+    width: 11px;
+    height: 11px;
+    stroke-width: 4;
+}
+
+:root[data-theme='win95']
+    :is(
+        input:is([type='checkbox'], [type='radio']),
+        [data-slot='checkbox']
+    ):focus-visible {
+    outline: 1px dotted #000;
+    outline-offset: 2px;
+}
