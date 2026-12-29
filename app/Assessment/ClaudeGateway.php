@@ -8,6 +8,8 @@ use Anthropic\Beta\Messages\BetaOutputConfig\Effort;
 use Anthropic\Beta\Messages\BetaTextBlock;
 use Anthropic\Client;
 use Anthropic\Core\Exceptions\AnthropicException;
+use App\Usage\AiTask;
+use App\Usage\AiUsage;
 use GuzzleHttp\Client as GuzzleClient;
 use Illuminate\Support\Facades\Log;
 
@@ -27,11 +29,13 @@ class ClaudeGateway
 {
     /**
      * @param  array<string, mixed>  $schema
+     * @param  AiTask  $for  what the call is for, for the usage ledger
      * @return array{stop_reason: string, data: array<mixed>|null} data: the decoded JSON, which the schema asked for
      *
      * @throws AnthropicException
      */
-    public function structured(string $apiKey, string $model, string $effort, string $system, string $user, array $schema): array
+    public function structured(string $apiKey, string $model, string $effort, string $system, string $user,
+        array $schema, AiTask $for): array
     {
         // Through the container, so a test can answer in the API's place.
         $http = app(GuzzleClient::class, ['config' => ['timeout' => 120.0]]);
@@ -49,7 +53,15 @@ class ClaudeGateway
             $params += ['betas' => ['server-side-fallback-2026-07-01'], 'fallbacks' => 'default'];
         }
 
+        $started = microtime(true);
         $message = $client->beta->messages->create(...$params);
+        // The model that answered: Opus may hand a declined request to another one.
+        AiUsage::record($for, AiUsage::API, $message->model, [
+            'input' => $message->usage->inputTokens,
+            'output' => $message->usage->outputTokens,
+            'cache_write' => $message->usage->cacheCreationInputTokens ?? 0,
+            'cache_read' => $message->usage->cacheReadInputTokens ?? 0,
+        ], ms: (int) round((microtime(true) - $started) * 1000), stopReason: $message->stopReason);
         if ($message->stopReason !== 'end_turn') {
             // The owner only sees "no answer"; this says why: a token limit, a refusal, a pause.
             Log::warning('Claude stopped before the end of its answer.', [

@@ -375,6 +375,7 @@ erDiagram
     CV_VERSIONS |o--o{ JOB_EVENTS : "sent in"
     PROFILES }o--o| CV_VERSIONS : "active CV"
     MAIL_ACCOUNTS ||--o{ MAIL_MESSAGES : "found in"
+    JOB_POSTINGS |o--o{ AI_CALLS : "tokens spent on"
 
     COMPANIES {
         string name
@@ -455,10 +456,28 @@ erDiagram
         int misses "not found in a row"
         datetime gone_at
     }
+    AI_CALLS {
+        string action "check, recheck, reply, cover_letter, cv_read, keywords"
+        string via "api or claude_code"
+        string model
+        int input_tokens
+        int output_tokens
+        decimal cost_usd "estimate"
+        int shared_by "parts of one call"
+        string source "the job's board"
+    }
 ```
 
 `ats_companies` is the list of company boards Greenhouse, Ashby, Lever and Workable are read from. It is linked to nothing: a job
 found there is stored like any other, under its board, and matched to `companies` by name.
+
+`ai_calls` is the usage ledger: one row for every call to Claude, written in the two places that call it,
+[`ClaudeGateway`](../app/Assessment/ClaudeGateway.php) (API, tokens from the answer, cost from `ClaudeModels::PRICES`)
+and [`ClaudeCodeCli`](../app/Assessment/ClaudeCodeCli.php) (tokens and cost as Claude Code reports them). Each caller
+says what the call is for with an [`AiTask`](../app/Usage/AiTask.php). A Claude Code run that checks several jobs
+writes one row for each, splitting its tokens and cost evenly (`shared_by`), so sums per action and per board need no
+other table. A check is a `recheck` when the job already had a finished verdict; a retry after a failed check is not. Checks the owner runs from their own Claude Code session through the MCP tools are not in it:
+those tokens never reach the app.
 
 `job_search` is the full-text index for board search: an SQLite FTS5 table (trigram tokenizer, so any part of a word,
 without regard to case or accents) with one row per job, its rowid the job's id, holding the title, company name,

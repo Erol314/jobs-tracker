@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Jobs;
 
 use App\Assessment\ClaudeCodeCli;
+use App\Enums\AiAction;
 use App\Enums\AssessmentStatus;
 use App\Mcp\Prompts\WriteCoverLetters;
 use App\Models\CoverLetter;
+use App\Usage\AiTask;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
@@ -29,7 +31,9 @@ class RunClaudeCodeCoverLetter implements ShouldQueue
             return;
         }
 
-        $error = $cli->run(WriteCoverLetters::text([$this->coverLetterId]), $this->model);
+        $job = CoverLetter::find($this->coverLetterId)?->jobPosting;
+        $error = $cli->run(WriteCoverLetters::text([$this->coverLetterId]), AiTask::of(AiAction::CoverLetter, $job),
+            $this->model);
 
         // Still waiting: the letter was not saved. Say why on the job page, so the owner can try again.
         $waiting()->update([

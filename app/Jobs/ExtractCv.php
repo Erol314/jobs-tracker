@@ -7,9 +7,11 @@ namespace App\Jobs;
 use App\Assessment\ClaudeError;
 use App\Assessment\ClaudeGateway;
 use App\Cv\CvExtraction;
+use App\Enums\AiAction;
 use App\Enums\AssessmentMode;
 use App\Models\AppSetting;
 use App\Models\CvVersion;
+use App\Usage\AiTask;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Throwable;
@@ -44,7 +46,7 @@ class ExtractCv implements ShouldQueue
         }
 
         $result = $gateway->structured($settings->claude_api_key, $settings->default_model, 'low',
-            CvExtraction::INSTRUCTIONS, $version->text, CvExtraction::schema());
+            CvExtraction::INSTRUCTIONS, $version->text, CvExtraction::schema(), AiTask::of(AiAction::CvRead));
 
         if (is_array($result['data'])) {
             CvExtraction::save($version, $result['data']);

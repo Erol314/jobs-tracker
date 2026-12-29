@@ -9,10 +9,12 @@ use App\Assessment\ClaudeError;
 use App\Assessment\ClaudeGateway;
 use App\CoverLetter\CoverLetterPrompt;
 use App\CoverLetter\CoverLetters;
+use App\Enums\AiAction;
 use App\Enums\AssessmentStatus;
 use App\Models\AppSetting;
 use App\Models\CoverLetter;
 use App\Models\Profile;
+use App\Usage\AiTask;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Throwable;
@@ -45,7 +47,8 @@ class WriteCoverLetter implements ShouldQueue
         try {
             $system = CoverLetterPrompt::system(Profile::current());
             $result = $gateway->structured($settings->claude_api_key, $letter->model, 'medium',
-                $system, CoverLetterPrompt::user($letter), CoverLetterPrompt::schema());
+                $system, CoverLetterPrompt::user($letter), CoverLetterPrompt::schema(),
+                AiTask::of(AiAction::CoverLetter, $letter->jobPosting));
         } catch (AnthropicException $e) {
             $this->markFailed($letter, ClaudeError::explain($e));
 

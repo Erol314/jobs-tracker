@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 use App\Assessment\Assessments;
 use App\Assessment\ClaudeCodeCli;
+use App\Enums\AiAction;
 use App\Enums\AssessmentMode;
 use App\Enums\AssessmentStatus;
 use App\Jobs\RunClaudeCodeCheck;
 use App\Mcp\Servers\JobsTrackerServer;
 use App\Mcp\Tools\ListWaitingJobs;
+use App\Models\AiCall;
 use App\Models\AppSetting;
 use App\Models\JobAssessment;
 use App\Models\JobPosting;
@@ -248,3 +250,34 @@ it('keeps the batch size between 1 and 50', function (int $size) {
         'assessment_mode' => 'claude_code', 'claude_code_batch_size' => $size,
     ])->assertSessionHasErrors('claude_code_batch_size');
 })->with([0, 51]);
+
+it('splits a run\'s tokens between its jobs, by board, and tells a re-check from a check or a retry', function () {
+    fakeClaudeBinary();
+    Process::fake(['*' => Process::result(json_encode([
+        'is_error' => false, 'result' => 'done', 'total_cost_usd' => 0.3,
+        'modelUsage' => [
+            'claude-opus-5-5' => ['inputTokens' => 1001, 'outputTokens' => 400, 'cacheReadInputTokens' => 50,
+                'cacheCreationInputTokens' => 0, 'costUSD' => 0.29],
+            'claude-haiku-5-5' => ['inputTokens' => 100, 'outputTokens' => 10, 'costUSD' => 0.01],
+        ],
+    ]))]);
+    $old = JobPosting::create(['description' => 'Laravel role', 'source' => 'remotive']);
+    $old->assessments()->create(['model' => 'claude-haiku-5-5', 'status' => AssessmentStatus::Done]);
+    $again = Assessments::queue($old);
+    $first = Assessments::queue(JobPosting::create(['description' => 'Vue role', 'source' => 'greenhouse']));
+    $failed = JobPosting::create(['description' => 'PHP role', 'source' => 'remotive']);
+    $failed->assessments()->create(['model' => 'claude-haiku-5-5', 'status' => AssessmentStatus::Failed]);
+    $retry = Assessments::queue($failed);
+
+    (new RunClaudeCodeCheck([$again->id, $first->id, $retry->id], 'claude-opus-5-5'))
+        ->handle(app(ClaudeCodeCli::class));
+
+    $rows = AiCall::orderBy('id')->get();
+    expect($rows->pluck('action')->all())->toBe([AiAction::Recheck, AiAction::Check, AiAction::Check])
+        ->and($rows->pluck('source')->all())->toBe(['remotive', 'greenhouse', 'remotive'])
+        ->and($rows->pluck('via')->unique()->all())->toBe(['claude_code'])
+        ->and($rows->pluck('model')->unique()->all())->toBe(['claude-opus-5-5'])
+        ->and($rows->sum('input_tokens'))->toBe(1101)
+        ->and($rows->sum('cost_usd'))->toEqualWithDelta(0.3, 1e-9)
+        ->and($rows->pluck('shared_by')->unique()->all())->toBe([3]);
+});

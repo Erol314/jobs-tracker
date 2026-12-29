@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 use App\Assessment\ClaudeGateway;
+use App\Enums\AiAction;
+use App\Models\AiCall;
+use App\Usage\AiTask;
 use GuzzleHttp\Client as GuzzleClient;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
@@ -28,7 +31,7 @@ function askForJson(): array
 {
     return app(ClaudeGateway::class)->structured('sk-ant-x', 'claude-haiku-5-5', 'low', 'system', 'user', [
         'type' => 'object', 'properties' => ['fit' => ['type' => 'integer']],
-    ]);
+    ], AiTask::of(AiAction::Keywords));
 }
 
 it('logs why an answer ended early, with the tokens it used', function () {
@@ -49,4 +52,17 @@ it('logs nothing for a whole answer', function () {
     expect(askForJson())->toBe(['stop_reason' => 'end_turn', 'data' => ['fit' => 80]]);
 
     $log->shouldNotHaveReceived('warning');
+});
+
+it('writes each call to the usage ledger, with its tokens and an estimated cost', function () {
+    apiAnswers('end_turn', '{"fit": 80}');
+
+    askForJson();
+
+    $call = AiCall::sole();
+    expect($call->action)->toBe(AiAction::Keywords)
+        ->and($call->via)->toBe('api')
+        ->and($call->input_tokens)->toBe(900)
+        ->and($call->output_tokens)->toBe(16000)
+        ->and($call->cost_usd)->toEqualWithDelta((900 * 0.1 + 16000 * 0.5) / 1_000_000, 1e-9);
 });
