@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * One practice question for a job: what it tests (`skill`, the `requirement` or CV line it aims at), the points a
@@ -33,6 +34,12 @@ class PracticeItem extends Model
     public function practiceSet(): BelongsTo
     {
         return $this->belongsTo(PracticeSet::class);
+    }
+
+    /** @return HasMany<PracticeAttempt, $this> */
+    public function attempts(): HasMany
+    {
+        return $this->hasMany(PracticeAttempt::class);
     }
 
     /** @return array<string, mixed> what the job page shows */

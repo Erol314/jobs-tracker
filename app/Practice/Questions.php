@@ -13,6 +13,7 @@ use App\Jobs\MakePracticeQuestions;
 use App\Jobs\RunClaudeCodePractice;
 use App\Models\AppSetting;
 use App\Models\JobPosting;
+use App\Models\PracticeAttempt;
 use App\Models\PracticeItem;
 use App\Models\PracticeSet;
 use App\Models\Profile;
@@ -48,13 +49,21 @@ class Questions
     }
 
     /**
-     * What the job page shows: the latest request for questions, and every question the job has, oldest first.
+     * What the job page shows: the latest request for questions, every question the job has (oldest first) with
+     * its latest answers, how many answers still need grading and whether any is being graded.
      *
-     * @return array{set: array<string, mixed>|null, items: list<array<string, mixed>>}
+     * @return array{set: array<string, mixed>|null, items: list<array<string, mixed>>, ungraded: int, grading: bool}
      */
     public static function page(JobPosting $job, bool $paused): array
     {
         $set = $job->practiceSets()->latest('id')->first();
+        $items = $job->practiceItems()->orderBy('position')
+            ->with(['attempts' => fn ($q) => $q->latest('id')])->get();
+        $attempts = $items->flatMap(fn (PracticeItem $i) => $i->attempts);
+        $running = $attempts->filter(fn (PracticeAttempt $a) => $a->status === AssessmentStatus::Queued
+            || $a->isRunning($paused));
+        $ungraded = $attempts->filter(fn (PracticeAttempt $a) => in_array($a->status,
+            [AssessmentStatus::Waiting, AssessmentStatus::Failed], true) && ! $a->isRunning($paused));
 
         return [
             'set' => $set === null ? null : [
@@ -62,8 +71,14 @@ class Questions
                 'status' => $set->status->value,
                 'running' => $set->isRunning($paused),
             ],
-            'items' => array_values($job->practiceItems()->orderBy('position')->get()
-                ->map(fn (PracticeItem $i) => $i->toPage())->all()),
+            'items' => array_values($items->map(fn (PracticeItem $i) => [
+                ...$i->toPage(),
+                'attempts' => array_values($i->attempts->take(5)
+                    ->map(fn (PracticeAttempt $a) => $a->toPage($paused))->all()),
+                'tries' => $i->attempts->count(),
+            ])->all()),
+            'ungraded' => $ungraded->count(),
+            'grading' => $running->isNotEmpty(),
         ];
     }
 

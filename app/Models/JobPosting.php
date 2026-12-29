@@ -208,6 +208,12 @@ class JobPosting extends Model
         return $this->hasMany(PracticeItem::class);
     }
 
+    /** @return HasMany<PracticeAttempt, $this> */
+    public function practiceAttempts(): HasMany
+    {
+        return $this->hasMany(PracticeAttempt::class);
+    }
+
     /** @return HasMany<MailMessage, $this> */
     public function mailMessages(): HasMany
     {

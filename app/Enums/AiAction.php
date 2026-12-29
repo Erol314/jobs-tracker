@@ -14,4 +14,5 @@ enum AiAction: string
     case CvRead = 'cv_read';
     case Keywords = 'keywords';
     case PracticeQuestions = 'practice_questions';
+    case PracticeGrade = 'practice_grade';
 }

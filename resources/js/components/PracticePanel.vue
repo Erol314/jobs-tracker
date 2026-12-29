@@ -1,10 +1,14 @@
 <script setup lang="ts">
-import { useForm, usePoll } from '@inertiajs/vue3';
+import { router, useForm, usePoll } from '@inertiajs/vue3';
 import { computed, watch } from 'vue';
 import InputError from '@/components/InputError.vue';
+import PracticeItemCard from '@/components/PracticeItemCard.vue';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { store as storePractice } from '@/routes/jobs/practice';
+import {
+    grade as gradePractice,
+    store as storePractice,
+} from '@/routes/jobs/practice';
 
 export type PracticeItem = {
     id: number;
@@ -16,6 +20,25 @@ export type PracticeItem = {
     why: string | null;
     points: string[];
     reference: string | null;
+    tries: number;
+    attempts: PracticeAttempt[];
+};
+
+export type PracticeAttempt = {
+    id: number;
+    status: 'queued' | 'waiting' | 'done' | 'failed';
+    running: boolean;
+    answer: string;
+    model: string;
+    score: number | null;
+    error: string | null;
+    created_at: string;
+    feedback: {
+        covered: { point: string; quote: string }[];
+        missed: string[];
+        next_step: string;
+        rewrite: string;
+    } | null;
 };
 
 export type Practice = {
@@ -28,6 +51,8 @@ export type Practice = {
         error: string | null;
     } | null;
     items: PracticeItem[];
+    ungraded: number;
+    grading: boolean;
 };
 
 const props = defineProps<{
@@ -48,7 +73,6 @@ const typeLabels = {
 
 const field =
     'w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-xs';
-const chip = 'rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground';
 
 const form = useForm({ focus: '' });
 const make = () =>
@@ -63,13 +87,23 @@ const busy = computed(
         !!props.practice.set?.running,
 );
 
-// Reload every 3 s while Claude writes the questions, so they show up on their own.
+const grade = () =>
+    router.post(gradePractice(props.jobId).url, {}, { preserveScroll: true });
+
+// Open the first question not answered yet, once: later answers must not fold up what the owner is reading.
+const firstOpen = props.practice.items.find((i) => i.tries === 0)?.id;
+
+// Reload every 3 s while Claude writes questions or grades answers, so they show up on their own.
 const poll = usePoll(
     3000,
     { only: ['practice'] },
     { autoStart: false, keepAlive: false },
 );
-watch(busy, (on) => (on ? poll.start() : poll.stop()), { immediate: true });
+watch(
+    () => busy.value || props.practice.grading,
+    (on) => (on ? poll.start() : poll.stop()),
+    { immediate: true },
+);
 </script>
 
 <template>
@@ -84,8 +118,8 @@ watch(busy, (on) => (on ? poll.start() : poll.stop()), { immediate: true });
         <p class="mt-1 text-sm text-muted-foreground">
             Questions an interviewer for this job is likely to ask, made from
             the posting's requirements and your CV, the ones most worth
-            practising first. Answer each one aloud or on paper before you look
-            at what a strong answer covers.
+            practising first. Answer in your own words to get a grade, what you
+            covered and missed, and your answer tightened from your own facts.
         </p>
 
         <form
@@ -128,42 +162,35 @@ watch(busy, (on) => (on ? poll.start() : poll.stop()), { immediate: true });
             Could not write the questions: {{ practice.set.error }}
         </p>
 
+        <div
+            v-if="practice.ungraded"
+            class="mt-4 flex flex-wrap items-center gap-2 text-sm"
+        >
+            <Button size="sm" data-test="grade-answers" @click="grade"
+                >Grade {{ practice.ungraded }}
+                {{ practice.ungraded === 1 ? 'answer' : 'answers' }}</Button
+            >
+            <span class="text-muted-foreground"
+                >Saved answers not graded yet are graded together.</span
+            >
+        </div>
+
         <ol v-if="practice.items.length" class="mt-4 grid gap-3">
-            <li
+            <PracticeItemCard
                 v-for="(item, n) in practice.items"
                 :key="item.id"
-                class="rounded-md border p-3"
-                data-test="practice-item"
-            >
-                <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="text-xs font-medium">{{ n + 1 }}.</span>
-                    <span :class="chip">{{ typeLabels[item.type] }}</span>
-                    <span :class="chip">{{ item.skill }}</span>
-                    <span :class="chip">{{ item.difficulty }}</span>
-                </div>
-                <p class="mt-2 text-sm">{{ item.question }}</p>
-                <p v-if="item.why" class="mt-1 text-xs text-muted-foreground">
-                    They want to learn: {{ item.why }}
-                </p>
-                <details class="mt-2 text-sm">
-                    <summary class="cursor-pointer text-muted-foreground">
-                        What a strong answer covers
-                    </summary>
-                    <ul class="mt-2 list-disc pl-5">
-                        <li v-for="p in item.points" :key="p">{{ p }}</li>
-                    </ul>
-                    <p
-                        v-if="item.reference"
-                        class="mt-2 whitespace-pre-line text-muted-foreground"
-                    >
-                        {{ item.reference }}
-                    </p>
-                    <p class="mt-2 text-xs text-muted-foreground">
-                        [Brackets] mark facts only you can give: your own
-                        experience, never invented.
-                    </p>
-                </details>
-            </li>
+                :item="item"
+                :number="n + 1"
+                :type-label="typeLabels[item.type]"
+                :open="item.id === firstOpen"
+            />
         </ol>
+        <p
+            v-if="practice.items.length"
+            class="mt-3 text-xs text-muted-foreground"
+        >
+            Grades are practice feedback from Claude, not a verdict. Check facts
+            that matter in your field against a trusted source.
+        </p>
     </section>
 </template>

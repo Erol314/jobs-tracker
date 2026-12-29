@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\JobPosting;
+use App\Models\PracticeItem;
+use App\Practice\Grading;
 use App\Practice\Questions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,6 +26,36 @@ class PracticeController extends Controller
             return back();
         }
         Questions::request($jobPosting, $request->filled('focus') ? $request->string('focus')->value() : null);
+
+        return back();
+    }
+
+    /** Save an answer to a practice question: graded at once in API mode, kept for "Grade" in Claude Code mode. */
+    public function answer(Request $request, PracticeItem $practiceItem): RedirectResponse
+    {
+        $request->validate(['answer' => ['required', 'string', 'max:6000']]);
+
+        $blocker = Questions::blocker();
+        if ($blocker !== null) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => $blocker]);
+
+            return back();
+        }
+        Grading::answer($practiceItem, $request->string('answer')->trim()->value());
+
+        return back();
+    }
+
+    /** Grade every answer of this job that is not graded yet. */
+    public function grade(JobPosting $jobPosting): RedirectResponse
+    {
+        $blocker = Questions::blocker();
+        if ($blocker !== null) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => $blocker]);
+
+            return back();
+        }
+        Grading::gradeWaiting($jobPosting);
 
         return back();
     }

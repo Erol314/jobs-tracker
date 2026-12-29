@@ -8,19 +8,25 @@ use App\Assessment\ClaudeGateway;
 use App\Enums\AssessmentMode;
 use App\Enums\AssessmentStatus;
 use App\Enums\Step;
+use App\Jobs\GradePracticeAnswer;
 use App\Jobs\MakePracticeQuestions;
+use App\Jobs\RunClaudeCodeGrading;
 use App\Jobs\RunClaudeCodePractice;
 use App\Mcp\Servers\JobsTrackerServer;
+use App\Mcp\Tools\ListWaitingAnswers;
 use App\Mcp\Tools\ListWaitingPracticeSets;
+use App\Mcp\Tools\SubmitGrade;
 use App\Mcp\Tools\SubmitPracticeQuestions;
 use App\Models\AppSetting;
 use App\Models\Company;
 use App\Models\CvVersion;
 use App\Models\JobPosting;
+use App\Models\PracticeAttempt;
 use App\Models\PracticeItem;
 use App\Models\PracticeSet;
 use App\Models\Profile;
 use App\Models\User;
+use App\Practice\GradePrompt;
 use App\Practice\QuestionPrompt;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Process;
@@ -230,4 +236,154 @@ it('holds a set while AI use is paused and starts it on resume', function () {
 
     AiUse::resume();
     Queue::assertPushed(MakePracticeQuestions::class, 1);
+});
+
+function practiceItem(?JobPosting $job = null): PracticeItem
+{
+    $job ??= practiceJob();
+    $set = $job->practiceSets()->create(['model' => 'm', 'status' => 'done']);
+
+    return $set->items()->create(['job_posting_id' => $job->id, 'position' => 1, 'skill' => 'Reconciliation',
+        'type' => 'situational', 'difficulty' => 'medium',
+        'question' => 'The bank reconciliation is off by €312. What do you check first?',
+        'points' => ['timing differences', 'bank fees not booked'], 'reference' => 'Outstanding cheques first…']);
+}
+
+function practiceGrade(array $overrides = []): array
+{
+    return [
+        'score' => 2,
+        'covered' => [
+            ['point' => 'timing differences', 'quote' => 'Outstanding CHEQUES, first'], // other case and marks
+            ['point' => 'bank fees not booked', 'quote' => 'I would check the bank fees'], // not in the answer
+        ],
+        'missed' => ['bank fees not booked', ''],
+        'next_step' => 'Name the usual causes before you start checking.',
+        'rewrite' => 'First I compare outstanding cheques… [which system did you use?]',
+        ...$overrides,
+    ];
+}
+
+it('sends an answer to be graded at once in API mode', function () {
+    Queue::fake();
+    $item = practiceItem();
+
+    $this->post("/practice-items/{$item->id}/attempts", ['answer' => '  Outstanding cheques first.  '])
+        ->assertRedirect();
+
+    $attempt = PracticeAttempt::sole();
+    expect($attempt->status)->toBe(AssessmentStatus::Queued)
+        ->and($attempt->only(['answer', 'model', 'job_posting_id']))
+        ->toBe(['answer' => 'Outstanding cheques first.', 'model' => 'claude-haiku-5-5',
+            'job_posting_id' => $item->job_posting_id]);
+    Queue::assertPushed(GradePracticeAnswer::class,
+        fn (GradePracticeAnswer $j) => $j->practiceAttemptId === $attempt->id);
+});
+
+it('grades with the rules, the CV, the question and its points, and credits only points quoted from the answer',
+    function () {
+        $attempt = practiceItem()->attempts()->create(['job_posting_id' => JobPosting::sole()->id,
+            'answer' => 'Outstanding cheques first, then deposits in transit.', 'model' => 'claude-haiku-5-5',
+            'status' => 'queued']);
+        $this->mock(ClaudeGateway::class)->shouldReceive('structured')->once()
+            ->withArgs(fn ($key, $model, $effort, $system, $user, $schema) => $model === 'claude-haiku-5-5'
+                && str_contains($system, 'Length earns nothing') && str_contains($system, 'Accounts assistant')
+                && str_contains($user, 'off by €312') && str_contains($user, '- bank fees not booked')
+                && str_contains($user, "<answer>\nOutstanding cheques first") && $schema === GradePrompt::schema())
+            ->andReturn(['stop_reason' => 'end_turn', 'data' => practiceGrade()]);
+
+        app()->call([new GradePracticeAnswer($attempt->id), 'handle']);
+
+        $attempt->refresh();
+        expect($attempt->status)->toBe(AssessmentStatus::Done)->and($attempt->score)->toBe(2)
+            ->and($attempt->feedback)->toBe([
+                'covered' => [['point' => 'timing differences', 'quote' => 'Outstanding CHEQUES, first']],
+                'missed' => ['bank fees not booked'],
+                'next_step' => 'Name the usual causes before you start checking.',
+                'rewrite' => 'First I compare outstanding cheques… [which system did you use?]',
+            ]);
+    });
+
+it('marks the answer failed when the grade has no valid score', function () {
+    $attempt = practiceItem()->attempts()->create(['job_posting_id' => JobPosting::sole()->id, 'answer' => 'x',
+        'model' => 'claude-haiku-5-5', 'status' => 'queued']);
+    $this->mock(ClaudeGateway::class)->shouldReceive('structured')
+        ->andReturn(['stop_reason' => 'end_turn', 'data' => practiceGrade(['score' => 5])]);
+
+    app()->call([new GradePracticeAnswer($attempt->id), 'handle']);
+
+    expect($attempt->fresh()->status)->toBe(AssessmentStatus::Failed)
+        ->and($attempt->fresh()->error)->toBe('Claude returned no grade.');
+});
+
+it('keeps answers in Claude Code mode until the owner asks to grade them, then grades them in one run', function () {
+    Queue::fake();
+    AppSetting::current()->update(['assessment_mode' => AssessmentMode::ClaudeCode, 'claude_api_key' => null]);
+    $item = practiceItem();
+    $job = JobPosting::sole();
+
+    $this->post("/practice-items/{$item->id}/attempts", ['answer' => 'First try.'])->assertRedirect();
+    $this->post("/practice-items/{$item->id}/attempts", ['answer' => 'Second try.'])->assertRedirect();
+    Queue::assertNothingPushed();
+    $this->get("/jobs/{$job->id}")->assertInertia(fn (Assert $page) => $page
+        ->where('practice.ungraded', 2)->where('practice.grading', false)
+        ->where('practice.items.0.tries', 2)->where('practice.items.0.attempts.0.answer', 'Second try.')
+        ->where('practice.items.0.attempts.0.status', 'waiting'));
+
+    $this->post("/jobs/{$job->id}/practice/grade")->assertRedirect();
+
+    $ids = PracticeAttempt::orderBy('id')->pluck('id')->all();
+    Queue::assertPushed(RunClaudeCodeGrading::class,
+        fn (RunClaudeCodeGrading $j) => $j->practiceAttemptIds === $ids && $j->model === 'claude-haiku-5-5');
+    $this->get("/jobs/{$job->id}")->assertInertia(fn (Assert $page) => $page
+        ->where('practice.ungraded', 0)->where('practice.grading', true));
+});
+
+it('gives Claude Code the grading rules and the waiting answers, and saves its grades', function () {
+    $item = practiceItem();
+    $attempt = $item->attempts()->create(['job_posting_id' => $item->job_posting_id, 'model' => 'claude-code',
+        'answer' => 'Outstanding cheques first.', 'status' => 'waiting']);
+
+    JobsTrackerServer::tool(ListWaitingAnswers::class)->assertOk()
+        ->assertSee(['Length earns nothing', "practice_attempt_id: {$attempt->id}", 'Outstanding cheques first.']);
+
+    JobsTrackerServer::tool(SubmitGrade::class, ['practice_attempt_id' => $attempt->id,
+        'grade' => practiceGrade(['score' => 0])])->assertHasErrors(['score from 1 to 4']);
+    JobsTrackerServer::tool(SubmitGrade::class, ['practice_attempt_id' => $attempt->id, 'grade' => practiceGrade(),
+        'model' => 'claude-opus-5-5'])->assertOk()->assertSee('0 answer(s) still waiting');
+
+    expect($attempt->fresh()->score)->toBe(2)->and($attempt->fresh()->model)->toBe('claude-code · claude-opus-5-5');
+    JobsTrackerServer::tool(SubmitGrade::class, ['practice_attempt_id' => $attempt->id, 'grade' => practiceGrade()])
+        ->assertHasErrors(['is not waiting']);
+});
+
+it('marks answers the Claude Code run did not grade as failed, and grades them again when asked', function () {
+    AppSetting::current()->update(['assessment_mode' => AssessmentMode::ClaudeCode, 'claude_cli_path' => PHP_BINARY]);
+    Process::fake(['*' => claudeCodeResult()]);
+    $item = practiceItem();
+    $attempt = $item->attempts()->create(['job_posting_id' => $item->job_posting_id, 'model' => 'claude-code',
+        'answer' => 'x', 'status' => 'waiting', 'run_requested_at' => now()]);
+
+    (new RunClaudeCodeGrading([$attempt->id], 'claude-sonnet-5-5'))->handle(app(ClaudeCodeCli::class));
+
+    Process::assertRan(fn (PendingProcess $p) => str_contains($p->input, "practice_attempt_ids [{$attempt->id}]"));
+    expect($attempt->fresh()->status)->toBe(AssessmentStatus::Failed)
+        ->and($attempt->fresh()->error)->toBe('Claude Code finished without grading this answer.');
+
+    Queue::fake();
+    $this->post("/jobs/{$item->job_posting_id}/practice/grade")->assertRedirect();
+    expect($attempt->fresh()->status)->toBe(AssessmentStatus::Waiting)->and($attempt->fresh()->error)->toBeNull();
+    Queue::assertPushed(RunClaudeCodeGrading::class, 1);
+});
+
+it('holds answers while AI use is paused and grades them on resume', function () {
+    Queue::fake();
+    $item = practiceItem();
+    AiUse::pause();
+
+    $this->post("/practice-items/{$item->id}/attempts", ['answer' => 'Outstanding cheques first.']);
+    Queue::assertNothingPushed();
+
+    AiUse::resume();
+    Queue::assertPushed(GradePracticeAnswer::class, 1);
 });
