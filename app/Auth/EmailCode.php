@@ -64,7 +64,7 @@ class EmailCode
                 $this->refuse('email', 'Too many codes were asked for. Try again in '
                     .$minutes.' '.Str::plural('minute', $minutes).'.');
             }
-            RateLimiter::hit($key, 3600);
+            RateLimiter::increment($key, 3600);
         }
 
         $id = (string) Str::uuid();
@@ -105,11 +105,11 @@ class EmailCode
         }
 
         // Counted before the look at the code, and in the cache: tries sent at the same moment count too.
-        $try = RateLimiter::hit("email-code-tries:{$id}", self::MINUTES * 60);
+        $try = RateLimiter::increment("email-code-tries:{$id}", self::MINUTES * 60);
         $hash = $try > self::TRIES ? null : Cache::get("email-code:{$id}");
         if (! is_string($hash) || ! hash_equals($hash, $this->hash($id, $email, $code))) {
             foreach (array_keys($wrong) as $key) {
-                RateLimiter::hit($key, 86400);
+                RateLimiter::increment($key, 86400);
             }
             if ($try >= self::TRIES) {
                 $this->forget();
