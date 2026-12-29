@@ -247,6 +247,23 @@ own batch, and a posting that hides instructions can sway only the jobs in its b
   [`ClaudeCodeCli`](../app/Assessment/ClaudeCodeCli.php), and the tools and prompts in [`app/Mcp`](../app/Mcp).
 - Choosing the mode and moving waiting work between modes: [`Assessments`](../app/Assessment/Assessments.php).
 
+**Interview practice** ([`app/Practice`](../app/Practice)) uses the same two modes twice. A _practice set_ asks
+Claude for ten questions for one job ([`QuestionPrompt`](../app/Practice/QuestionPrompt.php): the CV, the
+requirements of the latest check with how well the CV shows each, the interview round from the job's step, the
+owner's focus and the questions the job already has), saved by [`Questions`](../app/Practice/Questions.php) as
+_practice items_, each with the points a complete answer covers and an outline with the owner's facts left in
+[brackets]. A set starts from the button on the job page, or by itself when a job moves to Interviewing and has
+none (`JobPosting::moveTo`). Each answer is a _practice attempt_, graded 1-4 against the item's points
+([`GradePrompt`](../app/Practice/GradePrompt.php), saved by [`Grading`](../app/Practice/Grading.php), which drops any
+covered point whose quote is not in the answer). API mode grades each answer at once
+([`GradePracticeAnswer`](../app/Jobs/GradePracticeAnswer.php)); Claude Code mode keeps answers until the owner
+presses "Grade N answers" and grades them in one run ([`RunClaudeCodeGrading`](../app/Jobs/RunClaudeCodeGrading.php),
+`list-waiting-answers`, `submit-grade`), because each run takes a while to start. "I disagree" grades an answer
+again with the owner's note at once, keeping the first grade in `first_grade`. Sets are written by
+[`MakePracticeQuestions`](../app/Jobs/MakePracticeQuestions.php) or
+[`RunClaudeCodePractice`](../app/Jobs/RunClaudeCodePractice.php) (`list-waiting-practice-sets`,
+`submit-practice-questions`).
+
 Cover letters, written on request from the job page, use the same two modes. In API mode
 [`WriteCoverLetter`](../app/Jobs/WriteCoverLetter.php) calls the gateway; in Claude Code mode
 [`RunClaudeCodeCoverLetter`](../app/Jobs/RunClaudeCodeCoverLetter.php) starts the same locked-down run with the
@@ -261,7 +278,8 @@ the owner, never done in the letter.
 ([`AiUse`](../app/Assessment/AiUse.php), `app_settings.ai_paused_at`). While paused, `ClaudeGateway` and `ClaudeCodeCli`
 throw `AiPaused` instead of calling Claude, and a Claude Code run under way is stopped within a second. The jobs
 catch it and leave their row as it was; the MCP tools that hand out work refuse, so the owner's own Claude Code
-session stops too. What the owner asks for meanwhile (a new job, a re-check, a letter, sorting replies) is queued
+session stops too. What the owner asks for meanwhile (a new job, a re-check, a letter, practice questions or grades, sorting
+replies) is queued
 as usual but not started. Resuming sends all held work out again: queued API work, the Claude Code runs that were
 asked for (each with its own model, `job_assessments.run_model`), and CVs left unread or without keywords. A job
 that finds its row already done does nothing, so work queued twice is paid for once.
@@ -387,6 +405,9 @@ erDiagram
     JOB_POSTINGS ||--o{ JOB_EVENTS : "timeline"
     JOB_POSTINGS ||--o{ COVER_LETTERS : "letters for"
     CV_VERSIONS |o--o{ COVER_LETTERS : "written from"
+    JOB_POSTINGS ||--o{ PRACTICE_SETS : "practice asked for"
+    PRACTICE_SETS ||--o{ PRACTICE_ITEMS : "questions"
+    PRACTICE_ITEMS ||--o{ PRACTICE_ATTEMPTS : "answers"
     JOB_POSTINGS |o--o{ MAIL_MESSAGES : "replies about"
     JOB_POSTINGS |o--o{ COMPANY_HIRING_FACTS : "learned from"
     CV_VERSIONS |o--o{ JOB_EVENTS : "sent in"
@@ -436,6 +457,27 @@ erDiagram
         text text "edited by the owner"
         json data "claims with CV evidence, gaps, posting asks"
     }
+    PRACTICE_SETS {
+        string status "queued, waiting, done, failed"
+        string step "interview round, sets the mix"
+        text focus "the owner's wish"
+    }
+    PRACTICE_ITEMS {
+        string skill
+        string type "knowledge, situational, behavioural, cv, gap, case, explain"
+        string difficulty
+        text question
+        json points "what a complete answer covers"
+        text reference "outline, own facts in [brackets]"
+    }
+    PRACTICE_ATTEMPTS {
+        text answer
+        string status
+        int score "1-4"
+        json feedback "covered with quotes, missed, next step, rewrite"
+        text dispute "the owner's note"
+        json first_grade "the grade disputed"
+    }
     CV_VERSIONS {
         string label
         text text
@@ -474,7 +516,7 @@ erDiagram
         datetime gone_at
     }
     AI_CALLS {
-        string action "check, recheck, reply, cover_letter, cv_read, keywords"
+        string action "check, recheck, reply, cover_letter, practice_questions, practice_grade, cv_read, keywords"
         string via "api or claude_code"
         string model
         int input_tokens

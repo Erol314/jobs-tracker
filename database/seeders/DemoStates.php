@@ -10,6 +10,8 @@ use App\Enums\AssessmentStatus;
 use App\Enums\MailStatus;
 use App\Enums\ReplyCategory;
 use App\Enums\SkipReason;
+use App\Enums\Stage;
+use App\Enums\Step;
 use App\Mail\ReplyClassification;
 use App\Models\AiCall;
 use App\Models\AppSetting;
@@ -55,6 +57,7 @@ final class DemoStates
         'cv-read-error' => 'API mode, and a newer active CV that Claude could not read',
         'skipped-jobs' => 'twelve more auto-skipped jobs, at least one for each common skip reason',
         'ai-spend' => 'Claude calls today and earlier this month, so the side panel shows a spend',
+        'practice' => 'the Applied job in a technical interview, with practice questions and one answer graded twice',
     ];
 
     public static function apply(string $name): void
@@ -71,6 +74,7 @@ final class DemoStates
             'cv-read-error' => self::cvReadError(),
             'skipped-jobs' => self::skippedJobs(),
             'ai-spend' => self::aiSpend(),
+            'practice' => self::practice(),
             default => throw new InvalidArgumentException(
                 "Unknown demo state \"{$name}\". Known: ".implode(', ', array_keys(self::STATES)),
             ),
@@ -173,6 +177,56 @@ final class DemoStates
                 'posting_asks' => ['Include a link to a project you are proud of'],
             ],
         ]);
+    }
+
+    private static function practice(): void
+    {
+        $job = self::job('Tailspin Travel');
+        if ($job === null) {
+            return;
+        }
+        $job->update(['stage' => Stage::Interviewing, 'step' => Step::Technical]);
+        $set = $job->practiceSets()->create(['model' => 'claude-sonnet-5-5', 'status' => AssessmentStatus::Done,
+            'step' => Step::Technical, 'cv_version_id' => Profile::current()->active_cv_version_id]);
+        $items = [
+            ['Queues', 'situational', 'medium', 'A queued job that charges a card runs twice after a worker restart. '
+                .'What do you change?', 'Whether they design for failures, not the happy path.',
+                ['make the job idempotent', 'a unique key per payment', 'retries and timeouts set on purpose',
+                    'a test that runs it twice']],
+            ['Laravel', 'cv', 'hard', 'Your CV says you split a slow report into queued chunks. How did you decide '
+                .'the chunk size, and what came of it?', 'Whether the CV line is theirs, and how deep it goes.',
+                ['one concrete episode', 'what they did themselves', 'the measured result', 'what they learned']],
+            ['Go', 'gap', 'medium', 'The team writes some services in Go, which your CV does not show. How would '
+                .'you get productive?', 'Honesty about the gap, and how fast they learn.',
+                ['admits the gap', 'closest real experience', 'a concrete learning plan']],
+        ];
+        foreach ($items as $n => [$skill, $type, $difficulty, $question, $why, $points]) {
+            $set->items()->create(['job_posting_id' => $job->id, 'position' => $n + 1, 'skill' => $skill,
+                'type' => $type, 'difficulty' => $difficulty, 'question' => $question, 'why' => $why,
+                'points' => $points, 'reference' => 'Say what failed in [the system you worked on], then …']);
+        }
+        $first = $set->items()->orderBy('position')->firstOrFail();
+        $first->attempts()->create(['job_posting_id' => $job->id, 'model' => 'claude-haiku-5-5',
+            'status' => AssessmentStatus::Done, 'score' => 2, 'answer' => 'I would add a retry limit.',
+            'feedback' => ['covered' => [], 'missed' => ['idempotent job'], 'next_step' => 'x', 'rewrite' => 'x']]);
+        $first->attempts()->create(['job_posting_id' => $job->id, 'model' => 'claude-haiku-5-5',
+            'status' => AssessmentStatus::Done, 'score' => 3,
+            'answer' => 'I would make the job idempotent: store a unique key per payment and skip it when it is '
+                .'already charged. I would also set the retries and timeout on purpose.',
+            'feedback' => [
+                'covered' => [
+                    ['point' => 'make the job idempotent', 'quote' => 'make the job idempotent'],
+                    ['point' => 'a unique key per payment', 'quote' => 'store a unique key per payment'],
+                    ['point' => 'retries and timeouts set on purpose', 'quote' => 'set the retries and timeout'],
+                ],
+                'missed' => ['a test that runs it twice'],
+                'next_step' => 'End with how you would prove it: a test that runs the job twice.',
+                'rewrite' => 'I would make the job idempotent. Each payment gets a unique key, and the job skips '
+                    .'a payment that is already charged. I would set the retries and the timeout on purpose, '
+                    .'below the queue\'s retry window. To prove it, I would write a test that runs the job twice '
+                    .'and expects one charge. On [the project you did this on] that stopped [how many?] double '
+                    .'charges.',
+            ]]);
     }
 
     private static function replies(): void

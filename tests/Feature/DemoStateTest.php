@@ -103,3 +103,11 @@ it('adds Claude calls, so the side panel shows a spend', function () {
     expect($demo->table('ai_calls')->count())->toBe(4)
         ->and((float) $demo->table('ai_calls')->sum('cost_usd'))->toEqualWithDelta(2.78, 1e-9);
 });
+
+it('puts a job in a technical interview with practice questions and a graded answer', function () {
+    $this->artisan('demo:state', ['names' => ['practice']])->assertSuccessful();
+
+    expect($this->demo->table('job_postings')->where('stage', 'interviewing')->value('step'))->toBe('technical')
+        ->and($this->demo->table('practice_items')->count())->toBe(3)
+        ->and($this->demo->table('practice_attempts')->orderBy('id')->pluck('score')->all())->toBe([2, 3]);
+});

@@ -22,6 +22,7 @@ use App\Models\JobPosting;
 use App\Models\MailAccount;
 use App\Models\MailMessage;
 use App\Models\Profile;
+use App\Practice\Questions;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -103,6 +104,7 @@ class JobPostingController extends Controller
                 ]),
             'coverLetter' => $jobPosting->coverLetters()->with('cvVersion:id,number,label')->latest('id')->first()
                 ?->toPage(),
+            'practice' => Questions::page($jobPosting, $paused),
             'closedReasons' => array_column(ClosedReason::cases(), 'value'),
             'cvVersions' => CvVersion::orderByDesc('number')->get(['id', 'number', 'label']),
             'activeCvId' => Profile::current()->active_cv_version_id,
