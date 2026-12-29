@@ -95,7 +95,8 @@ export default {
 };
 ```
 
-Any shot option (`url`, `mode`, `storage`, `viewport`, `fit`, `act`) can also be set per side, inside `before` / `after`.
+Any shot option (`url`, `mode`, `storage`, `viewport`, `fit`, `act`) can also be set per side, inside `before` /
+`after`.
 
 ## What the app offers
 

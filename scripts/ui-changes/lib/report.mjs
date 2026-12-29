@@ -45,13 +45,15 @@ export function report({ dir, spec }, sides) {
     return count;
 }
 
-/** One small image with every before/after pair: the only picture a reviewer needs to open. */
+/** One small image with every before/after pair: the only picture a reviewer needs to open.
+ * Shots are scaled to fit, not cropped, so marks low on a page stay in view. */
 export async function contactSheet({ root, dir, spec }) {
     const esc = (s) => String(s).replace(/[&<>"]/g, '');
     const cell = (side, shot) =>
         existsSync(join(dir, `${side}-${shot.name}.png`))
-            ? `<img src="${side}-${shot.name}.png">`
-            : `<div class="none">no ${side}</div>`;
+            ? `<figure><figcaption>${side}</figcaption><img src="${side}-${shot.name}.png"></figure>`
+            : `<figure><figcaption>${side}</figcaption>` +
+              `<div class="none">${esc(shot.missing ?? `no ${side}`)}</div></figure>`;
     const rows = spec.shots
         .map(
             (s) =>
@@ -61,8 +63,11 @@ export async function contactSheet({ root, dir, spec }) {
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
 body{margin:8px;font:13px sans-serif;background:#fff}h2{font-size:13px;margin:8px 0 4px}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-img{width:100%;height:260px;object-fit:cover;object-position:top;border:1px solid #ccc}
-.none{height:260px;border:1px dashed #ccc;color:#999;display:flex;align-items:center;justify-content:center}
+figure{margin:0}figcaption{font-size:11px;color:#666;text-transform:capitalize;margin-bottom:2px}
+img{display:block;width:100%;max-height:420px;object-fit:contain;object-position:top;
+  background:#f4f4f4;border:1px solid #ccc}
+.none{height:260px;padding:0 16px;text-align:center;border:1px dashed #ccc;color:#999;
+  display:flex;align-items:center;justify-content:center}
 </style></head><body>${rows}</body></html>`;
     const file = join(dir, 'contact.html');
     writeFileSync(file, html);
