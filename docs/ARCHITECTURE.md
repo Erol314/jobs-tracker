@@ -170,6 +170,11 @@ flowchart TD
 - Fetching, the keyword match, the duplicate check and the cheap checks:
   [`Discovery`](../app/Discovery/Discovery.php), with one client per board in
   [`app/Discovery/Boards`](../app/Discovery/Boards).
+- The keyword preview on the job profile: `GET /job-profile/keyword-preview`
+  ([`KeywordPreviewController`](../app/Http/Controllers/KeywordPreviewController.php)) tries draft keywords on the
+  jobs found in the last 30 days with the same `Keywords::mentionsAny`, in Discovery's order (no must-have: dropped;
+  then a must-not: skipped). Postings dropped by the keyword match are not stored, so it can show what fewer keywords
+  lose but not what a new must-have would add.
 - Each board's JSON, as typed classes: [`app/Discovery/Json`](../app/Discovery/Json), checked while it is read by
   [`BoardJson`](../app/Discovery/BoardJson.php) with [`LooseJson`](../app/Support/LooseJson.php), which drops a
   broken optional field (logged) instead of the whole value.
