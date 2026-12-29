@@ -24,6 +24,13 @@ final readonly class Price
         public ?self $longPrompt = null,
     ) {}
 
+    /** This price with a share off: $prompt for the prompt (input and cache tokens), $output for the answer. */
+    public function scaled(float $prompt, float $output): self
+    {
+        return new self($this->input * $prompt, $this->output * $output, $this->cacheWrite * $prompt,
+            $this->cacheRead * $prompt, $this->longPromptFrom, $this->longPrompt?->scaled($prompt, $output));
+    }
+
     /** @param  Tokens  $tokens */
     public function cost(array $tokens): float
     {

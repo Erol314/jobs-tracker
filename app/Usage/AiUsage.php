@@ -20,6 +20,9 @@ final class AiUsage
 
     public const CLAUDE_CODE = 'claude_code';
 
+    /** A call sent in a Batch API batch: cheaper, answered within a day. */
+    public const BATCH = 'api_batch';
+
     /**
      * @param  Tokens  $tokens
      * @param  float|null  $cost  what Claude Code reported; null to work it out from the model's price
@@ -27,7 +30,7 @@ final class AiUsage
     public static function record(AiTask $for, string $via, string $model, array $tokens, ?float $cost = null,
         ?int $ms = null, ?string $stopReason = null, ?string $error = null): void
     {
-        $cost ??= self::estimate($model, $tokens);
+        $cost ??= self::estimate($model, $tokens, batch: $via === self::BATCH);
 
         // The answer is paid for by now: a ledger that can't be written must not cost the owner the answer too.
         try {
@@ -70,9 +73,9 @@ final class AiUsage
      *
      * @param  Tokens  $tokens
      */
-    public static function estimate(string $model, array $tokens): ?float
+    public static function estimate(string $model, array $tokens, bool $batch = false): ?float
     {
-        return Prices::of($model)?->cost($tokens);
+        return Prices::of($model, $batch)?->cost($tokens);
     }
 
     /** Whole tokens for part $i of $n; the first part takes the remainder, so the parts add up to the call. */
