@@ -41,3 +41,17 @@ it('adds what was read out of the CV, and the requirement rules', function () {
         ->toContain('Remote work: Worked from Serbia')
         ->toContain('requirements: every requirement the posting states');
 });
+
+it('says "not set" for a profile field the owner left empty, instead of an empty line', function () {
+    $profile = new Profile([
+        'min_salary' => 3000, 'has_eu_work_authorization' => false, 'needs_visa_sponsorship' => false,
+    ]);
+
+    expect((new PromptBuilder)->system($profile))
+        ->toContain('Country of residence: not set')
+        ->toContain('Timezone: not set')
+        ->toContain('Seniority: not set')
+        ->toContain('Dealbreakers: not set')
+        ->toContain('Minimum salary: 3000 per month')
+        ->toContain("CV:\n(no CV given)");
+});

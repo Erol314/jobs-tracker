@@ -16,10 +16,14 @@ class PromptBuilder
     {
         $list = fn (?array $items) => ($items ?? []) !== [] ? implode(', ', $items) : 'none';
         $yesNo = fn (bool $v) => $v ? 'yes' : 'no';
+        $text = fn (?string $v) => filled($v) ? $v : 'not set';
+        $cv = filled($p->cv_text) ? $p->cv_text : '(no CV given)';
         $routes = collect($p->hiring_routes ?? [])
             ->map(fn (array $r) => $r['route'].(($r['notes'] ?? '') !== '' ? " ({$r['notes']})" : ''))
             ->all();
-        $salary = ($p->min_salary ?? 0) > 0 ? "{$p->min_salary} {$p->salary_currency} per month" : 'not set';
+        $salary = ($p->min_salary ?? 0) > 0
+            ? trim($p->min_salary.' '.($p->salary_currency ?? '')).' per month'
+            : 'not set';
 
         return <<<PROMPT
         You assess job postings for one job seeker. Your main question is whether a company could legally hire
@@ -65,9 +69,9 @@ class PromptBuilder
         - company_name, job_title, location_text: as written in the posting, or null.
 
         Job seeker profile:
-        - Country of residence: {$p->residence_country}
+        - Country of residence: {$text($p->residence_country)}
         - Citizenships: {$list($p->citizenships)}
-        - Timezone: {$p->timezone}
+        - Timezone: {$text($p->timezone)}
         - Can be hired as: {$list($routes)}
         - EU work authorization: {$yesNo($p->has_eu_work_authorization)}
         - Needs visa sponsorship to work on-site abroad: {$yesNo($p->needs_visa_sponsorship)}
@@ -77,16 +81,16 @@ class PromptBuilder
         - Target regions for remote jobs: {$list($p->target_regions)}; ranked first: {$list($p->priority_countries)}
         - Working hours window: {$this->window($p)}
         - Languages: {$list($p->languages)}
-        - Target roles: {$p->target_roles}
-        - Seniority: {$p->seniority}
+        - Target roles: {$text($p->target_roles)}
+        - Seniority: {$text($p->seniority)}
         - Minimum salary: {$salary}
         - Must-have keywords: {$list($p->must_have_keywords)}
         - Must-not keywords: {$list($p->must_not_keywords)}
-        - Dealbreakers: {$p->dealbreakers}
+        - Dealbreakers: {$text($p->dealbreakers)}
 
         {$this->cvDetails($p->activeCv?->details)}
         CV:
-        {$p->cv_text}
+        {$cv}
         PROMPT;
     }
 
@@ -136,8 +140,10 @@ class PromptBuilder
     /** @param Collection<int, CompanyHiringFact> $facts */
     public function user(JobPosting $job, Collection $facts): string
     {
+        $given = fn (?string $v) => filled($v) ? $v : 'not given';
         $known = $facts->isEmpty() ? 'none' : $facts
-            ->map(fn ($f) => '- '.($f->can_hire ? 'Can' : 'Cannot')." hire people residing in {$f->country}: {$f->evidence} ({$f->source}, {$f->learned_at->toDateString()})")
+            ->map(fn ($f) => '- '.($f->can_hire ? 'Can' : 'Cannot')." hire people residing in {$f->country}: "
+                ."{$given($f->evidence)} ({$f->source}, {$f->learned_at->toDateString()})")
             ->implode("\n");
 
         return <<<PROMPT
@@ -145,10 +151,10 @@ class PromptBuilder
         {$known}
 
         Job posting
-        Title: {$job->title}
-        Company: {$job->company?->name}
-        Location: {$job->location_text}
-        URL: {$job->url}
+        Title: {$given($job->title)}
+        Company: {$given($job->company?->name)}
+        Location: {$given($job->location_text)}
+        URL: {$given($job->url)}
 
         {$job->description}
         PROMPT;

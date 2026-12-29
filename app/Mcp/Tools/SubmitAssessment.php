@@ -57,7 +57,10 @@ class SubmitAssessment extends Tool
 
         $left = JobAssessment::where('status', AssessmentStatus::Waiting)->count();
 
-        return Response::text("Saved: {$assessment->eligibility?->value}, fit {$assessment->fit_score} "
+        $eligibility = $assessment->eligibility->value ?? 'none';
+        $fit = $assessment->fit_score ?? 'none';
+
+        return Response::text("Saved: {$eligibility}, fit {$fit} "
             ."(computed from the requirements). {$left} job(s) still waiting.");
     }
 

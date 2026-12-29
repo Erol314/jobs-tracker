@@ -47,7 +47,9 @@ class CoverLetterPrompt
                 ."<sample>\n{$p->cover_letter_sample}\n</sample>"
             : '';
 
-        return self::RULES."\n\n{$details}CV:\n{$p->cv_text}{$sample}";
+        $cv = filled($p->cv_text) ? $p->cv_text : '(no CV given)';
+
+        return self::RULES."\n\n{$details}CV:\n{$cv}{$sample}";
     }
 
     /** The job, what the check found about it, and the owner's wishes for this letter. */
@@ -61,20 +63,21 @@ class CoverLetterPrompt
             $check?->verdict()->requirements ?? [],
         ));
         $language = filled($letter->language) ? $letter->language : 'the language of the posting';
+        $given = fn (?string $v, string $otherwise = 'not given') => filled($v) ? $v : $otherwise;
 
         return <<<PROMPT
         Letter wanted
         Length: {$letter->length}
         Language: {$language}
-        Owner's notes: {$letter->notes}
+        Owner's notes: {$given($letter->notes, 'none')}
 
         Requirements found by the job check:
         {$requirements}
 
         Job posting
-        Title: {$job->title}
-        Company: {$job->company?->name}
-        Location: {$job->location_text}
+        Title: {$given($job->title)}
+        Company: {$given($job->company?->name)}
+        Location: {$given($job->location_text)}
 
         {$job->description}
         PROMPT;

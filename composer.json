@@ -44,7 +44,8 @@
         "phpstan/phpstan-deprecation-rules": "^2.0",
         "phpstan/phpstan-mockery": "^2.0",
         "phpstan/phpstan-strict-rules": "^2.1",
-        "phpunit/phpunit": "^13.4"
+        "phpunit/phpunit": "^13.4",
+        "shipmonk/phpstan-rules": "^4.4"
     },
     "autoload": {
         "psr-4": {
