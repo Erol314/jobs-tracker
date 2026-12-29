@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Discovery\Boards\Greenhouse;
+use App\Discovery\Boards\Himalayas;
+use App\Discovery\Boards\Remotive;
 use App\Enums\AiAction;
 use App\Enums\AssessmentMode;
 use App\Enums\AssessmentStatus;
@@ -54,7 +57,7 @@ final class DemoStates
         'cover-letter' => 'a cover letter Claude wrote for the job in To apply',
         'cv-read-error' => 'API mode, and a newer active CV that Claude could not read',
         'skipped-jobs' => 'twelve more auto-skipped jobs, at least one for each common skip reason',
-        'ai-spend' => 'Claude calls today and earlier this month, so the side panel shows a spend',
+        'ai-spend' => 'twelve days of Claude calls, from three boards, for the side panel and the Usage page',
     ];
 
     public static function apply(string $name): void
@@ -119,18 +122,42 @@ final class DemoStates
         }
     }
 
+    /**
+     * Twelve days of calls (within this month) for the meter and the Usage page: checks of the demo jobs, now from
+     * three boards, a re-check that stopped at its token limit, replies, a letter, a CV read and its keywords.
+     */
     private static function aiSpend(): void
     {
-        $calls = [
-            [AiAction::Check, 'claude-haiku-5-5', 0.18, 0], [AiAction::Recheck, 'claude-opus-5-5', 0.24, 0],
-            [AiAction::CoverLetter, 'claude-sonnet-5-5', 0.05, 0], [AiAction::Check, 'claude-haiku-5-5', 2.31, 3],
-        ];
-        foreach ($calls as [$action, $model, $cost, $daysAgo]) {
-            // Earlier calls stay within this month, so "This month" counts them.
-            $at = now()->subDays(min($daysAgo, now()->day - 1))->setTime(9, 0);
-            AiCall::create(['action' => $action, 'via' => 'api', 'model' => $model, 'cost_usd' => $cost,
-                'input_tokens' => 3000, 'output_tokens' => 800, 'created_at' => $at]);
+        $boards = array_map(fn (string $board) => app($board)->key(),
+            [Himalayas::class, Remotive::class, Greenhouse::class]);
+        $jobs = JobPosting::orderBy('id')->get();
+        foreach (array_values($jobs->all()) as $k => $job) {
+            $job->update(['source' => $boards[$k % 3]]);
         }
+        $call = function (AiAction $action, string $model, float $cost, int $daysAgo, ?JobPosting $job = null,
+            ?string $stop = 'end_turn'): void {
+            AiCall::create(['action' => $action, 'via' => 'api', 'model' => $model, 'cost_usd' => $cost,
+                'input_tokens' => (int) ($cost * 90_000), 'output_tokens' => (int) ($cost * 9_000),
+                'stop_reason' => $stop, 'duration_ms' => 4000 + (int) ($cost * 40_000),
+                'job_posting_id' => $job?->id, 'source' => $job?->source,
+                // Earlier calls stay within this month, so "This month" counts them.
+                'created_at' => now()->subDays(min($daysAgo, now()->day - 1))->setTime(9 + $daysAgo % 8, 15)]);
+        };
+        for ($day = 11; $day >= 0; $day--) {
+            foreach ($jobs as $k => $job) {
+                if (($day + $k) % 3 === 0) {
+                    $call(AiAction::Check, 'claude-haiku-5-5', 0.02 + 0.01 * ($k % 4), $day, $job);
+                }
+            }
+            $call(AiAction::Reply, 'claude-haiku-5-5', 0.01, $day);
+            if ($day % 4 === 0) {
+                $call(AiAction::Recheck, 'claude-opus-5-5', 0.21, $day, $jobs->first(),
+                    $day === 0 ? 'max_tokens' : 'end_turn');
+            }
+        }
+        $call(AiAction::CoverLetter, 'claude-sonnet-5-5', 0.08, 2, $jobs->get(2));
+        $call(AiAction::CvRead, 'claude-haiku-5-5', 0.03, 9);
+        $call(AiAction::Keywords, 'claude-haiku-5-5', 0.01, 9);
     }
 
     private static function checks(): void

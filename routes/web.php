@@ -24,6 +24,7 @@ use App\Http\Controllers\KeywordPreviewController;
 use App\Http\Controllers\MailAccountController;
 use App\Http\Controllers\RepliesController;
 use App\Http\Controllers\SourceController;
+use App\Http\Controllers\UsageController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/board')->name('home');
@@ -39,6 +40,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('board/search', BoardSearchController::class)->name('board.search');
     Route::post('board/recheck', [BoardRecheckController::class, 'store'])->name('board.recheck');
     Route::put('ai-use', [AiUseController::class, 'update'])->name('ai-use.update');
+    Route::get('usage', [UsageController::class, 'index'])->name('usage');
     Route::patch('jobs/{jobPosting}/stage', [JobStageController::class, 'update'])->name('jobs.stage');
     Route::patch('jobs/{jobPosting}/step', [JobStepController::class, 'update'])->name('jobs.step');
     Route::post('jobs/{jobPosting}/undo-move', [JobRuleMoveController::class, 'undo'])->name('jobs.undo-move');

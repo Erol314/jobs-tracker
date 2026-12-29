@@ -61,6 +61,12 @@
     --color-verdict-eligible: var(--verdict-eligible);
     --color-verdict-eligible-foreground: var(--verdict-eligible-foreground);
     --color-verdict-eligible-border: var(--verdict-eligible-border);
+    --color-series-1: var(--series-1);
+    --color-series-2: var(--series-2);
+    --color-series-3: var(--series-3);
+    --color-series-4: var(--series-4);
+    --color-series-5: var(--series-5);
+    --color-series-6: var(--series-6);
     --color-verdict-likely: var(--verdict-likely);
     --color-verdict-likely-foreground: var(--verdict-likely-foreground);
     --color-verdict-likely-border: var(--verdict-likely-border);
@@ -134,6 +140,13 @@
     --verdict-eligible: oklch(0.527 0.154 150.069);
     --verdict-eligible-foreground: oklch(0.99 0 0);
     --verdict-eligible-border: transparent;
+    /* Chart series, in a fixed order (checked for colour-blind separation on --card). */
+    --series-1: #257de0;
+    --series-2: #f47230;
+    --series-3: #00b894;
+    --series-4: #f2a600;
+    --series-5: #ee7fac;
+    --series-6: #008a17;
     --verdict-likely: oklch(0.768 0.233 130.85);
     --verdict-likely-foreground: oklch(0.265 0.014 67.2);
     --verdict-likely-border: transparent;
@@ -198,6 +211,12 @@
     --verdict-eligible: var(--success);
     --verdict-eligible-foreground: var(--success-foreground);
     --verdict-eligible-border: transparent;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --series-4: #d28e05;
+    --series-5: #e24d8b;
+    --series-6: #0aac23;
     --verdict-likely: var(--success-soft);
     --verdict-likely-foreground: var(--success);
     --verdict-likely-border: color-mix(

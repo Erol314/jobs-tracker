@@ -96,10 +96,11 @@ it('adds skipped jobs for every common reason, once', function () {
     ]);
 });
 
-it('adds Claude calls, so the side panel shows a spend', function () {
+it('adds Claude calls of every kind, from three boards', function () {
     $this->artisan('demo:state', ['names' => ['ai-spend']])->assertSuccessful();
 
     $demo = DB::connection('demo');
-    expect($demo->table('ai_calls')->count())->toBe(4)
-        ->and((float) $demo->table('ai_calls')->sum('cost_usd'))->toEqualWithDelta(2.78, 1e-9);
+    expect($demo->table('ai_calls')->distinct()->count('action'))->toBe(6)
+        ->and($demo->table('ai_calls')->distinct()->whereNotNull('source')->count('source'))->toBe(3)
+        ->and($demo->table('ai_calls')->where('stop_reason', 'max_tokens')->count())->toBe(1);
 });

@@ -3,6 +3,7 @@ import AiMeter from '@/components/AiMeter.vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import {
     FileText,
+    Gauge,
     FolderGit2,
     LayoutGrid,
     Mail,
@@ -24,7 +25,7 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { board, dashboard } from '@/routes';
+import { board, dashboard, usage } from '@/routes';
 import { index as cvIndex } from '@/routes/cv';
 import { create as createJob } from '@/routes/jobs';
 import { index as repliesIndex } from '@/routes/replies';
@@ -65,6 +66,11 @@ const mainNavItems = computed<NavItem[]>(() => [
         title: 'CV',
         href: cvIndex(),
         icon: FileText,
+    },
+    {
+        title: 'Usage',
+        href: usage(),
+        icon: Gauge,
     },
 ]);
 
