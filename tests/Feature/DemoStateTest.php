@@ -82,3 +82,14 @@ it('leaves two checks waiting for Claude Code', function () {
     expect($this->demo->table('job_assessments')->where('status', 'waiting')->count())->toBe(2)
         ->and($this->demo->table('app_settings')->value('assessment_mode'))->toBe('claude_code');
 });
+
+it('adds skipped jobs for every common reason, once', function () {
+    $this->artisan('demo:state', ['names' => ['skipped-jobs', 'skipped-jobs']])->assertSuccessful();
+
+    $reasons = $this->demo->table('job_postings')->whereNotNull('skip_reason')->pluck('skip_reason')->countBy()->all();
+
+    expect($reasons)->toMatchArray([
+        'not_eligible' => 4, 'location' => 3, 'keyword' => 2, 'keyword_only_in_description' => 2,
+        'work_mode' => 2, 'timezone' => 1,
+    ]);
+});
