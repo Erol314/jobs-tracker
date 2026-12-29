@@ -227,6 +227,19 @@ it('shows the sources page and lets the owner fetch now or turn a board off', fu
     $this->post('/sources/nope/run')->assertStatus(500);
 });
 
+it('fetches from all boards that are on and idle with one press', function () {
+    Queue::fake();
+    JobBoard::for('remotive')->update(['enabled' => true]);
+    JobBoard::for('arbeitnow')->update(['enabled' => false]);
+    JobBoard::for('remoteok')->update(['enabled' => true]);
+    JobBoard::for('remoteok')->setStatus(JobBoard::RUNNING, 'Downloading', 10);
+
+    $this->actingAs(User::factory()->create())->post('/sources/run')->assertRedirect();
+
+    $fetched = Queue::pushed(DiscoverJobs::class)->pluck('board');
+    expect($fetched)->toContain('remotive')->not->toContain('arbeitnow')->not->toContain('remoteok');
+});
+
 it('queues every enabled board on schedule', function () {
     JobBoard::for('arbeitnow')->update(['enabled' => false]);
 
