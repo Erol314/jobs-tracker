@@ -12,6 +12,7 @@ use App\Enums\SkipReason;
 use App\Enums\Stage;
 use App\Enums\StageRule;
 use App\Enums\Step;
+use App\Practice\Questions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -60,7 +61,7 @@ class JobPosting extends Model
     /**
      * A step that belongs to another stage is dropped: moving on starts the new stage without one. $rule names the
      * stage rule that made the move, with the label the timeline shows; null means the owner did. Any move ends a
-     * suggestion and the dismissals made in the old stage.
+     * suggestion and the dismissals made in the old stage. Reaching Interviewing starts the practice questions.
      *
      * @param  array{0: StageRule, 1: string}|null  $rule
      */
@@ -85,6 +86,9 @@ class JobPosting extends Model
             'body' => "{$from->value} → {$stage->value}".($rule === null ? '' : " (rule: {$rule[1]})"),
             'occurred_at' => now(),
         ]);
+        if ($stage === Stage::Interviewing && $from !== Stage::Interviewing) {
+            Questions::forInterview($this);
+        }
     }
 
     /** The rule that made the last move, while the job has not moved since. */

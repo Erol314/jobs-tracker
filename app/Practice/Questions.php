@@ -82,6 +82,17 @@ class Questions
         ];
     }
 
+    /**
+     * A job reached Interviewing: start its practice questions, unless it has some already or something the owner
+     * must add first is missing (then the button on the job page says what).
+     */
+    public static function forInterview(JobPosting $job): void
+    {
+        if (self::blocker() === null && ! $job->practiceSets()->exists()) {
+            self::request($job);
+        }
+    }
+
     /** Why questions cannot be asked for now, in a line the owner can act on; null when they can. */
     #[\NoDiscard]
     public static function blocker(): ?string

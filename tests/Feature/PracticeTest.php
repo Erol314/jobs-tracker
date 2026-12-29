@@ -7,6 +7,7 @@ use App\Assessment\ClaudeCodeCli;
 use App\Assessment\ClaudeGateway;
 use App\Enums\AssessmentMode;
 use App\Enums\AssessmentStatus;
+use App\Enums\Stage;
 use App\Enums\Step;
 use App\Jobs\GradePracticeAnswer;
 use App\Jobs\MakePracticeQuestions;
@@ -431,4 +432,32 @@ it('grades a disputed answer at once in Claude Code mode too, and refuses an ans
     expect($attempt->fresh()->isRunning())->toBeTrue();
     Queue::assertPushed(RunClaudeCodeGrading::class,
         fn (RunClaudeCodeGrading $j) => $j->practiceAttemptIds === [$attempt->id]);
+});
+
+it('starts practice questions when a job reaches Interviewing, once', function () {
+    Queue::fake();
+    $job = practiceJob();
+    $job->update(['stage' => 'applied', 'step' => null]);
+
+    $job->moveTo(Stage::Interviewing, step: Step::Screening);
+
+    $set = PracticeSet::sole();
+    expect($set->step)->toBe(Step::Screening);
+    Queue::assertPushed(MakePracticeQuestions::class, 1);
+
+    $job->moveTo(Stage::Applied);
+    $job->moveTo(Stage::Interviewing);
+    expect(PracticeSet::count())->toBe(1);
+});
+
+it('starts nothing on Interviewing while the CV is missing', function () {
+    Queue::fake();
+    Profile::current()->update(['cv_text' => null]);
+    $job = practiceJob();
+    $job->update(['stage' => 'applied']);
+
+    $job->moveTo(Stage::Interviewing);
+
+    expect(PracticeSet::count())->toBe(0);
+    Queue::assertNothingPushed();
 });
