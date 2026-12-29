@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Settings\AiSpendSettingsController;
 use App\Http\Controllers\Settings\AppearanceController;
 use App\Http\Controllers\Settings\AutomationSettingsController;
 use App\Http\Controllers\Settings\ClaudeSettingsController;
@@ -38,6 +39,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('settings/email', [EmailSettingsController::class, 'edit'])->name('email-settings.edit');
     Route::put('settings/email', [EmailSettingsController::class, 'update'])->name('email-settings.update');
+
+    Route::get('settings/ai-spend', [AiSpendSettingsController::class, 'edit'])->name('ai-spend-settings.edit');
+    Route::put('settings/ai-spend', [AiSpendSettingsController::class, 'update'])->name('ai-spend-settings.update');
 
     Route::get('settings/automation', [AutomationSettingsController::class, 'edit'])
         ->name('automation-settings.edit');

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\JobBoard;
+use App\Usage\AiBudget;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -20,3 +21,6 @@ Schedule::command('jobs:stage-rules')->daily();
 
 // Replies to applications in the connected Gmail. Does nothing until Gmail is connected.
 Schedule::command('mail:sync')->hourly()->withoutOverlapping();
+
+// A pause for today's budget lifts on the next day: checked often, so a computer asleep at midnight still catches up.
+Schedule::call(fn () => AiBudget::liftEnded())->everyFiveMinutes()->name('ai-budget');

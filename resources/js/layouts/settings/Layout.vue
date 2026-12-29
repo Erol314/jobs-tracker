@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { toUrl } from '@/lib/utils';
+import { edit as editAiSpend } from '@/routes/ai-spend-settings';
 import { edit as editAppearance } from '@/routes/appearance';
 import { edit as editAutomation } from '@/routes/automation-settings';
 import { edit as editProfile } from '@/routes/profile';
@@ -29,6 +30,10 @@ const sidebarNavItems: NavItem[] = [
     {
         title: 'Claude',
         href: editClaude(),
+    },
+    {
+        title: 'AI spend',
+        href: editAiSpend(),
     },
     {
         title: 'Email',

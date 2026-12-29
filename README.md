@@ -65,7 +65,8 @@ How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](d
 - **Shows what Claude costs, and stops it on request.** The side panel shows the estimated spend today and this
   month, counted from every call. The Usage page breaks it down per day, per action, per model and per job board,
   with the cost of each eligible job a board brought in, and lists the latest calls. One button pauses all AI use,
-  including a Claude Code run already going; what you ask for meanwhile waits and starts when you resume.
+  including a Claude Code run already going; what you ask for meanwhile waits and starts when you resume. Set a
+  daily or monthly budget and AI use pauses by itself when it is spent (a daily pause lifts the next day).
 - **Looks the way you like:** light, dark or following your system, and themes such as Windows 95 (Settings →
   Appearance). A theme is one folder of CSS, downloaded only if you pick it.
 

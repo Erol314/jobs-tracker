@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\AssessmentMode;
+use App\Enums\PauseReason;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -30,6 +31,9 @@ class AppSetting extends Model
             'claude_code_batch_size' => 'integer',
             'stage_rules' => 'array',
             'ai_paused_at' => 'datetime',
+            'ai_paused_reason' => PauseReason::class,
+            'ai_budget_day' => 'float',
+            'ai_budget_month' => 'float',
         ];
     }
 

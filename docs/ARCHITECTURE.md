@@ -274,6 +274,15 @@ The switch and the spend sit in the side panel ([`AiMeter`](../resources/js/comp
 `ai` from [`AiSpend`](../app/Usage/AiSpend.php): paused, and today's and this month's cost summed from `ai_calls`);
 it asks for that prop again every 30 seconds, so background work shows up while the page stands still.
 
+**Budgets.** Settings › AI spend holds a daily and a monthly limit in USD (`app_settings.ai_budget_day`,
+`ai_budget_month`, empty = none). [`AiBudget`](../app/Usage/AiBudget.php) sums `ai_calls` before every call (in
+`AiUse::ensureNotPaused()`) and after every recorded one, and pauses AI use when a budget is spent, with the reason in
+`app_settings.ai_paused_reason` ([`PauseReason`](../app/Enums/PauseReason.php): owner, day_budget, month_budget).
+Calls already under way finish, so a budget can be passed by those (a Claude Code run counts when it ends). A
+scheduled check every five minutes lifts a daily pause on the next day, or turns it into a monthly one when the month
+is spent too; a monthly pause waits for the owner. Resume is refused while a budget is spent; raising the budget in
+the settings lifts its pause. The meter shows each budget as a bar and the reason for a pause.
+
 ## 4. Replies from Gmail
 
 Once a job is marked Applied, the app watches the mailbox for mail that names its company (from To apply already,
