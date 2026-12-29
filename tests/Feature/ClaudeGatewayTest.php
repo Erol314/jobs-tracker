@@ -1,0 +1,50 @@
+<?php
+
+use App\Assessment\ClaudeGateway;
+use GuzzleHttp\Client as GuzzleClient;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Psr7\Response;
+use Illuminate\Support\Facades\Log;
+
+/** Answers the next API call with a message that stopped for this reason. */
+function apiAnswers(string $stopReason, string $text): void
+{
+    $body = json_encode([
+        'id' => 'msg_1', 'type' => 'message', 'role' => 'assistant', 'model' => 'claude-haiku-5-5',
+        'content' => [['type' => 'text', 'text' => $text]],
+        'stop_reason' => $stopReason, 'stop_sequence' => null,
+        'usage' => ['input_tokens' => 900, 'output_tokens' => 16000],
+    ], JSON_THROW_ON_ERROR);
+    $handler = HandlerStack::create(new MockHandler([
+        new Response(200, ['Content-Type' => 'application/json'], $body),
+    ]));
+    app()->bind(GuzzleClient::class, fn () => new GuzzleClient(['handler' => $handler]));
+}
+
+function askForJson(): array
+{
+    return app(ClaudeGateway::class)->structured('sk-ant-x', 'claude-haiku-5-5', 'low', 'system', 'user', [
+        'type' => 'object', 'properties' => ['fit' => ['type' => 'integer']],
+    ]);
+}
+
+it('logs why an answer ended early, with the tokens it used', function () {
+    Log::spy();
+    apiAnswers('max_tokens', '{"fit": 8');
+
+    expect(askForJson())->toBe(['stop_reason' => 'max_tokens', 'data' => null]);
+
+    Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $line, array $context) => $context === [
+        'model' => 'claude-haiku-5-5', 'stop_reason' => 'max_tokens', 'tokens' => 16000, 'most' => 16000,
+    ]);
+});
+
+it('logs nothing for a whole answer', function () {
+    Log::spy();
+    apiAnswers('end_turn', '{"fit": 80}');
+
+    expect(askForJson())->toBe(['stop_reason' => 'end_turn', 'data' => ['fit' => 80]]);
+
+    Log::shouldNotHaveReceived('warning');
+});
