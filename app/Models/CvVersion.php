@@ -24,6 +24,7 @@ class CvVersion extends Model
     /** Reading a CV takes less than this; after that, the attempt has failed. */
     public const READ_MINUTES = 5;
 
+    #[\Override]
     protected $guarded = ['id'];
 
     #[\Override]

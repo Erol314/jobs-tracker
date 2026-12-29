@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class JobEvent extends Model
 {
+    #[\Override]
     protected $guarded = ['id'];
 
     #[\Override]

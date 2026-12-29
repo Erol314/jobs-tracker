@@ -90,7 +90,7 @@ The full map, with a diagram for each flow, is in [docs/ARCHITECTURE.md](docs/AR
 
 ## Getting started
 
-Requirements: PHP 8.4+ (8.5 recommended), Composer, Node 24+ (26 recommended: `nvm use` reads `.nvmrc`).
+Requirements: PHP 8.5+, Composer, Node 24+ (26 recommended: `nvm use` reads `.nvmrc`).
 
 ```bash
 git clone https://github.com/Erol314/jobs-tracker.git

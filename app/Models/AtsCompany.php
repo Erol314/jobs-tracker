@@ -22,8 +22,10 @@ class AtsCompany extends Model
 
     public const USER = 'user';
 
+    #[\Override]
     protected $guarded = ['id'];
 
+    #[\Override]
     protected $attributes = ['origin' => self::DEFAULT, 'enabled' => true, 'misses' => 0];
 
     #[\Override]

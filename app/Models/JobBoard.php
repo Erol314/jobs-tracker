@@ -23,8 +23,10 @@ class JobBoard extends Model
     /** A run that reports nothing for this long crashed (worker killed); show the board as idle again. */
     private const STALE_MINUTES = 10;
 
+    #[\Override]
     protected $guarded = ['id'];
 
+    #[\Override]
     protected $attributes = ['enabled' => true, 'status' => self::IDLE];
 
     #[\Override]
