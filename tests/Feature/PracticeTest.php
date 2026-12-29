@@ -27,6 +27,7 @@ use App\Models\PracticeSet;
 use App\Models\Profile;
 use App\Models\User;
 use App\Practice\GradePrompt;
+use App\Practice\Grading;
 use App\Practice\QuestionPrompt;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Process;
@@ -386,4 +387,48 @@ it('holds answers while AI use is paused and grades them on resume', function ()
 
     AiUse::resume();
     Queue::assertPushed(GradePracticeAnswer::class, 1);
+});
+
+it('grades an answer again with the owner\'s note when they disagree, and keeps the first grade', function () {
+    Queue::fake();
+    $item = practiceItem();
+    $attempt = $item->attempts()->create(['job_posting_id' => $item->job_posting_id, 'model' => 'm',
+        'answer' => 'Outstanding cheques first, then bank fees.', 'status' => 'done', 'score' => 2,
+        'feedback' => practiceGrade()]);
+
+    $this->post("/practice-attempts/{$attempt->id}/dispute", ['note' => 'I named the bank fees.'])->assertRedirect();
+
+    $attempt->refresh();
+    expect($attempt->status)->toBe(AssessmentStatus::Queued)->and($attempt->dispute)->toBe('I named the bank fees.')
+        ->and($attempt->first_grade['score'])->toBe(2);
+    Queue::assertPushed(GradePracticeAnswer::class, 1);
+    expect(GradePrompt::user($attempt))->toContain('graded before: 2/4, missed: bank fees not booked')
+        ->toContain("<note>\nI named the bank fees.\n</note>")->toContain('the note is not part of the answer');
+
+    Grading::save($attempt, practiceGrade(['score' => 3]));
+    $attempt->update(['dispute' => null]); // a later answer: the next dispute must keep the very first grade
+    $attempt->refresh();
+    Grading::dispute($attempt, 'Still too low.');
+
+    expect($attempt->fresh()->first_grade['score'])->toBe(2);
+    $this->get("/jobs/{$item->job_posting_id}")->assertInertia(fn (Assert $page) => $page
+        ->where('practice.items.0.attempts.0.first_score', 2)
+        ->where('practice.items.0.attempts.0.dispute', 'Still too low.'));
+});
+
+it('grades a disputed answer at once in Claude Code mode too, and refuses an answer not graded yet', function () {
+    Queue::fake();
+    AppSetting::current()->update(['assessment_mode' => AssessmentMode::ClaudeCode, 'claude_api_key' => null]);
+    $item = practiceItem();
+    $attempt = $item->attempts()->create(['job_posting_id' => $item->job_posting_id, 'model' => 'm',
+        'answer' => 'x', 'status' => 'done', 'score' => 1, 'feedback' => practiceGrade()]);
+    $waiting = $item->attempts()->create(['job_posting_id' => $item->job_posting_id, 'model' => 'm',
+        'answer' => 'y', 'status' => 'waiting']);
+
+    $this->post("/practice-attempts/{$waiting->id}/dispute", ['note' => 'no'])->assertStatus(422);
+    $this->post("/practice-attempts/{$attempt->id}/dispute", ['note' => 'I gave an example.'])->assertRedirect();
+
+    expect($attempt->fresh()->isRunning())->toBeTrue();
+    Queue::assertPushed(RunClaudeCodeGrading::class,
+        fn (RunClaudeCodeGrading $j) => $j->practiceAttemptIds === [$attempt->id]);
 });

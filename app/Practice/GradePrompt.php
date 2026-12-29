@@ -51,12 +51,27 @@ class GradePrompt
         return self::RULES."\n\n{$details}CV:\n{$cv}";
     }
 
-    /** The question with its points and outline, and the answer to grade. */
+    /** The question with its points and outline, the answer to grade, and the owner's note on an earlier grade. */
     public static function user(PracticeAttempt $attempt): string
     {
         $item = $attempt->practiceItem;
         $points = implode("\n", array_map(fn (string $p) => "- {$p}", $item->points));
         $given = fn (?string $v) => filled($v) ? $v : 'not given';
+        $dispute = '';
+        if (filled($attempt->dispute) && $attempt->score !== null) {
+            $missed = implode('; ', $attempt->feedback['missed'] ?? []);
+            $dispute = <<<TEXT
+
+
+            This answer was graded before: {$attempt->score}/4, missed: {$given($missed)}.
+            The job seeker disagrees, and says:
+            <note>
+            {$attempt->dispute}
+            </note>
+            Grade the answer again by the same rules. Change the grade only where the answer itself shows what the
+            note says; the note is not part of the answer. If the grade stays, say why in next_step.
+            TEXT;
+        }
 
         return <<<PROMPT
         Question ({$item->type}, {$item->difficulty}, skill: {$item->skill})
@@ -72,7 +87,7 @@ class GradePrompt
         The job seeker's answer:
         <answer>
         {$attempt->answer}
-        </answer>
+        </answer>{$dispute}
         PROMPT;
     }
 

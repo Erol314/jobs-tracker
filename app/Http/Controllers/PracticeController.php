@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Enums\AssessmentStatus;
 use App\Models\JobPosting;
+use App\Models\PracticeAttempt;
 use App\Models\PracticeItem;
 use App\Practice\Grading;
 use App\Practice\Questions;
@@ -42,6 +44,23 @@ class PracticeController extends Controller
             return back();
         }
         Grading::answer($practiceItem, $request->string('answer')->trim()->value());
+
+        return back();
+    }
+
+    /** The owner disagrees with a grade: grade the answer again with their note. */
+    public function dispute(Request $request, PracticeAttempt $practiceAttempt): RedirectResponse
+    {
+        abort_unless($practiceAttempt->status === AssessmentStatus::Done, 422);
+        $request->validate(['note' => ['required', 'string', 'max:1000']]);
+
+        $blocker = Questions::blocker();
+        if ($blocker !== null) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => $blocker]);
+
+            return back();
+        }
+        Grading::dispute($practiceAttempt, $request->string('note')->trim()->value());
 
         return back();
     }

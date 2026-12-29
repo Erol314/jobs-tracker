@@ -32,6 +32,8 @@ export type PracticeAttempt = {
     model: string;
     score: number | null;
     error: string | null;
+    dispute: string | null;
+    first_score: number | null;
     created_at: string;
     feedback: {
         covered: { point: string; quote: string }[];

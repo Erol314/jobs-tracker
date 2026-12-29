@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * One answer to a practice question and its grade: 1-4 against the question's points, the points covered with the
  * words of the answer that show them, the points missed, one next step and the answer rewritten from the job
- * seeker's own facts.
+ * seeker's own facts. When the owner disagrees, `dispute` holds their note and `first_grade` the grade before it.
  *
  * @property array{
  *     covered: list<array{point: string, quote: string}>,
@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *     next_step: string,
  *     rewrite: string,
  * }|null $feedback
+ * @property array{score: int, feedback: array<string, mixed>|null}|null $first_grade
  * @property-read PracticeItem $practiceItem never null: deleting the question deletes its answers
  */
 class PracticeAttempt extends Model
@@ -33,6 +34,7 @@ class PracticeAttempt extends Model
         return [
             'status' => AssessmentStatus::class,
             'feedback' => 'array',
+            'first_grade' => 'array',
             'run_requested_at' => 'datetime',
         ];
     }
@@ -66,7 +68,8 @@ class PracticeAttempt extends Model
     public function toPage(bool $paused): array
     {
         return [
-            ...$this->only(['id', 'answer', 'model', 'score', 'feedback', 'error', 'created_at']),
+            ...$this->only(['id', 'answer', 'model', 'score', 'feedback', 'error', 'dispute', 'created_at']),
+            'first_score' => $this->first_grade['score'] ?? null,
             'status' => $this->status->value,
             'running' => $this->isRunning($paused),
         ];

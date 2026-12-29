@@ -57,6 +57,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('jobs/{jobPosting}/practice/grade', [PracticeController::class, 'grade'])->name('jobs.practice.grade');
     Route::post('practice-items/{practiceItem}/attempts', [PracticeController::class, 'answer'])
         ->name('practice-items.attempts.store');
+    Route::post('practice-attempts/{practiceAttempt}/dispute', [PracticeController::class, 'dispute'])
+        ->name('practice-attempts.dispute');
     Route::patch('cover-letters/{coverLetter}', [CoverLetterController::class, 'update'])->name('cover-letters.update');
     Route::get('events/{jobEvent}/file', [JobEventFileController::class, 'show'])->name('jobs.events.file');
 

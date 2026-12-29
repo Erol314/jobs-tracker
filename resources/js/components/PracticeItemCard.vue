@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import InputError from '@/components/InputError.vue';
 import type { PracticeItem } from '@/components/PracticePanel.vue';
 import { Button } from '@/components/ui/button';
+import { dispute as disputeGrade } from '@/routes/practice-attempts';
 import { store as storeAttempt } from '@/routes/practice-items/attempts';
 
 const props = defineProps<{
@@ -29,6 +30,18 @@ const scores = computed(() =>
         .map((a) => a.score)
         .reverse(),
 );
+
+// "I disagree": the owner says what the grade missed, and the answer is graded again with that note.
+const disagreeing = ref(false);
+const disagree = useForm({ note: '' });
+const sendDisagree = () =>
+    disagree.post(disputeGrade(latest.value!.id).url, {
+        preserveScroll: true,
+        onSuccess: () => {
+            disagree.reset();
+            disagreeing.value = false;
+        },
+    });
 
 const form = useForm({ answer: '' });
 const send = () =>
@@ -140,6 +153,56 @@ const send = () =>
                             <p class="mt-1 whitespace-pre-line">
                                 {{ latest.feedback.rewrite }}
                             </p>
+                        </div>
+                        <p
+                            v-if="latest.first_score !== null"
+                            class="text-xs text-muted-foreground"
+                            data-test="practice-regraded"
+                        >
+                            Graded again after your note (was
+                            {{ latest.first_score }}/4): “{{ latest.dispute }}”
+                        </p>
+                        <div>
+                            <Button
+                                v-if="!disagreeing"
+                                size="sm"
+                                variant="outline"
+                                data-test="practice-disagree"
+                                @click="disagreeing = true"
+                                >I disagree</Button
+                            >
+                            <form
+                                v-else
+                                class="grid gap-2"
+                                @submit.prevent="sendDisagree"
+                            >
+                                <textarea
+                                    v-model="disagree.note"
+                                    rows="2"
+                                    class="w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-xs"
+                                    aria-label="What the grade missed"
+                                    placeholder="What did the grade miss?"
+                                />
+                                <InputError :message="disagree.errors.note" />
+                                <div class="flex gap-2">
+                                    <Button
+                                        size="sm"
+                                        type="submit"
+                                        :disabled="
+                                            disagree.processing ||
+                                            !disagree.note.trim()
+                                        "
+                                        >Grade again</Button
+                                    >
+                                    <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        type="button"
+                                        @click="disagreeing = false"
+                                        >Cancel</Button
+                                    >
+                                </div>
+                            </form>
                         </div>
                     </template>
                     <details class="text-xs text-muted-foreground">

@@ -78,6 +78,32 @@ class Grading
     }
 
     /**
+     * The owner disagrees with a grade: it is graded again with their note, in both modes at once. The grade they
+     * disagreed with is kept, the first one when they disagree more than once, so the prompts can be tuned later.
+     */
+    public static function dispute(PracticeAttempt $attempt, string $note): void
+    {
+        $settings = AppSetting::current();
+        $claudeCode = $settings->assessment_mode === AssessmentMode::ClaudeCode;
+        $attempt->update([
+            'dispute' => $note,
+            'first_grade' => $attempt->first_grade ?? ['score' => $attempt->score, 'feedback' => $attempt->feedback],
+            'status' => $claudeCode ? AssessmentStatus::Waiting : AssessmentStatus::Queued,
+            'model' => $claudeCode ? Assessments::CLAUDE_CODE : $settings->default_model,
+            'run_requested_at' => $claudeCode ? now() : null,
+            'error' => null,
+        ]);
+        if (AiUse::paused()) {
+            return; // marked; AiUse::resume() starts it
+        }
+        if ($claudeCode) {
+            RunClaudeCodeGrading::dispatch([$attempt->id], $settings->default_model);
+        } else {
+            GradePracticeAnswer::dispatch($attempt->id);
+        }
+    }
+
+    /**
      * Saves Claude's grade. A point counts as covered only when its quote is really in the answer, so a grader that
      * imagines what the job seeker said cannot credit it.
      *
