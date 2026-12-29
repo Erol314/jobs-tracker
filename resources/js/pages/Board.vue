@@ -8,6 +8,7 @@ import BoardSearch from '@/components/BoardSearch.vue';
 import FirstSteps from '@/components/FirstSteps.vue';
 import JobCard from '@/components/JobCard.vue';
 import type { JobCardData } from '@/components/JobCard.vue';
+import SkippedList from '@/components/SkippedList.vue';
 import RecheckJobs from '@/components/RecheckJobs.vue';
 import type { RecheckSummary } from '@/components/RecheckJobs.vue';
 import { Button } from '@/components/ui/button';
@@ -37,7 +38,7 @@ import type { StageInfo } from '@/lib/stages';
 import { board } from '@/routes';
 import { checkWaiting } from '@/routes/claude-settings';
 import { search as searchRoute } from '@/routes/board';
-import { create, override, stage } from '@/routes/jobs';
+import { create, stage } from '@/routes/jobs';
 
 const props = defineProps<{
     view: 'board' | 'skipped';
@@ -56,8 +57,6 @@ defineOptions({
 // Starts Claude Code on every waiting job; results land on the cards as they are saved.
 const checkAll = () =>
     router.post(checkWaiting().url, {}, { preserveScroll: true });
-
-const label = (v: string) => v.replaceAll('_', ' ');
 
 // Local copy the drag library can mutate, one lane per stage; refreshed whenever the server sends new props.
 // The library only moves cards between the lists, so copying the lists is enough.
@@ -154,8 +153,6 @@ const marks = computed(() =>
 );
 
 const closing = ref<number | null>(null);
-const recordFact = ref<Record<number, boolean>>({});
-
 const moveTo = (id: number, to: string, closedReason?: string) =>
     router.patch(
         stage(id).url,
@@ -189,13 +186,6 @@ const cancelClose = (open: boolean) => {
     closing.value = null;
     putBack(); // the card goes back where it was, without asking the server
 };
-
-const restore = (id: number) =>
-    router.post(
-        override(id).url,
-        { record_company_fact: recordFact.value[id] ?? false },
-        { preserveScroll: true },
-    );
 </script>
 
 <template>
@@ -319,39 +309,7 @@ const restore = (id: number) =>
         </div>
 
         <div v-else class="flex max-w-3xl flex-col gap-3">
-            <p v-if="!skipped?.length" class="text-sm text-muted-foreground">
-                Nothing was skipped.
-            </p>
-            <div v-for="card in skipped" :key="card.id" class="grid gap-2">
-                <JobCard :card="card" />
-                <div class="px-1 text-sm">
-                    <span class="font-medium"
-                        >Skipped: {{ label(card.skip_reason ?? '') }}.</span
-                    >
-                    {{ card.eligibility_reason }}
-                    <blockquote
-                        v-if="card.quote"
-                        class="mt-1 border-l-2 pl-2 text-muted-foreground italic"
-                    >
-                        “{{ card.quote }}”
-                    </blockquote>
-                </div>
-                <div class="flex items-center gap-3 px-1">
-                    <Button
-                        size="sm"
-                        variant="outline"
-                        @click="restore(card.id)"
-                        >Move to inbox</Button
-                    >
-                    <label
-                        v-if="card.company"
-                        class="flex items-center gap-2 text-sm"
-                    >
-                        <input v-model="recordFact[card.id]" type="checkbox" />
-                        {{ card.company }} can hire me
-                    </label>
-                </div>
-            </div>
+            <SkippedList :cards="skipped ?? []" />
         </div>
     </div>
 
