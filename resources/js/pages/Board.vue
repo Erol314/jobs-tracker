@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { Info } from '@lucide/vue';
+import { useDebounceFn } from '@vueuse/core';
 import { computed, ref, watch } from 'vue';
 import { VueDraggable } from 'vue-draggable-plus';
 import BoardSearch from '@/components/BoardSearch.vue';
@@ -102,35 +103,30 @@ type Match = { id: number; snippet: string };
 const serverQ = computed(() => serverQuery(clauses.value));
 const serverHits = ref<Map<number, string>>();
 let pending: AbortController | undefined;
-let timer: ReturnType<typeof setTimeout> | undefined;
+const fetchHits = useDebounceFn(
+    async (q: string, controller: AbortController) => {
+        try {
+            const response = await fetch(searchRoute({ query: { q } }).url, {
+                signal: controller.signal,
+                headers: { Accept: 'application/json' },
+            });
+            if (!response.ok) return;
+            const { matches } = (await response.json()) as {
+                matches: Match[];
+            };
+            serverHits.value = new Map(matches.map((m) => [m.id, m.snippet]));
+        } catch {
+            // Aborted by newer words, or offline: the local search stands.
+        }
+    },
+    200,
+);
 watch(
     serverQ,
     (q) => {
-        pending?.abort();
-        clearTimeout(timer);
+        pending?.abort(); // a call still waiting runs with this aborted controller and does nothing
         serverHits.value = undefined;
-        if (!q) return;
-        const controller = (pending = new AbortController());
-        timer = setTimeout(async () => {
-            try {
-                const response = await fetch(
-                    searchRoute({ query: { q } }).url,
-                    {
-                        signal: controller.signal,
-                        headers: { Accept: 'application/json' },
-                    },
-                );
-                if (!response.ok) return;
-                const { matches } = (await response.json()) as {
-                    matches: Match[];
-                };
-                serverHits.value = new Map(
-                    matches.map((m) => [m.id, m.snippet]),
-                );
-            } catch {
-                // Aborted by newer words, or offline: the local search stands.
-            }
-        }, 200);
+        if (q) fetchHits(q, (pending = new AbortController()));
     },
     { immediate: true },
 );

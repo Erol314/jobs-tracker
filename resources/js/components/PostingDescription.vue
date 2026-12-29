@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useResizeObserver } from '@vueuse/core';
+import { useClipboard, useResizeObserver } from '@vueuse/core';
 import { ref, useTemplateRef } from 'vue';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -28,12 +28,8 @@ useResizeObserver(body, () => {
     long.value = (body.value?.scrollHeight ?? 0) > FOLDED_HEIGHT + 120;
 });
 
-const copied = ref(false);
-const copy = async () => {
-    await navigator.clipboard.writeText(props.text);
-    copied.value = true;
-    setTimeout(() => (copied.value = false), 2000);
-};
+const { copy: copyText, copied } = useClipboard({ copiedDuring: 2000 });
+const copy = () => copyText(props.text);
 </script>
 
 <template>

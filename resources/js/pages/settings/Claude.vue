@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head, router, useForm } from '@inertiajs/vue3';
+import { useClipboard } from '@vueuse/core';
 import { ref } from 'vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -59,12 +60,8 @@ const modes = [
         text: 'Every new job is checked within seconds. Pay-as-you-go: about $0.002 per job with Haiku.',
     },
 ] as const;
-const copied = ref(false);
-const copy = async () => {
-    await navigator.clipboard.writeText(props.mcpCommand);
-    copied.value = true;
-    setTimeout(() => (copied.value = false), 2000);
-};
+const { copy: copyText, copied } = useClipboard({ copiedDuring: 2000 });
+const copy = () => copyText(props.mcpCommand);
 
 const checkAll = () =>
     router.post(checkWaiting().url, {}, { preserveScroll: true });

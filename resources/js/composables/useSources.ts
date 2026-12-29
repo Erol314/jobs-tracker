@@ -1,4 +1,5 @@
 import { router } from '@inertiajs/vue3';
+import { formatTimeAgo } from '@vueuse/core';
 import { run, update } from '@/routes/sources';
 
 export type Board = {
@@ -46,13 +47,8 @@ const LOGOS: Record<string, string> = {
 };
 export const logo = (key: string): string | null => LOGOS[key] ?? null;
 
-export const ago = (v: string) => {
-    const minutes = Math.round((Date.now() - new Date(v).getTime()) / 60000);
-    if (minutes < 1) return 'just now';
-    if (minutes < 60) return `${minutes} min ago`;
-    const hours = Math.round(minutes / 60);
-    return hours < 48 ? `${hours} h ago` : `${Math.round(hours / 24)} days ago`;
-};
+/** "just now", "5 minutes ago", "yesterday". */
+export const ago = (v: string) => formatTimeAgo(new Date(v));
 
 /** "1 page" / "15 pages", for boards read page by page. */
 export const pages = (n: number) => `${n} ${n === 1 ? 'page' : 'pages'}`;

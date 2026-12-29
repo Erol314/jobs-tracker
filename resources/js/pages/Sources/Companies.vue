@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { ExternalLink, Plus, Search } from '@lucide/vue';
-import { computed, ref, watch } from 'vue';
+import { watchDebounced } from '@vueuse/core';
+import { computed, ref } from 'vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
@@ -43,19 +44,16 @@ defineOptions({
 
 // Search as you type, a moment after the last key.
 const search = ref(props.q);
-let timer: ReturnType<typeof setTimeout> | undefined;
-watch(search, (q) => {
-    clearTimeout(timer);
-    timer = setTimeout(
-        () =>
-            router.get(index(props.board.key).url, q ? { q } : {}, {
-                preserveState: true,
-                preserveScroll: true,
-                replace: true,
-            }),
-        250,
-    );
-});
+watchDebounced(
+    search,
+    (q) =>
+        router.get(index(props.board.key).url, q ? { q } : {}, {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        }),
+    { debounce: 250 },
+);
 
 const description = computed(
     () =>
