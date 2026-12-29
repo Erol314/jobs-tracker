@@ -6,10 +6,12 @@ namespace App\Jobs;
 
 use App\Assessment\ClaudeGateway;
 use App\Cv\KeywordSuggestions;
+use App\Enums\AiAction;
 use App\Enums\AssessmentMode;
 use App\Models\AppSetting;
 use App\Models\CvVersion;
 use App\Models\Profile;
+use App\Usage\AiTask;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
@@ -39,7 +41,8 @@ class SuggestKeywords implements ShouldQueue
             return;
         }
         $result = $gateway->structured($settings->claude_api_key, $settings->default_model, 'low',
-            KeywordSuggestions::INSTRUCTIONS, KeywordSuggestions::input($version, Profile::current()), KeywordSuggestions::schema());
+            KeywordSuggestions::INSTRUCTIONS, KeywordSuggestions::input($version, Profile::current()),
+            KeywordSuggestions::schema(), AiTask::of(AiAction::Keywords));
         if (is_array($result['data'])) {
             KeywordSuggestions::save($version, $result['data']);
         }

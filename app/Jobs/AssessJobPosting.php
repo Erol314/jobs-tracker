@@ -15,6 +15,7 @@ use App\Enums\AssessmentStatus;
 use App\Models\AppSetting;
 use App\Models\JobAssessment;
 use App\Models\Profile;
+use App\Usage\AiTask;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Throwable;
@@ -70,6 +71,7 @@ class AssessJobPosting implements ShouldQueue
             $result = $gateway->structured(
                 $settings->claude_api_key, $assessment->model, $effort,
                 $prompts->system($profile), $prompts->user($job, $facts), AssessmentSchema::schema(),
+                AiTask::check($assessment),
             );
         } catch (AnthropicException $e) {
             $this->markFailed($assessment, ClaudeError::explain($e));

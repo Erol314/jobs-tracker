@@ -8,6 +8,7 @@ use App\Assessment\ClaudeCodeCli;
 use App\Enums\AssessmentStatus;
 use App\Mcp\Prompts\CheckJobs;
 use App\Models\JobAssessment;
+use App\Usage\AiTask;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
@@ -40,7 +41,8 @@ class RunClaudeCodeCheck implements ShouldQueue
         // The batch starts now: a batch queued behind others is not taken for a run that stopped.
         JobAssessment::whereIn('id', $ids)->update(['run_requested_at' => now()]);
 
-        $error = $cli->run(CheckJobs::text($this->assessmentIds !== [] ? $ids : null), $this->model);
+        $for = AiTask::checks(JobAssessment::with('jobPosting')->findMany($ids));
+        $error = $cli->run(CheckJobs::text($this->assessmentIds !== [] ? $ids : null), $for, $this->model);
 
         // What is still waiting was not checked: say why on the job page, and let the owner try again.
         JobAssessment::whereIn('id', $ids)->where('status', AssessmentStatus::Waiting)->update([

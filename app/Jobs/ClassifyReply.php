@@ -7,6 +7,7 @@ namespace App\Jobs;
 use Anthropic\Core\Exceptions\AnthropicException;
 use App\Assessment\ClaudeError;
 use App\Assessment\ClaudeGateway;
+use App\Enums\AiAction;
 use App\Enums\MailStatus;
 use App\Mail\MailAuthFailed;
 use App\Mail\MailProviders;
@@ -14,6 +15,7 @@ use App\Mail\ReplyClassification;
 use App\Models\AppSetting;
 use App\Models\MailAccount;
 use App\Models\MailMessage;
+use App\Usage\AiTask;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Http\Client\RequestException;
@@ -56,7 +58,8 @@ class ClassifyReply implements ShouldQueue
             $jobs = ReplyClassification::activeJobs();
             $body = MailProviders::for($account)->body($account, $message->provider_message_id);
             $result = $claude->structured($settings->claude_api_key, $settings->default_model, 'low',
-                ReplyClassification::INSTRUCTIONS, ReplyClassification::input($message, $body, $jobs), ReplyClassification::schema());
+                ReplyClassification::INSTRUCTIONS, ReplyClassification::input($message, $body, $jobs),
+                ReplyClassification::schema(), AiTask::of(AiAction::Reply));
             if (! is_array($result['data'])) {
                 $this->markFailed($message, "Claude returned no answer (stop reason: {$result['stop_reason']}).");
 

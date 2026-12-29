@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Assessment;
 
 use App\Models\AppSetting;
+use App\Usage\AiTask;
+use App\Usage\AiUsage;
 use Illuminate\Process\Exceptions\ProcessTimedOutException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\File;
@@ -63,9 +65,13 @@ class ClaudeCodeCli
         return is_file($path) && (windows_os() || is_executable($path));
     }
 
-    /** Runs one prompt to the end. Returns null on success, otherwise what went wrong, in a line the owner can act on. */
+    /**
+     * Runs one prompt to the end. Returns null on success, otherwise what went wrong, in a line the owner can act on.
+     *
+     * @param  AiTask  $for  what the run is for, for the usage ledger
+     */
     #[\NoDiscard]
-    public function run(string $prompt, ?string $model = null): ?string
+    public function run(string $prompt, AiTask $for, ?string $model = null): ?string
     {
         $binary = $this->binary();
         if ($binary === null) {
@@ -95,14 +101,18 @@ class ClaudeCodeCli
         $dir = storage_path('app/claude-code');
         File::ensureDirectoryExists($dir);
 
+        $started = microtime(true);
         try {
             $result = Process::path($dir)->timeout(self::TIMEOUT)->input($prompt)->run($command);
         } catch (ProcessTimedOutException) {
             return 'Claude Code took longer than '.intdiv(self::TIMEOUT, 60).' minutes and was stopped.';
         }
         $out = json_decode($result->output(), true);
+        $ms = (int) round((microtime(true) - $started) * 1000);
 
         if (is_array($out) && ($out['is_error'] ?? false) !== true && $result->successful()) {
+            $this->record($out, $for, $model, $ms, null);
+
             return null;
         }
         $reason = is_array($out) && is_string($out['result'] ?? null) && trim($out['result']) !== ''
@@ -111,6 +121,41 @@ class ClaudeCodeCli
 
         $reason = $reason !== '' ? $reason : 'exit code '.$result->exitCode();
 
-        return 'Claude Code stopped: '.str($reason)->squish()->limit(300);
+        $error = 'Claude Code stopped: '.str($reason)->squish()->limit(300);
+        if (is_array($out)) {
+            $this->record($out, $for, $model, $ms, $error); // a run that failed half-way has still used tokens
+        }
+
+        return $error;
+    }
+
+    /**
+     * Writes the run's tokens and cost to the usage ledger, from what Claude Code reported for each model it used.
+     *
+     * @param  array<mixed>  $out  Claude Code's JSON result
+     */
+    private function record(array $out, AiTask $for, ?string $model, int $ms, ?string $error): void
+    {
+        $tokens = ['input' => 0, 'output' => 0, 'cache_write' => 0, 'cache_read' => 0];
+        $main = null;
+        $most = -1.0;
+        foreach (is_array($out['modelUsage'] ?? null) ? $out['modelUsage'] : [] as $name => $use) {
+            if (! is_array($use)) {
+                continue;
+            }
+            foreach (['input' => 'inputTokens', 'output' => 'outputTokens', 'cache_write' => 'cacheCreationInputTokens',
+                'cache_read' => 'cacheReadInputTokens'] as $ours => $theirs) {
+                $tokens[$ours] += is_int($use[$theirs] ?? null) ? $use[$theirs] : 0;
+            }
+            // Claude Code hands small side tasks to a cheaper model: the run is named after the one that cost most.
+            $cost = is_numeric($use['costUSD'] ?? null) ? (float) $use['costUSD'] : 0.0;
+            if ($cost > $most) {
+                [$main, $most] = [(string) $name, $cost];
+            }
+        }
+        $total = is_numeric($out['total_cost_usd'] ?? null) ? (float) $out['total_cost_usd'] : null;
+
+        AiUsage::record($for, AiUsage::CLAUDE_CODE, $main ?? $model ?? 'unknown', $tokens, $total, $ms,
+            is_string($out['stop_reason'] ?? null) ? $out['stop_reason'] : null, $error);
     }
 }
