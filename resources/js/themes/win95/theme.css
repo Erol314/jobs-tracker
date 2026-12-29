@@ -355,3 +355,71 @@
 :root[data-theme='win95'] ::-webkit-scrollbar-corner {
     background: var(--w95-face);
 }
+
+/* The page is a window on the teal desktop: a raised grey frame, its header the navy title bar. The side panel is
+   a grey panel beside it. */
+:root[data-theme='win95'] [data-slot='sidebar-wrapper'] {
+    background: #008080;
+}
+
+:root[data-theme='win95'] [data-sidebar='sidebar'] {
+    background: var(--w95-face);
+    box-shadow: var(--w95-raised);
+}
+
+:root[data-theme='win95'] [data-slot='sidebar-inset'] {
+    padding: 3px;
+    background: var(--w95-face);
+    box-shadow: var(--w95-raised);
+}
+
+:root[data-theme='win95'] [data-slot='page-header'] {
+    height: auto;
+    min-height: 26px;
+    padding: 2px 3px 2px 6px;
+    border: 0;
+    color: #fff;
+    font-weight: 700;
+    background: var(--w95-title);
+}
+
+:root[data-theme='win95']
+    [data-slot='page-header']
+    :is([data-slot^='breadcrumb'], [data-slot^='breadcrumb'] *) {
+    color: #fff;
+}
+
+:root[data-theme='win95']
+    [data-slot='page-header']
+    [data-slot='sidebar-trigger'] {
+    width: 22px;
+    height: 20px;
+    margin: 0;
+    color: #000;
+    background: var(--w95-face);
+    box-shadow: var(--w95-raised);
+}
+
+:root[data-theme='win95']
+    [data-slot='page-header']
+    [data-slot='sidebar-trigger']:active {
+    box-shadow: var(--w95-pressed);
+}
+
+/* White on navy: the title bar's selected text swaps the two. */
+:root[data-theme='win95'] [data-slot='page-header'] ::selection,
+:root[data-theme='win95'] [data-slot='dialog-title']::selection {
+    background: #fff;
+    color: #000080;
+}
+
+/* Signing in: a window on the empty desktop. */
+:root[data-theme='win95'] [data-slot='auth-page'] {
+    background: #008080;
+}
+
+:root[data-theme='win95'] [data-slot='auth-window'] {
+    padding: 20px 24px 24px;
+    background: var(--w95-face);
+    box-shadow: var(--w95-raised);
+}
