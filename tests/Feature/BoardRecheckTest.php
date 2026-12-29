@@ -142,7 +142,8 @@ it('sends the jobs to Claude Code in the usual batches', function () {
     expect(Rechecks::start(false))->toBe(2);
 
     Queue::assertPushed(RunClaudeCodeCheck::class, 1);
-    Queue::assertPushed(RunClaudeCodeCheck::class, fn ($job) => in_array($waiting->id, $job->assessmentIds, true)
+    Queue::assertPushed(RunClaudeCodeCheck::class, fn (RunClaudeCodeCheck $job) => in_array(
+        $waiting->id, $job->assessmentIds, true)
         && count($job->assessmentIds) === 2 && $job->model === 'claude-haiku-5-5');
     expect(JobAssessment::count())->toBe(3)->and(Rechecks::summary()['left_today'])->toBeNull();
 });

@@ -50,7 +50,8 @@ it('starts Claude Code on a job added by hand', function () {
 
     $a = JobAssessment::sole();
     expect($a->status)->toBe(AssessmentStatus::Waiting)->and($a->run_requested_at)->not->toBeNull();
-    Queue::assertPushed(RunClaudeCodeCheck::class, fn ($job) => $job->assessmentIds === [$a->id] && $job->model === 'claude-haiku-5-5');
+    Queue::assertPushed(RunClaudeCodeCheck::class, fn (RunClaudeCodeCheck $job) => $job->assessmentIds === [$a->id]
+        && $job->model === 'claude-haiku-5-5');
 });
 
 it('leaves a job added by hand waiting when auto-check is off', function () {
@@ -72,7 +73,7 @@ it('checks a waiting job when Check now is pressed', function () {
     $this->post("/jobs/{$job->id}/check-now")->assertRedirect();
 
     expect($a->fresh()->run_requested_at)->not->toBeNull()->and($a->fresh()->error)->toBeNull();
-    Queue::assertPushed(RunClaudeCodeCheck::class, fn ($j) => $j->assessmentIds === [$a->id]);
+    Queue::assertPushed(RunClaudeCodeCheck::class, fn (RunClaudeCodeCheck $j) => $j->assessmentIds === [$a->id]);
     $this->get("/jobs/{$job->id}")->assertInertia(fn (Assert $page) => $page->where('assessments.0.running', true));
 });
 
@@ -82,7 +83,7 @@ it('runs Check again in Claude Code at once, with the re-check model', function 
 
     $this->post("/jobs/{$job->id}/recheck", ['model' => 'recheck']);
 
-    Queue::assertPushed(RunClaudeCodeCheck::class, fn ($j) => $j->model === 'claude-opus-5-5');
+    Queue::assertPushed(RunClaudeCodeCheck::class, fn (RunClaudeCodeCheck $j) => $j->model === 'claude-opus-5-5');
 });
 
 it('starts nothing in API mode, where the worker checks every job anyway', function () {
@@ -174,7 +175,7 @@ it('checks every waiting job from the settings page', function () {
     $this->post('/settings/claude/check-waiting')->assertRedirect();
 
     expect(JobAssessment::whereNotNull('run_requested_at')->count())->toBe(2);
-    Queue::assertPushed(RunClaudeCodeCheck::class, fn ($j) => count($j->assessmentIds) === 2);
+    Queue::assertPushed(RunClaudeCodeCheck::class, fn (RunClaudeCodeCheck $j) => count($j->assessmentIds) === 2);
 });
 
 it('splits many waiting jobs into runs of the batch size, 20 by default', function () {
@@ -185,7 +186,7 @@ it('splits many waiting jobs into runs of the batch size, 20 by default', functi
     expect(Assessments::runInClaudeCode())->toBe(45);
 
     $batches = [];
-    Queue::assertPushed(RunClaudeCodeCheck::class, function ($j) use (&$batches) {
+    Queue::assertPushed(RunClaudeCodeCheck::class, function (RunClaudeCodeCheck $j) use (&$batches) {
         $batches[] = $j->assessmentIds;
 
         return true;
@@ -231,7 +232,7 @@ it('runs Claude Code in batches of the size set in Claude settings', function ()
     Assessments::runInClaudeCode();
 
     $sizes = [];
-    Queue::assertPushed(RunClaudeCodeCheck::class, function ($j) use (&$sizes) {
+    Queue::assertPushed(RunClaudeCodeCheck::class, function (RunClaudeCodeCheck $j) use (&$sizes) {
         $sizes[] = count($j->assessmentIds);
 
         return true;

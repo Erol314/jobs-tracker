@@ -22,6 +22,7 @@ use App\Models\User;
 use Carbon\CarbonInterval;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Client\Factory;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -206,7 +207,7 @@ it('reads each board\'s API format', function () {
         ->and($a->location)->toBe('Berlin (remote)')->and($a->description)->toBe('PHP & Laravel')
         ->and($a->tags)->toBe(['PHP', 'full time']);
     Http::assertSent(
-        fn ($req) => str_contains($req->url(), 'himalayas.app/jobs/api/search?q=laravel&sort=recent&page=1')
+        fn (Request $req) => str_contains($req->url(), 'himalayas.app/jobs/api/search?q=laravel&sort=recent&page=1')
     );
 });
 
@@ -222,7 +223,7 @@ it('shows the sources page and lets the owner fetch now or turn a board off', fu
         ->has('boards', count(Boards::all()))->where('boards.0.key', 'himalayas')->where('keywords', ['php', 'laravel']));
 
     $this->post('/sources/remotive/run')->assertRedirect();
-    Queue::assertPushed(DiscoverJobs::class, fn ($job) => $job->board === 'remotive');
+    Queue::assertPushed(DiscoverJobs::class, fn (DiscoverJobs $job) => $job->board === 'remotive');
 
     $this->patch('/sources/remotive', ['enabled' => false]);
     expect(JobBoard::for('remotive')->enabled)->toBeFalse();
@@ -257,7 +258,7 @@ it('leaves out of "Fetch all" the boards fetched within the schedule cycle, but 
     $fetched = Queue::pushed(DiscoverJobs::class)->pluck('board');
     expect($fetched)->not->toContain('remotive')->toContain('arbeitnow')->toContain('remoteok');
     $this->post('/sources/remotive/run'); // its own button still fetches it
-    Queue::assertPushed(DiscoverJobs::class, fn ($job) => $job->board === 'remotive');
+    Queue::assertPushed(DiscoverJobs::class, fn (DiscoverJobs $job) => $job->board === 'remotive');
 });
 
 it('says so when every board was fetched within the schedule cycle', function () {
@@ -284,7 +285,7 @@ it('queues every enabled board on schedule', function () {
     $this->artisan('jobs:discover')->assertSuccessful();
 
     Queue::assertPushed(DiscoverJobs::class, count(Boards::all()) - 1);
-    Queue::assertNotPushed(DiscoverJobs::class, fn ($job) => $job->board === 'arbeitnow');
+    Queue::assertNotPushed(DiscoverJobs::class, fn (DiscoverJobs $job) => $job->board === 'arbeitnow');
 });
 
 it('shows a fetch as queued, then running with its steps, then idle', function () {
@@ -388,7 +389,7 @@ it('re-applies the location rule to saved jobs when the owner changes their coun
 /** @param  array<int, array<int, array<string, mixed>>>  $pages  page number => jobs; a missing page is empty */
 function fakeHimalayasPages(array $pages): void
 {
-    Http::fake(['himalayas.app/*' => function ($request) use ($pages) {
+    Http::fake(['himalayas.app/*' => function (Request $request) use ($pages) {
         parse_str(parse_url($request->url(), PHP_URL_QUERY), $q);
 
         return Http::response(['jobs' => $pages[(int) $q['page']] ?? []]);
@@ -414,7 +415,7 @@ it('reads Himalayas page by page, newest first, pausing between requests', funct
 
     expect($found)->toHaveCount(60);
     Http::assertSentCount(4); // the empty page 4 ends the search
-    Http::assertSent(fn ($req) => str_contains($req->url(), 'q=laravel&sort=recent&page=3'));
+    Http::assertSent(fn (Request $req) => str_contains($req->url(), 'q=laravel&sort=recent&page=3'));
     Sleep::assertSleptTimes(3);
 });
 
@@ -472,7 +473,7 @@ it('gives up on a long Retry-After at once instead of stalling the run', functio
 });
 
 it('stops reading Himalayas when its time budget is used up', function () {
-    Http::fake(['himalayas.app/*' => function ($request) {
+    Http::fake(['himalayas.app/*' => function (Request $request) {
         parse_str(parse_url($request->url(), PHP_URL_QUERY), $q);
         test()->travel(20)->seconds();
 
@@ -490,7 +491,7 @@ it('sends the owner\'s Himalayas API key when one is saved', function () {
 
     (new Himalayas)->fetch(['php']);
 
-    Http::assertSent(fn ($req) => $req->hasHeader('Authorization', 'Bearer secret-key'));
+    Http::assertSent(fn (Request $req) => $req->hasHeader('Authorization', 'Bearer secret-key'));
 });
 
 it('says so when Himalayas stops accepting the saved key', function () {
@@ -503,7 +504,7 @@ it('says so when Himalayas stops accepting the saved key', function () {
 
 it('saves a Himalayas key only after Himalayas accepts it, and removes it', function () {
     $this->actingAs(User::factory()->create());
-    Http::fake(['himalayas.app/*' => fn ($req) => $req->hasHeader('Authorization', 'Bearer good-key')
+    Http::fake(['himalayas.app/*' => fn (Request $req) => $req->hasHeader('Authorization', 'Bearer good-key')
         ? Http::response(['jobs' => []]) : Http::response(['error' => 'Invalid API key'], 401)]);
 
     $this->get('/sources')->assertInertia(fn (Assert $page) => $page

@@ -8,6 +8,7 @@ use App\Models\JobPosting;
 use App\Models\Profile;
 use App\Models\SeenPosting;
 use Illuminate\Http\Client\Factory;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
@@ -35,7 +36,7 @@ function arbeitnowPage(int $from, int $count = 5, int $daysAgo = 1): array
 function fakeArbeitnowPages(array $pages): void
 {
     Http::swap(new Factory); // a fresh fake: Laravel answers with the first stub that matches
-    Http::fake(['www.arbeitnow.com/*' => function ($request) use ($pages) {
+    Http::fake(['www.arbeitnow.com/*' => function (Request $request) use ($pages) {
         parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $q);
         $page = (int) ($q['page'] ?? 1);
         $next = isset($pages[$page + 1]) ? 'https://www.arbeitnow.com/api/job-board-api?page='.($page + 1) : null;
@@ -60,7 +61,7 @@ it('reads Arbeitnow page by page, pausing between pages, and shows how many page
     expect($r)->toBe(['found' => 11, 'matched' => 1, 'added' => 1, 'pages' => 3])
         ->and(JobBoard::for('arbeitnow')->last_pages)->toBe(3)
         ->and(JobPosting::sole()->title)->toBe('PHP Developer');
-    Http::assertSent(fn ($req) => str_ends_with($req->url(), 'job-board-api?page=3'));
+    Http::assertSent(fn (Request $req) => str_ends_with($req->url(), 'job-board-api?page=3'));
     Sleep::assertSleptTimes(2);
 });
 
@@ -79,7 +80,7 @@ it('stops reading Arbeitnow at a page that earlier runs saw completely', functio
     $r = app(Discovery::class)->run(new Arbeitnow);
 
     expect($r['pages'])->toBe(3)->and($r['added'])->toBe(2);
-    Http::assertNotSent(fn ($req) => str_ends_with($req->url(), 'page=4'));
+    Http::assertNotSent(fn (Request $req) => str_ends_with($req->url(), 'page=4'));
 });
 
 it('stops reading Arbeitnow at a page of old jobs, and at the page limit', function () {

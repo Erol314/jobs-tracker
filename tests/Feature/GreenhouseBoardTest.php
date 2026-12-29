@@ -80,9 +80,9 @@ it('maps a Greenhouse posting', function () {
         ->and($p->tags)->toBe(['Engineering'])
         ->and($p->workplace)->toBe('remote')
         ->and($p->allowedCountries)->toBe(['Europe']);
-    Http::assertSent(fn ($r) => $r->url() === 'https://boards-api.greenhouse.io/v1/boards/acme/jobs'
+    Http::assertSent(fn (Request $r) => $r->url() === 'https://boards-api.greenhouse.io/v1/boards/acme/jobs'
         && $r->header('User-Agent')[0] === 'jobs-tracker/1.0 (personal job search)');
-    Http::assertSent(fn ($r) => $r->url() === 'https://boards-api.greenhouse.io/v1/boards/acme/jobs/7');
+    Http::assertSent(fn (Request $r) => $r->url() === 'https://boards-api.greenhouse.io/v1/boards/acme/jobs/7');
     expect(AtsCompany::sole()->last_fetched_at)->not->toBeNull();
 });
 
@@ -103,7 +103,7 @@ it('drops postings older than 60 days', function () {
     fakeGreenhouse(['acme' => [ghJob(1), ghJob(2, overrides: ['first_published' => '2026-09-01T10:00:00Z'])]]);
 
     expect(array_map(fn (FoundPosting $p) => $p->externalId, (new Greenhouse)->fetch(['php'])))->toBe(['1']);
-    Http::assertNotSent(fn ($r) => str_ends_with($r->url(), '/jobs/2'));
+    Http::assertNotSent(fn (Request $r) => str_ends_with($r->url(), '/jobs/2'));
 });
 
 it('reads in full only the jobs with a keyword in the title', function () {

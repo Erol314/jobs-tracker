@@ -73,7 +73,7 @@ it('queues a letter with the wishes and the active CV', function () {
         ->and($letter->only(['notes', 'language', 'length', 'model']))
         ->toBe(['notes' => 'keep it warm', 'language' => 'German', 'length' => 'medium', 'model' => 'claude-haiku-5-5'])
         ->and($letter->cv_version_id)->toBe(Profile::current()->active_cv_version_id);
-    Queue::assertPushed(WriteCoverLetter::class, fn ($j) => $j->coverLetterId === $letter->id);
+    Queue::assertPushed(WriteCoverLetter::class, fn (WriteCoverLetter $j) => $j->coverLetterId === $letter->id);
 });
 
 it('says what is missing instead of queueing', function (array $settings, string $message) {
@@ -150,7 +150,7 @@ it('starts Claude Code for the letter in Claude Code mode', function () {
     $letter = CoverLetter::sole();
     expect($letter->status)->toBe(AssessmentStatus::Waiting)->and($letter->isRunning())->toBeTrue();
     Queue::assertPushed(RunClaudeCodeCoverLetter::class,
-        fn ($j) => $j->coverLetterId === $letter->id && $j->model === 'claude-haiku-5-5');
+        fn (RunClaudeCodeCoverLetter $j) => $j->coverLetterId === $letter->id && $j->model === 'claude-haiku-5-5');
 });
 
 it('gives Claude Code the rules, the CV and the waiting letters, and saves its letter', function () {

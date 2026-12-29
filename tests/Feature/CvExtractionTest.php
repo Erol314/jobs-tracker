@@ -28,7 +28,7 @@ it('extracts skills through the API in API mode only', function () {
 
     AppSetting::current()->update(['assessment_mode' => 'api', 'claude_api_key' => 'sk-ant-test']);
     $this->post('/cv', ['text' => 'Senior PHP developer, Laravel']);
-    Queue::assertPushed(ExtractCv::class, fn ($job) => $job->cvVersionId === CvVersion::max('id'));
+    Queue::assertPushed(ExtractCv::class, fn (ExtractCv $job) => $job->cvVersionId === CvVersion::max('id'));
 });
 
 function cvAnswer(array $overrides = []): array

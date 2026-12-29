@@ -7,6 +7,7 @@ use App\Models\JobBoard;
 use App\Models\JobPosting;
 use App\Models\Profile;
 use Illuminate\Http\Client\Factory;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
@@ -34,7 +35,7 @@ function jobicyPage(int $from, int $count = 5): array
 function fakeJobicyPages(array $pages): void
 {
     Http::swap(new Factory);
-    Http::fake(['jobicy.com/*' => function ($request) use ($pages) {
+    Http::fake(['jobicy.com/*' => function (Request $request) use ($pages) {
         $page = (int) substr((string) ($request->data()['cursor'] ?? 'c1'), 1);
         $next = isset($pages[$page + 1]) ? 'c'.($page + 1) : null;
 
@@ -58,7 +59,7 @@ it('asks Jobicy for engineering jobs and reads each job', function () {
     expect($p)->externalId->toBe('7')->url->toBe('https://jobicy.com/jobs/7-job')->title->toBe('PHP & Laravel Engineer')
         ->company->toBe('Co 7')->location->toBe('Remote (Canada, USA)')->allowedCountries->toBe(['Canada', 'USA'])
         ->workplace->toBe('remote')->tags->toBe(['Software Engineering'])->description->toBe('We build things.');
-    Http::assertSent(fn ($req) => str_ends_with($req->url(), '/api/jobs?industry=engineering&count=100'));
+    Http::assertSent(fn (Request $req) => str_ends_with($req->url(), '/api/jobs?industry=engineering&count=100'));
 });
 
 it('treats Anywhere, or no place, as open to anyone', function () {
@@ -83,7 +84,7 @@ it('follows the cursor with a pause, and stops at a page earlier runs saw', func
     fakeJobicyPages([1 => jobicyPage(1), 2 => jobicyPage(6), 3 => jobicyPage(11)]);
     $read = (new Jobicy)->fetchPages(fn () => false);
     expect($read['pages'])->toBe(3)->and($read['postings'])->toHaveCount(15);
-    Http::assertSent(fn ($req) => ($req->data()['cursor'] ?? null) === 'c3');
+    Http::assertSent(fn (Request $req) => ($req->data()['cursor'] ?? null) === 'c3');
     Sleep::assertSleptTimes(2);
 
     $read = (new Jobicy)->fetchPages(fn (string $id) => (int) $id >= 6);
