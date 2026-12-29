@@ -5,7 +5,11 @@ namespace App\Models;
 use App\Enums\AssessmentMode;
 use Illuminate\Database\Eloquent\Model;
 
-/** The install's single settings row. */
+/**
+ * The install's single settings row.
+ *
+ * @property array<mixed>|null $stage_rules read only through StageRules::merge(), which checks every value
+ */
 class AppSetting extends Model
 {
     #[\Override]

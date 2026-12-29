@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Storage;
  *
  * @property CvDetails|null $details written only through CvExtraction::normalize() and withSkills()
  * @property Suggestions|null $keyword_suggestions written only through KeywordSuggestions::normalize()
+ * @property list<string>|null $skills the names, in the owner's order
  */
 class CvVersion extends Model
 {

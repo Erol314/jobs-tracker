@@ -5,7 +5,11 @@ namespace App\Models;
 use App\Jobs\DiscoverJobs;
 use Illuminate\Database\Eloquent\Model;
 
-/** Run state of one job board; the board's fetcher is App\Discovery\Boards::get($key). */
+/**
+ * Run state of one job board; the board's fetcher is App\Discovery\Boards::get($key).
+ *
+ * @property array{step: string, percent: int}|null $progress
+ */
 class JobBoard extends Model
 {
     public const IDLE = 'idle';
