@@ -2,6 +2,8 @@
 
 namespace App\Discovery;
 
+use App\Support\LooseJson;
+
 /**
  * Country names as job boards write them, mapped to ISO 3166 codes (resources/data/countries.json, built from the
  * system's iso-codes data plus common spellings such as "Russia" and "Turkey").
@@ -36,7 +38,7 @@ final class Countries
         }
         self::$codes = [];
         self::$names = [];
-        $data = BoardJson::mapper()->map(
+        $data = LooseJson::mapper()->map(
             'array<string, non-empty-list<string>>',
             json_decode((string) file_get_contents(resource_path('data/countries.json')), true),
         );

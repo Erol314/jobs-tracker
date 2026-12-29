@@ -2,6 +2,7 @@
 
 use App\Discovery\BoardJson;
 use App\Discovery\Json\GreenhouseJob;
+use App\Support\LooseJson;
 
 /** @return array<string, mixed> a Greenhouse job with every field right */
 function boardJsonJob(array $overrides = []): array
@@ -43,7 +44,7 @@ it('leaves out a posting that is not an object', function () {
 });
 
 it('turns board keys into the camelCase the classes use', function (string $key, string $camel) {
-    expect(BoardJson::camel($key))->toBe($camel);
+    expect(LooseJson::camel($key))->toBe($camel);
 })->with([
     ['absolute_url', 'absoluteUrl'],
     ['created_at_i', 'createdAtI'],
