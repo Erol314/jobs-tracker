@@ -11,6 +11,7 @@ import type { KeywordOption } from '@/components/KeywordInput.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useUnsavedChangesGuard } from '@/composables/useUnsavedChangesGuard';
 import { index as cvIndex, show as showCv } from '@/routes/cv';
 import { edit, suggestKeywords, update } from '@/routes/job-profile';
 
@@ -301,6 +302,8 @@ const refreshSuggestions = () =>
             onFinish: () => (suggesting.value = false),
         },
     );
+
+useUnsavedChangesGuard(() => form.isDirty);
 
 const submit = () =>
     form
@@ -862,8 +865,26 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
             </p>
         </div>
 
-        <div>
-            <Button :disabled="form.processing">Save</Button>
+        <div
+            class="sticky bottom-0 -mx-4 flex items-center gap-3 border-t bg-background/95 px-4 py-3 backdrop-blur"
+            data-test="save-bar"
+        >
+            <Button :disabled="form.processing || !form.isDirty">Save</Button>
+            <Button
+                v-if="form.isDirty"
+                type="button"
+                variant="ghost"
+                :disabled="form.processing"
+                @click="form.reset()"
+                >Discard</Button
+            >
+            <span class="text-sm text-muted-foreground">{{
+                form.processing
+                    ? 'Saving…'
+                    : form.isDirty
+                      ? 'Unsaved changes'
+                      : 'All changes saved'
+            }}</span>
         </div>
     </form>
 </template>
