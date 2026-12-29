@@ -18,6 +18,8 @@ import InputError from '@/components/InputError.vue';
 import KeywordInput from '@/components/KeywordInput.vue';
 import KeywordPreview from '@/components/KeywordPreview.vue';
 import type { KeywordOption } from '@/components/KeywordInput.vue';
+import BlockedCompanies from '@/components/BlockedCompanies.vue';
+import type { BlockedCompany } from '@/components/BlockedCompanies.vue';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -104,6 +106,7 @@ const props = defineProps<{
     profile: Profile;
     routes: string[];
     assessmentMode: 'api' | 'claude_code';
+    blockedCompanies: BlockedCompany[];
 }>();
 
 defineOptions({
@@ -888,6 +891,8 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                         placeholder="No gambling or crypto, no agency reposts"
                     />
                 </div>
+
+                <BlockedCompanies :companies="blockedCompanies" />
 
                 <details
                     class="group rounded-lg border bg-card"

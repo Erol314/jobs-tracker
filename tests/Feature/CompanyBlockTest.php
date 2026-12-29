@@ -8,6 +8,8 @@ use App\Enums\Stage;
 use App\Models\AtsCompany;
 use App\Models\Company;
 use App\Models\JobPosting;
+use App\Models\User;
+use Inertia\Testing\AssertableInertia as Assert;
 
 it('skips the company\'s Inbox jobs, drops their unstarted checks, and stops reading its boards', function () {
     $company = Company::findOrCreateByName('Acme Labs');
@@ -37,4 +39,36 @@ it('skips the company\'s Inbox jobs, drops their unstarted checks, and stops rea
 
     expect($company->fresh()->blocked_at)->toBeNull()
         ->and($inbox->fresh()->skip_reason)->toBe(SkipReason::BlockedCompany);
+});
+
+it('blocks and unblocks from the app, and lists blocked companies on the job profile', function () {
+    $this->actingAs(User::factory()->create());
+    $company = Company::findOrCreateByName('Acme Labs');
+    $job = JobPosting::create(['company_id' => $company->id, 'title' => 'Dev', 'description' => 'x']);
+
+    $this->get("/jobs/{$job->id}")->assertInertia(fn (Assert $page) => $page
+        ->where('job.company_id', $company->id)->where('job.company_blocked', false));
+
+    $this->from("/jobs/{$job->id}")->post("/companies/{$company->id}/block", ['note' => 'Agency'])
+        ->assertRedirect("/jobs/{$job->id}");
+
+    expect($company->fresh()->block_note)->toBe('Agency')
+        ->and($job->fresh()->skip_reason)->toBe(SkipReason::BlockedCompany);
+    $this->get("/jobs/{$job->id}")->assertInertia(fn (Assert $page) => $page->where('job.company_blocked', true));
+    $this->get('/job-profile')->assertInertia(fn (Assert $page) => $page
+        ->has('blockedCompanies', 1)->where('blockedCompanies.0.name', 'Acme Labs')
+        ->where('blockedCompanies.0.block_note', 'Agency'));
+
+    $this->from('/job-profile')->delete("/companies/{$company->id}/block")->assertRedirect('/job-profile');
+
+    expect($company->fresh()->blocked_at)->toBeNull();
+    $this->get('/job-profile')->assertInertia(fn (Assert $page) => $page->has('blockedCompanies', 0));
+});
+
+it('needs a signed-in owner to block a company', function () {
+    $company = Company::findOrCreateByName('Acme Labs');
+
+    $this->post("/companies/{$company->id}/block")->assertRedirect('/login');
+
+    expect($company->fresh()->blocked_at)->toBeNull();
 });

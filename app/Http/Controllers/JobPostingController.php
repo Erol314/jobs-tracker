@@ -77,6 +77,8 @@ class JobPostingController extends Controller
                 'id' => $jobPosting->id,
                 'title' => $jobPosting->title,
                 'company' => $jobPosting->company?->name,
+                'company_id' => $jobPosting->company?->id,
+                'company_blocked' => $jobPosting->company?->blocked_at !== null,
                 'location_text' => $jobPosting->location_text,
                 'url' => $jobPosting->url,
                 'source' => $sourceName($jobPosting->source),
