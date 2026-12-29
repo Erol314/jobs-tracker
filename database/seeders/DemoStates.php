@@ -6,8 +6,10 @@ use App\Enums\AssessmentMode;
 use App\Enums\AssessmentStatus;
 use App\Enums\MailStatus;
 use App\Enums\ReplyCategory;
+use App\Enums\SkipReason;
 use App\Mail\ReplyClassification;
 use App\Models\AppSetting;
+use App\Models\Company;
 use App\Models\CvVersion;
 use App\Models\JobAssessment;
 use App\Models\JobBoard;
@@ -47,6 +49,7 @@ final class DemoStates
         'new-cv' => 'a newer CV made active after the checks, so their verdicts are outdated',
         'cover-letter' => 'a cover letter Claude wrote for the job in To apply',
         'cv-read-error' => 'API mode, and a newer active CV that Claude could not read',
+        'skipped-jobs' => 'twelve more auto-skipped jobs, at least one for each common skip reason',
     ];
 
     public static function apply(string $name): void
@@ -61,6 +64,7 @@ final class DemoStates
             'new-cv' => self::newCv(),
             'cover-letter' => self::coverLetter(),
             'cv-read-error' => self::cvReadError(),
+            'skipped-jobs' => self::skippedJobs(),
             default => throw new InvalidArgumentException(
                 "Unknown demo state \"{$name}\". Known: ".implode(', ', array_keys(self::STATES)),
             ),
@@ -216,6 +220,47 @@ final class DemoStates
         string $text, string $importance, string $category, string $match, string $evidence,
     ): array {
         return compact('text', 'importance', 'category', 'match', 'evidence');
+    }
+
+    /** Enough skipped jobs that the skipped view needs its reason chips; a not-eligible one carries Claude's reason. */
+    private static function skippedJobs(): void
+    {
+        $jobs = [
+            ['Senior PHP Engineer', 'Adventure Works', 'Remote, US only', SkipReason::Location, null],
+            ['Backend Developer', 'Alpine Ski House', 'Remote, UK only', SkipReason::Location, null],
+            ['Laravel Developer', 'Coho Winery', 'Remote, Canada', SkipReason::Location, null],
+            ['Ruby Engineer', 'Fourth Coffee', 'Remote', SkipReason::Keyword, null],
+            ['Sales Engineer', 'Lamna Healthcare', 'Remote, Europe', SkipReason::KeywordInDescription, null],
+            ['Support Engineer', "Margie's Travel", 'Remote, Europe', SkipReason::KeywordInDescription, null],
+            ['Full-Stack Developer', 'Proseware', 'On-site, Munich', SkipReason::WorkMode, null],
+            ['PHP Developer', 'Relecloud', 'Hybrid, Paris', SkipReason::WorkMode, null],
+            ['Platform Engineer', 'Trey Research', 'Remote, Americas hours', SkipReason::Timezone, null],
+            ['Senior Laravel Developer', 'Wide World Importers', 'Remote, Germany',
+                SkipReason::NotEligible, 'Remote only for people who live in Germany.'],
+            ['Software Engineer', 'Wingtip Toys', 'Remote, EU',
+                SkipReason::NotEligible, 'Requires an EU work permit; no sponsorship.'],
+            ['Backend Engineer', 'Lucerne Publishing', 'Remote, Spain',
+                SkipReason::NotEligible, 'Employment through a Spanish entity only.'],
+        ];
+        foreach ($jobs as $i => [$title, $company, $location, $skip, $reason]) {
+            if (self::job($company) !== null) {
+                continue;
+            }
+            $job = JobPosting::create([
+                'source' => 'himalayas', 'url' => 'https://jobs.example.test/skipped-'.($i + 1), 'title' => $title,
+                'company_id' => Company::findOrCreateByName($company)->id, 'location_text' => $location,
+                'description' => "{$title} at {$company}.", 'skip_reason' => $skip,
+            ]);
+            if ($reason !== null) {
+                $job->assessments()->create([
+                    'model' => 'claude-haiku-5-5', 'status' => AssessmentStatus::Done,
+                    'eligibility' => 'not_eligible', 'fit_score' => 60,
+                    'data' => [
+                        'eligibility' => ['verdict' => 'not_eligible', 'reason' => $reason, 'quote' => $location],
+                    ],
+                ]);
+            }
+        }
     }
 
     private static function job(string $company): ?JobPosting
