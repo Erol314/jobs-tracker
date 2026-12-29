@@ -4,6 +4,7 @@ import { Info } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import { VueDraggable } from 'vue-draggable-plus';
 import BoardSearch from '@/components/BoardSearch.vue';
+import FirstSteps from '@/components/FirstSteps.vue';
 import JobCard from '@/components/JobCard.vue';
 import type { JobCardData } from '@/components/JobCard.vue';
 import RecheckJobs from '@/components/RecheckJobs.vue';
@@ -230,7 +231,18 @@ const restore = (id: number) =>
             </div>
         </div>
 
-        <BoardSearch v-if="view === 'board'" v-model="query" :cards="cards">
+        <FirstSteps
+            v-if="
+                view === 'board' &&
+                cards.length === 0 &&
+                (skipped_count ?? 0) === 0
+            "
+        />
+        <BoardSearch
+            v-else-if="view === 'board'"
+            v-model="query"
+            :cards="cards"
+        >
             <span
                 v-if="searching"
                 class="ml-1 text-sm text-muted-foreground"
