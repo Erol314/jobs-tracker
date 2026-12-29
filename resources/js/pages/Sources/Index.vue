@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Head, router, usePoll } from '@inertiajs/vue3';
 import { LayoutDashboard, LayoutGrid, List } from '@lucide/vue';
-import { ref, watch } from 'vue';
+import { useLocalStorage } from '@vueuse/core';
+import { computed, watch } from 'vue';
 import { toast } from 'vue-sonner';
 import Heading from '@/components/Heading.vue';
 import SourcesCards from '@/components/sources/SourcesCards.vue';
@@ -33,12 +34,14 @@ const layouts = [
     },
 ] as const;
 type LayoutKey = (typeof layouts)[number]['key'];
-const LAYOUT_KEY = 'sources-layout';
-const stored = localStorage.getItem(LAYOUT_KEY);
-const layout = ref<LayoutKey>(
-    layouts.find((l) => l.key === stored)?.key ?? 'cards',
-);
-watch(layout, (l) => localStorage.setItem(LAYOUT_KEY, l));
+// Read once mounted: there is no localStorage while the page renders on the server.
+const stored = useLocalStorage<string>('sources-layout', 'cards', {
+    initOnMounted: true,
+});
+const layout = computed<LayoutKey>({
+    get: () => layouts.find((l) => l.key === stored.value)?.key ?? 'cards',
+    set: (key) => (stored.value = key),
+});
 
 // Reload only the boards every 1.5 s while one is fetching; stop when all are idle.
 const poll = usePoll(

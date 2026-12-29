@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
 import { ExternalLink } from '@lucide/vue';
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import CopyValue from '@/components/CopyValue.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -32,18 +32,20 @@ const steps = [
 ];
 const last = steps.length - 1;
 
-const firstStep = (): number => {
+const firstStep = (saved = 1): number => {
     if (props.clientId && props.hasClientSecret) {
         return last;
     }
     if (!props.projectId) {
         return 0;
     }
-    const saved = Number(localStorage.getItem(STORAGE_KEY));
-
     return Number.isInteger(saved) && saved >= 1 && saved < last ? saved : 1;
 };
 const step = ref(firstStep());
+// The saved step is read once the page is in the browser: there is no localStorage while it renders on the server.
+onMounted(
+    () => (step.value = firstStep(Number(localStorage.getItem(STORAGE_KEY)))),
+);
 watch(step, (s) => localStorage.setItem(STORAGE_KEY, String(s)));
 
 const console_ = (path: string) =>

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { router, useForm } from '@inertiajs/vue3';
 import { ExternalLink, KeyRound } from '@lucide/vue';
-import { ref, watch } from 'vue';
+import { useLocalStorage } from '@vueuse/core';
+import { computed, ref } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,12 +24,14 @@ const steps = [
 // closed: the short explanation; open: the wizard. "Not now" shrinks the explanation to one line.
 const open = ref(false);
 const step = ref(0);
-const notNow = ref(localStorage.getItem(DISMISS_KEY) === '1');
-watch(notNow, (v) =>
-    v
-        ? localStorage.setItem(DISMISS_KEY, '1')
-        : localStorage.removeItem(DISMISS_KEY),
-);
+// Read once mounted: there is no localStorage while the page renders on the server.
+const dismissed = useLocalStorage<string>(DISMISS_KEY, '', {
+    initOnMounted: true,
+});
+const notNow = computed({
+    get: () => dismissed.value === '1',
+    set: (v) => (dismissed.value = v ? '1' : ''),
+});
 
 const start = () => {
     step.value = 0;
