@@ -14,6 +14,9 @@ enum SkipReason: string
     /** A remote job limited to countries the owner can neither live nor relocate in. */
     case Location = 'location';
     case CompanyFact = 'company_fact';
+
+    /** The owner blocked the company after this job came in. */
+    case BlockedCompany = 'blocked_company';
     case NotEligible = 'not_eligible';
 
     /** Hybrid or on-site, but the owner does not want that work mode. */

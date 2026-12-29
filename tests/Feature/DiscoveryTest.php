@@ -107,6 +107,21 @@ it('files must-not keywords and companies known not to hire you as auto-skipped,
         ->and($byId['3']->assessments()->exists())->toBeTrue();
 });
 
+it('does not store jobs from a blocked company, and finds them again once it is unblocked', function () {
+    $company = Company::findOrCreateByName('Spammy Recruiters');
+    $company->block();
+    fakeRemotive([remotiveJob(1, 'Laravel developer', 'Spammy  recruiters '), remotiveJob(2, 'Laravel developer')]);
+
+    $r = app(Discovery::class)->run(new Remotive);
+
+    expect($r['added'])->toBe(1)->and(JobPosting::pluck('external_id')->all())->toBe(['2']);
+
+    $company->unblock();
+    app(Discovery::class)->run(new Remotive);
+
+    expect(JobPosting::where('company_id', $company->id)->count())->toBe(1);
+});
+
 it('files a keyword only in the description as a passing mention, without a check', function () {
     fakeRemotive([
         remotiveJob(1, 'Presales Engineer', 'Twilio', '<p>Our SDKs: PHP, Java, Go.</p>'),
