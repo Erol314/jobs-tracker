@@ -257,3 +257,101 @@
     outline: 1px dotted #000;
     outline-offset: 2px;
 }
+
+/* Panels: cards stand out from the face, lists and board lanes sit in it. Cards are found by their colour class
+   (the colour contract keeps it), lanes by their slot. */
+:root[data-theme='win95'] :is([data-slot='card'], .bg-card:not(button, a)) {
+    border-color: transparent;
+    box-shadow: var(--w95-raised);
+}
+
+:root[data-theme='win95'] [data-slot='lane'] {
+    background: #a8a8a8;
+    box-shadow: var(--w95-sunken);
+}
+
+:root[data-theme='win95'] [data-slot='badge'] {
+    font-weight: 400;
+}
+
+/* Menus, dialogs, side sheets and toasts: raised grey boxes with a hard shadow. The toasts style themselves with
+   their own selectors, so they need !important. */
+:root[data-theme='win95']
+    :is(
+        [data-slot='dropdown-menu-content'],
+        [data-slot='dropdown-menu-sub-content'],
+        [data-slot='select-content'],
+        [data-slot='dialog-content'],
+        [data-slot='sheet-content'],
+        [data-sonner-toast]
+    ) {
+    border: 0 !important;
+    color: #000 !important;
+    background: var(--w95-face) !important;
+    box-shadow:
+        var(--w95-raised),
+        2px 2px 0 rgb(0 0 0 / 35%) !important;
+}
+
+/* A dialog's title is its navy title bar, inside the 3D edge, with the close button on it. */
+:root[data-theme='win95'] [data-slot='dialog-title'] {
+    margin: calc(-1.5rem + 3px) calc(-1.5rem + 3px) 0.5rem;
+    padding: 4px 32px 4px 6px;
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 700;
+    text-align: left;
+    background: var(--w95-title);
+}
+
+:root[data-theme='win95']
+    [data-slot='dialog-content']
+    > [data-slot='dialog-close'] {
+    top: 7px;
+    right: 7px;
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 16px;
+    color: #000;
+    opacity: 1;
+    background: var(--w95-face);
+    box-shadow: var(--w95-raised);
+}
+
+:root[data-theme='win95']
+    [data-slot='dialog-content']
+    > [data-slot='dialog-close']:active {
+    box-shadow: var(--w95-pressed);
+}
+
+/* Tooltips: the pale yellow box with a black line, and no arrow. */
+:root[data-theme='win95'] [data-slot='tooltip-content'] {
+    border: 1px solid #000;
+    color: #000;
+    background: #ffffe1;
+}
+
+:root[data-theme='win95'] [data-slot='tooltip-content'] .rotate-45 {
+    display: none;
+}
+
+/* Scrollbars: grey buttons on a checkered track. Chromium and Safari; Firefox keeps its own. */
+:root[data-theme='win95'] ::-webkit-scrollbar {
+    width: 16px;
+    height: 16px;
+}
+
+:root[data-theme='win95'] ::-webkit-scrollbar-track {
+    background: repeating-conic-gradient(#fff 0% 25%, #c0c0c0 0% 50%) 0 0 / 2px
+        2px;
+}
+
+:root[data-theme='win95'] ::-webkit-scrollbar-thumb {
+    background: var(--w95-face);
+    box-shadow: var(--w95-raised);
+}
+
+:root[data-theme='win95'] ::-webkit-scrollbar-corner {
+    background: var(--w95-face);
+}

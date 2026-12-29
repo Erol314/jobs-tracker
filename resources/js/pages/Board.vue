@@ -258,6 +258,7 @@ const cancelClose = (open: boolean) => {
                 v-for="lane in lanes"
                 :key="lane.key"
                 :data-test="`lane-${lane.key}`"
+                data-slot="lane"
                 class="flex w-64 shrink-0 flex-col gap-2 rounded-lg bg-muted/50 p-2"
             >
                 <h2 class="flex items-center gap-1 px-1 text-sm font-medium">
