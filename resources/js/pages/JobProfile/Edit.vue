@@ -6,6 +6,7 @@ import CvHint from '@/components/CvHint.vue';
 import CvUnread from '@/components/CvUnread.vue';
 import type { Unread } from '@/components/CvUnread.vue';
 import Heading from '@/components/Heading.vue';
+import HelpTip from '@/components/HelpTip.vue';
 import InputError from '@/components/InputError.vue';
 import KeywordInput from '@/components/KeywordInput.vue';
 import type { KeywordOption } from '@/components/KeywordInput.vue';
@@ -491,9 +492,8 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                             Where and when you work
                         </h2>
                         <p class="text-xs text-muted-foreground">
-                            Remote work is done from home. Hybrid and on-site
-                            jobs count only within the distance below, or in a
-                            country you would relocate to; the rest are skipped.
+                            Hybrid and on-site jobs outside your commute or
+                            relocation countries are skipped.
                         </p>
                     </div>
                     <div class="grid gap-4 sm:grid-cols-2">
@@ -550,9 +550,17 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                             />
                         </div>
                         <div class="grid content-start gap-2">
-                            <Label for="target_regions"
-                                >Target regions for remote jobs</Label
-                            >
+                            <div class="flex items-center gap-1.5">
+                                <Label for="target_regions"
+                                    >Target regions for remote jobs</Label
+                                >
+                                <HelpTip label="target regions">
+                                    Countries, or EU, EEA or all of Europe.
+                                    Remote jobs limited to these are checked for
+                                    a contractor or employer-of-record route
+                                    instead of being skipped.
+                                </HelpTip>
+                            </div>
                             <KeywordInput
                                 id="target_regions"
                                 v-model="form.target_regions"
@@ -560,18 +568,18 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                                 closed
                                 placeholder="EU, or a country"
                             />
-                            <p class="text-xs text-muted-foreground">
-                                Countries, or EU, EEA or all of Europe. Remote
-                                jobs limited to these are checked for a
-                                contractor or employer-of-record route instead
-                                of being skipped.
-                            </p>
                             <InputError :message="err('target_regions.0')" />
                         </div>
                         <div class="grid content-start gap-2">
-                            <Label for="priority_countries"
-                                >Rank first (codes)</Label
-                            >
+                            <div class="flex items-center gap-1.5">
+                                <Label for="priority_countries"
+                                    >Rank first</Label
+                                >
+                                <HelpTip label="rank first">
+                                    Jobs at companies in these countries rank
+                                    higher in the Inbox.
+                                </HelpTip>
+                            </div>
                             <KeywordInput
                                 id="priority_countries"
                                 v-model="form.priority_countries"
@@ -579,18 +587,20 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                                 closed
                                 placeholder="Type a country"
                             />
-                            <p class="text-xs text-muted-foreground">
-                                Jobs at companies in these countries rank higher
-                                in the Inbox.
-                            </p>
                             <InputError
                                 :message="err('priority_countries.0')"
                             />
                         </div>
                         <div class="grid gap-2 sm:col-span-2">
-                            <Label for="tz_window_center"
-                                >Working hours window</Label
-                            >
+                            <div class="flex items-center gap-1.5">
+                                <Label for="tz_window_center"
+                                    >Working hours window</Label
+                                >
+                                <HelpTip label="the working hours window">
+                                    E.g. Europe/Paris ± 3 for CET ± 3 (empty
+                                    timezone: your own). Empty hours: no window.
+                                </HelpTip>
+                            </div>
                             <div class="flex items-center gap-2">
                                 <Input
                                     id="tz_window_center"
@@ -616,10 +626,8 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                                 >
                             </div>
                             <p class="text-xs text-muted-foreground">
-                                E.g. Europe/Paris ± 3 for CET ± 3 (empty
-                                timezone: your own). Jobs whose working hours
-                                fall outside rank last, and are skipped unless
-                                their fit is 70 or more. Empty hours: no window.
+                                Jobs outside it rank last, and are skipped below
+                                a fit of 70.
                             </p>
                             <InputError
                                 :message="
@@ -694,9 +702,16 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                         />
                     </div>
                     <div class="grid content-start gap-2">
-                        <Label for="must_have_keywords"
-                            >Must-have keywords</Label
-                        >
+                        <div class="flex items-center gap-1.5">
+                            <Label for="must_have_keywords"
+                                >Must-have keywords</Label
+                            >
+                            <HelpTip label="must-have keywords">
+                                Keep them to your core stack: one match is
+                                enough to keep a job, and Himalayas searches
+                                only the first 5.
+                            </HelpTip>
+                        </div>
                         <KeywordInput
                             id="must_have_keywords"
                             v-model="form.must_have_keywords"
@@ -704,9 +719,7 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                             placeholder="php, laravel"
                         />
                         <p class="text-xs text-muted-foreground">
-                            A job is kept when it mentions any one of these, so
-                            keep them to your core stack (Himalayas searches the
-                            first 5).
+                            A job is kept when it mentions any one of these.
                         </p>
                         <div
                             v-if="keywordSuggestions"
