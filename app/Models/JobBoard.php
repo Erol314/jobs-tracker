@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Jobs\DiscoverJobs;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -48,15 +47,6 @@ class JobBoard extends Model
     public static function for(string $key): self
     {
         return self::firstOrCreate(['key' => $key]);
-    }
-
-    /** Queue a fetch and show it as waiting at once, so the page can follow it. */
-    public function queueFetch(): void
-    {
-        if (! $this->isActive()) {
-            $this->setStatus(self::QUEUED, 'Waiting for the queue worker', 0);
-        }
-        DiscoverJobs::dispatch($this->key);
     }
 
     public function setStatus(string $status, ?string $step = null, ?int $percent = null): void

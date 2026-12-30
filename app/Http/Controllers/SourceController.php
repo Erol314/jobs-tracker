@@ -9,6 +9,7 @@ use App\Discovery\Boards;
 use App\Discovery\Boards\CompanyBoard;
 use App\Discovery\Boards\Himalayas;
 use App\Discovery\Discovery;
+use App\Jobs\DiscoverJobs;
 use App\Models\AppSetting;
 use App\Models\JobBoard;
 use App\Models\Profile;
@@ -131,7 +132,7 @@ class SourceController extends Controller
 
                 continue;
             }
-            $state->queueFetch();
+            DiscoverJobs::queueFetch($state);
             $queued++;
         }
 
@@ -157,7 +158,7 @@ class SourceController extends Controller
     public function run(string $board): RedirectResponse
     {
         Boards::get($board);
-        JobBoard::for($board)->queueFetch();
+        DiscoverJobs::queueFetch(JobBoard::for($board));
 
         return back();
     }
