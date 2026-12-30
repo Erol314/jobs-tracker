@@ -88,6 +88,20 @@ export default defineConfig({
             'typescript/no-unnecessary-condition': 'error',
             'typescript/no-base-to-string': 'error',
             'typescript/restrict-template-expressions': 'error',
+            // Size and complexity, set at today's worst so new code can't be harder to read than what is
+            // there (boardSearch.ts: clauseMatches 20, the file 424 lines; useTwoFactorAuth 73 lines).
+            // In .vue files they see the <script> only, not the template. Lower them as code gets split.
+            complexity: ['error', 20],
+            'max-depth': ['error', 4],
+            'max-params': ['error', 4],
+            'max-lines-per-function': [
+                'error',
+                { max: 73, skipBlankLines: true, skipComments: true },
+            ],
+            'max-lines': [
+                'error',
+                { max: 424, skipBlankLines: true, skipComments: true },
+            ],
         },
         overrides: [
             {
@@ -100,7 +114,16 @@ export default defineConfig({
                     'typescript/no-unsafe-call': 'off',
                     'typescript/no-unsafe-return': 'off',
                     'typescript/no-unsafe-argument': 'off',
+                    // Browser scenarios and screenshot tooling: long and linear, run only by hand.
+                    complexity: 'off',
+                    'max-params': 'off',
+                    'max-lines-per-function': 'off',
                 },
+            },
+            {
+                // A describe() block holds all its tests, so its length says nothing about readability.
+                files: ['**/*.test.ts'],
+                rules: { 'max-lines-per-function': 'off' },
             },
         ],
     },
