@@ -21,6 +21,10 @@ Make a folder here named after the theme (`a-z`, `0-9`, `-`; not `default`) with
   (`themeContract.test.ts`), so setting those variables already recolours everything. A `data-slot` a theme uses must
   exist in some component. If a theme needs a hook the app lacks, add a neutral `data-slot` to the component; never
   change a component's markup or behaviour for one theme.
+- **Text is readable: 4.5:1 or more** for every text/background pair of colour variables (`--X-foreground` on `--X`,
+  status text on its soft panel and on the card; `themeContrast.test.ts`). An authentic look may break it only for
+  text that carries no meaning, such as disabled grey, and only as an entry in that test's `ALLOWED` list with a
+  reason naming the theme. Body text, verdicts, status and destructive actions always pass.
 - **The app never names a theme.** No `if (theme === ...)` outside this folder.
 - Keep the stylesheet outside any `@layer`: rules outside a layer win over Tailwind's utilities without `!important`.
 - Tailwind does not read this folder (`@source not` in `app.css`), so nothing here adds to the app's own stylesheet.
