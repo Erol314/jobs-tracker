@@ -41,24 +41,12 @@ final class PostingText
         $text = str_replace(["\r\n", "\r", "\u{00A0}"], ["\n", "\n", ' '], $text);
         $lines = array_map(fn ($l) => trim(preg_replace('/[ \t]+/u', ' ', $l) ?? $l), explode("\n", $text));
 
-        $parsed = [];
-        foreach ($lines as $line) {
-            if ($line === '') {
-                $parsed[] = ['blank', ''];
-            } elseif (preg_match('/^(?:[-*+–—]\s+|['.Html::BULLETS.']\s*)(\S.*)$/u', $line, $m) === 1) {
-                $parsed[] = ['item', '- '.Html::escape($m[1])];
-            } elseif (preg_match('/^(\d{1,2})[.)]\s+(\S.*)$/u', $line, $m) === 1) {
-                $parsed[] = ['item', $m[1].'. '.Html::escape($m[2])];
-            } else {
-                $parsed[] = ['text', $line];
-            }
-        }
-
+        $parsed = array_map(self::classify(...), $lines);
         $blocks = [];
         $current = null; // [kind, lines]
         foreach ($parsed as $i => [$kind, $line]) {
             if ($kind === 'blank') {
-                if ($current !== null && $current[0] === 'text') {
+                if (($current[0] ?? null) === 'text') {
                     self::close($blocks, $current); // a list carries on past empty lines between its items
                 }
 
@@ -70,15 +58,36 @@ final class PostingText
 
                 continue;
             }
-            if ($current !== null && $current[0] !== ($kind === 'item' ? 'list' : 'text')) {
+            $block = $kind === 'item' ? 'list' : 'text';
+            if ($current !== null && $current[0] !== $block) {
                 self::close($blocks, $current);
             }
-            $current ??= [$kind === 'item' ? 'list' : 'text', []];
-            $current[1][] = $kind === 'item' ? $line : Html::safeLineStart(Html::escape($line));
+            $current ??= [$block, []];
+            $current[1][] = $block === 'list' ? $line : Html::safeLineStart(Html::escape($line));
         }
         self::close($blocks, $current);
 
         return implode("\n\n", $blocks);
+    }
+
+    /**
+     * What a line is: blank, a list item (a typed bullet or number, turned into Markdown) or text.
+     *
+     * @return array{0: 'blank'|'item'|'text', 1: string}
+     */
+    private static function classify(string $line): array
+    {
+        if ($line === '') {
+            return ['blank', ''];
+        }
+        if (preg_match('/^(?:[-*+–—]\s+|['.Html::BULLETS.']\s*)(\S.*)$/u', $line, $m) === 1) {
+            return ['item', '- '.Html::escape($m[1])];
+        }
+        if (preg_match('/^(\d{1,2})[.)]\s+(\S.*)$/u', $line, $m) === 1) {
+            return ['item', $m[1].'. '.Html::escape($m[2])];
+        }
+
+        return ['text', $line];
     }
 
     /**
