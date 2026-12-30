@@ -28,13 +28,6 @@ const ALLOWED: Record<string, string> = {
     'components/sources/BoardLogo.vue':
         'job board logos are drawn for a white ground',
     'components/HighlightText.vue': 'search matches look like a highlighter',
-    'components/AppHeader.vue': 'starter-kit layout the app does not use',
-    'layouts/auth/AuthSplitLayout.vue':
-        'starter-kit layout the app does not use',
-    'layouts/auth/AuthCardLayout.vue':
-        'starter-kit layout the app does not use',
-    'components/PlaceholderPattern.vue':
-        'starter-kit placeholder the app does not use',
 };
 
 const UTILITY =
