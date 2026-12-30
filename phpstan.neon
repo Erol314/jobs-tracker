@@ -5,6 +5,7 @@ includes:
     - vendor/phpstan/phpstan-strict-rules/rules.neon
     - vendor/phpstan/phpstan-deprecation-rules/rules.neon
     - vendor/shipmonk/phpstan-rules/rules.neon
+    - vendor/tomasvotruba/cognitive-complexity/config/extension.neon
     # Valinor: the exact type a TreeMapper::map() call returns.
     - vendor/cuyz/valinor/qa/PHPStan/valinor-phpstan-configuration.php
 
@@ -44,6 +45,13 @@ parameters:
         # Off: Larastan declares Eloquent's builder methods (where, first, count...) and Request::validate (a macro)
         # as static, so every ordinary $query->where() call would be reported as a static method called on an object.
         dynamicCallOnStaticMethod: false
+
+    # How hard a method or class is to follow (nesting, branches, breaks in the flow). Set at today's worst
+    # (method 32, Himalayas::fetch; class 54), so new code can't be harder to read than what is there.
+    # Lower them as the board parsers and AI-output normalizers get split up.
+    cognitive_complexity:
+        function: 32
+        class: 54
 
     # shipmonk: only the rules that found real problems (#96). Left off: forbidNullInBinaryOperations and
     # allowComparingOnlyComparableTypes, whose findings were all correct code (log messages, tuple sorts).
