@@ -8,6 +8,9 @@ includes:
 
 parameters:
     level: 5
+
+    # Its own result cache: sharing the app's file would make each config's run overwrite the other's.
+    resultCachePath: %tmpDir%/resultCache-tests.php
     paths!:
         - tests/
 

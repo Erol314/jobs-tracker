@@ -19,6 +19,10 @@ parameters:
 
     level: max
 
+    # The cache lives in this checkout, so each worktree has its own and it goes with the worktree. The default
+    # (/tmp/phpstan) is shared by every checkout, keyed by absolute path and never pruned.
+    tmpDir: storage/framework/cache/phpstan
+
     # Read the types from each model's casts() method (off by default in Larastan).
     parseModelCastsMethod: true
 
