@@ -24,6 +24,7 @@ use Throwable;
  * keyword, the newer jobs API is asked for remote / hybrid / on-site; without it such a job's work mode stays unknown.
  *
  * @phpstan-import-type Parsed from AtsLocation
+ * @phpstan-import-type Place from AtsLocation
  */
 class Workable extends CompanyBoard
 {
@@ -100,34 +101,12 @@ class Workable extends CompanyBoard
     protected function postings(array $json, AtsCompany $company): array
     {
         $jobs = BoardJson::items($this->name(), WorkableJob::class, $json['jobs'] ?? null);
-        $modes = null;
-        foreach ($jobs as $j) {
-            if (! $j->telecommuting && Keywords::mentionsAny($j->title, $this->keywords)) {
-                $modes = $this->workModes($company->token);
-                break;
-            }
-        }
+        $modes = $this->needsModes($jobs) ? $this->workModes($company->token) : null;
 
         $postings = [];
         foreach ($jobs as $j) {
             $shortcode = $j->shortcode;
-            $places = [];
-            $texts = [];
-            foreach ($j->locations() as $l) {
-                if ($l['hidden'] ?? false) {
-                    continue;
-                }
-                $texts[] = implode(', ', array_unique(array_filter([$l['city'] ?? null, $l['region'] ?? null,
-                    $l['country'] ?? null], filled(...))));
-                $countryCode = $l['countryCode'] ?? '';
-                $code = strlen($countryCode) === 2 ? strtoupper($countryCode) : null;
-                $place = $code !== null
-                    ? ['city' => filled($l['city'] ?? null) ? $l['city'] : null, 'country' => $code]
-                    : (AtsLocation::parse(end($texts))['places'][0] ?? null);
-                if ($place !== null && ! in_array($place, $places, true)) {
-                    $places[] = $place;
-                }
-            }
+            [$texts, $places] = $this->locations($j);
             $workplace = $j->telecommuting ? 'remote' : ($modes[$shortcode] ?? null);
             /** @var Parsed $parsed */
             $parsed = ['workplace' => $workplace ?? 'onsite', 'places' => $places, 'regions' => []];
@@ -149,6 +128,52 @@ class Workable extends CompanyBoard
         }
 
         return $postings;
+    }
+
+    /**
+     * Whether a job could be hybrid or onsite: the work mode is only in a second API, read when a job not marked
+     * remote matches a keyword.
+     *
+     * @param  list<WorkableJob>  $jobs
+     */
+    private function needsModes(array $jobs): bool
+    {
+        foreach ($jobs as $j) {
+            if (! $j->telecommuting && Keywords::mentionsAny($j->title, $this->keywords)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * A job's visible locations as text ("Belgrade, Serbia") and as places. A place takes the two-letter country
+     * code when Workable gives one, otherwise it is read from the text.
+     *
+     * @return array{list<string>, list<Place>}
+     */
+    private function locations(WorkableJob $j): array
+    {
+        $places = [];
+        $texts = [];
+        foreach ($j->locations() as $l) {
+            if ($l['hidden'] ?? false) {
+                continue;
+            }
+            $texts[] = implode(', ', array_unique(array_filter([$l['city'] ?? null, $l['region'] ?? null,
+                $l['country'] ?? null], filled(...))));
+            $countryCode = $l['countryCode'] ?? '';
+            $code = strlen($countryCode) === 2 ? strtoupper($countryCode) : null;
+            $place = $code !== null
+                ? ['city' => filled($l['city'] ?? null) ? $l['city'] : null, 'country' => $code]
+                : (AtsLocation::parse(end($texts))['places'][0] ?? null);
+            if ($place !== null && ! in_array($place, $places, true)) {
+                $places[] = $place;
+            }
+        }
+
+        return [$texts, $places];
     }
 
     /**
