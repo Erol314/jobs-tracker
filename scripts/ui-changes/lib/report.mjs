@@ -41,6 +41,23 @@ export function report({ dir, spec }, sides) {
             }
         }
     }
+    const [before, after] = ['before', 'after'].map((side) =>
+        sides.find((s) => s.side === side),
+    );
+    for (const { compare } of checks.filter((c) => c.compare)) {
+        lines.push('', `## ${compare.title}`, '');
+        if (!before || !after) {
+            lines.push('Needs both sides.');
+            continue;
+        }
+        const found = spec.shots.flatMap((shot) => {
+            const r = after.results.find((x) => x.shot === shot.name);
+            if (!r || r.skipped) return [];
+            const b = before.results.find((x) => x.shot === shot.name);
+            return compare.lines(b && !b.skipped ? b : null, r);
+        });
+        lines.push(...(found.length ? found : ['None.']));
+    }
     writeFileSync(join(dir, 'report.md'), lines.join('\n') + '\n');
     return count;
 }

@@ -131,7 +131,7 @@ object (`loadFeature`: `root`, `name`, `dir`, `spec`, `base`) instead of shared 
 | `lib/server.mjs`    | free port, demo database and states, `php artisan serve`             |
 | `lib/browser.mjs`   | Playwright, loaded only by the steps that need a browser             |
 | `lib/shoot.mjs`     | login, each screen, the checks, screenshots; writes `<side>.json`    |
-| `lib/checks/`       | what runs on every screen: `marks.mjs`, listed in `index.mjs`        |
+| `lib/checks/`       | what runs on every screen (`marks.mjs`, `contrast.mjs`)              |
 | `lib/report.mjs`    | `report.md` and `contact.png` from `<side>.json`                     |
 | `lib/page.mjs`      | `index.html`                                                         |
 | `lib/pr-images.mjs` | step `pr`: the crops, the gist and the PR body section               |
@@ -141,13 +141,35 @@ Tests: `lib/*.test.mjs` (the prune rule, the report, the PR section), run by `np
 
 A check is an object with `name`, `run(page, { shot, side })` (its fields go into the screen's result), and optional
 `draw` (before the screenshot), `problems` (lines; those starting with ❌ count as problems), `status` (for the console
-line) and `section` (a `report.md` section); the type is in `lib/checks/index.mjs`. To add one, write a module like
-`marks.mjs` and add it to the list there.
+line), `section` (a `report.md` section) and `compare` (a `report.md` section that sees both sides of each screen:
+`lines(before, after)`, with `before` null on a screen new in the change; it runs once both sides are shot). The type
+is in `lib/checks/index.mjs`. To add one, write a module like `marks.mjs` and add it to the list there.
+
+### Contrast
+
+`contrast.mjs` runs axe-core's `color-contrast` rule (only that rule) on every screen of both sides: the colours the
+browser actually draws, against WCAG 2 AA (4.5:1, 3:1 for large text). It catches what the theme test
+(`resources/js/lib/themeContrast.test.ts`) can't: see-through layers such as `bg-destructive/60`, opacity on text,
+text over images, two variables nobody listed as a pair. The "Contrast (new problems only)" section of `report.md`
+(and of the page) lists, per screen:
+
+- `⚠️` each problem the change adds, with its ratio, the colours and the text size;
+- `couldn't check` the text axe couldn't measure (over an image, a gradient, a see-through or overlapping layer);
+- `fixed` each problem the change removes;
+- how many older problems the screen still has, without listing them: they aren't the change's fault.
+
+A problem is the same on both sides when its text and the last part of its selector (positions such as
+`:nth-child(2)` removed) match: the full selector shifts when markup around the element changes; the element and its
+words rarely do. Equal problems are counted, so a fourth low-contrast badge where the base had three is one new
+problem. These are warnings: they never start with ❌ and never change the exit code, since axe has false positives
+(overlays, gradients) and a check that blocks runs on those gets switched off.
 
 `before.json` / `after.json` are the link between shooting and every output: `{ side, ref, at, results }`, where
 `ref` is the branch (or base) and short commit it was shot on, and each result is
 `{ shot, side, skipped?, errors[] }` plus each check's fields: for marks,
-`marks[{ n, title, box?, colours?, missing? }]` and `candidates` (what is on the page when a mark is missing).
+`marks[{ n, title, box?, colours?, missing? }]` and `candidates` (what is on the page when a mark is missing); for
+contrast, `contrast.problems[{ selector, text, ratio, needs, fg, bg, size }]` and
+`contrast.unchecked[{ selector, text, reason }]`.
 
 ## Gotchas
 

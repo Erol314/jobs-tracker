@@ -1,4 +1,5 @@
 // The checks that run on every screen of both sides. To add one, write a module like marks.mjs and list it here.
+import contrast from './contrast.mjs';
 import marks from './marks.mjs';
 
 /**
@@ -13,7 +14,10 @@ import marks from './marks.mjs';
  * @property {(result: object) => string} [status]  Short text for the console line, e.g. "2/2 marks".
  * @property {{ title: string, lines: (result: object, side: string) => string[] }} [section]
  *   A section of report.md, filled screen by screen.
+ * @property {{ title: string, lines: (before: object | null, after: object) => string[] }} [compare]
+ *   A section of report.md that sees both sides of each screen, to report only what the change adds. `before` is
+ *   null for a screen that is new in the change. Runs only once both sides are shot.
  */
 
 /** @type {Check[]} */
-export const checks = [marks];
+export const checks = [marks, contrast];
