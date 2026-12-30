@@ -270,3 +270,26 @@
         cursor: pointer;
     }
 }
+
+/* A progress bar with no number to show: a stripe that moves. */
+.progress-sweep {
+    width: 35%;
+    animation: progress-sweep 1.6s ease-in-out infinite;
+}
+
+@keyframes progress-sweep {
+    from {
+        left: -35%;
+    }
+    to {
+        left: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .progress-sweep {
+        width: 100%;
+        opacity: 0.6;
+        animation: none;
+    }
+}

@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { plural } from '@/lib/plural';
+import { useActivityReload } from '@/composables/useActivity';
 import { show as showJob } from '@/routes/jobs';
 import { activate, destroy, file, index, show, update } from '@/routes/cv';
 
@@ -41,6 +42,9 @@ const props = defineProps<{
     /** Only on the page of the active version: the jobs judged with another CV. */
     recheck: RecheckSummary | null;
 }>();
+
+// What Claude found in the CV shows up once it has read it.
+useActivityReload({ only: ['version', 'recheck'] });
 
 defineOptions({
     layout: { breadcrumbs: [{ title: 'CV', href: index() }] },

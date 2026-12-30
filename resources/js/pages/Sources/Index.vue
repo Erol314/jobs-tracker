@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router, usePoll } from '@inertiajs/vue3';
+import { Head, router } from '@inertiajs/vue3';
 import { LayoutDashboard, LayoutGrid, List } from '@lucide/vue';
 import { useLocalStorage } from '@vueuse/core';
 import { computed, watch } from 'vue';
@@ -10,6 +10,7 @@ import SourcesList from '@/components/sources/SourcesList.vue';
 import SourcesOverview from '@/components/sources/SourcesOverview.vue';
 import type { SourcesProps } from '@/composables/useSources';
 import { active } from '@/composables/useSources';
+import { useActivityReload } from '@/composables/useActivity';
 import { board as boardPage } from '@/routes';
 import { index } from '@/routes/sources';
 
@@ -43,17 +44,8 @@ const layout = computed<LayoutKey>({
     set: (key) => (stored.value = key),
 });
 
-// Reload only the boards every 1.5 s while one is fetching; stop when all are idle.
-const poll = usePoll(
-    1500,
-    { only: ['boards'] },
-    { autoStart: false, keepAlive: false },
-);
-watch(
-    () => props.boards.some(active),
-    (fetching) => (fetching ? poll.start() : poll.stop()),
-    { immediate: true },
-);
+// The progress itself comes with the activity check (BoardProgress); the boards reload when one starts or ends.
+useActivityReload({ only: ['boards'] });
 
 // A board that just finished gets a toast with its result.
 watch(

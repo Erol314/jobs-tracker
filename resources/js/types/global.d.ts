@@ -1,4 +1,5 @@
 import type { Directive } from 'vue';
+import type { Activity } from '@/composables/useActivity';
 import type { Auth } from '@/types/auth';
 import type { FlashToast } from '@/types/ui';
 
@@ -29,6 +30,7 @@ declare module '@inertiajs/core' {
                 budget_day: number | null;
                 budget_month: number | null;
             } | null;
+            activity: Activity | null;
             [key: string]: unknown;
         };
         flashDataType: {

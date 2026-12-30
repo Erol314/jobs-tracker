@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Head, Link, router, useForm, usePoll } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { Clock } from '@lucide/vue';
-import { computed, watch } from 'vue';
+import { computed } from 'vue';
 import BlockCompany from '@/components/BlockCompany.vue';
 import CopyValue from '@/components/CopyValue.vue';
 import CoverLetterPanel from '@/components/CoverLetterPanel.vue';
@@ -26,6 +26,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useActivityReload } from '@/composables/useActivity';
 import { eligibilityClass, STAGES, stageLabel } from '@/lib/stages';
 import {
     effectiveUploadLimit,
@@ -218,17 +219,13 @@ const runCheck = (model: 'default' | 'recheck') =>
 const checkJobNow = () =>
     router.post(checkNow(props.job.id).url, {}, { preserveScroll: true });
 
-// Reload every 3 s while a check is under way, so its result shows up on its own. Not for a check in a batch:
-// its answer takes up to a day.
+// A check under way (not one in a batch: its answer takes up to a day). Its result shows up on its own.
 const checking = computed(
     () =>
         (latest.value?.status === 'queued' && !latest.value.in_batch) ||
         !!latest.value?.running,
 );
-const poll = usePoll(3000, {}, { autoStart: false, keepAlive: false });
-watch(checking, (on) => (on ? poll.start() : poll.stop()), {
-    immediate: true,
-});
+useActivityReload();
 
 const eventForm = useForm<{
     type: string;

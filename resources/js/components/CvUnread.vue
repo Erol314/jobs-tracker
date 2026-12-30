@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Link, router, usePoll } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
 import { CircleAlert, Sparkles } from '@lucide/vue';
-import { ref, watch } from 'vue';
+import { ref } from 'vue';
 import CopyValue from '@/components/CopyValue.vue';
 import { Button } from '@/components/ui/button';
 import { edit as editClaude } from '@/routes/claude-settings';
@@ -13,14 +13,6 @@ export type Unread = {
     error: string | null;
 };
 const props = defineProps<{ cvId: number; unread: Unread }>();
-
-// While Claude reads, the page asks again every few seconds; once it has read the CV, this notice goes away.
-const poll = usePoll(3000, {}, { autoStart: false, keepAlive: false });
-watch(
-    () => props.unread.state === 'reading',
-    (on) => (on ? poll.start() : poll.stop()),
-    { immediate: true },
-);
 
 const asking = ref(false);
 const readNow = () =>
