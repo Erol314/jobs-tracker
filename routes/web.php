@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\AiUseController;
 use App\Http\Controllers\AtsCompanyController;
 use App\Http\Controllers\BoardController;
@@ -42,6 +43,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('board/recheck', [BoardRecheckController::class, 'store'])->name('board.recheck');
     Route::put('ai-use', [AiUseController::class, 'update'])->name('ai-use.update');
     Route::get('usage', [UsageController::class, 'index'])->name('usage');
+    Route::get('activity', [ActivityController::class, 'show'])->name('activity');
     Route::patch('jobs/{jobPosting}/stage', [JobStageController::class, 'update'])->name('jobs.stage');
     Route::patch('jobs/{jobPosting}/step', [JobStepController::class, 'update'])->name('jobs.step');
     Route::post('jobs/{jobPosting}/undo-move', [JobRuleMoveController::class, 'undo'])->name('jobs.undo-move');

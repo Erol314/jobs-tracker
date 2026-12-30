@@ -19,6 +19,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class JobAssessment extends Model
 {
+    /** A Claude Code run asked for longer ago than this has ended, one way or another. */
+    public const RUN_MINUTES = 30;
+
     #[\Override]
     protected $guarded = ['id'];
 
@@ -80,7 +83,7 @@ class JobAssessment extends Model
     {
         return $this->status === AssessmentStatus::Waiting
             && $this->run_requested_at !== null
-            && $this->run_requested_at->gt(now()->subMinutes(30))
+            && $this->run_requested_at->gt(now()->subMinutes(self::RUN_MINUTES))
             && ! ($paused ?? AiUse::paused()); // held for the resume, not under way
     }
 

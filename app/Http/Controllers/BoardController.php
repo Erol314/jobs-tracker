@@ -88,7 +88,7 @@ class BoardController extends Controller
 
         return JobAssessment::where('status', AssessmentStatus::Waiting)
             ->where(fn (Builder $q) => $q->whereNull('run_requested_at')
-                ->orWhere('run_requested_at', '<=', now()->subMinutes(30)))
+                ->orWhere('run_requested_at', '<=', now()->subMinutes(JobAssessment::RUN_MINUTES)))
             ->count();
     }
 
