@@ -17,8 +17,9 @@ final class PostingHeaderConverter extends HeaderConverter
     #[\Override]
     public function convert(ElementInterface $element): string
     {
+        // Since 5.2.11 the library keeps a <br> inside a heading as HTML, as a new line would end the heading.
         $lines = array_values(array_filter(
-            array_map(trim(...), explode("\n", $element->getValue())),
+            array_map(trim(...), explode("\n", str_replace('<br>', "\n", $element->getValue()))),
             fn ($line) => ! Html::isBlank($line),
         ));
         if ($lines === []) {
