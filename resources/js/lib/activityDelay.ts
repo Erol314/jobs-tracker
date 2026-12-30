@@ -1,6 +1,8 @@
 type Seen = { tasks: { key: string; percent: number | null }[] } | null;
 
 export const START_DELAY = 3000;
+/** Nothing runs: one look a minute catches work the scheduler starts, and the AI meter's spend. */
+export const IDLE_DELAY = 60_000;
 const FAST_DELAY = 2000;
 const MAX_DELAY = 10000;
 
