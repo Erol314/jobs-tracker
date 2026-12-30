@@ -1,0 +1,46 @@
+name: audit
+
+# Known security advisories in the PHP and npm packages. Not a required check: an advisory published today would
+# otherwise block every pull request, also the ones that don't touch a dependency. The weekly run catches new ones
+# in a quiet week; GitHub mails the owner when a scheduled run fails.
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: '0 6 * * 1' # Mondays 06:00 UTC
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: '8.5'
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+
+      # Both read the lock files only: nothing is installed. Abandoned packages are listed without failing
+      # (composer.json, config.audit.abandoned).
+      - name: Audit PHP packages
+        run: composer audit --locked
+
+      - name: Audit npm packages
+        if: ${{ !cancelled() }} # also when the PHP audit failed
+        run: npm audit
