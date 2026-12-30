@@ -87,7 +87,8 @@ How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](d
 - **Frontend:** Vue 3 with Inertia, TypeScript, Tailwind CSS, shadcn-vue components, Wayfinder typed routes
 - **Quality:** Pest (700+ tests), PHPStan/Larastan at the highest level (10) with bleedingEdge, strict-rules,
   deprecation rules and two shipmonk rules (the tests at level 5), cognitive-complexity limits, Pint, `vue-tsc`, oxlint
-  (type-aware rules plus complexity and size limits), and GitHub Actions running all of them on every push
+  (type-aware rules plus complexity and size limits), and GitHub Actions running all of them on every push, plus a
+  weekly audit of the PHP and npm packages for security advisories
 
 ```
 app/
