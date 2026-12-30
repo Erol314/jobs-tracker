@@ -136,11 +136,7 @@ abstract class CompanyBoard implements Board
                     continue;
                 }
                 $read++;
-                foreach ($postings as $p) {
-                    if ($p->postedAt === null || $p->postedAt->gte($oldest)) {
-                        $found[$this->key().':'.$p->externalId] = $p;
-                    }
-                }
+                $found = [...$found, ...$this->recent($postings, $oldest)];
             }
             if ($limited) {
                 Log::warning($this->name().': too many requests, stopping after '.$done.' companies');
@@ -155,6 +151,24 @@ abstract class CompanyBoard implements Board
         }
 
         return array_values($found);
+    }
+
+    /**
+     * The postings not older than $oldest (or without a date), keyed by board and id.
+     *
+     * @param  list<FoundPosting>  $postings
+     * @return array<string, FoundPosting>
+     */
+    private function recent(array $postings, CarbonImmutable $oldest): array
+    {
+        $recent = [];
+        foreach ($postings as $p) {
+            if ($p->postedAt === null || $p->postedAt->gte($oldest)) {
+                $recent[$this->key().':'.$p->externalId] = $p;
+            }
+        }
+
+        return $recent;
     }
 
     /**
