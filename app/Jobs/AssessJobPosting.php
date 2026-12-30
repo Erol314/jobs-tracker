@@ -26,6 +26,9 @@ class AssessJobPosting implements ShouldQueue
 {
     use Queueable;
 
+    /** The note on a check held until tomorrow by the daily limit. */
+    public const DAILY_LIMIT = 'Waiting: daily limit reached';
+
     /** Unlimited attempts so a job held back by the daily limit can be released and run later. */
     public int $tries = 0;
 
@@ -57,7 +60,7 @@ class AssessJobPosting implements ShouldQueue
             return;
         }
         if (JobAssessment::whereDate('called_at', today())->count() >= $settings->max_assessments_per_day) {
-            $assessment->update(['error' => 'Waiting: daily limit reached']);
+            $assessment->update(['error' => self::DAILY_LIMIT]);
             $this->release((int) now()->diffInSeconds(today()->addDay()->addMinutes(5)));
 
             return;

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Activity\BackgroundActivity;
 use App\Models\MailMessage;
 use App\Usage\AiSpend;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -50,6 +52,8 @@ class HandleInertiaRequests extends Middleware
             ],
             'repliesNeedingYou' => fn () => $request->user() === null ? 0 : MailMessage::needingOwner()->count(),
             'ai' => fn () => $request->user() === null ? null : AiSpend::meter(),
+            // Also on partial reloads: it decides whether the page keeps asking what runs in the background.
+            'activity' => Inertia::always(fn () => $request->user() === null ? null : BackgroundActivity::current()),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }
