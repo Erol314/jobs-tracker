@@ -58,6 +58,7 @@
         "lightningcss-win32-x64-msvc": "^1.29.1"
     },
     "overrides": {
+        "postcss-selector-parser": "^6.1.6",
         "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000"
     },
     "engines": {
