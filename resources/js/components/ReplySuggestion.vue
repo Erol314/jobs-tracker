@@ -50,8 +50,7 @@ const post = (route: { url: string; method: 'post' }) =>
                     >Mark as
                     <span class="font-medium">{{
                         stepLabel(reply.suggested_step)
-                    }}</span
-                    >?</span
+                    }}</span>?</span
                 >
                 <span v-else
                     >Move to
