@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\HandlePostTooLarge;
+use App\Http\Middleware\RefuseWithPendingMigrations;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -22,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'theme', 'sidebar_state']);
         $middleware->remove(ValidatePostSize::class);
+        $middleware->prepend(RefuseWithPendingMigrations::class);
         $middleware->insertBeforeInGroup(
             'web',
             PreventRequestForgery::class,

@@ -567,6 +567,12 @@ Tables from the Laravel starter kit (users, passkeys, cache, queue) are left out
   email bodies are never stored.
 - **One owner, one machine.** SQLite and a database queue: nothing to host, and the data stays on the owner's
   computer.
+- **No work on a database that misses a migration.** SQLite reads an unknown column name as a string, so code that
+  needs a new column reads wrong data without an error. While a migration file has not run, pages, the app's own
+  commands (`jobs:`, `mail:`, `ai:`) and queued jobs stop with "run `php artisan migrate`"
+  ([`PendingMigrations`](../app/Support/PendingMigrations.php)); `migrate` and the other framework commands still run.
+  Like Rails' CheckPending it asks the database only after the migrations folder changed (a stamp file keeps the
+  folder's time), so a request pays a few microseconds; a database restored from an older backup is not noticed.
 - **An emailed code instead of a password.** It proves the address, so it signs in without anything to remember
   ([`EmailCode`](../app/Auth/EmailCode.php)). Only a keyed hash is stored, tries are counted outside the session, and a
   stranger's address looks the same as the owner's.

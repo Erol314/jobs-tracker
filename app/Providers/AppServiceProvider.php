@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Support\LooseJson;
+use App\Support\PendingMigrations;
 use Carbon\CarbonImmutable;
 use CuyZ\Valinor\Cache\FileSystemCache;
 use CuyZ\Valinor\Cache\FileWatchingCache;
@@ -47,6 +48,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        PendingMigrations::guard();
 
         // `composer dev` also runs the scheduler, which fetches the job boards every 6 hours.
         DevCommands::artisan('schedule:work', 'scheduler');
