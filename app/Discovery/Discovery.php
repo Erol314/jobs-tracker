@@ -25,7 +25,8 @@ use Throwable;
  *  1. keep postings with at least one must-have keyword (the rest is another trade: not stored at all), and drop
  *     remote ones limited to countries the owner can neither work from nor target, and hybrid or on-site ones in a
  *     place they could not get to (PlaceFilter), and jobs from companies the owner blocked; none of these are stored;
- *  2. drop ones already stored (same board id or URL); the same job from another board only adds its link;
+ *  2. drop ones already stored (same board id or URL); the same job from another board (Duplicates) only adds its
+ *     link;
  *  3. a must-not keyword, a must-have keyword only in the description on a board that returns every trade (a
  *     passing mention), or a company known not to hire people in the owner's country, files the job as
  *     auto-skipped (visible and overridable) without a check;
@@ -37,8 +38,6 @@ class Discovery
     public const MAX_NEW = 30;
 
     private const FACT_FRESH_DAYS = 90;
-
-    private const DUPLICATE_WINDOW_DAYS = 30;
 
     public const SEEN_DAYS = 45;
 
@@ -197,7 +196,7 @@ class Discovery
         }
 
         $company = filled($p->company) ? Company::findOrCreateByName($p->company) : null;
-        if ($company !== null && $this->recordDuplicate($company, $p, $board)) {
+        if ($this->recordDuplicate($company, $p, $board)) {
             return false;
         }
 
@@ -221,13 +220,10 @@ class Discovery
         return true;
     }
 
-    /** The same job (company and title) seen on another board recently: remember the extra link only. */
-    private function recordDuplicate(Company $company, FoundPosting $p, Board $board): bool
+    /** The same job seen on another board recently (see Duplicates): remember the extra link only. */
+    private function recordDuplicate(?Company $company, FoundPosting $p, Board $board): bool
     {
-        $existing = JobPosting::where('company_id', $company->id)
-            ->whereRaw('lower(title) = ?', [mb_strtolower(trim($p->title))])
-            ->where('created_at', '>=', now()->subDays(self::DUPLICATE_WINDOW_DAYS))
-            ->first();
+        $existing = Duplicates::original($p, $company);
         if ($existing === null) {
             return false;
         }

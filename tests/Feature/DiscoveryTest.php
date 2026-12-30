@@ -86,6 +86,52 @@ it('does not store a posting twice and links the same job from another board', f
         ->and(JobPosting::sole()->also_seen)->toBe([['source' => 'remoteok', 'url' => 'https://remoteOK.com/remote-jobs/77']]);
 });
 
+function longDescription(string $role): string
+{
+    $about = 'Our company builds the internal systems our production facilities run on, where software, physical '
+        .'operations and hardware meet, and we are a fast growing global team working toward great brands.';
+
+    return "<p>{$role}</p><p>{$about}</p>";
+}
+
+it('links the same job from another board under a new company name and a longer title', function () {
+    $role = 'You will design and implement backend systems in PHP and Laravel for production workflows, quality '
+        .'inspection, order flows, shift scheduling, time tracking and productivity analytics, and develop frontend '
+        .'interfaces and data visualisations for operators and managers on the production floor every day.';
+    fakeRemotive([remotiveJob(1, 'Staff Full Stack Engineer – Production team (remote within Europe)', 'FYUL',
+        longDescription($role).'<p>Originally posted on Remotive</p>')]);
+    app(Discovery::class)->run(new Remotive);
+
+    Http::fake(['remoteok.com/*' => Http::response([
+        ['legal' => 'notice'],
+        ['id' => '77', 'url' => 'https://remoteok.com/remote-jobs/77',
+            'position' => 'Staff Full Stack Engineer - Production team', 'company' => 'Printful', 'location' => '',
+            'description' => '<h2>'.longDescription($role).'</h2>', 'epoch' => 1797782429, 'tags' => ['php']],
+    ])]);
+    app(Discovery::class)->run(new RemoteOk);
+
+    expect(JobPosting::count())->toBe(1)
+        ->and(JobPosting::sole()->also_seen)
+        ->toBe([['source' => 'remoteok', 'url' => 'https://remoteok.com/remote-jobs/77']]);
+});
+
+it('keeps jobs from one company apart when only the blurb is shared or the brackets differ', function () {
+    $backend = 'You will design and implement backend systems in PHP and Laravel for production workflows, quality '
+        .'inspection and order flows, and keep our message queues and databases fast and reliable for the whole team.';
+    $manager = 'You will lead a team of eight engineers working with PHP and Laravel, run hiring, plan the roadmap '
+        .'with product managers, coach people in weekly one to ones and own delivery of the anti fraud platform.';
+    fakeRemotive([
+        remotiveJob(1, 'Engineering Manager', 'Acme', longDescription($backend)),
+        remotiveJob(2, 'Engineering Manager - Anti-Fraud', 'Acme', longDescription($manager)),
+        remotiveJob(3, 'Presales Engineer (German speaker)', 'Acme', longDescription($backend)),
+        remotiveJob(4, 'Presales Engineer (French speaker)', 'Acme', longDescription($backend)),
+    ]);
+
+    app(Discovery::class)->run(new Remotive);
+
+    expect(JobPosting::count())->toBe(4);
+});
+
 it('files must-not keywords and companies known not to hire you as auto-skipped, without a check', function () {
     $blocked = Company::findOrCreateByName('Germany Only GmbH');
     $blocked->hiringFacts()->create(['country' => 'RS', 'can_hire' => false, 'source' => 'claude', 'learned_at' => now()->subDays(10)]);
