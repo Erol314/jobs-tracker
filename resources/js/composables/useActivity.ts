@@ -10,7 +10,7 @@ import {
 } from 'vue';
 import { toast } from 'vue-sonner';
 import { api, ApiError } from '@/lib/api';
-import { nextDelay, START_DELAY } from '@/lib/activityDelay';
+import { IDLE_DELAY, nextDelay, START_DELAY } from '@/lib/activityDelay';
 import { activity as activityRoute } from '@/routes';
 
 export type ActivityTask = {
@@ -59,7 +59,9 @@ export const reloadPage = (also: string[] | 'all' = []) => {
     reloadWaiting = false;
     const some = pageReload ? pageReload.only : [];
     const only =
-        also === 'all' || !some ? [] : [...some, 'repliesNeedingYou', ...also];
+        also === 'all' || !some
+            ? []
+            : [...some, 'repliesNeedingYou', 'ai', ...also];
     // Nobody asked for this reload, so an error in it opens no window over the page.
     const failed = () => {
         if (failures++ < RETRIES) setTimeout(() => reloadPage(also), RETRY_MS);
@@ -109,7 +111,7 @@ const tellSignedOut = () =>
 
 /**
  * The app's only timer. Asks one small question while something runs in the background, less and less often while
- * nothing changes, and never when all is quiet or the tab is hidden. Runs once, in the layout.
+ * nothing changes, once a minute when all is quiet, and never while the tab is hidden. Runs once, in the layout.
  */
 export function useActivityPolling() {
     const page = usePage();
@@ -125,8 +127,8 @@ export function useActivityPolling() {
         // No document: the page is being drawn on the server, which must not start timers.
         if (!defaultDocument || defaultDocument.hidden) return;
         if (signedOut) return;
-        if (!live.value?.tasks.length) return;
-        timer = setTimeout(() => void ask(), delay);
+        const busy = !!live.value?.tasks.length;
+        timer = setTimeout(() => void ask(), busy ? delay : IDLE_DELAY);
     };
 
     const ask = async () => {

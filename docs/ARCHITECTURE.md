@@ -60,9 +60,9 @@ flowchart LR
 under way (not those held for the Batch API or by the daily limit), the CV being read, replies being sorted, and
 `stalled` when work waits and no queue worker takes it. While that list is not empty, the layout asks `GET /activity`
 (`useActivityPolling` in [`useActivity.ts`](../resources/js/composables/useActivity.ts)): every 2-3 seconds while a
-bar moves, slower while nothing changes, never when nothing runs or the tab is hidden. Its `version` is a hash of
+bar moves, slower while nothing changes, once a minute when nothing runs (that catches work the scheduler starts), never while the tab is hidden. Its `version` is a hash of
 what pages show (counts and last changes of checks, jobs, replies, CVs, boards and AI calls); when it changes, the
-open page reloads its props (`useActivityReload`, held while a card is dragged). The bar at the top of every page and
+open page reloads its props (`useActivityReload`, held while a card is dragged), and the AI meter with them (`ai`). The bar at the top of every page and
 the line in the header say what runs. A 401/419 answer says the owner is signed out.
 
 ## 2. From job board to Inbox

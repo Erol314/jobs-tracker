@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Link, router, usePage, usePoll } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import { Pause, Play } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { Button } from '@/components/ui/button';
@@ -18,8 +18,7 @@ const page = usePage();
 const ai = computed(() => page.props.ai);
 const paused = computed(() => ai.value?.paused === true);
 
-// Work in the background spends tokens while the page stands still.
-usePoll(30_000, { only: ['ai'] }, { keepAlive: false });
+// No timer of its own: every AI call changes the activity version, and the reload that follows brings `ai` too.
 
 const saving = ref(false);
 const toggle = () =>
