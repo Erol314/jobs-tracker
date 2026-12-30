@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 use App\Assessment\ClaudeGateway;
 use App\Enums\AssessmentMode;
-use App\Http\UploadError;
 use App\Jobs\ExtractCv;
 use App\Models\AppSetting;
 use App\Models\CvVersion;
 use App\Models\JobPosting;
 use App\Models\Profile;
 use App\Models\User;
+use App\Support\UploadError;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;

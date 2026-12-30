@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Http\UploadError;
+use App\Support\UploadError;
 use Illuminate\Http\UploadedFile;
 
 it('formats byte sizes cleanly', function () {

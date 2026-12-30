@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Console\Commands\ServeCommand;
-use App\Http\UploadError;
+use App\Support\UploadError;
 use Illuminate\Contracts\Console\Kernel;
 use Symfony\Component\Console\Input\ArrayInput;
 

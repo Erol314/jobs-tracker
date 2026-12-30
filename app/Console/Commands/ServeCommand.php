@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Http\UploadError;
+use App\Support\UploadError;
 use Illuminate\Foundation\Console\ServeCommand as BaseServeCommand;
 use Symfony\Component\Console\Attribute\AsCommand;
 
