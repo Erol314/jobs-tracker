@@ -34,6 +34,7 @@ import {
     serverQuery,
 } from '@/lib/boardSearch';
 import { reasonLabel, STAGES } from '@/lib/stages';
+import { useActivityReload } from '@/composables/useActivity';
 import type { StageInfo } from '@/lib/stages';
 import { board } from '@/routes';
 import { checkWaiting } from '@/routes/claude-settings';
@@ -153,6 +154,10 @@ const marks = computed(() =>
 );
 
 const closing = ref<number | null>(null);
+
+// New verdicts and jobs show up on their own, but not while a card is being dragged or closed.
+const dragging = ref(false);
+useActivityReload({ hold: () => dragging.value || closing.value !== null });
 const moveTo = (id: number, to: string, closedReason?: string) =>
     router.patch(
         stage(id).url,
@@ -293,6 +298,8 @@ const cancelClose = (open: boolean) => {
                     group="jobs"
                     :animation="150"
                     class="flex min-h-24 flex-1 flex-col gap-2"
+                    @start="dragging = true"
+                    @end="dragging = false"
                     @add="(e: { newIndex?: number }) => onAdd(lane, e)"
                 >
                     <JobCard

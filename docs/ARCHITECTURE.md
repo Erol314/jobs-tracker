@@ -55,6 +55,16 @@ flowchart LR
 | MCP server   | Lets a Claude Code session read the waiting work and save verdicts, with the same rules as the API mode.  |
 | SQLite       | All state: jobs, checks, companies, CVs, mail metadata, settings. Secrets (API key, OAuth) are encrypted. |
 
+**Background activity.** Pages don't poll on their own. Every Inertia response carries the shared `activity` prop
+([`BackgroundActivity`](../app/Activity/BackgroundActivity.php)): boards being fetched with their progress, checks
+under way (not those held for the Batch API or by the daily limit), the CV being read, replies being sorted, and
+`stalled` when work waits and no queue worker takes it. While that list is not empty, the layout asks `GET /activity`
+(`useActivityPolling` in [`useActivity.ts`](../resources/js/composables/useActivity.ts)): every 2-3 seconds while a
+bar moves, slower while nothing changes, never when nothing runs or the tab is hidden. Its `version` is a hash of
+what pages show (counts and last changes of checks, jobs, replies, CVs, boards and AI calls); when it changes, the
+open page reloads its props (`useActivityReload`, held while a card is dragged). The bar at the top of every page and
+the line in the header say what runs. A 401/419 answer says the owner is signed out.
+
 ## 2. From job board to Inbox
 
 The checks run cheapest first, so Claude only sees postings that can matter. Postings in another trade, remote

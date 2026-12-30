@@ -9,11 +9,15 @@ import { Spinner } from '@/components/ui/spinner';
 import WaitingReplies from '@/components/WaitingReplies.vue';
 import type { RepliesProps } from '@/composables/useReplies';
 import { ago, linkClass } from '@/composables/useSources';
+import { useActivityReload } from '@/composables/useActivity';
 import { edit as editEmail } from '@/routes/email-settings';
 import { check } from '@/routes/mail';
 import { index } from '@/routes/replies';
 
 const props = defineProps<RepliesProps>();
+
+// Replies Claude has sorted show up on their own.
+useActivityReload();
 
 defineOptions({
     layout: { breadcrumbs: [{ title: 'Replies', href: index() }] },
