@@ -175,6 +175,11 @@ flowchart TD
 - Fetching, the keyword match, the duplicate check and the cheap checks:
   [`Discovery`](../app/Discovery/Discovery.php), with one client per board in
   [`app/Discovery/Boards`](../app/Discovery/Boards).
+- The duplicate check: [`Duplicates`](../app/Discovery/Duplicates.php). A posting from the last 30 days is the same job
+  when it has the same company and title, or a related title (one contains the other; text in brackets must agree)
+  and mostly the same description (80% of the shorter one's word triples), whatever the company: boards add suffixes
+  to titles, cut them off, or keep a company's old name. A duplicate is not stored; its link goes to the first job's
+  `also_seen`.
 - The keyword preview on the job profile: `GET /job-profile/keyword-preview`
   ([`KeywordPreviewController`](../app/Http/Controllers/KeywordPreviewController.php)) tries draft keywords on the
   jobs found in the last 30 days with the same `Keywords::mentionsAny`, in Discovery's order (no must-have: dropped;
