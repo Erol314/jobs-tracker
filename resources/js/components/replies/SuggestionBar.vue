@@ -29,8 +29,7 @@ defineProps<{ reply: ReplyRow }>();
             >Mark the job as
             <span
                 class="rounded-md bg-primary px-2 py-0.5 font-semibold text-primary-foreground"
-                >{{ stepLabel(reply.suggested_step) }}</span
-            >?</span
+                >{{ stepLabel(reply.suggested_step) }}</span>?</span
         >
         <span v-else class="text-sm font-medium">Move the job?</span>
         <span

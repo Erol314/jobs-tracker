@@ -16,7 +16,6 @@ const segments = computed(() =>
         <mark
             v-if="s.hit"
             class="rounded-xs bg-yellow-200 text-inherit dark:bg-yellow-500/40"
-            >{{ s.text }}</mark
-        ><template v-else>{{ s.text }}</template>
+            >{{ s.text }}</mark><template v-else>{{ s.text }}</template>
     </template>
 </template>

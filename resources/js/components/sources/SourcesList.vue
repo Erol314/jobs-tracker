@@ -90,9 +90,7 @@ const stripe: Record<ReturnType<typeof health>, string> = {
                                 'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-sm font-medium',
                                 'bg-success-soft text-success hover:bg-success-soft/70',
                             ]"
-                            ><CircleCheck class="size-4" />{{
-                                b.last_added
-                            }}
+                            ><CircleCheck class="size-4" />{{ b.last_added }}
                             new · View →</Link
                         >
                     </div>
@@ -105,9 +103,7 @@ const stripe: Record<ReturnType<typeof health>, string> = {
                         >
                             <span
                                 class="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5"
-                                ><Download class="size-3" />{{
-                                    b.last_found
-                                }}
+                                ><Download class="size-3" />{{ b.last_found }}
                                 fetched<template v-if="b.last_pages">
                                     from {{ pages(b.last_pages) }}</template
                                 ></span
@@ -115,9 +111,7 @@ const stripe: Record<ReturnType<typeof health>, string> = {
                             <span
                                 v-if="b.last_matched !== null"
                                 class="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5"
-                                ><Search class="size-3" />{{
-                                    b.last_matched
-                                }}
+                                ><Search class="size-3" />{{ b.last_matched }}
                                 match your keywords</span
                             >
                             <span
@@ -127,9 +121,7 @@ const stripe: Record<ReturnType<typeof health>, string> = {
                                         ? 'bg-primary/15 font-medium text-primary'
                                         : 'bg-muted'
                                 "
-                                ><Sparkles class="size-3" />{{
-                                    b.last_added
-                                }}
+                                ><Sparkles class="size-3" />{{ b.last_added }}
                                 new</span
                             >
                         </div>
