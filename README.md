@@ -84,8 +84,8 @@ How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](d
   `laravel/mcp`, the Anthropic PHP SDK, Valinor (checks job-board and Gmail JSON against typed classes)
 - **Frontend:** Vue 3 with Inertia, TypeScript, Tailwind CSS, shadcn-vue components, Wayfinder typed routes
 - **Quality:** Pest (700+ tests), PHPStan/Larastan at the highest level (10) with bleedingEdge, strict-rules,
-  deprecation rules and two shipmonk rules (the tests at level 5), Pint, `vue-tsc`, and GitHub Actions running all of
-  them on every push
+  deprecation rules and two shipmonk rules (the tests at level 5), cognitive-complexity limits, Pint, `vue-tsc`, oxlint
+  (type-aware rules plus complexity and size limits), and GitHub Actions running all of them on every push
 
 ```
 app/
