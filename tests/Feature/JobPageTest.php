@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 use App\Enums\EventType;
-use App\Http\UploadError;
 use App\Jobs\AssessJobPosting;
 use App\Models\AppSetting;
 use App\Models\Company;
 use App\Models\JobEvent;
 use App\Models\JobPosting;
 use App\Models\User;
+use App\Support\UploadError;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
