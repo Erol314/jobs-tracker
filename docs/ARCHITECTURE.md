@@ -620,6 +620,7 @@ app/
   Jobs/         queued work: discover, assess, classify reply, sync mailbox, write cover letter, run Claude Code
   Board/        stage rules: moves and suggestions made by Settings → Automation
   Enums/        stages, statuses, verdicts, skip reasons, stage rules
+  Support/      helpers with no app dependencies: JSON reading, text, upload limits, pending migrations, themes
   Http/         controllers for the pages
 resources/js/
   pages/        Board, Jobs, Cv, JobProfile, Replies, Sources, settings
@@ -630,3 +631,17 @@ routes/
   console.php             schedule (boards, mail, daily stage rules)
   ai.php                  MCP server
 ```
+
+### Which way dependencies point
+
+`tests/Unit/ArchitectureTest.php` checks these on every run:
+
+- `Enums/` and `Support/` use nothing else from `app/`: they are the bottom layer anything may use.
+- `Models/` don't use `Jobs/`, `Http/`, `Console/`, `Mcp/` or `Providers/`. Code that queues work for a model lives
+  on the job, such as `DiscoverJobs::queueFetch($board)`.
+- Only `Http/` uses `Http/`, and nothing uses `Console/`: they are the top layer.
+- Pest's `php` preset (no `dd`, `dump`, `var_dump`...) and `security` preset (no `eval`, `exec`, `unserialize`,
+  `rand`...). `md5`/`sha1` are allowed in four classes that only build cache keys and stored fingerprints.
+
+The other folders do call each other (a check queues a job, the job calls the check), so there is no rule between
+them.
