@@ -85,38 +85,57 @@ class Himalayas implements KeywordSearch
 
                 $jobs = $this->page($keyword, $page);
                 if ($jobs === null) {
-                    if ($found === []) {
-                        throw new RuntimeException(
-                            'Himalayas refused the search (too many requests or not JSON); try again later.'
-                        );
-                    }
-                    Log::warning(
-                        'Himalayas: refused on “'.$keyword.'” page '.$page.', keeping '.count($found).' postings'
-                    );
+                    $this->refused($keyword, $page, count($found));
 
                     return array_values($found);
                 }
-
-                $new = 0;
-                $recent = 0;
-                foreach ($jobs as $j) {
-                    $posting = $this->posting($j);
-                    $found[$posting->externalId] = $posting;
-                    if (! isset($seen[$posting->externalId])) {
-                        $seen[$posting->externalId] = true;
-                        $new++;
-                    }
-                    if ($posting->postedAt === null || $posting->postedAt->gte($oldest)) {
-                        $recent++;
-                    }
-                }
-                if ($new === 0 || $recent === 0) {
+                if (! $this->collect($jobs, $found, $seen, $oldest)) {
                     break;
                 }
             }
         }
 
         return array_values($found);
+    }
+
+    /**
+     * When the server refuses a page: with nothing found yet the run fails, otherwise what was read is kept.
+     */
+    private function refused(string $keyword, int $page, int $found): void
+    {
+        if ($found === 0) {
+            throw new RuntimeException(
+                'Himalayas refused the search (too many requests or not JSON); try again later.'
+            );
+        }
+        Log::warning('Himalayas: refused on “'.$keyword.'” page '.$page.', keeping '.$found.' postings');
+    }
+
+    /**
+     * Adds a page's jobs to $found. Whether the search should read the next page: not when the page had nothing new
+     * to this search ($seen) or held only jobs older than $oldest.
+     *
+     * @param  list<HimalayasJob>  $jobs
+     * @param  array<string, FoundPosting>  $found
+     * @param  array<string, true>  $seen
+     */
+    private function collect(array $jobs, array &$found, array &$seen, CarbonImmutable $oldest): bool
+    {
+        $new = 0;
+        $recent = 0;
+        foreach ($jobs as $j) {
+            $posting = $this->posting($j);
+            $found[$posting->externalId] = $posting;
+            if (! isset($seen[$posting->externalId])) {
+                $seen[$posting->externalId] = true;
+                $new++;
+            }
+            if ($posting->postedAt === null || $posting->postedAt->gte($oldest)) {
+                $recent++;
+            }
+        }
+
+        return $new > 0 && $recent > 0;
     }
 
     /**
