@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Assessment\ClaudeGateway;
+use App\Ai\LlmGateway;
 use App\Enums\AssessmentMode;
 use App\Jobs\ExtractCv;
 use App\Models\AppSetting;
@@ -290,7 +290,7 @@ describe('a CV that Claude has not read', function () {
     });
 
     it('says what went wrong, and reads it again when asked', function () {
-        $this->mock(ClaudeGateway::class)->shouldReceive('structured')
+        $this->mock(LlmGateway::class)->shouldReceive('structured')
             ->andThrow(new RuntimeException('Your credit balance is too low'));
         rescue(fn () => ExtractCv::dispatchSync($this->cv->id), report: false);
 
@@ -308,7 +308,7 @@ describe('a CV that Claude has not read', function () {
     });
 
     it('says so when Claude answers with nothing usable', function () {
-        $this->mock(ClaudeGateway::class)->shouldReceive('structured')->andReturn(['data' => null]);
+        $this->mock(LlmGateway::class)->shouldReceive('structured')->andReturn(llmAnswer(null));
         ExtractCv::dispatchSync($this->cv->id);
 
         expect(($this->state)())->toBe('failed')
@@ -317,10 +317,10 @@ describe('a CV that Claude has not read', function () {
 
     it('forgets the error once Claude reads it', function () {
         $this->cv->update(['read_error' => 'Claude was busy.']);
-        $this->mock(ClaudeGateway::class)->shouldReceive('structured')
-            ->andReturn(['data' => ['skills' => [['name' => 'PHP']]]]);
+        $this->mock(LlmGateway::class)->shouldReceive('structured')
+            ->andReturn(llmAnswer(['skills' => [['name' => 'PHP']]]));
         Queue::fake(); // the keyword suggestions that follow
-        (new ExtractCv($this->cv->id))->handle(app(ClaudeGateway::class));
+        (new ExtractCv($this->cv->id))->handle(app(LlmGateway::class));
 
         expect($this->cv->refresh()->read_error)->toBeNull()
             ->and($this->cv->unread())->toBeNull();

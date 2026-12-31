@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Ai\AnswerStatus;
+use App\Ai\LlmAnswer;
 use App\Assessment\Verdict\Verdict;
 use App\Support\Themes;
 use App\Usage\AnthropicPrices;
@@ -15,6 +17,26 @@ use Tests\TestCase;
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
     ->in('Feature');
+
+/**
+ * What a faked LlmGateway answers: the status from the stop reason, as the Anthropic adapter maps it.
+ *
+ * @param  array<mixed>|null  $data
+ */
+function llmAnswer(?array $data, string $stopReason = 'end_turn', string $model = 'claude-haiku-5-5'): LlmAnswer
+{
+    return new LlmAnswer(
+        status: match (true) {
+            $stopReason === 'refusal' => AnswerStatus::Refused,
+            $data === null => AnswerStatus::Empty,
+            default => AnswerStatus::Ok,
+        },
+        data: $data,
+        stopReason: $stopReason,
+        model: $model,
+        tokens: ['input' => 0, 'output' => 0, 'cache_write' => 0, 'cache_read' => 0],
+    );
+}
 
 /** What a faked Claude Code run prints at the end: its JSON result line. */
 function claudeCodeResult(string $result = 'done', bool $isError = false): FakeProcessResult

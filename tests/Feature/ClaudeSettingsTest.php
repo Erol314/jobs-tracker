@@ -3,7 +3,8 @@
 declare(strict_types=1);
 
 use Anthropic\Core\Exceptions\APIConnectionException;
-use App\Assessment\ClaudeGateway;
+use App\Ai\LlmGateway;
+use App\Ai\Providers\AnthropicGateway;
 use App\Assessment\ClaudeModels;
 use App\Models\AppSetting;
 use App\Models\User;
@@ -44,7 +45,7 @@ it('keeps the existing key when the field is left empty', function () {
 
 it('never sends the key to the page', function () {
     AppSetting::current()->update(['claude_api_key' => 'sk-ant-secret']);
-    $this->mock(ClaudeGateway::class)->shouldReceive('models')->andReturn([]);
+    $this->mock(LlmGateway::class)->shouldReceive('models')->andReturn([]);
 
     $response = $this->actingAs(User::factory()->create())->get('/settings/claude');
 
@@ -67,7 +68,7 @@ function liveModel(string $id, ?string $line, array $overrides = []): array
 
 it('offers the built-in models without an API key', function () {
     anthropicPrices();
-    $this->mock(ClaudeGateway::class)->shouldNotReceive('models');
+    $this->mock(LlmGateway::class)->shouldNotReceive('models');
 
     $this->actingAs(User::factory()->create())->get('/settings/claude')
         ->assertInertia(fn (Assert $page) => $page
@@ -79,7 +80,7 @@ it('offers the built-in models without an API key', function () {
 
 it('offers the live list, cheapest line first and newest first, asking the API once a day', function () {
     AppSetting::current()->update(['claude_api_key' => 'sk-ant-abc']);
-    $this->mock(ClaudeGateway::class)->shouldReceive('models')->once()->with('sk-ant-abc')->andReturn([
+    $this->mock(LlmGateway::class)->shouldReceive('models')->once()->andReturn([
         liveModel('claude-opus-5-5', 'opus'),
         liveModel('claude-haiku-4-5', 'haiku', ['deprecated' => true, 'retires_at' => '2027-02-01', 'created_at' => '2025-10-01T00:00:00+00:00']),
         liveModel('claude-haiku-6', 'haiku', ['created_at' => '2027-01-01T00:00:00+00:00']),
@@ -102,8 +103,9 @@ it('offers the live list, cheapest line first and newest first, asking the API o
 
 it('falls back to the built-in list when the API cannot be reached, and tries again a minute later', function () {
     AppSetting::current()->update(['claude_api_key' => 'sk-ant-abc']);
-    $this->mock(ClaudeGateway::class)->shouldReceive('models')->times(3)
-        ->andThrow(new APIConnectionException(new Request('GET', '/v1/models'), new RuntimeException('offline')));
+    $this->mock(LlmGateway::class)->shouldReceive('models')->times(3)
+        ->andThrow(AnthropicGateway::failed(
+            new APIConnectionException(new Request('GET', '/v1/models'), new RuntimeException('offline'))));
     $user = User::factory()->create();
     $visit = fn () => $this->actingAs($user)->get('/settings/claude')
         ->assertInertia(fn (Assert $page) => $page->where('models.live', false));
@@ -118,7 +120,8 @@ it('falls back to the built-in list when the API cannot be reached, and tries ag
 
 it('asks the API again after the key changes or on request', function () {
     AppSetting::current()->update(['claude_api_key' => 'sk-ant-abc']);
-    $this->mock(ClaudeGateway::class)->shouldReceive('models')->times(3)->andReturn([liveModel('claude-haiku-5-5', 'haiku')]);
+    $this->mock(LlmGateway::class)->shouldReceive('models')->times(3)
+        ->andReturn([liveModel('claude-haiku-5-5', 'haiku')]);
     $user = User::factory()->create();
 
     $this->actingAs($user)->get('/settings/claude');

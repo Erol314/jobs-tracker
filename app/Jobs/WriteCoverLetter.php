@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
-use Anthropic\Core\Exceptions\AnthropicException;
+use App\Ai\AnswerStatus;
+use App\Ai\LlmException;
+use App\Ai\LlmGateway;
 use App\Assessment\AiPaused;
 use App\Assessment\ClaudeError;
-use App\Assessment\ClaudeGateway;
 use App\CoverLetter\CoverLetterPrompt;
 use App\CoverLetter\CoverLetters;
 use App\Enums\AiAction;
@@ -32,7 +33,7 @@ class WriteCoverLetter implements ShouldQueue
 
     public function __construct(public int $coverLetterId) {}
 
-    public function handle(ClaudeGateway $gateway): void
+    public function handle(LlmGateway $gateway): void
     {
         $letter = CoverLetter::with('jobPosting.company')->find($this->coverLetterId);
         $settings = AppSetting::current();
@@ -47,25 +48,25 @@ class WriteCoverLetter implements ShouldQueue
 
         try {
             $system = CoverLetterPrompt::system(Profile::current());
-            $result = $gateway->structured($settings->claude_api_key, $letter->model, 'medium',
-                $system, CoverLetterPrompt::user($letter), CoverLetterPrompt::schema(),
-                AiTask::of(AiAction::CoverLetter, $letter->jobPosting));
+            $answer = $gateway->structured($letter->model, 'medium', $system, CoverLetterPrompt::user($letter),
+                CoverLetterPrompt::schema(), AiTask::of(AiAction::CoverLetter, $letter->jobPosting));
         } catch (AiPaused) {
             return; // stays as it is; AiUse::resume() sends it again
-        } catch (AnthropicException $e) {
-            $this->markFailed($letter, ClaudeError::explain($e));
+        } catch (LlmException $e) {
+            $this->markFailed($letter, $e->getMessage());
 
             return;
         }
 
-        if ($result['stop_reason'] === 'refusal' || blank($result['data']['letter'] ?? null)) {
-            $this->markFailed($letter, $result['stop_reason'] === 'refusal'
+        $refused = $answer->status === AnswerStatus::Refused;
+        if ($refused || $answer->data === null || blank($answer->data['letter'] ?? null)) {
+            $this->markFailed($letter, $refused
                 ? 'Claude declined to write this letter.' : 'Claude returned no letter.');
 
             return;
         }
 
-        CoverLetters::save($letter, $result['data']);
+        CoverLetters::save($letter, $answer->data);
     }
 
     public function failed(?Throwable $e): void

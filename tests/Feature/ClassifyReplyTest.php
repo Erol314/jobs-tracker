@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Assessment\ClaudeGateway;
+use App\Ai\LlmGateway;
 use App\Enums\AssessmentMode;
 use App\Enums\EventType;
 use App\Enums\MailStatus;
@@ -44,13 +44,13 @@ function queuedReply(): MailMessage
 
 function claudeAnswers(?array $data, ?callable $inspect = null): void
 {
-    test()->mock(ClaudeGateway::class)->shouldReceive('structured')->once()
+    test()->mock(LlmGateway::class)->shouldReceive('structured')->once()
         ->andReturnUsing(function (...$args) use ($data, $inspect) {
             if ($inspect !== null) {
                 $inspect(...$args);
             }
 
-            return ['stop_reason' => 'end_turn', 'data' => $data];
+            return llmAnswer($data);
         });
 }
 
@@ -95,8 +95,9 @@ it('sends Claude the email and the active applications only', function () {
     $job = replyJob();
     $inbox = JobPosting::create(['title' => 'WordPress Developer', 'description' => 'WP', 'stage' => Stage::Inbox]);
     gmailBody('BODY-TEXT');
-    claudeAnswers(['job_id' => null, 'category' => 'other', 'summary' => 'x'], function ($key, $model, $effort, $system, $user) use ($job, $inbox) {
-        expect($key)->toBe('sk-test')->and($effort)->toBe('low')->and($system)->toBe(ReplyClassification::INSTRUCTIONS)
+    $answer = ['job_id' => null, 'category' => 'other', 'summary' => 'x'];
+    claudeAnswers($answer, function ($model, $effort, $system, $user) use ($job, $inbox) {
+        expect($effort)->toBe('low')->and($system)->toBe(ReplyClassification::INSTRUCTIONS)
             ->and($user)->toContain('BODY-TEXT')->toContain("#{$job->id} Senior PHP Engineer at Tailspin Travel (applied)")
             ->toContain('From: Tailspin Travel Hiring <recruiting@tailspin.example>')
             ->not->toContain("#{$inbox->id} ");
@@ -148,7 +149,7 @@ it('fails without a Claude API key, before reading Gmail', function () {
 
 it('fails when Google refuses access', function () {
     $this->mock(GmailClient::class)->shouldReceive('body')->andThrow(new MailAuthFailed('invalid_grant'));
-    $this->mock(ClaudeGateway::class)->shouldNotReceive('structured');
+    $this->mock(LlmGateway::class)->shouldNotReceive('structured');
 
     expect(classify(queuedReply())->status)->toBe(MailStatus::Failed);
 });
@@ -198,7 +199,7 @@ it('takes queued replies back for Claude Code when switching to it', function ()
 });
 
 it('leaves messages that are not queued alone', function () {
-    $this->mock(ClaudeGateway::class)->shouldNotReceive('structured');
+    $this->mock(LlmGateway::class)->shouldNotReceive('structured');
     $message = MailMessage::factory()->create(['status' => MailStatus::Classified]);
 
     expect(classify($message)->status)->toBe(MailStatus::Classified);

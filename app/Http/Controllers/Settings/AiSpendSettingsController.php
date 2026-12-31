@@ -33,7 +33,7 @@ class AiSpendSettingsController extends Controller
 
         return Inertia::render('settings/AiSpend', [
             'budgets' => ['day' => $s->ai_budget_day, 'month' => $s->ai_budget_month],
-            'prices' => $this->priceRows($models->list($s->claude_api_key)['models']),
+            'prices' => $this->priceRows($models->list()['models']),
             'pricesCheckedAt' => $s->prices_checked_at?->toIso8601String(),
             'pricesError' => $s->prices_error,
             'pricesPage' => AnthropicPrices::PAGE,

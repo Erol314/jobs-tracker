@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
-use Anthropic\Core\Exceptions\AnthropicException;
+use App\Ai\LlmException;
+use App\Ai\LlmGateway;
 use App\Assessment\AiPaused;
 use App\Assessment\AiUse;
 use App\Assessment\ClaudeError;
-use App\Assessment\ClaudeGateway;
 use App\Enums\AiAction;
 use App\Enums\MailStatus;
 use App\Mail\MailAuthFailed;
@@ -37,7 +37,7 @@ class ClassifyReply implements ShouldQueue
 
     public function __construct(public int $mailMessageId) {}
 
-    public function handle(ClaudeGateway $claude): void
+    public function handle(LlmGateway $claude): void
     {
         $message = MailMessage::find($this->mailMessageId);
         if ($message === null || $message->status !== MailStatus::Queued) {
@@ -62,18 +62,18 @@ class ClassifyReply implements ShouldQueue
         try {
             $jobs = ReplyClassification::activeJobs();
             $body = MailProviders::for($account)->body($account, $message->provider_message_id);
-            $result = $claude->structured($settings->claude_api_key, $settings->default_model, 'low',
+            $answer = $claude->structured($settings->default_model, 'low',
                 ReplyClassification::INSTRUCTIONS, ReplyClassification::input($message, $body, $jobs),
                 ReplyClassification::schema(), AiTask::of(AiAction::Reply));
-            if (! is_array($result['data'])) {
-                $this->markFailed($message, "Claude returned no answer (stop reason: {$result['stop_reason']}).");
+            if ($answer->data === null) {
+                $this->markFailed($message, "Claude returned no answer (stop reason: {$answer->stopReason}).");
 
                 return;
             }
-            ReplyClassification::save($message, $result['data'], $jobs);
+            ReplyClassification::save($message, $answer->data, $jobs);
         } catch (AiPaused) {
             return;
-        } catch (MailAuthFailed|InvalidArgumentException|AnthropicException|RequestException $e) {
+        } catch (MailAuthFailed|InvalidArgumentException|LlmException|RequestException $e) {
             $this->markFailed($message, ClaudeError::explain($e));
         }
     }

@@ -8,6 +8,8 @@ use Anthropic\Beta\Messages\Batches\MessageBatchErroredResult;
 use Anthropic\Beta\Messages\Batches\MessageBatchIndividualResponse;
 use Anthropic\Beta\Messages\Batches\MessageBatchSucceededResult;
 use Anthropic\Core\Exceptions\AnthropicException;
+use App\Ai\MeteredGateway;
+use App\Ai\Providers\AnthropicGateway;
 use App\Enums\AssessmentMode;
 use App\Enums\AssessmentStatus;
 use App\Jobs\AssessJobPosting;
@@ -57,7 +59,7 @@ final class BatchChecks
     }
 
     /** @return int how many checks were sent */
-    public static function send(ClaudeGateway $gateway): int
+    public static function send(AnthropicGateway $gateway): int
     {
         $newest = self::held()->max('created_at');
         if (! is_string($newest) || Carbon::parse($newest)->gt(now()->subMinutes(self::SETTLE_MINUTES))) {
@@ -86,13 +88,13 @@ final class BatchChecks
         $betas = [];
         foreach ($checks as $check) {
             $ask = AssessJobPosting::prompts($check, $settings, $profile);
-            $request = ClaudeGateway::request($check->model, $ask['effort'], $ask['system'], $ask['user'],
+            $request = AnthropicGateway::request($check->model, $ask['effort'], $ask['system'], $ask['user'],
                 AssessmentSchema::schema());
             $requests[] = ['customID' => "check-{$check->id}", 'params' => $request['params']];
             $betas = [...$betas, ...$request['betas']];
         }
         try {
-            $batch = $gateway->client($settings->claude_api_key)->beta->messages->batches->create(
+            $batch = $gateway->client()->beta->messages->batches->create(
                 requests: $requests, betas: $betas === [] ? null : array_values(array_unique($betas)));
         } catch (AnthropicException $e) {
             Log::warning('Could not send a batch of checks: '.$e->getMessage());
@@ -113,7 +115,7 @@ final class BatchChecks
      *
      * @return int how many checks got their answer
      */
-    public static function collect(ClaudeGateway $gateway): int
+    public static function collect(AnthropicGateway $gateway): int
     {
         $key = AppSetting::current()->claude_api_key;
         $ids = JobAssessment::where('status', AssessmentStatus::Queued)->whereNotNull('batch_id')->distinct()
@@ -121,7 +123,7 @@ final class BatchChecks
         if ($key === null || $ids->isEmpty()) {
             return 0;
         }
-        $batches = $gateway->client($key)->beta->messages->batches;
+        $batches = $gateway->client()->beta->messages->batches;
         $answered = 0;
         foreach ($ids as $id) {
             if (! is_string($id)) {
@@ -195,8 +197,9 @@ final class BatchChecks
         }
         $result = $response->result;
         if ($result instanceof MessageBatchSucceededResult) {
-            AssessJobPosting::recordAnswer($check, ClaudeGateway::answer($result->message, AiTask::check($check),
-                AiUsage::BATCH));
+            $answer = AnthropicGateway::answer($result->message);
+            MeteredGateway::record($answer, AiTask::check($check), AiUsage::BATCH);
+            AssessJobPosting::recordAnswer($check, $answer);
 
             return 1;
         }

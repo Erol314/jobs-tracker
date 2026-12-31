@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Ai\LlmGateway;
 use App\Assessment\AiPaused;
-use App\Assessment\ClaudeGateway;
 use App\Cv\KeywordSuggestions;
 use App\Enums\AiAction;
 use App\Enums\AssessmentMode;
@@ -35,7 +35,7 @@ class SuggestKeywords implements ShouldQueue
         return $settings->assessment_mode === AssessmentMode::Api && filled($settings->claude_api_key);
     }
 
-    public function handle(ClaudeGateway $gateway): void
+    public function handle(LlmGateway $gateway): void
     {
         $version = CvVersion::find($this->cvVersionId);
         $settings = AppSetting::current();
@@ -44,7 +44,7 @@ class SuggestKeywords implements ShouldQueue
             return;
         }
         try {
-            $result = $gateway->structured($settings->claude_api_key, $settings->default_model, 'low',
+            $answer = $gateway->structured($settings->default_model, 'low',
                 KeywordSuggestions::INSTRUCTIONS, KeywordSuggestions::input($version, Profile::current()),
                 KeywordSuggestions::schema(), AiTask::of(AiAction::Keywords));
         } catch (AiPaused) {
@@ -52,8 +52,8 @@ class SuggestKeywords implements ShouldQueue
 
             return;
         }
-        if (is_array($result['data'])) {
-            KeywordSuggestions::save($version, $result['data']);
+        if ($answer->data !== null) {
+            KeywordSuggestions::save($version, $answer->data);
         }
     }
 }
