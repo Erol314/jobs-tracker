@@ -46,6 +46,14 @@ const active = computed(() => themeById(theme.value));
             title="Appearance settings"
             description="Update the appearance settings for your account"
         />
+        <!-- First: it decides which look each theme shows, and which half of each card applies. -->
+        <section class="space-y-3">
+            <h2 class="text-sm font-medium">Light or dark</h2>
+            <AppearanceTabs />
+            <p v-if="only" class="text-sm text-muted-foreground">
+                {{ active.label }} has a {{ only }} look only.
+            </p>
+        </section>
         <section v-if="themes.length > 1" class="space-y-3">
             <h2 class="text-sm font-medium">Theme</h2>
             <ThemePicker :stylesheets="stylesheets" />
@@ -62,13 +70,6 @@ const active = computed(() => themeById(theme.value));
                 :max-file-bytes="maxFileBytes"
                 :server-max-bytes="serverMaxBytes"
             />
-        </section>
-        <section class="space-y-3">
-            <h2 class="text-sm font-medium">Light or dark</h2>
-            <AppearanceTabs />
-            <p v-if="only" class="text-sm text-muted-foreground">
-                {{ active.label }} has a {{ only }} look only.
-            </p>
         </section>
     </div>
 </template>
