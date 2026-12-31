@@ -1,0 +1,6 @@
+{
+    "label": "High Contrast",
+    "modes": ["light", "dark"],
+    "minContrast": 7,
+    "forContrast": true
+}

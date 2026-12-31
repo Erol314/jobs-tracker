@@ -1,0 +1,218 @@
+/* High Contrast: black on white or white on black, one accent per look for links and the keyboard's place, solid 2px
+   outlines, and nothing see-through, blurred or shadowed. theme.json "minContrast": 7 holds every colour pair to WCAG
+   AAA. Outside any @layer on purpose: rules outside a layer win over Tailwind's utility classes without !important.
+   Every rule starts with the theme's :root[data-theme], so it does nothing while another theme is on. */
+:root[data-theme='high-contrast'] {
+    color-scheme: light;
+    --radius: 0.25rem;
+    /* Links and the focus outline: they must stand out from the text, so they take a colour of their own. */
+    --hc-accent: #0000d0;
+
+    --background: #fff;
+    --foreground: #000;
+    --card: #fff;
+    --card-foreground: #000;
+    --popover: #fff;
+    --popover-foreground: #000;
+    --primary: #000;
+    --primary-foreground: #fff;
+    --secondary: #fff;
+    --secondary-foreground: #000;
+    --muted: #fff;
+    --muted-foreground: #333;
+    --accent: #e6e6e6;
+    --accent-foreground: #000;
+    --border: #000;
+    --input: #000;
+    --ring: var(--hc-accent);
+    --sidebar: #fff;
+    --sidebar-foreground: #000;
+    --sidebar-primary: #000;
+    --sidebar-primary-foreground: #fff;
+    --sidebar-accent: #e6e6e6;
+    --sidebar-accent-foreground: #000;
+    --sidebar-border: #000;
+    --sidebar-ring: var(--hc-accent);
+    /* Status colours stay apart from each other; a soft badge is the page colour with an outline in its colour, so
+       no badge relies on its fill alone. */
+    --success: #005a00;
+    --success-foreground: #fff;
+    --success-soft: #fff;
+    --warning: #6b3a00;
+    --warning-foreground: #fff;
+    --warning-soft: #fff;
+    --danger: #a00000;
+    --danger-foreground: #fff;
+    --danger-soft: #fff;
+    --info: #00408f;
+    --info-foreground: #fff;
+    --info-soft: #fff;
+    --destructive: #a00000;
+    --destructive-foreground: #fff;
+    /* Verdicts from the status colours in both looks (the app's light look has fills of its own): sure ones solid,
+       unsure ones outlined. */
+    --verdict-eligible: var(--success);
+    --verdict-eligible-foreground: var(--success-foreground);
+    --verdict-likely: var(--success-soft);
+    --verdict-likely-foreground: var(--success);
+    --verdict-unclear: var(--warning-soft);
+    --verdict-unclear-foreground: var(--warning);
+    --verdict-not-eligible: var(--danger);
+    --verdict-not-eligible-foreground: var(--danger-foreground);
+}
+
+/* Dark: white on black with yellow for links, focus and the main button, as high-contrast desktop themes do. It
+   inherits the light look, so it sets again every colour that differs. */
+:root[data-theme='high-contrast'].dark {
+    color-scheme: dark;
+    --hc-accent: #ff0;
+
+    --background: #000;
+    --foreground: #fff;
+    --card: #000;
+    --card-foreground: #fff;
+    --popover: #000;
+    --popover-foreground: #fff;
+    --primary: #ff0;
+    --primary-foreground: #000;
+    --secondary: #000;
+    --secondary-foreground: #fff;
+    --muted: #000;
+    --muted-foreground: #d0d0d0;
+    --accent: #333;
+    --accent-foreground: #fff;
+    --border: #fff;
+    --input: #fff;
+    --sidebar: #000;
+    --sidebar-foreground: #fff;
+    --sidebar-primary: #ff0;
+    --sidebar-primary-foreground: #000;
+    --sidebar-accent: #333;
+    --sidebar-accent-foreground: #fff;
+    --sidebar-border: #fff;
+    --success: #6f6;
+    --success-foreground: #000;
+    --success-soft: #000;
+    --warning: #ffd23f;
+    --warning-foreground: #000;
+    --warning-soft: #000;
+    --danger: #ff8a8a;
+    --danger-foreground: #000;
+    --danger-soft: #000;
+    --info: #8cd2ff;
+    --info-foreground: #000;
+    --info-soft: #000;
+    --destructive: #ff8a8a;
+    --destructive-foreground: #000;
+}
+
+/* Nothing shadowed, glowing, blurred or see-through: each would lower contrast somewhere. */
+:root[data-theme='high-contrast'] * {
+    box-shadow: none;
+    text-shadow: none;
+    backdrop-filter: none;
+}
+
+:root[data-theme='high-contrast'] body {
+    font-weight: 500;
+}
+
+/* Solid 2px outlines in the text's colour on panes, lanes, fields, buttons and badges. */
+:root[data-theme='high-contrast']
+    :is(
+        [data-slot='card'],
+        [data-slot='lane'],
+        [data-slot='dialog-content'],
+        [data-slot='dropdown-menu-content'],
+        [data-slot='dropdown-menu-sub-content'],
+        [data-slot='select-content'],
+        [data-slot='badge'],
+        [data-slot='button'],
+        [data-variant][data-size],
+        [data-slot='input'],
+        [data-slot='select-trigger'],
+        input.border,
+        textarea,
+        select
+    ) {
+    border: 2px solid currentcolor;
+}
+
+/* A ghost button keeps an outline of no colour, so it doesn't jump when it gets one on hover. */
+:root[data-theme='high-contrast'] [data-variant='ghost'] {
+    border-color: transparent;
+}
+
+/* Fields are the page colour (the components tint them with --input in the dark, which is white here). */
+:root[data-theme='high-contrast']
+    :is(
+        [data-slot='input'],
+        [data-slot='select-trigger'],
+        input.border,
+        textarea,
+        select
+    ) {
+    background: var(--background);
+}
+
+/* Outline buttons too: in the dark the component tints them with --input (white here), a grey that pulls muted and
+   disabled text below 7:1. On hover they take --accent as usual. */
+:root[data-theme='high-contrast'] [data-variant='outline']:not(:hover) {
+    background: var(--background);
+}
+
+/* The destructive button draws white text on a see-through red in the dark; here it is solid, in the theme's pair. */
+:root[data-theme='high-contrast'] [data-variant='destructive'] {
+    background: var(--destructive);
+    color: var(--destructive-foreground);
+}
+
+/* Links in the page are underlined, in the accent; buttons and menu entries that are links keep their look. */
+:root[data-theme='high-contrast']
+    [data-slot='sidebar-inset']
+    a:not([data-slot]) {
+    color: var(--hc-accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* The shadows are gone, and with them Tailwind's focus ring: the keyboard's place is a thick outline instead. */
+:root[data-theme='high-contrast'] :focus-visible {
+    outline: 3px solid var(--hc-accent);
+    outline-offset: 2px;
+}
+
+/* Disabled controls stay fully readable: a dashed outline and the muted text say "off", not faded text. The same list
+   as the outlines above, so this rule always outranks it. */
+:root[data-theme='high-contrast']
+    :is(
+        [data-slot='badge'],
+        [data-slot='button'],
+        [data-variant][data-size],
+        [data-slot='input'],
+        [data-slot='select-trigger'],
+        input,
+        textarea,
+        select,
+        button
+    ):is(:disabled, [aria-disabled='true']) {
+    opacity: 1;
+    border-style: dashed;
+    color: var(--muted-foreground);
+}
+
+:root[data-theme='high-contrast']
+    [data-slot='sidebar-menu-button'][data-active='true'] {
+    outline: 2px solid currentcolor;
+    font-weight: 700;
+}
+
+:root[data-theme='high-contrast'] [data-slot='page-header'] {
+    border-bottom: 2px solid var(--border);
+}
+
+/* Behind a dialog the page is dimmed hard, so the dialog is the only thing to read. */
+:root[data-theme='high-contrast']
+    :is([data-slot='dialog-overlay'], [data-slot='sheet-overlay']) {
+    background: rgb(0 0 0 / 0.8);
+}
