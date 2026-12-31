@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import AppearanceTabs from '@/components/AppearanceTabs.vue';
 import Heading from '@/components/Heading.vue';
 import ThemePicker from '@/components/ThemePicker.vue';
@@ -8,7 +8,12 @@ import WallpaperPicker from '@/components/WallpaperPicker.vue';
 import { useTheme } from '@/composables/useTheme';
 import type { Wallpaper, WallpaperFiles } from '@/composables/useWallpaper';
 import { edit } from '@/routes/appearance';
-import { onlyMode, themeById, themes } from '@/themes/registry';
+import {
+    contrastSuggestion,
+    onlyMode,
+    themeById,
+    themes,
+} from '@/themes/registry';
 
 defineProps<{
     stylesheets: Record<string, string>;
@@ -33,6 +38,22 @@ defineOptions({
 const { theme } = useTheme();
 const only = computed(() => onlyMode(theme.value));
 const active = computed(() => themeById(theme.value));
+
+// Whether the system asks for more contrast, kept up to date while the page is open.
+const wantsMore = ref(false);
+let contrastQuery: MediaQueryList | null = null;
+const readContrast = () => (wantsMore.value = contrastQuery?.matches ?? false);
+onMounted(() => {
+    contrastQuery = window.matchMedia('(prefers-contrast: more)');
+    readContrast();
+    contrastQuery.addEventListener('change', readContrast);
+});
+onBeforeUnmount(() =>
+    contrastQuery?.removeEventListener('change', readContrast),
+);
+const suggestion = computed(() =>
+    contrastSuggestion(themes, theme.value, wantsMore.value),
+);
 </script>
 
 <template>
@@ -59,6 +80,14 @@ const active = computed(() => themeById(theme.value));
             <ThemePicker :stylesheets="stylesheets" />
             <p v-if="active.note" class="text-sm text-muted-foreground">
                 {{ active.note }}
+            </p>
+            <p
+                v-if="suggestion"
+                class="text-sm text-muted-foreground"
+                data-test="contrast-suggestion"
+            >
+                Your system asks for more contrast: {{ suggestion.label }} is
+                made for it.
             </p>
         </section>
         <section v-if="active.wallpaper" class="space-y-3">

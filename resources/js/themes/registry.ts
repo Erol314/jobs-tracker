@@ -13,6 +13,8 @@ export type Theme = {
     wallpaper?: boolean;
     /** A line shown under the theme picker while this theme is on. */
     note?: string;
+    /** Made for people whose system asks for more contrast: Settings points to it then. */
+    forContrast?: boolean;
 };
 
 type Manifest = Omit<Theme, 'id'>;
@@ -44,6 +46,22 @@ export const activeThemeId = (): string =>
     typeof document === 'undefined'
         ? DEFAULT_THEME.id
         : (document.documentElement.dataset.theme ?? DEFAULT_THEME.id);
+
+/**
+ * The theme to point to when the system asks for more contrast and the one on isn't made for it, or null. Settings
+ * only suggests it: switching by itself would override the owner's pick, and the server can't see the system's wish.
+ */
+export const contrastSuggestion = (
+    list: Theme[],
+    activeId: string,
+    systemWantsMore: boolean,
+): Theme | null => {
+    if (!systemWantsMore || themeById(activeId).forContrast) {
+        return null;
+    }
+
+    return list.find((theme) => theme.forContrast) ?? null;
+};
 
 /** The one look of a theme that has only one, which then holds whatever the owner picks. */
 export const onlyMode = (id: string): ThemeMode | null => {

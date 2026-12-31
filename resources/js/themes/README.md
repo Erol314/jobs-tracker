@@ -18,8 +18,10 @@ The theme's card in Settings → Appearance draws a tiny app window from the the
 changing a theme's colours, restart `composer dev` to see its card follow.
 
 `theme.json` may also say `"wallpaper": true` (the theme shows a picture behind the app: Settings then offers the
-Background picker), `"note"` (a line shown under the theme picker while the theme is on) and `"minContrast"` (a
-contrast bar above the 4.5:1 every theme meets, such as 7 for WCAG AAA; the contrast test holds the theme to it).
+Background picker), `"note"` (a line shown under the theme picker while the theme is on) and `"minContrast"` (a contrast
+bar above the 4.5:1 every theme meets, such as 7 for WCAG AAA; the contrast test holds the theme to it).
+`"forContrast": true` marks a theme made for people who need more contrast: when their system asks for it
+(`prefers-contrast: more`), Settings → Appearance points to it.
 
 ## Wallpapers
 
