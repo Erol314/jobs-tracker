@@ -86,6 +86,13 @@ export function initializeTheme(): void {
 
     // Set up system theme change listener...
     mediaQuery()?.addEventListener('change', handleSystemThemeChange);
+
+    // Changed in another tab or window: follow it here too.
+    window.addEventListener('storage', (event) => {
+        if (event.key !== 'appearance' || !event.newValue) return;
+        appearance.value = event.newValue as Appearance;
+        updateTheme(appearance.value);
+    });
 }
 
 const appearance = ref<Appearance>('system');
