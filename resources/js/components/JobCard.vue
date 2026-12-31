@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
-import { Check, Undo2, X, Zap } from '@lucide/vue';
+import { Check, ExternalLink, Undo2, X, Zap } from '@lucide/vue';
 import { Badge } from '@/components/ui/badge';
 import HighlightText from '@/components/HighlightText.vue';
 import StepPicker from '@/components/StepPicker.vue';
@@ -19,6 +19,8 @@ export type JobCardData = {
     company: string | null;
     location?: string | null;
     source?: string | null;
+    /** The posting on the board it came from. */
+    url?: string | null;
     eligibility: string | null;
     fit_score: number | null;
     remote_policy_type: string | null;
@@ -59,6 +61,13 @@ defineProps<{
 }>();
 
 const label = (v: string) => v.replaceAll('_', ' ');
+const host = (url: string) => {
+    try {
+        return new URL(url).hostname.replace(/^www\./, '');
+    } catch {
+        return 'the original site';
+    }
+};
 const post = (route: { url: string; method: 'post' }) =>
     router.visit(route, { preserveScroll: true });
 </script>
@@ -68,12 +77,29 @@ const post = (route: { url: string; method: 'post' }) =>
         class="rounded-md border bg-card p-3 text-sm shadow-xs"
         data-test="job-card"
     >
-        <Link :href="show(card.id)" class="font-medium hover:underline">
-            <HighlightText
-                :text="card.title ?? 'Untitled job'"
-                :terms="highlight?.title"
-            />
-        </Link>
+        <div class="flex items-start gap-1">
+            <Link
+                :href="show(card.id)"
+                class="flex-1 font-medium hover:underline"
+            >
+                <HighlightText
+                    :text="card.title ?? 'Untitled job'"
+                    :terms="highlight?.title"
+                />
+            </Link>
+            <a
+                v-if="card.url"
+                :href="card.url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="-mr-1 shrink-0 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                :title="`Open on ${host(card.url)}`"
+                :aria-label="`Open the posting on ${host(card.url)}`"
+                data-test="source-link"
+                @pointerdown.stop
+                ><ExternalLink class="size-3.5"
+            /></a>
+        </div>
         <div class="text-muted-foreground">
             <HighlightText
                 :text="card.company ?? '—'"

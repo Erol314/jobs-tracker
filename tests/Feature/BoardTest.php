@@ -49,7 +49,9 @@ it('groups jobs by stage and orders the inbox by eligibility then score', functi
     $unclear = jobWith('unclear', 95);
     $likely = jobWith('likely', 90);
     $eligible = jobWith('eligible', 60);
-    $eligibleTop = jobWith('eligible', 80, ['location_text' => 'Belgrade, Serbia', 'source' => 'himalayas']);
+    $eligibleTop = jobWith('eligible', 80, [
+        'location_text' => 'Belgrade, Serbia', 'source' => 'himalayas', 'url' => 'https://himalayas.app/jobs/1',
+    ]);
     $applied = jobWith('eligible', 70, ['stage' => 'applied']);
 
     $this->get('/board')->assertInertia(fn (Assert $page) => $page->component('Board')
@@ -62,6 +64,7 @@ it('groups jobs by stage and orders the inbox by eligibility then score', functi
         ->where('lanes.inbox.0.fit_score', 80)
         ->where('lanes.inbox.0.remote_policy_type', 'remote_regions')
         ->where('lanes.inbox.0.source', 'himalayas')
+        ->where('lanes.inbox.0.url', 'https://himalayas.app/jobs/1')
         ->where('lanes.inbox.0.location', 'Belgrade, Serbia')
         ->where('lanes.applied.0.id', $applied->id)
         ->has('lanes.closed', 0)
