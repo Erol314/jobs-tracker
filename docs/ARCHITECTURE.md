@@ -269,7 +269,9 @@ own batch, and a posting that hides instructions can sway only the jobs in its b
   turns the SDK's errors into an `LlmException` with `ClaudeError`'s plain words. A second provider is a second
   adapter behind the same wrapper (issue #57).
 - Claude Code mode: [`RunClaudeCodeCheck`](../app/Jobs/RunClaudeCodeCheck.php) →
-  [`ClaudeCodeCli`](../app/Assessment/ClaudeCodeCli.php), and the tools and prompts in [`app/Mcp`](../app/Mcp).
+  [`AgentCli`](../app/Ai/AgentCli.php), bound to [`ClaudeCodeCli`](../app/Assessment/ClaudeCodeCli.php), and the tools
+  and prompts in [`app/Mcp`](../app/Mcp). The runs for replies and cover letters use the same interface. A runner
+  checks the pause and writes the ledger itself, since only it can stop the program mid-run and read its usage.
 - Choosing the mode and moving waiting work between modes: [`Assessments`](../app/Assessment/Assessments.php).
 
 **Batch checks.** In API mode the owner can turn on "Cheaper, slower checks for found jobs"
@@ -635,7 +637,7 @@ app/
   Auth/         the owner's account and the emailed sign-in code
   Discovery/    job board clients, keyword and location pre-filters, duplicate check, HTML to Markdown
   Ingest/       a job added by hand: reading its page; formatting a description for the job page
-  Ai/           the AI gateway interface, the metering wrapper and the provider adapters (Anthropic)
+  Ai/           the AI interfaces (gateway, agent program), the metering wrapper, the provider adapters
   Assessment/   prompt, JSON schema, Claude Code runner, fit score, recording results, pause
   Location/     cities, regions, distance and time zone checks
   Cv/           CV text extraction, CV details and keyword suggestions

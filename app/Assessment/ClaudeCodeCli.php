@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Assessment;
 
+use App\Ai\AgentCli;
 use App\Models\AppSetting;
 use App\Usage\AiTask;
 use App\Usage\AiUsage;
@@ -18,12 +19,10 @@ use Symfony\Component\Process\ExecutableFinder;
  * Runs the Claude Code command-line program on this machine, signed in with the owner's subscription (no API key).
  * It runs headless with only this app's MCP tools: no shell, files or web, since posting text is untrusted.
  */
-class ClaudeCodeCli
+class ClaudeCodeCli implements AgentCli
 {
-    /** Seconds one run may take before it is stopped. */
-    public const TIMEOUT = 1200;
-
     /** The program to run: the path from the settings, else `claude` on the PATH, else the usual install places. */
+    #[\Override]
     public function binary(): ?string
     {
         $configured = AppSetting::current()->claude_cli_path;
@@ -73,6 +72,7 @@ class ClaudeCodeCli
      *
      * @throws AiPaused
      */
+    #[\Override]
     #[\NoDiscard]
     public function run(string $prompt, AiTask $for, ?string $model = null): ?string
     {

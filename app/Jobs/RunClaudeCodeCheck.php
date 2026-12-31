@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Ai\AgentCli;
 use App\Assessment\AiPaused;
-use App\Assessment\ClaudeCodeCli;
 use App\Enums\AssessmentStatus;
 use App\Enums\MailStatus;
 use App\Mcp\Prompts\CheckJobs;
@@ -28,12 +28,12 @@ class RunClaudeCodeCheck implements ShouldQueue
 
     public int $tries = 1;
 
-    public int $timeout = ClaudeCodeCli::TIMEOUT + 60;
+    public int $timeout = AgentCli::TIMEOUT + 60;
 
     /** @param  list<int>  $assessmentIds  the checks to run; empty for every waiting job */
     public function __construct(public array $assessmentIds = [], public ?string $model = null) {}
 
-    public function handle(ClaudeCodeCli $cli): void
+    public function handle(AgentCli $cli): void
     {
         // One a run gave up on keeps its error until the owner asks again (that clears it): no retry on its own.
         $pending = fn () => JobAssessment::where('status', AssessmentStatus::Waiting)->whereNull('error')

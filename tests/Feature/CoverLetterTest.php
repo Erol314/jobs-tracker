@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use Anthropic\Core\Exceptions\APIConnectionException;
+use App\Ai\AgentCli;
 use App\Ai\LlmGateway;
 use App\Ai\Providers\AnthropicGateway;
-use App\Assessment\ClaudeCodeCli;
 use App\CoverLetter\CoverLetterPrompt;
 use App\Enums\AssessmentMode;
 use App\Enums\AssessmentStatus;
@@ -184,7 +184,7 @@ it('marks the letter failed when the Claude Code run saves none', function () {
     $letter = letterJob()->coverLetters()->create(['model' => 'claude-code', 'status' => 'waiting',
         'run_requested_at' => now()]);
 
-    (new RunClaudeCodeCoverLetter($letter->id, 'claude-sonnet-5-5'))->handle(app(ClaudeCodeCli::class));
+    (new RunClaudeCodeCoverLetter($letter->id, 'claude-sonnet-5-5'))->handle(app(AgentCli::class));
 
     Process::assertRan(fn (PendingProcess $p) => str_contains($p->input, "cover_letter_ids [{$letter->id}]")
         && in_array('claude-sonnet-5-5', $p->command, true));

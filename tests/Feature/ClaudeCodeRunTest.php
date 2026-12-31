@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Ai\AgentCli;
 use App\Assessment\AiUse;
 use App\Assessment\Assessments;
 use App\Assessment\ClaudeCodeCli;
@@ -106,7 +107,7 @@ it('runs Claude Code headless with only the jobs-tracker tools, for only the ask
     Process::fake(['*' => claudeCodeResult()]);
     $a = Assessments::queue(JobPosting::create(['description' => 'Laravel role']));
 
-    (new RunClaudeCodeCheck([$a->id], 'claude-opus-5-5'))->handle(app(ClaudeCodeCli::class));
+    (new RunClaudeCodeCheck([$a->id], 'claude-opus-5-5'))->handle(app(AgentCli::class));
 
     Process::assertRan(function (PendingProcess $p) use ($bin, $a) {
         $c = $p->command;
@@ -127,7 +128,7 @@ it('says on the job why a run left it unchecked', function () {
     $a = Assessments::queue(JobPosting::create(['description' => 'Laravel role']));
     $a->update(['run_requested_at' => now()]);
 
-    (new RunClaudeCodeCheck([$a->id]))->handle(app(ClaudeCodeCli::class));
+    (new RunClaudeCodeCheck([$a->id]))->handle(app(AgentCli::class));
 
     $a->refresh();
     expect($a->status)->toBe(AssessmentStatus::Waiting)
@@ -139,7 +140,7 @@ it('reports a missing program instead of running anything', function () {
     AppSetting::current()->update(['claude_cli_path' => '/nonexistent/claude']);
     $a = Assessments::queue(JobPosting::create(['description' => 'Laravel role']));
 
-    (new RunClaudeCodeCheck([$a->id]))->handle(app(ClaudeCodeCli::class));
+    (new RunClaudeCodeCheck([$a->id]))->handle(app(AgentCli::class));
 
     expect($a->fresh()->error)->toContain('does not point to a program');
     Process::assertNothingRan();
@@ -160,7 +161,7 @@ it('skips a run whose jobs an earlier run already checked', function () {
     $a = Assessments::queue(JobPosting::create(['description' => 'Laravel role']));
     $a->update(['status' => AssessmentStatus::Done]);
 
-    (new RunClaudeCodeCheck([$a->id]))->handle(app(ClaudeCodeCli::class));
+    (new RunClaudeCodeCheck([$a->id]))->handle(app(AgentCli::class));
 
     Process::assertNothingRan();
 });
@@ -212,7 +213,7 @@ it('marks a queued batch as started when its run begins', function () {
         return claudeCodeResult();
     });
 
-    (new RunClaudeCodeCheck([$a->id]))->handle(app(ClaudeCodeCli::class));
+    (new RunClaudeCodeCheck([$a->id]))->handle(app(AgentCli::class));
 
     expect($duringRun->gt(now()->subMinute()))->toBeTrue();
 });
@@ -272,7 +273,7 @@ it('splits a run\'s tokens between its jobs, by board, and tells a re-check from
     $retry = Assessments::queue($failed);
 
     (new RunClaudeCodeCheck([$again->id, $first->id, $retry->id], 'claude-opus-5-5'))
-        ->handle(app(ClaudeCodeCli::class));
+        ->handle(app(AgentCli::class));
 
     $rows = AiCall::orderBy('id')->get();
     expect($rows->pluck('action')->all())->toBe([AiAction::Recheck, AiAction::Check, AiAction::Check])
@@ -293,7 +294,7 @@ it('does not give up on jobs that wait in line behind a long run', function () {
     Assessments::runInClaudeCode();
 
     $this->travel(20)->minutes();
-    (new RunClaudeCodeCheck([$first->id]))->handle(app(ClaudeCodeCli::class));
+    (new RunClaudeCodeCheck([$first->id]))->handle(app(AgentCli::class));
     $this->travel(20)->minutes();
     expect($second->fresh()->isRunning())->toBeTrue();
 
@@ -307,7 +308,7 @@ it('does not try again on its own what a run could not check', function () {
     $a = Assessments::queue(JobPosting::create(['description' => 'Laravel role']));
     $a->update(['error' => 'Claude Code stopped: Not logged in']);
 
-    (new RunClaudeCodeCheck([$a->id]))->handle(app(ClaudeCodeCli::class));
+    (new RunClaudeCodeCheck([$a->id]))->handle(app(AgentCli::class));
 
     Process::assertNothingRan();
 });
