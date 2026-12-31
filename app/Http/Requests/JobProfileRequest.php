@@ -97,6 +97,22 @@ class JobProfileRequest extends FormRequest
         ];
     }
 
+    /** @return array<string, string> */
+    #[\Override]
+    public function messages(): array
+    {
+        $codes = 'Use 2-letter country codes, like DE.';
+
+        return [
+            'residence_country.regex' => $codes,
+            ...array_fill_keys(array_map(fn (string $f) => "{$f}.*.regex", self::COUNTRY_LISTS), $codes),
+            'timezone.timezone' => 'Use a timezone name like Europe/Belgrade.',
+            'tz_window_center.timezone' => 'Use a timezone name like Europe/Paris.',
+            'salary_currency.regex' => 'Use a 3-letter currency code, like EUR.',
+            '*.*.max' => 'One of these is too long.',
+        ];
+    }
+
     /** The home city must be a known city in the country of residence, so its distance to a job can be measured. */
     /** @return list<callable(Validator): void> */
     public function after(): array

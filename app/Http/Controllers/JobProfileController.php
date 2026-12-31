@@ -45,7 +45,10 @@ class JobProfileController extends Controller
         $moved = $locationRule->apply();
         $message = __('Job profile saved.');
         if ($moved['skipped'] > 0 || $moved['restored'] > 0) {
-            $message .= ' '.__(':s job(s) auto-skipped and :r brought back by their location requirements.', ['s' => $moved['skipped'], 'r' => $moved['restored']]);
+            $message .= ' '.__('By their location requirements, :s :jobs skipped and :r brought back.', [
+                's' => $moved['skipped'], 'jobs' => $moved['skipped'] === 1 ? 'job was' : 'jobs were',
+                'r' => $moved['restored'],
+            ]);
         }
         Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
 
