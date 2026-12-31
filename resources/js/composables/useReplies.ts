@@ -109,8 +109,6 @@ export const initials = (name: string) =>
         .slice(0, 2)
         .map((w) => w.charAt(0).toUpperCase())
         .join('') || '?';
-// Who the reply is "about": the company of its job, or the sender when it matched none.
-export const who = (r: ReplyRow) => r.job?.company ?? r.from;
 
 export const dateShort = (v: string) =>
     new Date(v).toLocaleDateString(undefined, {

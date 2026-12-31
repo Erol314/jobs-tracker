@@ -8,8 +8,6 @@ export const AI_ACTIONS = [
     { key: 'keywords', label: 'Keywords', color: 'bg-series-6' },
 ] as const;
 
-export type AiActionKey = (typeof AI_ACTIONS)[number]['key'];
-
 export function actionOf(key: string) {
     return (
         AI_ACTIONS.find((a) => a.key === key) ?? {

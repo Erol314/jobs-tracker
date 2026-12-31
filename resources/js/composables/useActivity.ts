@@ -13,7 +13,7 @@ import { api, ApiError } from '@/lib/api';
 import { IDLE_DELAY, nextDelay, START_DELAY } from '@/lib/activityDelay';
 import { activity as activityRoute } from '@/routes';
 
-export type ActivityTask = {
+type ActivityTask = {
     key: string;
     label: string;
     percent: number | null;
