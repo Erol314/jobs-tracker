@@ -1,0 +1,227 @@
+/* Synthwave: a neon sunset over a pink grid. Dark only (theme.json "modes": ["dark"]), so .dark is always on <html>
+   and the components' dark: classes and native widgets follow; this rule outranks app.css's .dark, so it is the one
+   look. Outside any @layer on purpose: rules outside a layer win over Tailwind's utility classes without !important.
+   Every rule starts with the theme's :root[data-theme], so it does nothing while another theme is on. */
+:root[data-theme='synthwave'] {
+    color-scheme: dark;
+    --radius: 0.375rem;
+    /* The page and the sidebar are a see-through purple, so the scene shows dimmed behind them; cards stay solid.
+       --backdrop is the sun's brightest yellow, the lightest thing the scene draws: the contrast test lays the tint
+       over it, so text that passes there passes over any part of the scene. */
+    --backdrop: #ffd23f;
+    --theme-wallpaper: linear-gradient(
+        to bottom,
+        #12061f 0%,
+        #2b0d4f 45%,
+        #5a1466 62%,
+        #1a0b2e 62.2%
+    );
+    --sw-glow: rgb(255 42 109 / 0.5);
+
+    --background: rgb(26 11 46 / 0.75);
+    --foreground: #f6ecff;
+    --card: #241339;
+    --card-foreground: #f6ecff;
+    --popover: #241339;
+    --popover-foreground: #f6ecff;
+    --primary: #ff2a6d;
+    --primary-foreground: #1a0b2e;
+    --secondary: #05d9e8;
+    --secondary-foreground: #1a0b2e;
+    --muted: #2c1846;
+    --muted-foreground: #cdb4ea;
+    --accent: #3a1f5c;
+    --accent-foreground: #ffffff;
+    --border: #5d2d86;
+    --input: #7a3fae;
+    --ring: #05d9e8;
+    --sidebar: rgb(20 8 35 / 0.85);
+    --sidebar-foreground: #f6ecff;
+    --sidebar-primary: #ff2a6d;
+    --sidebar-primary-foreground: #1a0b2e;
+    --sidebar-accent: #3a1f5c;
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: #5d2d86;
+    --sidebar-ring: #05d9e8;
+    /* Status colours keep their meaning: mint, yellow, pink-red, cyan. */
+    --success: #3cf2a6;
+    --success-foreground: #1a0b2e;
+    --success-soft: #133a3a;
+    --warning: #f9c80e;
+    --warning-foreground: #1a0b2e;
+    --warning-soft: #3d2f1a;
+    --danger: #ff6b8f;
+    --danger-foreground: #1a0b2e;
+    --danger-soft: #45173a;
+    --info: #05d9e8;
+    --info-foreground: #1a0b2e;
+    --info-soft: #123a52;
+    --destructive: #ff6b8f;
+    --destructive-foreground: #1a0b2e;
+    /* The top edge of each lane, in turn. */
+    --sw-lane-1: #ff2a6d;
+    --sw-lane-2: #05d9e8;
+    --sw-lane-3: #f9c80e;
+    --sw-lane-4: #b967ff;
+}
+
+:root[data-theme='synthwave'] body {
+    /* The scene is drawn by the fixed layers below. */
+    background: transparent;
+}
+
+/* The inset layout paints the sidebar's tint behind the whole page as well, which would lay two tints over the
+   scene in the main panel. The sidebar column keeps its own. */
+:root[data-theme='synthwave'] [data-slot='sidebar-wrapper'] {
+    background: transparent;
+}
+
+/* The scene: three fixed layers behind everything, each drawn once, so scrolling never repaints them. First the sky
+   (on <html>, so it paints under the body's two). */
+:root[data-theme='synthwave']::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--theme-wallpaper);
+}
+
+/* Then the sun: a half circle sitting on the horizon (62% down), yellow at the top, pink at the bottom, cut by
+   stripes that thicken toward the horizon (the mask lets the sky show through them). */
+:root[data-theme='synthwave'] body::before {
+    content: '';
+    position: fixed;
+    left: 50%;
+    bottom: 38vh;
+    width: min(400px, 60vw);
+    aspect-ratio: 2;
+    translate: -50% 0;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: 999px 999px 0 0;
+    background: linear-gradient(to bottom, #ffd23f, #ff6b3d 55%, #ff2a6d);
+    mask-image: linear-gradient(
+        to bottom,
+        #000 0 46%,
+        transparent 46% 49%,
+        #000 49% 61%,
+        transparent 61% 65%,
+        #000 65% 75%,
+        transparent 75% 80%,
+        #000 80% 88%,
+        transparent 88% 95%,
+        #000 95%
+    );
+}
+
+/* Last the floor: a pink grid laid back in perspective from the horizon. */
+:root[data-theme='synthwave'] body::after {
+    content: '';
+    position: fixed;
+    left: -50%;
+    right: -50%;
+    bottom: 0;
+    height: 38vh;
+    z-index: -1;
+    pointer-events: none;
+    background:
+        repeating-linear-gradient(
+            to right,
+            rgb(255 42 109 / 0.55) 0 2px,
+            transparent 2px 80px
+        ),
+        repeating-linear-gradient(
+            to bottom,
+            rgb(255 42 109 / 0.55) 0 2px,
+            transparent 2px 46px
+        );
+    transform: perspective(260px) rotateX(58deg);
+    transform-origin: 50% 0;
+}
+
+/* Glow on three things only (the page title, dialogs, the main button): blurred shadows on every card cost frames
+   while dragging and read as blur. */
+:root[data-theme='synthwave'] h1 {
+    text-transform: uppercase;
+    font-style: italic;
+    letter-spacing: 0.06em;
+    text-shadow:
+        0 0 8px rgb(255 42 109 / 0.8),
+        0 0 18px rgb(255 42 109 / 0.45);
+}
+
+:root[data-theme='synthwave'] [data-slot='dialog-content'] {
+    border: 1px solid var(--primary);
+    box-shadow: 0 0 24px var(--sw-glow);
+}
+
+/* The main button (Button sets data-variant only when one is passed). Not while focused: Tailwind draws the focus
+   ring as a box-shadow, which this would replace. */
+:root[data-theme='synthwave']
+    [data-slot='button']:not([data-variant]):not(:focus-visible) {
+    box-shadow: 0 0 12px var(--sw-glow);
+}
+
+/* Lanes: a faint pane (their text sits on the page's tint as well) with a coloured top edge, pink, cyan, yellow
+   and violet in turn. */
+:root[data-theme='synthwave'] [data-slot='lane'] {
+    background: rgb(26 11 46 / 0.3);
+    border: 1px solid var(--border);
+    box-shadow: inset 0 2px 0 var(--sw-lane, var(--sw-lane-1));
+}
+
+:root[data-theme='synthwave'] [data-slot='lane']:nth-child(4n + 2) {
+    --sw-lane: var(--sw-lane-2);
+}
+
+:root[data-theme='synthwave'] [data-slot='lane']:nth-child(4n + 3) {
+    --sw-lane: var(--sw-lane-3);
+}
+
+:root[data-theme='synthwave'] [data-slot='lane']:nth-child(4n + 4) {
+    --sw-lane: var(--sw-lane-4);
+}
+
+/* Cards are outlined, not lifted; the outline turns cyan under the mouse. */
+:root[data-theme='synthwave'] [data-slot='card'] {
+    border: 1px solid var(--border);
+    box-shadow: none;
+}
+
+:root[data-theme='synthwave'] [data-slot='card']:hover {
+    border-color: var(--secondary);
+}
+
+:root[data-theme='synthwave'] ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
+}
+
+/* Who asks for more contrast or less see-through gets a solid page, no scene and no glow. */
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+    :root[data-theme='synthwave'] {
+        --background: #1a0b2e;
+        --sidebar: #140823;
+    }
+
+    :root[data-theme='synthwave'] body {
+        background: var(--background);
+    }
+
+    :root[data-theme='synthwave']::before,
+    :root[data-theme='synthwave'] body::before,
+    :root[data-theme='synthwave'] body::after {
+        display: none;
+    }
+
+    :root[data-theme='synthwave'] h1 {
+        text-shadow: none;
+    }
+
+    :root[data-theme='synthwave'] [data-slot='dialog-content'],
+    :root[data-theme='synthwave']
+        [data-slot='button']:not([data-variant]):not(:focus-visible) {
+        box-shadow: none;
+    }
+}
