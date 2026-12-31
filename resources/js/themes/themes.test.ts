@@ -63,8 +63,9 @@ describe.each(ids)('theme %s', (id) => {
         expect(id).not.toBe('default'); // that one is the app's own look
         const manifest = JSON.parse(
             readFileSync(join(here, id, 'theme.json'), 'utf8'),
-        ) as { label?: unknown; modes?: unknown };
+        ) as { label?: unknown; modes?: unknown; minContrast?: unknown };
         expect(typeof manifest.label).toBe('string');
+        expect(['undefined', 'number']).toContain(typeof manifest.minContrast);
         expect(manifest.modes).toEqual(
             expect.arrayContaining([expect.stringMatching(/^(light|dark)$/)]),
         );
