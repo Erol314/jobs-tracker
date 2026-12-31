@@ -14,8 +14,8 @@ Make a folder here named after the theme (`a-z`, `0-9`, `-`; not `default`) with
 
 The theme's card in Settings → Appearance draws a tiny app window from the theme's own variables (`--background`, or
 `--theme-wallpaper` when it has one, `--sidebar`, `--card`, `--foreground`, `--primary`, `--border`), read from
-`theme.css` when Vite starts (`lib/themePreviews.ts`, served as `virtual:theme-previews`). Nothing to add for it; after
-changing a theme's colours, restart `composer dev` to see its card follow.
+`theme.css` (`lib/themePreviews.ts`, served as `virtual:theme-previews`). Nothing to add for it: while `composer dev`
+runs, a theme added, changed or removed updates its card on the open page.
 
 `theme.json` may also say `"wallpaper": true` (the theme shows a picture behind the app: Settings then offers the
 Background picker), `"note"` (a line shown under the theme picker while the theme is on) and `"minContrast"` (a contrast
