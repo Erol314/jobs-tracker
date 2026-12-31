@@ -280,7 +280,11 @@ describe('wallpaper themes', () => {
             const backdrop = resolveVar(themes, theme, '--backdrop');
             const own = themes[theme]?.['--theme-wallpaper'];
             if (!backdrop || !own) continue;
-            const dark = theme.endsWith('.dark');
+            // A dark-only theme's one look has no .dark in its selector.
+            const id = /data-theme='([^']+)'/.exec(theme)?.[1] ?? '';
+            const dark =
+                theme.endsWith('.dark') ||
+                JSON.stringify(themeManifests[id]?.modes) === '["dark"]';
             for (const colour of own.match(
                 /oklch\([^)]*\)|rgb\([^)]*\)|#[0-9a-f]{3,8}\b/gi,
             ) ?? []) {
