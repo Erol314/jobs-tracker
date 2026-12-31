@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { activeThemeId, hasDark } from '@/themes/registry';
 import type { Appearance, ResolvedAppearance } from '@/types';
 
-export type { Appearance, ResolvedAppearance };
+export type { Appearance };
 
 export type UseAppearanceReturn = {
     appearance: Ref<Appearance>;

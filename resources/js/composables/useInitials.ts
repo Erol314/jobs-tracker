@@ -6,7 +6,7 @@ function getInitial(name: string): string {
     return Array.from(name)[0] ?? '';
 }
 
-export function getInitials(fullName?: string): string {
+function getInitials(fullName?: string): string {
     if (!fullName) {
         return '';
     }

@@ -2,7 +2,7 @@
 // theme.css (its look, sent only to those who picked it): adding a theme means adding a folder, and nothing outside
 // this folder names one. See README.md here.
 
-export type ThemeMode = 'light' | 'dark';
+type ThemeMode = 'light' | 'dark';
 
 export type Theme = {
     id: string;
@@ -13,7 +13,7 @@ export type Theme = {
 
 type Manifest = Omit<Theme, 'id'>;
 
-export const DEFAULT_THEME: Theme = {
+const DEFAULT_THEME: Theme = {
     id: 'default',
     label: 'Default',
     modes: ['light', 'dark'],

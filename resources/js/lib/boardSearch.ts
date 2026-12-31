@@ -36,7 +36,7 @@ export type Clause = {
 };
 
 /** The `key:` words the search understands, with the hint shown while typing. */
-export const KEYS: Record<string, string> = {
+const KEYS: Record<string, string> = {
     company: 'company name',
     title: 'job title',
     location: 'location text',
@@ -147,11 +147,7 @@ function distance(a: string, b: string): number {
  * (two from 8 letters) from the start of a word in the text: "hiamlayas" finds "himalayas", "enginer"
  * finds "engineer". Values of several words must appear as they are.
  */
-export function textMatches(
-    text: string,
-    value: string,
-    fuzzy = false,
-): boolean {
+function textMatches(text: string, value: string, fuzzy = false): boolean {
     const v = normalize(value);
     if (v === '' || text.includes(v)) return true;
     if (!fuzzy || v.includes(' ') || v.length < 4) return false;
@@ -245,7 +241,7 @@ function clauseMatches(card: SearchCard, c: Clause, fuzzy: boolean): boolean {
 }
 
 /** The server's trigram index cannot find shorter words. */
-export const SERVER_MIN_LENGTH = 3;
+const SERVER_MIN_LENGTH = 3;
 
 /** Plain words the server also looks up in descriptions. Negated words and `key:value` clauses stay local. */
 const isServerTerm = (c: Clause) =>

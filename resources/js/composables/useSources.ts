@@ -70,7 +70,7 @@ export const fetchNow = (b: Board) =>
 export const active = (b: Board) => b.status !== 'idle';
 
 /** Finished within the last hour: its "new" count is still news. */
-export const recent = (b: Board) =>
+const recent = (b: Board) =>
     !!b.last_run_at &&
     Date.now() - new Date(b.last_run_at).getTime() < 60 * 60 * 1000;
 
