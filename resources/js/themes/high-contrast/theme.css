@@ -155,6 +155,18 @@
     background: var(--background);
 }
 
+/* A wrong field (InputError marks it): red instead of the text's colour, as the app's frame would be. */
+:root[data-theme='high-contrast']
+    :is(
+        [data-slot='input'],
+        [data-slot='select-trigger'],
+        input.border,
+        textarea,
+        select
+    )[aria-invalid='true'] {
+    border-color: var(--destructive);
+}
+
 /* Outline buttons too: in the dark the component tints them with --input (white here), a grey that pulls muted and
    disabled text below 7:1. On hover they take --accent as usual. */
 :root[data-theme='high-contrast'] [data-variant='outline']:not(:hover) {

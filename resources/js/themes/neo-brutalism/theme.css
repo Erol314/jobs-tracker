@@ -199,6 +199,18 @@
     box-shadow: 2px 2px 0 var(--nb-shade);
 }
 
+/* A wrong field (InputError marks it): the border above would hide the app's red frame, so it is red here. */
+:root[data-theme='neo-brutalism']
+    :is(
+        [data-slot='input'],
+        [data-slot='select-trigger'],
+        input.border:not([type='checkbox'], [type='radio']),
+        textarea,
+        select
+    )[aria-invalid='true'] {
+    border-color: var(--destructive);
+}
+
 /* The hard shadows above replace the focus ring Tailwind draws as a box-shadow, so the keyboard's place is an
    outline instead. */
 :root[data-theme='neo-brutalism']
