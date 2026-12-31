@@ -86,6 +86,8 @@ class ClaudeSettingsController extends Controller
         $sent = 0;
         if ($settings->assessment_mode === AssessmentMode::Api && filled($settings->claude_api_key)) {
             $sent = Assessments::sendWaitingToApi();
+        } elseif ($settings->assessment_mode === AssessmentMode::ClaudeCode) {
+            Assessments::takeBackFromApi();
         }
         Inertia::flash('toast', ['type' => 'success', 'message' => $sent === 0
             ? __('Claude settings saved.')

@@ -79,6 +79,21 @@ class Assessments
         }
     }
 
+    /**
+     * After switching to Claude Code: it takes over the checks the API has not done yet. Not those already sent in a
+     * batch: their answers come back from Anthropic anyway.
+     */
+    public static function takeBackFromApi(): void
+    {
+        $ids = array_values(JobAssessment::where('status', AssessmentStatus::Queued)->whereNull('batch_id')
+            ->oldest('id')->get(['id'])->map(fn (JobAssessment $a) => $a->id)->all());
+        if ($ids !== []) {
+            JobAssessment::whereIn('id', $ids)
+                ->update(['status' => AssessmentStatus::Waiting, 'model' => self::CLAUDE_CODE, 'in_batch' => false]);
+            self::runInClaudeCode($ids);
+        }
+    }
+
     /** After switching to the API: send the jobs still waiting for Claude Code to the worker. Returns how many. */
     public static function sendWaitingToApi(): int
     {
