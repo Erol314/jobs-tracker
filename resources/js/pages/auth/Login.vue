@@ -84,6 +84,15 @@ watchEffect(() => setLayoutProps(heading.value));
         <Button type="button" variant="ghost" size="sm" @click="step = 'email'">
             Use another email
         </Button>
+        <Button
+            v-if="hasPassword"
+            type="button"
+            variant="ghost"
+            size="sm"
+            @click="step = 'password'"
+        >
+            Use your password instead
+        </Button>
     </EmailCodeForm>
 
     <template v-else>
