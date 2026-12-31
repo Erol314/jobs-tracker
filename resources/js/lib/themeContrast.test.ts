@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { blend, parse, toGamut, wcagContrast } from 'culori';
-import { appCss, extraThemesCss, parseThemes, resolveVar } from './themeCss';
+import { readFileSync } from 'node:fs';
+import { blend, parse, toGamut, wcagContrast, wcagLuminance } from 'culori';
+import {
+    appCss,
+    extraThemesCss,
+    parseThemes,
+    resolveVar,
+    themeManifests,
+} from './themeCss';
 
 // Every component takes its colours from the theme variables (themeContract.test.ts enforces it), so a badge or a
 // button is always some text variable on some background variable. Checking those pairs in every theme checks every
@@ -185,5 +192,64 @@ describe('theme contrast', () => {
         expect(Object.keys(failures(sample))).toEqual([
             ":root[data-theme='glass'].dark --foreground on --background",
         ]);
+    });
+});
+
+/** resources/wallpapers/contract.json: the darkest a channel may get in a light wallpaper, the brightest in a dark. */
+const contract = JSON.parse(
+    readFileSync(
+        new URL('../../wallpapers/contract.json', import.meta.url),
+        'utf8',
+    ),
+) as { lightFloor: number; darkCeiling: number };
+
+const luminance = (colour: string): number => {
+    const parsed = parse(colour);
+    return parsed ? wcagLuminance(inGamut(parsed)) : Number.NaN;
+};
+const grey = (channel: number): string => {
+    const v = Math.round(channel * 255);
+    return `rgb(${v} ${v} ${v})`;
+};
+
+describe('wallpaper themes', () => {
+    const shows = Object.entries(themeManifests).filter(
+        ([, manifest]) => manifest.wallpaper === true,
+    );
+
+    it.each(shows.map(([id]) => id))(
+        '%s checks its text against the wallpaper contract',
+        (id) => {
+            // Its --backdrop is no lighter than a light wallpaper may get dark, and no darker than a dark one may get
+            // light: then text that passes over the backdrop passes over any wallpaper.
+            const light = `:root[data-theme='${id}']`;
+            const dark = `${light}.dark`;
+            expect(
+                luminance(resolveVar(themes, light, '--backdrop') ?? ''),
+            ).toBeLessThanOrEqual(luminance(grey(contract.lightFloor)));
+            if (dark in themes) {
+                expect(
+                    luminance(resolveVar(themes, dark, '--backdrop') ?? ''),
+                ).toBeGreaterThanOrEqual(luminance(grey(contract.darkCeiling)));
+            }
+        },
+    );
+
+    it("keeps each theme's own wallpaper within its backdrop", () => {
+        let checked = 0;
+        for (const theme of Object.keys(themes)) {
+            const backdrop = resolveVar(themes, theme, '--backdrop');
+            const own = themes[theme]?.['--theme-wallpaper'];
+            if (!backdrop || !own) continue;
+            const dark = theme.endsWith('.dark');
+            for (const colour of own.match(
+                /oklch\([^)]*\)|rgb\([^)]*\)|#[0-9a-f]{3,8}\b/gi,
+            ) ?? []) {
+                const [c, b] = [luminance(colour), luminance(backdrop)];
+                expect(dark ? c <= b : c >= b, `${theme} ${colour}`).toBe(true);
+                checked++;
+            }
+        }
+        expect(checked).toBeGreaterThan(0);
     });
 });

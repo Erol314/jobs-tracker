@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\User;
 use App\Support\Themes;
+use App\Support\Wallpapers;
 
 beforeEach(function () {
     $this->actingAs(User::factory()->create());
@@ -54,4 +55,54 @@ it('tells the settings page where every theme stylesheet is', function () {
         ->assertInertia(fn ($page) => $page
             ->component('settings/Appearance')
             ->where('stylesheets', fn ($sheets) => array_keys($sheets->all()) === array_keys(Themes::all())));
+});
+
+/** A theme that shows a wallpaper, or null when there is none. */
+function wallpaperTheme(): ?string
+{
+    $theme = collect(array_keys(Themes::all()))->first(fn (string $id) => Themes::showsWallpaper($id));
+
+    return is_string($theme) ? $theme : null;
+}
+
+it('puts the default wallpaper on a theme that shows one, before any pick', function () {
+    $default = (string) array_key_first(Wallpapers::presets());
+
+    $this->withUnencryptedCookie('theme', (string) wallpaperTheme())
+        ->get('/settings/appearance')
+        ->assertSee('--app-wallpaper-light: url('.asset("wallpapers/{$default}/light.svg"), false)
+        ->assertSee('--app-wallpaper-dark: url('.asset("wallpapers/{$default}/dark.svg"), false);
+})->skip(fn () => wallpaperTheme() === null || Wallpapers::presets() === [], 'no wallpaper theme or preset');
+
+it('puts the picked wallpaper on, and none for the theme\'s own', function () {
+    $last = (string) array_key_last(Wallpapers::presets());
+
+    $this->withUnencryptedCookie('theme', (string) wallpaperTheme())
+        ->withUnencryptedCookie('wallpaper', $last)
+        ->get('/settings/appearance')
+        ->assertSee(asset("wallpapers/{$last}/light.svg"), false);
+
+    $this->withUnencryptedCookie('theme', (string) wallpaperTheme())
+        ->withUnencryptedCookie('wallpaper', Wallpapers::NONE)
+        ->get('/settings/appearance')
+        ->assertDontSee('--app-wallpaper-light', false);
+})->skip(fn () => wallpaperTheme() === null || Wallpapers::presets() === [], 'no wallpaper theme or preset');
+
+it('puts no wallpaper on a theme that shows none', function () {
+    $this->withUnencryptedCookie('wallpaper', (string) array_key_first(Wallpapers::presets()))
+        ->get('/settings/appearance')
+        ->assertDontSee('--app-wallpaper-light', false);
+});
+
+it('falls back to the default wallpaper for a name that is no preset', function (string $cookie) {
+    expect(Wallpapers::pick($cookie))->toBe(array_key_first(Wallpapers::presets()) ?? Wallpapers::NONE);
+})->with(['gone', '../../.env', '']);
+
+it('tells the settings page every preset and the current pick', function () {
+    $this->withUnencryptedCookie('wallpaper', Wallpapers::NONE)
+        ->get('/settings/appearance')
+        ->assertInertia(fn ($page) => $page
+            ->where('wallpaper', Wallpapers::NONE)
+            ->where('wallpapers', fn ($list) => collect($list)->pluck('id')->all()
+                === array_keys(Wallpapers::presets())));
 });

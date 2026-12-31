@@ -9,6 +9,10 @@ export type Theme = {
     label: string;
     /** ['light'] for a theme that has no dark look: light / dark / system then stays light. */
     modes: ThemeMode[];
+    /** It shows a picture behind the app: Settings then offers the Background picker. */
+    wallpaper?: boolean;
+    /** A line shown under the theme picker while this theme is on. */
+    note?: string;
 };
 
 type Manifest = Omit<Theme, 'id'>;
