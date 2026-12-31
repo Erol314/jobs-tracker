@@ -18,8 +18,8 @@ Background picker) and `"note"` (a line shown under the theme picker while the t
 ## Wallpapers
 
 A wallpaper is a preset in `public/wallpapers/<id>/` (drawn by `scripts/wallpapers/build.mjs`, see
-`app/Support/Wallpapers.php`), the owner's own upload (made to fit by `app/Support/WallpaperImage.php`) or none. The app puts the picked one on `<html>` as `--app-wallpaper-light` and
-`--app-wallpaper-dark` (full `background` values); a theme that shows wallpapers draws them, and its own background
+`app/Support/Wallpapers.php`), the owner's own upload (made to fit by `app/Support/WallpaperImage.php`) or none. The
+app puts the picked one on `<html>` as `--app-wallpaper-light` and `--app-wallpaper-dark` (full `background` values); a theme that shows wallpapers draws them, and its own background
 (`--theme-wallpaper`) when none is set. Every wallpaper keeps `resources/wallpapers/contract.json`: no colour channel
 below `lightFloor` in a light one, none above `darkCeiling` in a dark one. So such a theme sets its `--backdrop` to
 those greys or stricter, keeps `--theme-wallpaper` within its `--backdrop`, and its text then passes over any
@@ -54,7 +54,10 @@ A theme's stylesheet is downloaded only by those who picked it, but for them it 
 - no `:has()` on the board, whose cards change while you drag them; add a `data-slot` instead;
 - no `backdrop-filter` or `filter: blur()` on cards or anything repeated, only on a few large surfaces (panel,
   header, dialogs);
-- shadows with 0 blur (cheap) rather than large blurred ones; nothing animated behind a blur.
+- shadows with 0 blur (cheap) rather than large blurred ones; nothing animated behind a blur;
+- an SVG filter in `backdrop-filter` (a file in the theme's folder, as `url('./file.svg#id')`: Vite bundles it) is
+  drawn only by Chromium, and another browser may drop the whole filter list with it. Put it on a layer of its own
+  (`::before`) and the blur on another (`::after`), as `liquid-glass/theme.css` does, so the blur always stays.
 
 Check a board with about 100 cards while dragging one: DevTools Performance at 4x CPU slowdown should look the same
 as the default theme.

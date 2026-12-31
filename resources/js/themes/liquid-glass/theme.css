@@ -1,0 +1,297 @@
+/* Liquid Glass: clear glass with bright rims over a picture (Settings → Appearance → Background) or the theme's own
+   gradient. The header floats as a pill over the page; it and the floating layers (dialogs, sheets, menus, selects)
+   bend what passes behind them near their edges, as the rim of a lens does (lens.svg). Outside any @layer on purpose:
+   rules outside a layer win over Tailwind's utility classes without !important. Every rule starts with the theme's
+   :root[data-theme], so it does nothing while another theme is on.
+
+   Browsers: only Chromium (Chrome, Edge) draws an SVG filter in backdrop-filter. Firefox and Safari show the glass
+   without the bending (theme.json's note says so); they may also drop the blur on those layers, so the layers are
+   tinted enough to read without it.
+
+   Speed: as in Frosted Glass, cards and lanes never blur; the glass look there is see-through colour variables and
+   rims drawn as 0-blur inset shadows. Live filters sit only on the header and on what floats over the page. */
+
+/* Light. --backdrop is the darkest any wallpaper may be in a light look (lightFloor in
+   resources/wallpapers/contract.json): the contrast test lays the see-through colours over it. */
+:root[data-theme='liquid-glass'] {
+    color-scheme: light;
+    --radius: 1.125rem;
+    --backdrop: rgb(165 165 165);
+    --theme-wallpaper:
+        radial-gradient(at 15% 20%, oklch(0.86 0.08 230), transparent 50%),
+        radial-gradient(at 85% 15%, oklch(0.88 0.07 175), transparent 45%),
+        radial-gradient(at 75% 85%, oklch(0.88 0.07 340), transparent 50%),
+        radial-gradient(at 20% 90%, oklch(0.87 0.07 260), transparent 45%),
+        oklch(0.94 0.02 240);
+    --liquid-wallpaper: var(--app-wallpaper-light, var(--theme-wallpaper));
+    /* Solid colour for text drawn in the page's colour (inverted chips, tooltips); the rims; the shadows. */
+    --liquid-solid: oklch(0.985 0.005 240);
+    --liquid-rim: oklch(1 0 0 / 0.85);
+    --liquid-rim-low: oklch(1 0 0 / 0.35);
+    --liquid-shade: oklch(0.3 0.04 250 / 0.16);
+
+    --background: oklch(0.99 0.005 240 / 0.12);
+    --foreground: oklch(0.22 0.02 250);
+    --card: oklch(1 0 0 / 0.42);
+    --card-foreground: oklch(0.22 0.02 250);
+    --popover: oklch(0.99 0.004 240 / 0.8);
+    --popover-foreground: oklch(0.22 0.02 250);
+    --primary: oklch(0.5 0.19 255);
+    --primary-foreground: oklch(0.99 0 0);
+    --secondary: oklch(1 0 0 / 0.45);
+    --secondary-foreground: oklch(0.22 0.02 250);
+    --muted: oklch(1 0 0 / 0.25);
+    --muted-foreground: oklch(0.36 0.03 250);
+    --accent: oklch(1 0 0 / 0.55);
+    --accent-foreground: oklch(0.22 0.02 250);
+    --border: oklch(1 0 0 / 0.65);
+    --input: oklch(0.45 0.04 250 / 0.3);
+    --ring: oklch(0.6 0.16 255);
+    --sidebar: oklch(1 0 0 / 0.3);
+    --sidebar-foreground: oklch(0.22 0.02 250);
+    --sidebar-primary: oklch(0.5 0.19 255);
+    --sidebar-primary-foreground: oklch(0.99 0 0);
+    --sidebar-accent: oklch(1 0 0 / 0.5);
+    --sidebar-accent-foreground: oklch(0.22 0.02 250);
+    --sidebar-border: oklch(1 0 0 / 0.6);
+    --sidebar-ring: oklch(0.6 0.16 255);
+    /* Status text a step darker than the app's, to stay readable on a see-through card. */
+    --success: oklch(0.42 0.12 150);
+    --warning: oklch(0.44 0.11 62);
+    --danger: oklch(0.46 0.19 27);
+    --info: oklch(0.43 0.1 240);
+}
+
+/* Dark. It inherits the light look, so it sets again every colour above. --backdrop is the lightest any wallpaper may
+   be in a dark look (darkCeiling in the contract). */
+:root[data-theme='liquid-glass'].dark {
+    color-scheme: dark;
+    --backdrop: rgb(90 90 90);
+    --theme-wallpaper:
+        radial-gradient(at 15% 20%, oklch(0.4 0.1 230), transparent 50%),
+        radial-gradient(at 85% 15%, oklch(0.4 0.08 175), transparent 45%),
+        radial-gradient(at 75% 85%, oklch(0.38 0.11 340), transparent 50%),
+        radial-gradient(at 20% 90%, oklch(0.38 0.1 260), transparent 45%),
+        oklch(0.2 0.03 250);
+    --liquid-wallpaper: var(--app-wallpaper-dark, var(--theme-wallpaper));
+    --liquid-solid: oklch(0.2 0.02 250);
+    --liquid-rim: oklch(1 0 0 / 0.28);
+    --liquid-rim-low: oklch(1 0 0 / 0.1);
+    --liquid-shade: oklch(0.05 0.02 250 / 0.45);
+
+    --background: oklch(0.16 0.02 250 / 0.15);
+    --foreground: oklch(0.96 0.008 240);
+    --card: oklch(0.2 0.02 250 / 0.42);
+    --card-foreground: oklch(0.96 0.008 240);
+    --popover: oklch(0.22 0.02 250 / 0.82);
+    --popover-foreground: oklch(0.96 0.008 240);
+    --primary: oklch(0.78 0.13 250);
+    --primary-foreground: oklch(0.2 0.05 255);
+    --secondary: oklch(1 0 0 / 0.08);
+    --secondary-foreground: oklch(0.96 0.008 240);
+    --muted: oklch(0.12 0.02 250 / 0.2);
+    --muted-foreground: oklch(0.84 0.02 240);
+    --accent: oklch(1 0 0 / 0.12);
+    --accent-foreground: oklch(0.97 0.008 240);
+    --border: oklch(1 0 0 / 0.16);
+    --input: oklch(1 0 0 / 0.2);
+    --ring: oklch(0.72 0.13 250);
+    --sidebar: oklch(0.16 0.02 250 / 0.35);
+    --sidebar-foreground: oklch(0.94 0.008 240);
+    --sidebar-primary: oklch(0.78 0.13 250);
+    --sidebar-primary-foreground: oklch(0.2 0.05 255);
+    --sidebar-accent: oklch(1 0 0 / 0.1);
+    --sidebar-accent-foreground: oklch(0.97 0.008 240);
+    --sidebar-border: oklch(1 0 0 / 0.12);
+    --sidebar-ring: oklch(0.72 0.13 250);
+    /* The app's dark status colours, which the light look above changed. */
+    --success: oklch(0.8 0.14 155);
+    --warning: oklch(0.83 0.13 80);
+    --danger: oklch(0.8 0.12 22);
+    --info: oklch(0.8 0.095 235);
+}
+
+/* The wallpaper: a fixed layer of its own behind the page, so scrolling never repaints it. */
+:root[data-theme='liquid-glass'] body {
+    background: transparent;
+}
+
+:root[data-theme='liquid-glass'] body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--liquid-wallpaper);
+}
+
+/* Text in the page's colour sits on a solid foreground colour (inverted chips, tooltips): keep it solid. */
+:root[data-theme='liquid-glass'] .text-background {
+    color: var(--liquid-solid);
+}
+
+/* Rims: light catches the top edge of each pane and, fainter, the bottom one. Inset shadows with no blur: cheap. */
+:root[data-theme='liquid-glass']
+    :is([data-slot='card'], [data-slot='lane'], [data-sidebar='sidebar']) {
+    box-shadow:
+        inset 0 1px 0 var(--liquid-rim),
+        inset 0 -1px 0 var(--liquid-rim-low);
+}
+
+/* The sidebar floats as a pane of its own, like the main panel beside it. */
+:root[data-theme='liquid-glass']
+    [data-slot='sidebar'][data-variant='inset']
+    [data-sidebar='sidebar'] {
+    border-radius: calc(var(--radius) + 0.25rem);
+}
+
+/* Buttons are pills. */
+:root[data-theme='liquid-glass'] [data-slot='button'] {
+    border-radius: 999px;
+}
+
+/* The header floats over the page as a pill and stays at the top while the page scrolls under it. */
+:root[data-theme='liquid-glass'] [data-slot='page-header'] {
+    position: sticky;
+    top: 0.5rem;
+    z-index: 20;
+    margin: 0.5rem 0.5rem 0;
+    border: 0;
+    border-radius: 999px;
+}
+
+/* The floating panes: the header and what floats over the page. Each gets two layers behind its content: ::before
+   bends the page behind (lens.svg), ::after blurs and tints the result. Two layers, not one backdrop-filter, so a
+   browser that can't bend (or drops a filter list with url() in it) still blurs and stays readable. The pane itself
+   must not blur or fade, or its layers would see only the pane (a backdrop root). */
+:root[data-theme='liquid-glass']
+    :is(
+        [data-slot='page-header'],
+        [data-slot='dialog-content'],
+        [data-slot='sheet-content'],
+        [data-slot='dropdown-menu-content'],
+        [data-slot='dropdown-menu-sub-content'],
+        [data-slot='select-content']
+    ) {
+    isolation: isolate;
+    background: transparent;
+    box-shadow:
+        inset 0 1px 0 var(--liquid-rim),
+        inset 0 -1px 0 var(--liquid-rim-low),
+        0 12px 32px var(--liquid-shade);
+}
+
+:root[data-theme='liquid-glass']
+    :is(
+        [data-slot='dropdown-menu-content'],
+        [data-slot='dropdown-menu-sub-content']
+    ) {
+    position: relative;
+}
+
+:root[data-theme='liquid-glass']
+    :is(
+        [data-slot='page-header'],
+        [data-slot='dialog-content'],
+        [data-slot='sheet-content'],
+        [data-slot='dropdown-menu-content'],
+        [data-slot='dropdown-menu-sub-content'],
+        [data-slot='select-content']
+    )::before,
+:root[data-theme='liquid-glass']
+    :is(
+        [data-slot='page-header'],
+        [data-slot='dialog-content'],
+        [data-slot='sheet-content'],
+        [data-slot='dropdown-menu-content'],
+        [data-slot='dropdown-menu-sub-content'],
+        [data-slot='select-content']
+    )::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+}
+
+:root[data-theme='liquid-glass']
+    :is(
+        [data-slot='dialog-content'],
+        [data-slot='sheet-content'],
+        [data-slot='dropdown-menu-content'],
+        [data-slot='dropdown-menu-sub-content'],
+        [data-slot='select-content']
+    )::before {
+    backdrop-filter: url('./lens.svg#pane');
+}
+
+:root[data-theme='liquid-glass'] [data-slot='page-header']::before {
+    backdrop-filter: url('./lens.svg#bar');
+}
+
+:root[data-theme='liquid-glass']
+    :is(
+        [data-slot='page-header'],
+        [data-slot='dialog-content'],
+        [data-slot='sheet-content'],
+        [data-slot='dropdown-menu-content'],
+        [data-slot='dropdown-menu-sub-content'],
+        [data-slot='select-content']
+    )::after {
+    background: var(--popover);
+    backdrop-filter: blur(14px) saturate(1.3);
+}
+
+/* Tooltips are too small to bend: blur only. */
+:root[data-theme='liquid-glass'] [data-slot='tooltip-content'] {
+    backdrop-filter: blur(8px) saturate(1.3);
+}
+
+/* Behind a dialog: a light tint, no blur, so the page stays sharp and the dialog's rim bends it. */
+:root[data-theme='liquid-glass']
+    :is([data-slot='dialog-overlay'], [data-slot='sheet-overlay']) {
+    background: var(--liquid-shade);
+}
+
+/* Who asks for less see-through (an OS setting; Chromium reads it) or more contrast gets solid surfaces. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    :root[data-theme='liquid-glass'] {
+        --background: oklch(0.95 0.015 240);
+        --card: oklch(0.985 0.004 240);
+        --popover: oklch(0.985 0.004 240);
+        --secondary: oklch(0.93 0.015 240);
+        --muted: oklch(0.92 0.015 240);
+        --accent: oklch(0.9 0.025 245);
+        --border: oklch(0.82 0.025 245);
+        --sidebar: oklch(0.95 0.01 240);
+        --sidebar-accent: oklch(0.9 0.025 245);
+        --sidebar-border: oklch(0.85 0.025 245);
+    }
+
+    :root[data-theme='liquid-glass'].dark {
+        --background: oklch(0.2 0.02 250);
+        --card: oklch(0.25 0.02 250);
+        --popover: oklch(0.27 0.025 250);
+        --secondary: oklch(0.3 0.025 250);
+        --muted: oklch(0.28 0.02 250);
+        --accent: oklch(0.33 0.03 250);
+        --border: oklch(0.38 0.025 250);
+        --sidebar: oklch(0.18 0.015 250);
+        --sidebar-accent: oklch(0.3 0.025 250);
+        --sidebar-border: oklch(0.34 0.025 250);
+    }
+
+    :root[data-theme='liquid-glass'] body {
+        background: var(--background);
+    }
+
+    :root[data-theme='liquid-glass'] body::before {
+        display: none;
+    }
+
+    :root[data-theme='liquid-glass'] [data-slot]::before,
+    :root[data-theme='liquid-glass'] [data-slot]::after {
+        backdrop-filter: none;
+    }
+}
