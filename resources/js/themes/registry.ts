@@ -7,7 +7,7 @@ type ThemeMode = 'light' | 'dark';
 export type Theme = {
     id: string;
     label: string;
-    /** ['light'] for a theme that has no dark look: light / dark / system then stays light. */
+    /** ['light'] or ['dark'] for a theme with one look: light / dark / system then keeps that one. */
     modes: ThemeMode[];
     /** It shows a picture behind the app: Settings then offers the Background picker. */
     wallpaper?: boolean;
@@ -45,5 +45,9 @@ export const activeThemeId = (): string =>
         ? DEFAULT_THEME.id
         : (document.documentElement.dataset.theme ?? DEFAULT_THEME.id);
 
-export const hasDark = (id: string): boolean =>
-    themeById(id).modes.includes('dark');
+/** The one look of a theme that has only one, which then holds whatever the owner picks. */
+export const onlyMode = (id: string): ThemeMode | null => {
+    const { modes } = themeById(id);
+
+    return modes.length === 1 ? (modes[0] ?? null) : null;
+};

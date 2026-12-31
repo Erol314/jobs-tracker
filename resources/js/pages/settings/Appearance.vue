@@ -8,7 +8,7 @@ import WallpaperPicker from '@/components/WallpaperPicker.vue';
 import { useTheme } from '@/composables/useTheme';
 import type { Wallpaper, WallpaperFiles } from '@/composables/useWallpaper';
 import { edit } from '@/routes/appearance';
-import { hasDark, themeById, themes } from '@/themes/registry';
+import { onlyMode, themeById, themes } from '@/themes/registry';
 
 defineProps<{
     stylesheets: Record<string, string>;
@@ -31,7 +31,7 @@ defineOptions({
 });
 
 const { theme } = useTheme();
-const lightOnly = computed(() => !hasDark(theme.value));
+const only = computed(() => onlyMode(theme.value));
 const active = computed(() => themeById(theme.value));
 </script>
 
@@ -66,8 +66,8 @@ const active = computed(() => themeById(theme.value));
         <section class="space-y-3">
             <h2 class="text-sm font-medium">Light or dark</h2>
             <AppearanceTabs />
-            <p v-if="lightOnly" class="text-sm text-muted-foreground">
-                {{ active.label }} has a light look only.
+            <p v-if="only" class="text-sm text-muted-foreground">
+                {{ active.label }} has a {{ only }} look only.
             </p>
         </section>
     </div>

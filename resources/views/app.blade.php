@@ -3,7 +3,7 @@
     lang="{{ str_replace('_', '-', app()->getLocale()) }}"
     data-theme="{{ $theme ?? 'default' }}"
     @if ($wallpaperStyle ?? '') style="{{ $wallpaperStyle }}" @endif
-    @class(['dark' => ($themeHasDark ?? true) && ($appearance ?? 'system') == 'dark'])
+    @class(['dark' => ($themeMode ?? null) ? $themeMode === 'dark' : ($appearance ?? 'system') === 'dark'])
 >
     <head>
         <meta charset="utf-8">
@@ -14,8 +14,8 @@
             (function() {
                 const appearance = '{{ $appearance ?? "system" }}';
 
-                {{-- A theme without a dark look stays light, see app/Support/Themes.php --}}
-                if (appearance === 'system' && @json($themeHasDark ?? true)) {
+                {{-- A theme with one look keeps it, see app/Support/Themes.php --}}
+                if (appearance === 'system' && @json(($themeMode ?? null) === null)) {
                     const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
 
                     if (prefersDark) {

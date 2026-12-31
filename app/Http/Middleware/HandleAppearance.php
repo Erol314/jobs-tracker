@@ -24,7 +24,7 @@ class HandleAppearance
 
         View::share('appearance', $request->cookie('appearance') ?? 'system');
         View::share('theme', $theme);
-        View::share('themeHasDark', Themes::hasDark($theme));
+        View::share('themeMode', Themes::onlyMode($theme));
         View::share('themeStylesheet', Themes::stylesheet($theme));
         // A theme that shows a wallpaper gets the picked one on <html> at once, so the first paint already has it.
         View::share('wallpaperStyle', Themes::showsWallpaper($theme)

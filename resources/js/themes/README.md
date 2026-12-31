@@ -7,8 +7,8 @@ that works inside a theme, if the theme has a dark look.
 
 Make a folder here named after the theme (`a-z`, `0-9`, `-`; not `default`) with two files:
 
-- `theme.json`: `{ "label": "Shown in Settings", "modes": ["light", "dark"] }`. Use `["light"]` for a theme without
-  a dark look: the app then stays light while it is on.
+- `theme.json`: `{ "label": "Shown in Settings", "modes": ["light", "dark"] }`. Use `["light"]` or `["dark"]` for a
+  theme with one look: the app then keeps that look while it is on, whatever light / dark / system says.
 - `theme.css`: plain CSS, no Tailwind. Nothing else has to change: Vite builds every `theme.css` as a file of its
   own, the server sends only the picked one, and the settings page lists every `theme.json`.
 

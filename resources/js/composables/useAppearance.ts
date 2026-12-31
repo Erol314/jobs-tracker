@@ -1,6 +1,6 @@
 import type { ComputedRef, Ref } from 'vue';
 import { computed, onMounted, ref } from 'vue';
-import { activeThemeId, hasDark } from '@/themes/registry';
+import { activeThemeId, onlyMode } from '@/themes/registry';
 import type { Appearance, ResolvedAppearance } from '@/types';
 
 export type { Appearance };
@@ -16,8 +16,10 @@ export function updateTheme(value: Appearance): void {
         return;
     }
 
-    if (!hasDark(activeThemeId())) {
-        document.documentElement.classList.remove('dark');
+    const only = onlyMode(activeThemeId());
+
+    if (only) {
+        document.documentElement.classList.toggle('dark', only === 'dark');
     } else if (value === 'system') {
         const mediaQueryList = window.matchMedia(
             '(prefers-color-scheme: dark)',
