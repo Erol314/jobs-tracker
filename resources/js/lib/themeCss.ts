@@ -25,6 +25,29 @@ export const extraThemesCss = readdirSync(
         ),
     );
 
+/** Each extra theme's theme.json, by id. */
+export const themeManifests: Record<
+    string,
+    Record<string, unknown>
+> = Object.fromEntries(
+    readdirSync(new URL('../themes/', import.meta.url), {
+        withFileTypes: true,
+    })
+        .filter((entry) => entry.isDirectory())
+        .map((dir) => [
+            dir.name,
+            JSON.parse(
+                readFileSync(
+                    new URL(
+                        `../themes/${dir.name}/theme.json`,
+                        import.meta.url,
+                    ),
+                    'utf8',
+                ),
+            ) as Record<string, unknown>,
+        ]),
+);
+
 /** Each theme (a rule that sets color-scheme), by selector, with its variables and their values. */
 export function parseThemes(
     css: string,

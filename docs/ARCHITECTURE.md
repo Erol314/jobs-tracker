@@ -614,6 +614,11 @@ Tables from the Laravel starter kit (users, passkeys, cache, queue) are left out
   attributes. Each `theme.css` is built as a file of its own and sent only to those who picked that theme
   ([`Themes`](../app/Support/Themes.php) checks the `theme` cookie against the folders), so a theme costs the others
   nothing, and no file outside the folder names a theme (`themes.test.ts`).
+- **Wallpapers keep a contrast contract.** A theme that shows pictures behind the app ("wallpaper": true) gets the
+  Background picker; [`Wallpapers`](../app/Support/Wallpapers.php) reads the `wallpaper` cookie and puts the picture
+  on `<html>` for the first paint. Every wallpaper is blurred once and kept inside
+  `resources/wallpapers/contract.json` (light ones no darker than a grey, dark ones no lighter), so a theme's text,
+  checked against those greys, stays readable over any of them; nothing on the page blurs it live.
 
 ## Where things live
 

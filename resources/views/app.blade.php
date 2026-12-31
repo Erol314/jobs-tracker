@@ -2,6 +2,7 @@
 <html
     lang="{{ str_replace('_', '-', app()->getLocale()) }}"
     data-theme="{{ $theme ?? 'default' }}"
+    @if ($wallpaperStyle ?? '') style="{{ $wallpaperStyle }}" @endif
     @class(['dark' => ($themeHasDark ?? true) && ($appearance ?? 'system') == 'dark'])
 >
     <head>

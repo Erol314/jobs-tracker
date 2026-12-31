@@ -12,6 +12,19 @@ Make a folder here named after the theme (`a-z`, `0-9`, `-`; not `default`) with
 - `theme.css`: plain CSS, no Tailwind. Nothing else has to change: Vite builds every `theme.css` as a file of its
   own, the server sends only the picked one, and the settings page lists every `theme.json`.
 
+`theme.json` may also say `"wallpaper": true` (the theme shows a picture behind the app: Settings then offers the
+Background picker) and `"note"` (a line shown under the theme picker while the theme is on).
+
+## Wallpapers
+
+A wallpaper is a preset in `public/wallpapers/<id>/` (drawn by `scripts/wallpapers/build.mjs`, see
+`app/Support/Wallpapers.php`) or none. The app puts the picked one on `<html>` as `--app-wallpaper-light` and
+`--app-wallpaper-dark` (full `background` values); a theme that shows wallpapers draws them, and its own background
+(`--theme-wallpaper`) when none is set. Every wallpaper keeps `resources/wallpapers/contract.json`: no colour channel
+below `lightFloor` in a light one, none above `darkCeiling` in a dark one. So such a theme sets its `--backdrop` to
+those greys or stricter, keeps `--theme-wallpaper` within its `--backdrop`, and its text then passes over any
+wallpaper (`themeContrast.test.ts` checks both). Wallpapers come already blurred: blur them live only on small layers.
+
 ## Rules (`themes.test.ts` checks them)
 
 - **Every selector starts with `:root[data-theme='<id>']`**, so the stylesheet does nothing while another theme is on.

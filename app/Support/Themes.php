@@ -20,18 +20,37 @@ final class Themes
      */
     public static function all(): array
     {
+        return array_map(
+            fn (array $manifest): array => is_array($manifest['modes'] ?? null)
+                ? array_values(array_filter($manifest['modes'], is_string(...)))
+                : ['light', 'dark'],
+            self::manifests(),
+        );
+    }
+
+    /** Whether the theme shows a wallpaper (theme.json "wallpaper": true): Settings then offers a Background picker. */
+    public static function showsWallpaper(string $id): bool
+    {
+        return (self::manifests()[$id]['wallpaper'] ?? false) === true;
+    }
+
+    /**
+     * Each theme's theme.json, by id.
+     *
+     * @return array<string, array<mixed>>
+     */
+    private static function manifests(): array
+    {
         return once(function (): array {
-            $themes = [];
+            $manifests = [];
             $files = glob(resource_path('js/themes/*/theme.json'));
             foreach ($files === false ? [] : $files as $file) {
-                $id = basename(dirname($file));
                 $text = file_get_contents($file);
                 $json = $text === false ? null : json_decode($text, true);
-                $modes = is_array($json) && is_array($json['modes'] ?? null) ? $json['modes'] : ['light', 'dark'];
-                $themes[$id] = array_values(array_filter($modes, is_string(...)));
+                $manifests[basename(dirname($file))] = is_array($json) ? $json : [];
             }
 
-            return $themes;
+            return $manifests;
         });
     }
 

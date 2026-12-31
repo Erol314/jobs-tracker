@@ -1,79 +1,84 @@
-/* Frosted Glass: milky see-through panels over a soft aurora wallpaper. Outside any @layer on purpose: rules outside a
-   layer win over Tailwind's utility classes without !important. Every rule starts with the theme's :root[data-theme],
-   so it does nothing while another theme is on.
+/* Frosted Glass: see-through panels over a picture (Settings → Appearance → Background) or the theme's own aurora
+   gradient. Outside any @layer on purpose: rules outside a layer win over Tailwind's utility classes without
+   !important. Every rule starts with the theme's :root[data-theme], so it does nothing while another theme is on.
 
    How it stays fast: the surfaces get their look from see-through colour variables, so every card and panel turns to
-   glass with no rule per component. Over a soft gradient a blur would change nothing you can see, so only the few
-   layers that float over the page itself (dialogs, sheets, menus, tooltips) really blur what is behind them. Cards
-   never do: the board draws every card, and each blur is redone on every scroll and drag. */
+   glass with no rule per component. The pictures come already blurred (app/Support/Wallpapers.php), so the panels
+   look frosted without blurring anything live; only the few layers that float over the page itself (dialogs,
+   sheets, menus, tooltips) blur what is behind them. Cards never do: the board draws every card, and each blur is
+   redone on every scroll and drag. */
 
-/* Light. --backdrop is the wallpaper at its darkest, a little darker than its darkest colour: the contrast test lays
-   the see-through colours over it, the worst case for dark text. */
+/* Light. The wallpaper is the one picked in Settings (--app-wallpaper-light, set on <html> by the app), else the
+   theme's own gradient (--theme-wallpaper, also the picker's "Theme's own" thumbnail). --backdrop is the darkest
+   any wallpaper may be in a light look (the grey of lightFloor in resources/wallpapers/contract.json): the contrast
+   test lays the see-through colours over it. */
 :root[data-theme='frosted-glass'] {
     color-scheme: light;
     --radius: 0.875rem;
-    --backdrop: oklch(0.78 0.08 290);
-    --frosted-wallpaper:
+    --backdrop: rgb(165 165 165);
+    --theme-wallpaper:
         radial-gradient(at 12% 18%, oklch(0.84 0.09 195), transparent 55%),
         radial-gradient(at 88% 10%, oklch(0.82 0.1 300), transparent 50%),
         radial-gradient(at 78% 88%, oklch(0.87 0.08 55), transparent 55%),
         radial-gradient(at 18% 92%, oklch(0.83 0.08 250), transparent 50%),
         oklch(0.93 0.03 270);
+    --frosted-wallpaper: var(--app-wallpaper-light, var(--theme-wallpaper));
     /* Solid colours for text drawn in the page's colour (inverted chips, tooltips), and for the shadows. */
     --frosted-solid: oklch(0.98 0.008 270);
     --frosted-shade: oklch(0.3 0.06 280 / 0.16);
     --frosted-edge: oklch(1 0 0 / 0.55);
 
-    --background: oklch(0.99 0.01 270 / 0.2);
+    --background: oklch(0.99 0.01 270 / 0.16);
     --foreground: oklch(0.24 0.03 275);
-    --card: oklch(0.995 0.005 270 / 0.55);
+    --card: oklch(0.995 0.005 270 / 0.42);
     --card-foreground: oklch(0.24 0.03 275);
     --popover: oklch(0.99 0.006 270 / 0.78);
     --popover-foreground: oklch(0.24 0.03 275);
     --primary: oklch(0.47 0.16 280);
     --primary-foreground: oklch(0.99 0 0);
-    --secondary: oklch(1 0 0 / 0.5);
+    --secondary: oklch(1 0 0 / 0.4);
     --secondary-foreground: oklch(0.24 0.03 275);
-    --muted: oklch(1 0 0 / 0.35);
-    --muted-foreground: oklch(0.41 0.04 275);
-    --accent: oklch(1 0 0 / 0.6);
+    --muted: oklch(1 0 0 / 0.25);
+    --muted-foreground: oklch(0.37 0.04 275);
+    --accent: oklch(1 0 0 / 0.5);
     --accent-foreground: oklch(0.24 0.03 275);
     --border: oklch(1 0 0 / 0.6);
     --input: oklch(0.45 0.05 275 / 0.3);
     --ring: oklch(0.6 0.14 280);
-    --sidebar: oklch(0.99 0.006 270 / 0.4);
+    --sidebar: oklch(0.99 0.006 270 / 0.28);
     --sidebar-foreground: oklch(0.24 0.03 275);
     --sidebar-primary: oklch(0.47 0.16 280);
     --sidebar-primary-foreground: oklch(0.99 0 0);
-    --sidebar-accent: oklch(1 0 0 / 0.55);
+    --sidebar-accent: oklch(1 0 0 / 0.45);
     --sidebar-accent-foreground: oklch(0.24 0.03 275);
     --sidebar-border: oklch(1 0 0 / 0.55);
     --sidebar-ring: oklch(0.6 0.14 280);
     /* Status text a step darker than the app's, to stay readable on a see-through card. */
-    --success: oklch(0.46 0.12 150);
-    --warning: oklch(0.48 0.11 62);
-    --danger: oklch(0.5 0.2 27);
-    --info: oklch(0.47 0.1 240);
+    --success: oklch(0.42 0.12 150);
+    --warning: oklch(0.44 0.11 62);
+    --danger: oklch(0.46 0.19 27);
+    --info: oklch(0.43 0.1 240);
 }
 
-/* Dark. It inherits the light look, so it sets again every colour above. --backdrop is the wallpaper at its
-   lightest, the worst case for light text. */
+/* Dark. It inherits the light look, so it sets again every colour above. --backdrop is the lightest any wallpaper may
+   be in a dark look (the grey of darkCeiling in the contract). */
 :root[data-theme='frosted-glass'].dark {
     color-scheme: dark;
-    --backdrop: oklch(0.45 0.12 290);
-    --frosted-wallpaper:
+    --backdrop: rgb(90 90 90);
+    --theme-wallpaper:
         radial-gradient(at 12% 18%, oklch(0.42 0.09 195), transparent 55%),
         radial-gradient(at 88% 10%, oklch(0.41 0.14 300), transparent 50%),
         radial-gradient(at 78% 88%, oklch(0.39 0.1 30), transparent 55%),
         radial-gradient(at 18% 92%, oklch(0.38 0.11 250), transparent 50%),
         oklch(0.21 0.035 275);
+    --frosted-wallpaper: var(--app-wallpaper-dark, var(--theme-wallpaper));
     --frosted-solid: oklch(0.2 0.025 275);
     --frosted-shade: oklch(0.05 0.02 275 / 0.45);
     --frosted-edge: oklch(1 0 0 / 0.16);
 
-    --background: oklch(0.16 0.02 275 / 0.25);
+    --background: oklch(0.16 0.02 275 / 0.15);
     --foreground: oklch(0.96 0.01 270);
-    --card: oklch(0.22 0.025 275 / 0.5);
+    --card: oklch(0.2 0.025 275 / 0.42);
     --card-foreground: oklch(0.96 0.01 270);
     --popover: oklch(0.22 0.025 275 / 0.8);
     --popover-foreground: oklch(0.96 0.01 270);
@@ -88,7 +93,7 @@
     --border: oklch(1 0 0 / 0.14);
     --input: oklch(1 0 0 / 0.2);
     --ring: oklch(0.72 0.12 285);
-    --sidebar: oklch(0.16 0.02 275 / 0.45);
+    --sidebar: oklch(0.16 0.02 275 / 0.35);
     --sidebar-foreground: oklch(0.94 0.01 270);
     --sidebar-primary: oklch(0.8 0.12 285);
     --sidebar-primary-foreground: oklch(0.2 0.05 285);
@@ -99,7 +104,7 @@
     /* The app's dark status colours, which the light look above changed. */
     --success: oklch(0.8 0.14 155);
     --warning: oklch(0.83 0.13 80);
-    --danger: oklch(0.76 0.135 22);
+    --danger: oklch(0.8 0.12 22);
     --info: oklch(0.8 0.095 235);
 }
 
