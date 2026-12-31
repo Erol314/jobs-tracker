@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Ai\AgentCli;
 use App\Assessment\AiPaused;
-use App\Assessment\ClaudeCodeCli;
 use App\Enums\AiAction;
 use App\Enums\MailStatus;
 use App\Mcp\Prompts\CheckReplies;
@@ -23,9 +23,9 @@ class RunClaudeCodeReplies implements ShouldBeUnique, ShouldQueue
 
     public int $tries = 1;
 
-    public int $timeout = ClaudeCodeCli::TIMEOUT + 60;
+    public int $timeout = AgentCli::TIMEOUT + 60;
 
-    public function handle(ClaudeCodeCli $cli): void
+    public function handle(AgentCli $cli): void
     {
         $requested = fn () => MailMessage::where('status', MailStatus::Waiting)->whereNotNull('run_requested_at');
         if (! $requested()->exists()) {

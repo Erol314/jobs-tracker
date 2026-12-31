@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Settings;
 
+use App\Ai\AgentCli;
 use App\Assessment\Assessments;
 use App\Assessment\BatchChecks;
-use App\Assessment\ClaudeCodeCli;
 use App\Assessment\ClaudeModels;
 use App\Enums\AssessmentMode;
 use App\Enums\AssessmentStatus;
@@ -23,7 +23,7 @@ use Inertia\Response;
 
 class ClaudeSettingsController extends Controller
 {
-    public function edit(ClaudeCodeCli $cli, ClaudeModels $models): Response
+    public function edit(AgentCli $cli, ClaudeModels $models): Response
     {
         $s = AppSetting::current();
 

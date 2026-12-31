@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Ai\AgentCli;
 use App\Assessment\AiPaused;
-use App\Assessment\ClaudeCodeCli;
 use App\Enums\AiAction;
 use App\Enums\AssessmentStatus;
 use App\Mcp\Prompts\WriteCoverLetters;
@@ -21,11 +21,11 @@ class RunClaudeCodeCoverLetter implements ShouldQueue
 
     public int $tries = 1;
 
-    public int $timeout = ClaudeCodeCli::TIMEOUT + 60;
+    public int $timeout = AgentCli::TIMEOUT + 60;
 
     public function __construct(public int $coverLetterId, public ?string $model = null) {}
 
-    public function handle(ClaudeCodeCli $cli): void
+    public function handle(AgentCli $cli): void
     {
         $waiting = fn () => CoverLetter::whereKey($this->coverLetterId)->where('status', AssessmentStatus::Waiting);
         if (! $waiting()->exists()) {

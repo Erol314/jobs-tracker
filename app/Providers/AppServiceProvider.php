@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Ai\AgentCli;
 use App\Ai\LlmGateway;
 use App\Ai\MeteredGateway;
 use App\Ai\Providers\AnthropicGateway;
+use App\Assessment\ClaudeCodeCli;
 use App\Models\AppSetting;
 use App\Support\LooseJson;
 use App\Support\PendingMigrations;
@@ -50,6 +52,7 @@ class AppServiceProvider extends ServiceProvider
             fn (): AnthropicGateway => new AnthropicGateway((string) AppSetting::current()->claude_api_key));
         $this->app->bind(LlmGateway::class,
             fn (): LlmGateway => new MeteredGateway($this->app->make(AnthropicGateway::class)));
+        $this->app->bind(AgentCli::class, ClaudeCodeCli::class);
     }
 
     /**
