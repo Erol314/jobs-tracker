@@ -195,6 +195,22 @@
     box-shadow: var(--w95-sunken);
 }
 
+/* A wrong field (InputError marks it): the sunken well has no border for the app's red frame, so a red line
+   goes around it. */
+:root[data-theme='win95']
+    :is(
+        [data-slot='input'],
+        [data-slot='sidebar-input'],
+        [data-slot='select-trigger'],
+        [data-slot='input-otp-slot'],
+        textarea,
+        select
+    )[aria-invalid='true'] {
+    box-shadow:
+        var(--w95-sunken),
+        0 0 0 2px var(--destructive);
+}
+
 :root[data-theme='win95']
     :is(
         [data-slot='input'],

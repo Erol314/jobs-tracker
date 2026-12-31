@@ -46,6 +46,9 @@ cover the picture. Blur live only on small layers.
   (`themeContract.test.ts`), so setting those variables already recolours everything. A `data-slot` a theme uses must
   exist in some component. If a theme needs a hook the app lacks, add a neutral `data-slot` to the component; never
   change a component's markup or behaviour for one theme.
+- **A theme that redraws a field's or button's border or shadow redraws its states too**: `:focus-visible` and
+  `[aria-invalid='true']` (a wrong field, red in the app). Its rule wins over the app's, so without them the focus or
+  the red frame is gone in that theme only.
 - **Text is readable: 4.5:1 or more** for every text/background pair of colour variables (`--X-foreground` on `--X`,
   status text on its soft panel and on the card; `themeContrast.test.ts`). An authentic look may break it only for
   text that carries no meaning, such as disabled grey, and only as an entry in that test's `ALLOWED` list with a
