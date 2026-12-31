@@ -96,8 +96,8 @@ it('shows the description formatted, next to the original text', function () {
     $job = JobPosting::create(['description' => $text, 'source' => 'manual']);
 
     $this->get("/jobs/{$job->id}")->assertInertia(fn ($page) => $page
-        ->where('job.description', $text)
-        ->where('job.description_html', implode("\n", [
+        ->where('description.text', $text)
+        ->where('description.html', implode("\n", [
             '<h3>Responsibilities</h3>', '<ul>', '<li>Build APIs</li>', '<li>Ship fast</li>', '</ul>',
         ])));
 });

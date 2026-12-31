@@ -83,13 +83,17 @@ class JobPostingController extends Controller
                 'url' => $jobPosting->url,
                 'source' => $sourceName($jobPosting->source),
                 'also_seen' => array_map(fn (array $s) => ['source' => $sourceName($s['source']), 'url' => $s['url']], $jobPosting->also_seen ?? []),
-                'description' => $jobPosting->description,
-                'description_html' => PostingText::toHtml($jobPosting->description, $jobPosting->description_format),
                 'stage' => $jobPosting->stage->value,
                 'closed_reason' => $jobPosting->closed_reason?->value,
                 'step' => $jobPosting->step?->value,
                 'skip_reason' => $jobPosting->skip_reason?->value,
                 'posting_closed' => $jobPosting->posting_closed_at !== null,
+            ],
+            // Apart from the job, and built only when asked for, like the lists below: the page's reload while
+            // background work runs leaves them out (Jobs/Show.vue, useActivityReload).
+            'description' => fn () => [
+                'text' => $jobPosting->description,
+                'html' => PostingText::toHtml($jobPosting->description, $jobPosting->description_format),
             ],
             'assessment' => $jobPosting->assessments()->where('status', 'done')->latest('id')->first()?->only(['model', 'eligibility', 'fit_score', 'data', 'created_at']),
             'assessments' => $jobPosting->assessments()->latest('id')
@@ -108,11 +112,11 @@ class JobPostingController extends Controller
             'coverLetter' => $jobPosting->coverLetters()->with('cvVersion:id,number,label')->latest('id')->first()
                 ?->toPage(),
             'closedReasons' => array_column(ClosedReason::cases(), 'value'),
-            'cvVersions' => CvVersion::orderByDesc('number')->get(['id', 'number', 'label']),
-            'activeCvId' => Profile::current()->active_cv_version_id,
+            'cvVersions' => fn () => CvVersion::orderByDesc('number')->get(['id', 'number', 'label']),
+            'activeCvId' => fn () => Profile::current()->active_cv_version_id,
             'maxFileBytes' => UploadError::MAX_CV_BYTES,
             'serverMaxBytes' => UploadError::serverLimitBytes(),
-            'assessmentMode' => AppSetting::current()->assessment_mode->value,
+            'assessmentMode' => fn () => AppSetting::current()->assessment_mode->value,
             'pendingReplies' => $jobPosting->mailMessages()->whereNotNull('suggested_stage')->whereNull('suggestion_handled_at')
                 ->with('jobPosting.company')->latest('received_at')->get()
                 ->map(fn (MailMessage $m) => $m->toRow($account, $paused)),

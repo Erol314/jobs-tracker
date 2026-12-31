@@ -32,13 +32,23 @@ it('shows the job with its assessment, events and company facts', function () {
     $this->get("/jobs/{$this->job->id}")->assertInertia(fn (Assert $page) => $page->component('Jobs/Show')
         ->where('job.title', 'Senior Full Stack')
         ->where('job.company', 'Dyflexis')
-        ->where('job.description', 'Full stack PHP & Vue')
+        ->where('description.text', 'Full stack PHP & Vue')
         ->where('assessment.data.eligibility.quote', 'You live in the Netherlands.')
         ->has('assessments', 1)
         ->where('events.0.body', 'Recruiter called')
         ->where('facts.0.evidence', 'NL residents only')
         ->where('maxFileBytes', UploadError::MAX_CV_BYTES)
         ->where('serverMaxBytes', UploadError::serverLimitBytes()));
+});
+
+it('leaves the posting out of the reload while background work runs', function () {
+    $this->get("/jobs/{$this->job->id}")->assertInertia(fn (Assert $page) => $page
+        ->reloadOnly(['job', 'assessment', 'assessments', 'facts', 'events'], fn (Assert $reload) => $reload
+            ->where('job.title', 'Senior Full Stack')
+            ->has('assessments', 1)
+            ->missing('job.description')
+            ->missing('description')
+            ->missing('cvVersions')));
 });
 
 it('redirects back with a file error when an event upload exceeds post_max_size', function () {
