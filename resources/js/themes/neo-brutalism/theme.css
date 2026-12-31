@@ -1,0 +1,239 @@
+/* Neo-Brutalism: thick ink outlines, hard offset shadows, flat bright colours, bold type. Outside any @layer on
+   purpose: rules outside a layer win over Tailwind's utility classes without !important. Every rule starts with the
+   theme's :root[data-theme], so it does nothing while another theme is on.
+
+   Speed: the shadows have no blur, so even 100 cards on the board cost nothing to draw; only buttons move (a 1-2 px
+   transform on hover and press), never cards. */
+
+/* Light: cream page, white cards, a yellow sidebar, pink main actions. */
+:root[data-theme='neo-brutalism'] {
+    color-scheme: light;
+    --radius: 0.375rem;
+    --nb-ink: #111;
+    /* The colour of the hard shadows, and the flat colours the lanes take in turn. */
+    --nb-shade: #111;
+    --nb-lane-1: #ffe9a8;
+    --nb-lane-2: #ffd0e1;
+    --nb-lane-3: #cfe6ff;
+    --nb-lane-4: #d4f5d5;
+    --nb-lane-5: #e6dcff;
+    --nb-lane-6: #ffe0c4;
+
+    --background: #fdf6e3;
+    --foreground: #111;
+    --card: #fff;
+    --card-foreground: #111;
+    --popover: #fff;
+    --popover-foreground: #111;
+    --primary: #ff6b9d;
+    --primary-foreground: #111;
+    --secondary: #ffd23f;
+    --secondary-foreground: #111;
+    --muted: #f1ead2;
+    --muted-foreground: #3d3d3d;
+    --accent: #ffd23f;
+    --accent-foreground: #111;
+    --border: #111;
+    --input: #111;
+    --ring: #1f63b8;
+    --sidebar: #ffd23f;
+    --sidebar-foreground: #111;
+    --sidebar-primary: #111;
+    --sidebar-primary-foreground: #fff;
+    --sidebar-accent: #fff;
+    --sidebar-accent-foreground: #111;
+    --sidebar-border: #111;
+    --sidebar-ring: #1f63b8;
+    /* Status text dark enough to read on white cards and on the pastel lanes. */
+    --success: #0b6b2e;
+    --warning: #7a4a00;
+    --danger: #b3123b;
+    --info: #0b4f8a;
+}
+
+/* Dark: a violet-black page with cream outlines and yellow shadows. It inherits the light look, so it sets again every
+   colour that differs. */
+:root[data-theme='neo-brutalism'].dark {
+    color-scheme: dark;
+    --nb-ink: #f7f3e8;
+    --nb-shade: #ffd23f;
+
+    --background: #17151f;
+    --foreground: #f7f3e8;
+    --card: #24212f;
+    --card-foreground: #f7f3e8;
+    --popover: #24212f;
+    --popover-foreground: #f7f3e8;
+    --primary: #ff6b9d;
+    --primary-foreground: #111;
+    --secondary: #ffd23f;
+    --secondary-foreground: #111;
+    --muted: #2e2a3b;
+    --muted-foreground: #d4cfc0;
+    --accent: #3a3550;
+    --accent-foreground: #f7f3e8;
+    --border: #f7f3e8;
+    /* Fields draw their own cream outline (below); --input only tints their inside a little in the dark. */
+    --input: #4a4560;
+    --ring: #8cc8ff;
+    --sidebar: #24212f;
+    --sidebar-foreground: #f7f3e8;
+    --sidebar-primary: #ffd23f;
+    --sidebar-primary-foreground: #111;
+    --sidebar-accent: #3a3550;
+    --sidebar-accent-foreground: #f7f3e8;
+    --sidebar-border: #f7f3e8;
+    --sidebar-ring: #8cc8ff;
+    --success: #7ee081;
+    --warning: #ffd23f;
+    --danger: #ff8fa3;
+    --info: #8cc8ff;
+}
+
+:root[data-theme='neo-brutalism'] body {
+    font-weight: 500;
+}
+
+:root[data-theme='neo-brutalism']
+    :is(h1, h2, [data-slot='card-title'], [data-slot='dialog-title']) {
+    font-weight: 800;
+    letter-spacing: -0.01em;
+}
+
+/* Panes: a thick outline and a hard shadow. */
+:root[data-theme='neo-brutalism']
+    :is(
+        [data-slot='card'],
+        [data-slot='dialog-content'],
+        [data-slot='dropdown-menu-content'],
+        [data-slot='dropdown-menu-sub-content'],
+        [data-slot='select-content']
+    ) {
+    border: 2px solid var(--nb-ink);
+    box-shadow: 4px 4px 0 var(--nb-shade);
+}
+
+:root[data-theme='neo-brutalism'] [data-slot='sidebar-inset'] {
+    border: 2px solid var(--nb-ink);
+    box-shadow: 4px 4px 0 var(--nb-shade);
+}
+
+/* Lanes: outlined, each in its own flat colour (light) or with a band of it along the top (dark). In stage order, so
+   a lane keeps its colour. */
+:root[data-theme='neo-brutalism'] [data-slot='lane'] {
+    border: 2px solid var(--nb-ink);
+    --nb-lane: var(--nb-lane-1);
+}
+
+:root[data-theme='neo-brutalism'] [data-slot='lane']:nth-child(6n + 2) {
+    --nb-lane: var(--nb-lane-2);
+}
+
+:root[data-theme='neo-brutalism'] [data-slot='lane']:nth-child(6n + 3) {
+    --nb-lane: var(--nb-lane-3);
+}
+
+:root[data-theme='neo-brutalism'] [data-slot='lane']:nth-child(6n + 4) {
+    --nb-lane: var(--nb-lane-4);
+}
+
+:root[data-theme='neo-brutalism'] [data-slot='lane']:nth-child(6n + 5) {
+    --nb-lane: var(--nb-lane-5);
+}
+
+:root[data-theme='neo-brutalism'] [data-slot='lane']:nth-child(6n) {
+    --nb-lane: var(--nb-lane-6);
+}
+
+:root[data-theme='neo-brutalism']:not(.dark) [data-slot='lane'] {
+    background: var(--nb-lane);
+}
+
+:root[data-theme='neo-brutalism'].dark [data-slot='lane'] {
+    background: var(--muted);
+    box-shadow: inset 0 6px 0 var(--nb-lane);
+    padding-top: 0.75rem;
+}
+
+/* Buttons: outlined with a small shadow; hover lifts them, pressing pushes them into it. A button that opens a menu
+   takes the menu trigger's data-slot, so buttons are found by what only Button sets: data-variant and data-size. */
+:root[data-theme='neo-brutalism']
+    :is([data-slot='button'], [data-variant][data-size]):not(
+        [data-variant='link']
+    ) {
+    border: 2px solid var(--nb-ink);
+    box-shadow: 2px 2px 0 var(--nb-shade);
+    font-weight: 700;
+    transition:
+        transform 80ms,
+        box-shadow 80ms;
+}
+
+:root[data-theme='neo-brutalism']
+    :is([data-slot='button'], [data-variant][data-size]):not(
+        [data-variant='link']
+    ):hover:not(:disabled) {
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 var(--nb-shade);
+}
+
+:root[data-theme='neo-brutalism']
+    :is([data-slot='button'], [data-variant][data-size]):not(
+        [data-variant='link']
+    ):active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: none;
+}
+
+/* Fields and small labels. A plain input counts only when it draws its own border: one without (a chip box's
+   text part) sits inside an outlined wrapper. */
+:root[data-theme='neo-brutalism']
+    :is(
+        [data-slot='input'],
+        [data-slot='select-trigger'],
+        input.border:not([type='checkbox'], [type='radio']),
+        textarea,
+        select
+    ) {
+    border: 2px solid var(--nb-ink);
+    box-shadow: 2px 2px 0 var(--nb-shade);
+}
+
+/* The hard shadows above replace the focus ring Tailwind draws as a box-shadow, so the keyboard's place is an
+   outline instead. */
+:root[data-theme='neo-brutalism']
+    :is(
+        [data-slot='button'],
+        [data-variant][data-size],
+        [data-slot='input'],
+        [data-slot='select-trigger'],
+        [data-slot='sidebar-menu-button'],
+        input.border,
+        textarea,
+        select
+    ):focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+}
+
+:root[data-theme='neo-brutalism'] [data-slot='badge'] {
+    border: 1.5px solid var(--nb-ink);
+    font-weight: 700;
+}
+
+/* The page the sidebar points at, raised like a button. */
+:root[data-theme='neo-brutalism']
+    [data-slot='sidebar-menu-button'][data-active='true'] {
+    border: 2px solid var(--nb-ink);
+    box-shadow: 2px 2px 0 var(--nb-shade);
+}
+
+:root[data-theme='neo-brutalism'] [data-slot='page-header'] {
+    border-bottom: 2px solid var(--nb-ink);
+}
+
+/* Behind a dialog: flat ink, not a tint of the page. */
+:root[data-theme='neo-brutalism']
+    :is([data-slot='dialog-overlay'], [data-slot='sheet-overlay']) {
+    background: rgb(17 17 17 / 0.4);
+}

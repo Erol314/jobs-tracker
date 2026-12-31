@@ -70,9 +70,9 @@ How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](d
   reads Anthropic's prices from its price page every day; set your own in Settings › AI spend if you need to. In API
   mode, jobs found on the boards can be checked through Anthropic's Batch API at about half the price, back within
   24 hours (Settings › Claude); jobs you add by hand are still checked at once.
-- **Looks the way you like:** light, dark or following your system, and themes such as Windows 95, Frosted Glass or
-  Liquid Glass, over a background picture of your choice (Settings → Appearance). A theme is one folder of CSS,
-  downloaded only if you pick it.
+- **Looks the way you like:** light, dark or following your system, and themes such as Windows 95, Neo-Brutalism,
+  Frosted Glass or Liquid Glass (the glass ones over a background picture of your choice; Settings → Appearance). A
+  theme is one folder of CSS, downloaded only if you pick it.
 
 ## Two ways to run the assessments
 
