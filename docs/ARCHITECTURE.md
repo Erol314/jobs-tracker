@@ -419,6 +419,7 @@ stateDiagram-v2
     [*] --> Queued: API mode
     [*] --> Waiting: Claude Code mode
     Waiting --> Queued: owner switches to API
+    Queued --> Waiting: owner switches to Claude Code<br/>(not if already sent in a batch)
     Queued --> Done: Claude answered
     Queued --> Failed: API error, no key
     Waiting --> Done: verdict saved over MCP

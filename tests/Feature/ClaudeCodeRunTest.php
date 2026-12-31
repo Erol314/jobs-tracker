@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Assessment\AiUse;
 use App\Assessment\Assessments;
 use App\Assessment\ClaudeCodeCli;
 use App\Enums\AiAction;
 use App\Enums\AssessmentMode;
 use App\Enums\AssessmentStatus;
+use App\Jobs\AssessJobPosting;
 use App\Jobs\RunClaudeCodeCheck;
 use App\Mcp\Servers\JobsTrackerServer;
 use App\Mcp\Tools\ListWaitingJobs;
@@ -308,4 +310,34 @@ it('does not try again on its own what a run could not check', function () {
     (new RunClaudeCodeCheck([$a->id]))->handle(app(ClaudeCodeCli::class));
 
     Process::assertNothingRan();
+});
+
+it('takes over the checks the API still had to do', function () {
+    AppSetting::current()->update(['assessment_mode' => AssessmentMode::Api, 'claude_api_key' => 'sk-ant-x']);
+    Queue::fake();
+    $a = Assessments::queue(JobPosting::create(['description' => 'Laravel role']));
+    AiUse::pause();
+
+    $this->put('/settings/claude', [
+        'default_model' => 'claude-haiku-5-5', 'recheck_model' => 'claude-opus-5-5', 'max_assessments_per_day' => 150,
+        'assessment_mode' => 'claude_code',
+    ])->assertSessionHasNoErrors();
+    expect($a->fresh()->status)->toBe(AssessmentStatus::Waiting);
+    Queue::assertNotPushed(RunClaudeCodeCheck::class);
+
+    Queue::fake();
+    AiUse::resume();
+    Queue::assertPushed(RunClaudeCodeCheck::class, fn ($j) => $j->assessmentIds === [$a->id]);
+    Queue::assertNotPushed(AssessJobPosting::class);
+});
+
+it('leaves a check already sent in a batch to that batch', function () {
+    AppSetting::current()->update(['assessment_mode' => AssessmentMode::Api, 'claude_api_key' => 'sk-ant-x']);
+    Queue::fake();
+    $sent = Assessments::queue(JobPosting::create(['description' => 'Laravel role']));
+    $sent->update(['in_batch' => true, 'batch_id' => 'msgbatch_1']);
+
+    Assessments::takeBackFromApi();
+
+    expect($sent->fresh()?->status)->toBe(AssessmentStatus::Queued);
 });
