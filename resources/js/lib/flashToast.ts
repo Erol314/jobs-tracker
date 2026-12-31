@@ -1,7 +1,6 @@
 import { router } from '@inertiajs/vue3';
 import { toast } from 'vue-sonner';
-
-export const NO_ANSWER = 'The app does not answer. Is it still running?';
+import { NO_ANSWER } from '@/lib/api';
 
 export function initializeFlashToast(): void {
     router.on('flash', (event) => {
