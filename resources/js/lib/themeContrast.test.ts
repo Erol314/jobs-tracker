@@ -35,6 +35,8 @@ type Themes = Record<string, Record<string, string>>;
 const EXTRA_PAIRS: [string, string][] = [
     ['--muted-foreground', '--background'],
     ['--muted-foreground', '--card'],
+    ['--destructive', '--background'], // error text, delete actions
+    ['--destructive', '--card'],
     ...['success', 'warning', 'danger', 'info'].flatMap(
         (s): [string, string][] => [
             [`--${s}`, `--${s}-soft`], // text-warning on bg-warning-soft
@@ -106,12 +108,14 @@ function contrast(
 function failures(
     themes: Themes,
     manifests: Manifests = themeManifests,
+    pick = pairs,
+    bar?: number,
 ): Record<string, string> {
     const lightVars = Object.keys(themes[':root'] ?? {});
     const found: Record<string, string> = {};
     for (const theme of Object.keys(themes)) {
-        const min = minRatio(theme, manifests);
-        for (const [text, bg] of pairs(lightVars)) {
+        const min = bar ?? minRatio(theme, manifests);
+        for (const [text, bg] of pick(lightVars)) {
             const fg = resolveVar(themes, theme, text) ?? '';
             const back = resolveVar(themes, theme, bg) ?? '';
             const under = resolveVar(themes, theme, '--backdrop') ?? '';
@@ -162,6 +166,15 @@ describe('theme contrast', () => {
             Object.entries(failing).filter(([pair]) => !(pair in ALLOWED)),
         );
         expect(unexpected).toEqual({});
+    });
+
+    it('gives the focus ring 3:1 on the page and on a card in every theme', () => {
+        // WCAG 1.4.11: what shows the focus needs 3:1 against what is next to it, not text's 4.5:1.
+        const ring = (): [string, string][] => [
+            ['--ring', '--background'],
+            ['--ring', '--card'],
+        ];
+        expect(failures(themes, themeManifests, ring, 3)).toEqual({});
     });
 
     it('allows only pairs that still fail', () => {
