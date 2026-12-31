@@ -50,7 +50,7 @@ const dot: Record<ReturnType<typeof health>, [string, string]> = {
 </script>
 
 <template>
-    <div class="grid gap-6">
+    <div class="grid grid-cols-1 gap-6">
         <section
             :class="[
                 'grid gap-5 rounded-2xl p-6 shadow-md',

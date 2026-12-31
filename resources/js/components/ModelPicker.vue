@@ -83,7 +83,7 @@ const price = (p: [number, number]) =>
 <template>
     <div class="grid gap-2">
         <Select v-model="choice">
-            <SelectTrigger :id="id" class="w-full">
+            <SelectTrigger :id="id" class="w-full min-w-0">
                 <SelectValue />
             </SelectTrigger>
             <SelectContent>

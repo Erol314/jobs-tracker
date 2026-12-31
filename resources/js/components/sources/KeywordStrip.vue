@@ -22,7 +22,7 @@ defineProps<{ keywords: string[]; maxNew: number; compact?: boolean }>();
             ><Link :href="editProfile()">Add keywords</Link></Button
         >
     </div>
-    <div v-else class="grid gap-2">
+    <div v-else class="grid grid-cols-1 gap-2">
         <div class="flex flex-wrap items-center gap-2">
             <span class="text-sm text-muted-foreground"
                 >Keeping postings that mention</span

@@ -34,10 +34,10 @@ const host = (url: string) => new URL(url).host.replace(/^www\./, '');
 </script>
 
 <template>
-    <div class="grid gap-6">
+    <div class="grid grid-cols-1 gap-6">
         <KeywordStrip :keywords="keywords" :max-new="maxNew" />
 
-        <div class="grid gap-4 md:grid-cols-2">
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
             <article
                 v-for="b in boards"
                 :key="b.key"

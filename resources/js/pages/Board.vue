@@ -197,7 +197,7 @@ const cancelClose = (open: boolean) => {
     <Head title="Board" />
 
     <div class="flex h-full flex-col gap-4 p-4">
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
             <h1 class="text-lg font-semibold">
                 {{ view === 'skipped' ? 'Auto-skipped jobs' : 'Board' }}
             </h1>
@@ -214,7 +214,7 @@ const cancelClose = (open: boolean) => {
                 class="text-sm text-muted-foreground hover:underline"
                 >Back to board</Link
             >
-            <div class="ml-auto flex items-center gap-2">
+            <div class="ml-auto flex flex-wrap items-center gap-2">
                 <RecheckJobs v-if="recheck" :recheck="recheck" />
                 <Button
                     v-if="view === 'board' && waiting_count"

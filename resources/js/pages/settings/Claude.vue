@@ -242,7 +242,7 @@ const submit = () =>
                 </p>
                 <InputError :message="form.errors.claude_api_key" />
             </div>
-            <div class="grid gap-2">
+            <div class="grid grid-cols-1 gap-2">
                 <Label for="default_model">Model for every job</Label>
                 <ModelPicker
                     id="default_model"
@@ -252,7 +252,7 @@ const submit = () =>
                 />
                 <InputError :message="form.errors.default_model" />
             </div>
-            <div class="grid gap-2">
+            <div class="grid grid-cols-1 gap-2">
                 <Label for="recheck_model">Model for "re-check"</Label>
                 <ModelPicker
                     id="recheck_model"
