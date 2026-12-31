@@ -20,10 +20,10 @@ useActivityPolling();
 </script>
 
 <template>
-    <AppShell variant="sidebar">
+    <AppShell>
         <TopProgress />
         <AppSidebar />
-        <AppContent variant="sidebar" class="min-w-0 overflow-x-clip">
+        <AppContent class="min-w-0 overflow-x-clip">
             <AppSidebarHeader :breadcrumbs="breadcrumbs" />
             <slot />
         </AppContent>
