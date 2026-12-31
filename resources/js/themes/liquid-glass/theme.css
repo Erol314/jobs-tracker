@@ -160,7 +160,8 @@
     border-radius: 999px;
 }
 
-/* The floating panes: the header and what floats over the page. Each gets two layers behind its content: ::before
+/* The floating panes: the header and what floats over the page (the phone sidebar is a sheet that calls itself
+   data-slot='sidebar'). Each gets two layers behind its content: ::before
    bends the page behind (lens.svg), ::after blurs and tints the result. Two layers, not one backdrop-filter, so a
    browser that can't bend (or drops a filter list with url() in it) still blurs and stays readable. The pane itself
    must not blur or fade, or its layers would see only the pane (a backdrop root). */
@@ -169,6 +170,7 @@
         [data-slot='page-header'],
         [data-slot='dialog-content'],
         [data-slot='sheet-content'],
+        [data-slot='sidebar'][data-mobile='true'],
         [data-slot='dropdown-menu-content'],
         [data-slot='dropdown-menu-sub-content'],
         [data-slot='select-content']
@@ -194,6 +196,7 @@
         [data-slot='page-header'],
         [data-slot='dialog-content'],
         [data-slot='sheet-content'],
+        [data-slot='sidebar'][data-mobile='true'],
         [data-slot='dropdown-menu-content'],
         [data-slot='dropdown-menu-sub-content'],
         [data-slot='select-content']
@@ -203,6 +206,7 @@
         [data-slot='page-header'],
         [data-slot='dialog-content'],
         [data-slot='sheet-content'],
+        [data-slot='sidebar'][data-mobile='true'],
         [data-slot='dropdown-menu-content'],
         [data-slot='dropdown-menu-sub-content'],
         [data-slot='select-content']
@@ -219,6 +223,7 @@
     :is(
         [data-slot='dialog-content'],
         [data-slot='sheet-content'],
+        [data-slot='sidebar'][data-mobile='true'],
         [data-slot='dropdown-menu-content'],
         [data-slot='dropdown-menu-sub-content'],
         [data-slot='select-content']
@@ -235,6 +240,7 @@
         [data-slot='page-header'],
         [data-slot='dialog-content'],
         [data-slot='sheet-content'],
+        [data-slot='sidebar'][data-mobile='true'],
         [data-slot='dropdown-menu-content'],
         [data-slot='dropdown-menu-sub-content'],
         [data-slot='select-content']
