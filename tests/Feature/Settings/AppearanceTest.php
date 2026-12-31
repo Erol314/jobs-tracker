@@ -58,13 +58,6 @@ it('tells the settings page where every theme stylesheet is', function () {
 });
 
 /** A theme that shows a wallpaper, or null when there is none. */
-function wallpaperTheme(): ?string
-{
-    $theme = collect(array_keys(Themes::all()))->first(fn (string $id) => Themes::showsWallpaper($id));
-
-    return is_string($theme) ? $theme : null;
-}
-
 it('puts the default wallpaper on a theme that shows one, before any pick', function () {
     $default = (string) array_key_first(Wallpapers::presets());
 

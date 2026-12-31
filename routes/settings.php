@@ -9,6 +9,7 @@ use App\Http\Controllers\Settings\ClaudeSettingsController;
 use App\Http\Controllers\Settings\EmailSettingsController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
+use App\Http\Controllers\Settings\WallpaperController;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 
@@ -31,6 +32,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('user-password.update');
 
     Route::get('settings/appearance', [AppearanceController::class, 'edit'])->name('appearance.edit');
+    Route::post('settings/appearance/wallpaper', [WallpaperController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('appearance.wallpaper.store');
+    Route::delete('settings/appearance/wallpaper', [WallpaperController::class, 'destroy'])
+        ->name('appearance.wallpaper.destroy');
+    Route::get('settings/appearance/wallpaper/{mode}', [WallpaperController::class, 'show'])
+        ->whereIn('mode', ['light', 'dark'])
+        ->name('appearance.wallpaper.show');
 
     Route::get('settings/claude', [ClaudeSettingsController::class, 'edit'])->name('claude-settings.edit');
     Route::put('settings/claude', [ClaudeSettingsController::class, 'update'])->name('claude-settings.update');

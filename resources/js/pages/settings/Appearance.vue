@@ -6,7 +6,7 @@ import Heading from '@/components/Heading.vue';
 import ThemePicker from '@/components/ThemePicker.vue';
 import WallpaperPicker from '@/components/WallpaperPicker.vue';
 import { useTheme } from '@/composables/useTheme';
-import type { Wallpaper } from '@/composables/useWallpaper';
+import type { Wallpaper, WallpaperFiles } from '@/composables/useWallpaper';
 import { edit } from '@/routes/appearance';
 import { hasDark, themeById, themes } from '@/themes/registry';
 
@@ -14,6 +14,9 @@ defineProps<{
     stylesheets: Record<string, string>;
     wallpapers: Wallpaper[];
     wallpaper: string;
+    upload: WallpaperFiles | null;
+    maxFileBytes: number;
+    serverMaxBytes: number | null;
 }>();
 
 defineOptions({
@@ -52,7 +55,13 @@ const active = computed(() => themeById(theme.value));
         </section>
         <section v-if="active.wallpaper" class="space-y-3">
             <h2 class="text-sm font-medium">Background</h2>
-            <WallpaperPicker :wallpapers="wallpapers" :current="wallpaper" />
+            <WallpaperPicker
+                :wallpapers="wallpapers"
+                :current="wallpaper"
+                :upload="upload"
+                :max-file-bytes="maxFileBytes"
+                :server-max-bytes="serverMaxBytes"
+            />
         </section>
         <section class="space-y-3">
             <h2 class="text-sm font-medium">Light or dark</h2>

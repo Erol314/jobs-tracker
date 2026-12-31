@@ -4,16 +4,22 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use Illuminate\Support\Facades\Storage;
+
 /**
  * The pictures a see-through theme can show behind the app (Settings → Appearance → Background). A preset is a folder
  * in public/wallpapers with a wallpaper.json (its name) and a light.svg and dark.svg, drawn by
- * scripts/wallpapers/build.mjs. Every wallpaper keeps resources/wallpapers/contract.json, so a theme that checks its
- * text against those bounds stays readable over any of them. The choice is a cookie, like the theme.
+ * scripts/wallpapers/build.mjs. The owner may also upload a picture of their own (WallpaperImage). Every wallpaper
+ * keeps resources/wallpapers/contract.json, so a theme that checks its text against those bounds stays readable over
+ * any of them. The choice is a cookie, like the theme.
  */
 final class Wallpapers
 {
     /** The theme's own background (its --theme-wallpaper), no picture. */
     public const string NONE = 'none';
+
+    /** The owner's own picture. */
+    public const string UPLOAD = 'upload';
 
     /**
      * The presets, by id, with their names, in folder order: the first one is the default.
@@ -36,10 +42,16 @@ final class Wallpapers
         });
     }
 
-    /** The choice to use for what the browser sent: a preset id or NONE; anything else means the default preset. */
-    public static function pick(mixed $choice): string
+    /**
+     * The choice to use for what the browser sent: a preset id, NONE, or UPLOAD when the owner has uploaded a picture;
+     * anything else means the default preset.
+     */
+    public static function pick(mixed $choice, ?int $userId = null): string
     {
         if ($choice === self::NONE || (is_string($choice) && array_key_exists($choice, self::presets()))) {
+            return $choice;
+        }
+        if ($choice === self::UPLOAD && $userId !== null && self::hasUpload($userId)) {
             return $choice;
         }
 
@@ -48,12 +60,15 @@ final class Wallpapers
 
     /**
      * Where the chosen wallpaper's light and dark files are, or null for NONE. The file's hash is in the URL, so the
-     * browser may keep it for good and still sees a redrawn one.
+     * browser may keep it for good and still sees a new one.
      *
      * @return array{light: string, dark: string}|null
      */
-    public static function urls(string $choice): ?array
+    public static function urls(string $choice, ?int $userId = null): ?array
     {
+        if ($choice === self::UPLOAD) {
+            return $userId !== null && self::hasUpload($userId) ? self::uploadUrls($userId) : null;
+        }
         if (! array_key_exists($choice, self::presets())) {
             return null;
         }
@@ -62,6 +77,34 @@ final class Wallpapers
             'light' => self::presetUrl($choice, 'light'),
             'dark' => self::presetUrl($choice, 'dark'),
         ];
+    }
+
+    /** Where the owner's uploaded picture is kept, per mode, on the local disk (not public). */
+    public static function uploadPath(int $userId, string $mode): string
+    {
+        return "wallpapers/{$userId}/{$mode}.webp";
+    }
+
+    public static function hasUpload(int $userId): bool
+    {
+        $disk = Storage::disk('local');
+
+        return $disk->exists(self::uploadPath($userId, 'light')) && $disk->exists(self::uploadPath($userId, 'dark'));
+    }
+
+    /**
+     * Where the uploaded picture's files are served, with each file's hash.
+     *
+     * @return array{light: string, dark: string}
+     */
+    private static function uploadUrls(int $userId): array
+    {
+        $url = fn (string $mode): string => route('appearance.wallpaper.show', [
+            'mode' => $mode,
+            'v' => substr(hash('xxh3', (string) Storage::disk('local')->get(self::uploadPath($userId, $mode))), 0, 12),
+        ]);
+
+        return ['light' => $url('light'), 'dark' => $url('dark')];
     }
 
     /**

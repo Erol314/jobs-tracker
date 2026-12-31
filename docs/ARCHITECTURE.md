@@ -618,7 +618,9 @@ Tables from the Laravel starter kit (users, passkeys, cache, queue) are left out
   Background picker; [`Wallpapers`](../app/Support/Wallpapers.php) reads the `wallpaper` cookie and puts the picture
   on `<html>` for the first paint. Every wallpaper is blurred once and kept inside
   `resources/wallpapers/contract.json` (light ones no darker than a grey, dark ones no lighter), so a theme's text,
-  checked against those greys, stays readable over any of them; nothing on the page blurs it live.
+  checked against those greys, stays readable over any of them; nothing on the page blurs it live. An uploaded picture
+  ([`WallpaperImage`](../app/Support/WallpaperImage.php)) is shrunk, blurred, and lifted or dimmed into the contract
+  at upload; only those two small WebP files are kept (`storage/app/private/wallpapers/<user>/`), not the original.
 
 ## Where things live
 

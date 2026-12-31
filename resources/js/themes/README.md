@@ -18,7 +18,7 @@ Background picker) and `"note"` (a line shown under the theme picker while the t
 ## Wallpapers
 
 A wallpaper is a preset in `public/wallpapers/<id>/` (drawn by `scripts/wallpapers/build.mjs`, see
-`app/Support/Wallpapers.php`) or none. The app puts the picked one on `<html>` as `--app-wallpaper-light` and
+`app/Support/Wallpapers.php`), the owner's own upload (made to fit by `app/Support/WallpaperImage.php`) or none. The app puts the picked one on `<html>` as `--app-wallpaper-light` and
 `--app-wallpaper-dark` (full `background` values); a theme that shows wallpapers draws them, and its own background
 (`--theme-wallpaper`) when none is set. Every wallpaper keeps `resources/wallpapers/contract.json`: no colour channel
 below `lightFloor` in a light one, none above `darkCeiling` in a dark one. So such a theme sets its `--backdrop` to

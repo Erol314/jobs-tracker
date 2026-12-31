@@ -28,7 +28,10 @@ class HandleAppearance
         View::share('themeStylesheet', Themes::stylesheet($theme));
         // A theme that shows a wallpaper gets the picked one on <html> at once, so the first paint already has it.
         View::share('wallpaperStyle', Themes::showsWallpaper($theme)
-            ? Wallpapers::style(Wallpapers::urls(Wallpapers::pick($request->cookie('wallpaper'))))
+            ? Wallpapers::style(Wallpapers::urls(
+                Wallpapers::pick($request->cookie('wallpaper'), $request->user()?->id),
+                $request->user()?->id,
+            ))
             : '');
 
         return $next($request);
