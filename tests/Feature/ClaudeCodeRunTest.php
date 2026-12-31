@@ -298,3 +298,14 @@ it('does not give up on jobs that wait in line behind a long run', function () {
     $this->travel(11)->minutes(); // no sign of life for more than half an hour
     expect($second->fresh()->isRunning())->toBeFalse();
 });
+
+it('does not try again on its own what a run could not check', function () {
+    fakeClaudeBinary();
+    Process::fake();
+    $a = Assessments::queue(JobPosting::create(['description' => 'Laravel role']));
+    $a->update(['error' => 'Claude Code stopped: Not logged in']);
+
+    (new RunClaudeCodeCheck([$a->id]))->handle(app(ClaudeCodeCli::class));
+
+    Process::assertNothingRan();
+});
