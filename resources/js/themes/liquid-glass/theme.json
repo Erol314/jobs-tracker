@@ -1,0 +1,6 @@
+{
+    "label": "Liquid Glass",
+    "modes": ["light", "dark"],
+    "wallpaper": true,
+    "note": "Liquid Glass bends the light along the edges of its floating panels in Chrome and Edge; other browsers show the glass without the bending. It looks best over a picture: pick a background below."
+}
