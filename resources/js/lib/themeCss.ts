@@ -47,19 +47,31 @@ export function parseThemes(
 }
 
 /**
- * A variable's value in a theme, following var(): first within the theme, then in :root, as the cascade does for a
- * theme class on <html>.
+ * The rules that set a theme's variables, strongest first, as the cascade applies them on <html>. A theme's dark look
+ * (`:root[data-theme='x'].dark`) falls back to its light look, then to the app's dark one, then to :root.
  */
+function cascade(theme: string): string[] {
+    const light = theme.endsWith('.dark')
+        ? theme.slice(0, -'.dark'.length)
+        : '';
+    return [...new Set([theme, ...(light ? [light, '.dark'] : []), ':root'])];
+}
+
+/** A variable's value in a theme, following var() through the theme's cascade. */
 export function resolveVar(
     themes: Record<string, Record<string, string>>,
     theme: string,
     name: string,
 ): string | undefined {
+    const rules = cascade(theme);
     const seen = new Set<string>();
     let value: string | undefined = name;
     while (value?.startsWith('--') && !seen.has(value)) {
-        seen.add(value);
-        value = themes[theme]?.[value] ?? themes[':root']?.[value];
+        const key: string = value;
+        seen.add(key);
+        value = rules
+            .map((rule) => themes[rule]?.[key])
+            .find((found) => found !== undefined);
         value = value?.replace(/^var\((--[\w-]+)\)$/, '$1');
     }
     return value;

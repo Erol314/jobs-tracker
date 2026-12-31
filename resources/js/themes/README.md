@@ -25,6 +25,10 @@ Make a folder here named after the theme (`a-z`, `0-9`, `-`; not `default`) with
   status text on its soft panel and on the card; `themeContrast.test.ts`). An authentic look may break it only for
   text that carries no meaning, such as disabled grey, and only as an entry in that test's `ALLOWED` list with a
   reason naming the theme. Body text, verdicts, status and destructive actions always pass.
+- **A see-through colour needs a `--backdrop`:** the solid colour behind it where text is hardest to read (the
+  wallpaper's darkest spot in a light look, its lightest in a dark one). The contrast test lays see-through
+  backgrounds over it; without one they fail. A dark look (`:root[data-theme='<id>'].dark`) inherits what its light
+  look sets, so it must set again every colour that differs.
 - **The app never names a theme.** No `if (theme === ...)` outside this folder.
 - Keep the stylesheet outside any `@layer`: rules outside a layer win over Tailwind's utilities without `!important`.
 - Tailwind does not read this folder (`@source not` in `app.css`), so nothing here adds to the app's own stylesheet.

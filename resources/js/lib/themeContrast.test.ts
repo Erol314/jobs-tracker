@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { parse, toGamut, wcagContrast } from 'culori';
+import { blend, parse, toGamut, wcagContrast } from 'culori';
 import { appCss, extraThemesCss, parseThemes, resolveVar } from './themeCss';
 
 // Every component takes its colours from the theme variables (themeContract.test.ts enforces it), so a badge or a
 // button is always some text variable on some background variable. Checking those pairs in every theme checks every
 // badge in every theme, with no browser. PR #28 put white text on the light theme's lime and amber badges (about 2:1);
-// this test would have failed on it. Colours that only a browser sees (see-through layers, opacity, text over images)
-// are the ui-changes kit's contrast check's job.
+// this test would have failed on it. A see-through background is laid over the theme's --backdrop, the colour behind
+// it where text is hardest to read (a glass theme's wallpaper at its darkest, or lightest when dark). What only a
+// browser sees (blur, opacity on text, text over images) is the ui-changes kit's contrast check's job.
 
 /** WCAG 2 AA for normal text. The 3:1 large-text bar needs 24px (18.66px bold); the badges are 12px. */
 const MIN_RATIO = 4.5;
@@ -46,11 +47,23 @@ function pairs(vars: string[]): [string, string][] {
 // CSS Color 4 gamut mapping: lower the chroma in OKLCH until the colour fits sRGB.
 const inGamut = toGamut('rgb', 'oklch');
 
-/** The WCAG 2 ratio of two CSS colours, after mapping each into sRGB the way a browser draws it. */
-function contrast(text: string, background: string): number {
-    const [a, b] = [parse(text), parse(background)];
+const seeThrough = (colour: { alpha?: number }): boolean =>
+    (colour.alpha ?? 1) < 1;
+
+/**
+ * The WCAG 2 ratio of two CSS colours, after mapping each into sRGB the way a browser draws it. A see-through
+ * background is first laid over the backdrop, which must be solid; see-through text over that.
+ */
+function contrast(text: string, background: string, backdrop = ''): number {
+    const [a, b, under] = [parse(text), parse(background), parse(backdrop)];
     if (!a || !b) return Number.NaN;
-    return wcagContrast(inGamut(a), inGamut(b));
+    let back = inGamut(b);
+    if (seeThrough(b)) {
+        if (!under || seeThrough(under)) return Number.NaN;
+        back = blend([inGamut(under), back]);
+    }
+    const fore = seeThrough(a) ? blend([back, inGamut(a)]) : inGamut(a);
+    return wcagContrast(fore, back);
 }
 
 /** Each pair below MIN_RATIO (or unreadable as a colour), in every theme, as "<theme> <text> on <bg>: <ratio>". */
@@ -61,10 +74,11 @@ function failures(themes: Themes): Record<string, string> {
         for (const [text, bg] of pairs(lightVars)) {
             const fg = resolveVar(themes, theme, text) ?? '';
             const back = resolveVar(themes, theme, bg) ?? '';
-            const ratio = contrast(fg, back);
+            const under = resolveVar(themes, theme, '--backdrop') ?? '';
+            const ratio = contrast(fg, back, under);
             if (!(ratio >= MIN_RATIO)) {
                 found[`${theme} ${text} on ${bg}`] =
-                    `${ratio.toFixed(2)}:1 (${fg} on ${back})`;
+                    `${ratio.toFixed(2)}:1 (${fg} on ${back}${under && ` over ${under}`})`;
             }
         }
     }
@@ -80,8 +94,10 @@ describe('theme contrast', () => {
         expect(Object.keys(themes)).toEqual(
             expect.arrayContaining([':root', '.dark']),
         );
-        // One theme in each extra theme's file.
-        expect(Object.keys(themes)).toHaveLength(2 + extraThemesCss.length);
+        // At least one theme (a rule that sets color-scheme) in each extra theme's file: its dark look is another.
+        for (const css of extraThemesCss) {
+            expect(Object.keys(parseThemes(css)).length).toBeGreaterThan(0);
+        }
         const found = pairs(Object.keys(themes[':root'] ?? {}));
         expect(found).toEqual(expect.arrayContaining(EXTRA_PAIRS)); // none renamed away
         expect(found).toEqual(
@@ -128,5 +144,46 @@ describe('theme contrast', () => {
         expect(
             contrast('oklch(0.99 0 0)', 'oklch(0.768 0.233 130.85)'),
         ).toBeLessThan(2.2);
+    });
+
+    it('lays a see-through background over the backdrop', () => {
+        // White at 50% over black is mid grey: black text on it is about 5.3:1, not the 21:1 of solid white.
+        const ratio = contrast('#000', 'rgb(255 255 255 / 0.5)', '#000');
+        expect(ratio).toBeGreaterThan(5);
+        expect(ratio).toBeLessThan(5.6);
+        // With nothing solid behind it, the colour is unknown, so the pair fails.
+        expect(contrast('#000', 'rgb(255 255 255 / 0.5)')).toBeNaN();
+        expect(contrast('#000', '#fff8', '#0008')).toBeNaN();
+    });
+
+    it("falls back from a theme's dark look to its light look, as the cascade does", () => {
+        const sample = parseThemes(
+            [
+                ':root {',
+                '    color-scheme: light;',
+                '    --background: #fff;',
+                '    --foreground: #000;',
+                '}',
+                '.dark {',
+                '    color-scheme: dark;',
+                '    --background: #000;',
+                '    --foreground: #fff;',
+                '}',
+                ":root[data-theme='glass'] {",
+                '    color-scheme: light;',
+                '    --background: rgb(255 255 255 / 0.5);',
+                '    --backdrop: #000;',
+                '}',
+                ":root[data-theme='glass'].dark {",
+                '    color-scheme: dark;',
+                '    --foreground: #eee;',
+                '}',
+            ].join('\n'),
+        );
+        // The dark look sets no --background: it gets the light look's see-through white over its --backdrop, and
+        // light text on that mid grey fails (3.4:1), where .dark's black would have passed.
+        expect(Object.keys(failures(sample))).toEqual([
+            ":root[data-theme='glass'].dark --foreground on --background",
+        ]);
     });
 });
