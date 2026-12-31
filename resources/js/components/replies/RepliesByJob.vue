@@ -57,7 +57,7 @@ const stats = computed(() => [
 </script>
 
 <template>
-    <div class="grid gap-6">
+    <div class="grid grid-cols-1 gap-6">
         <dl
             class="grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-primary/20 shadow-sm md:grid-cols-4"
             data-test="replies-stats"
@@ -104,7 +104,7 @@ const stats = computed(() => [
                 class="flex items-center gap-3 border-b bg-muted/40 px-4 py-3"
             >
                 <CompanyAvatar :name="g.job.company ?? '?'" />
-                <div class="grid min-w-0 flex-1">
+                <div class="grid min-w-0 flex-1 grid-cols-1">
                     <span class="font-semibold">{{ g.job.company }}</span>
                     <JobLink :job="g.job" class="text-sm" />
                 </div>
@@ -143,7 +143,7 @@ const stats = computed(() => [
             </ol>
         </article>
 
-        <section v-if="unmatched.length" class="grid gap-2">
+        <section v-if="unmatched.length" class="grid grid-cols-1 gap-2">
             <h2
                 class="flex items-center gap-2 text-sm font-semibold text-muted-foreground"
             >

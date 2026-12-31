@@ -166,7 +166,11 @@ const groupStarts = (i: number) => {
                 >
                 <button
                     type="button"
-                    class="rounded-full p-0.5 text-muted-foreground hover:bg-background hover:text-foreground"
+                    :class="[
+                        'relative rounded-full p-0.5 text-muted-foreground',
+                        'hover:bg-background hover:text-foreground',
+                        'after:absolute after:-inset-1', // a 24 px target around the small cross
+                    ]"
                     :aria-label="`Remove ${chip}`"
                     @click.stop="remove(i)"
                 >
