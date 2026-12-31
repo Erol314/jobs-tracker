@@ -1,0 +1,138 @@
+/* Solarized: Ethan Schoonover's palette (MIT, see NOTICE.md), light and dark. Outside any @layer on purpose: rules
+   outside a layer win over Tailwind's utility classes without !important. Every rule starts with the theme's
+   :root[data-theme], so it does nothing while another theme is on.
+
+   Backgrounds keep the exact palette (base3/base2 in light, base03/base02 in dark). Solarized's own text pairs fail
+   WCAG AA (body text base00 on base3 is 4.13:1, the accents as text 2.9-4.7:1), so each text colour that fails moves
+   in lightness only, same hue, until it passes on base2 / base02, where text is hardest to read:
+     light: base01 -> #3e4e53 (text), base00 -> #576a71 (muted); blue #1d6ba2, green #5e6d00, yellow #816100,
+            red #c22c29, orange #b34213
+     dark:  base1 -> #b7c0c0 (text), base0 -> #8d9d9e (muted); blue #4fa1db, green #91a319, yellow #bc9519,
+            red #e87a78, orange #dc8561 */
+:root[data-theme='solarized'] {
+    color-scheme: light;
+    --radius: 0.375rem;
+    /* The page title takes orange, Solarized's colour for keywords. */
+    --sol-title: #b34213;
+
+    --background: #fdf6e3;
+    --foreground: #3e4e53;
+    --card: #fdf6e3;
+    --card-foreground: #3e4e53;
+    --popover: #fdf6e3;
+    --popover-foreground: #3e4e53;
+    --primary: #1d6ba2;
+    --primary-foreground: #fdf6e3;
+    --secondary: #eee8d5;
+    --secondary-foreground: #3e4e53;
+    --muted: #eee8d5;
+    --muted-foreground: #576a71;
+    --accent: #eee8d5;
+    --accent-foreground: #073642;
+    --border: #d9d1bb;
+    --input: #93a1a1;
+    --ring: #268bd2;
+    --sidebar: #eee8d5;
+    --sidebar-foreground: #3e4e53;
+    --sidebar-primary: #1d6ba2;
+    --sidebar-primary-foreground: #fdf6e3;
+    --sidebar-accent: #fdf6e3;
+    --sidebar-accent-foreground: #073642;
+    --sidebar-border: #d9d1bb;
+    --sidebar-ring: #268bd2;
+    --success: #5e6d00;
+    --success-foreground: #fdf6e3;
+    --success-soft: #f1efd2;
+    --warning: #816100;
+    --warning-foreground: #fdf6e3;
+    --warning-soft: #f8edcc;
+    --danger: #c22c29;
+    --danger-foreground: #fdf6e3;
+    --danger-soft: #fbe5d8;
+    --info: #1d6ba2;
+    --info-foreground: #fdf6e3;
+    --info-soft: #e6eee9;
+    --destructive: #c22c29;
+    --destructive-foreground: #fdf6e3;
+    /* Verdicts from the palette in both looks (the app's light look has lime and amber fills of its own): sure ones
+       solid, unsure ones soft. */
+    --verdict-eligible: var(--success);
+    --verdict-eligible-foreground: var(--success-foreground);
+    --verdict-likely: var(--success-soft);
+    --verdict-likely-foreground: var(--success);
+    --verdict-unclear: var(--warning-soft);
+    --verdict-unclear-foreground: var(--warning);
+    --verdict-not-eligible: var(--danger);
+    --verdict-not-eligible-foreground: var(--danger-foreground);
+}
+
+/* Dark: base03 page, base02 cards. It inherits the light look, so it sets again every colour that differs. */
+:root[data-theme='solarized'].dark {
+    color-scheme: dark;
+    --sol-title: #dc8561;
+
+    --background: #002b36;
+    --foreground: #b7c0c0;
+    --card: #073642;
+    --card-foreground: #b7c0c0;
+    --popover: #073642;
+    --popover-foreground: #b7c0c0;
+    --primary: #4fa1db;
+    --primary-foreground: #002b36;
+    --secondary: #073642;
+    --secondary-foreground: #b7c0c0;
+    --muted: #04303c;
+    --muted-foreground: #8d9d9e;
+    --accent: #0b4452;
+    --accent-foreground: #eee8d5;
+    --border: #1d4d58;
+    --input: #586e75;
+    --sidebar: #00252f;
+    --sidebar-foreground: #b7c0c0;
+    --sidebar-primary: #4fa1db;
+    --sidebar-primary-foreground: #002b36;
+    --sidebar-accent: #073642;
+    --sidebar-accent-foreground: #eee8d5;
+    --sidebar-border: #1d4d58;
+    --success: #91a319;
+    --success-foreground: #002b36;
+    --success-soft: #12392c;
+    --warning: #bc9519;
+    --warning-foreground: #002b36;
+    --warning-soft: #193225;
+    --danger: #e87a78;
+    --danger-foreground: #002b36;
+    --danger-soft: #2a2f3a;
+    --info: #4fa1db;
+    --info-foreground: #002b36;
+    --info-soft: #04303f;
+    --destructive: #e87a78;
+    --destructive-foreground: #002b36;
+}
+
+/* An editor's feel: the page title in the keyword colour, badges in monospace like tokens, flat 1px outlines. */
+:root[data-theme='solarized'] h1 {
+    color: var(--sol-title);
+}
+
+:root[data-theme='solarized'] [data-slot='badge'] {
+    font-family:
+        ui-monospace, 'SF Mono', 'Cascadia Mono', 'DejaVu Sans Mono', monospace;
+    font-size: 0.72rem;
+}
+
+:root[data-theme='solarized'] :is([data-slot='card'], [data-slot='lane']) {
+    border: 1px solid var(--border);
+    box-shadow: none;
+}
+
+:root[data-theme='solarized'] [data-slot='lane'] {
+    background: var(--muted);
+}
+
+/* The page you're on, marked like an editor's current line: a bar in blue down its left edge. Inset, so it adds
+   to the button's own look; a focused button's ring is drawn by its own shadow, so the bar steps aside then. */
+:root[data-theme='solarized']
+    [data-slot='sidebar-menu-button'][data-active='true']:not(:focus-visible) {
+    box-shadow: inset 3px 0 0 var(--primary);
+}
