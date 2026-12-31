@@ -6,7 +6,7 @@ namespace App\Support;
 
 /**
  * The looks the owner can pick besides the default one. Each is a folder in resources/js/themes with a theme.json
- * (its name and whether it has a dark mode) and a theme.css, so adding a theme means adding a folder: nothing here
+ * (its name and its looks: light, dark or both) and a theme.css, so adding a theme means adding a folder: nothing here
  * names one. Only the stylesheet of the theme in use is sent to the browser.
  */
 final class Themes
@@ -14,7 +14,7 @@ final class Themes
     public const string DEFAULT = 'default';
 
     /**
-     * The themes found, by id, with the modes each one has: ['light'] for a theme without a dark look.
+     * The themes found, by id, with the looks each one has: ['light'] or ['dark'] for a theme with only one.
      *
      * @return array<string, list<string>>
      */
@@ -62,9 +62,12 @@ final class Themes
             : self::DEFAULT;
     }
 
-    public static function hasDark(string $id): bool
+    /** The one look of a theme that has only one ('light' or 'dark'), which then holds whatever the owner picks. */
+    public static function onlyMode(string $id): ?string
     {
-        return $id === self::DEFAULT || in_array('dark', self::all()[$id] ?? [], true);
+        $modes = self::all()[$id] ?? [];
+
+        return count($modes) === 1 ? $modes[0] : null;
     }
 
     /** The theme's stylesheet as a Vite input, or null for the default theme, which has none. */

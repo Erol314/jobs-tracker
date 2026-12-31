@@ -1,0 +1,176 @@
+/* Terminal: a green phosphor screen. Dark only (theme.json "modes": ["dark"]), so .dark is always on <html> and the
+   components' dark: classes and native widgets follow; this rule outranks app.css's .dark, so it is the one look.
+   Outside any @layer on purpose: rules outside a layer win over Tailwind's utility classes without !important. Every
+   rule starts with the theme's :root[data-theme], so it does nothing while another theme is on. */
+:root[data-theme='green-terminal'] {
+    color-scheme: dark;
+    --radius: 0px;
+    /* The system's own monospace font: none is shipped. */
+    --term-font:
+        ui-monospace, 'SF Mono', 'Cascadia Mono', 'DejaVu Sans Mono',
+        'Liberation Mono', monospace;
+    --term-glow: 0 0 6px oklch(0.86 0.21 145 / 0.5);
+
+    --background: oklch(0.15 0.025 150);
+    --foreground: oklch(0.86 0.21 145);
+    --card: oklch(0.18 0.03 150);
+    --card-foreground: oklch(0.86 0.21 145);
+    --popover: oklch(0.17 0.03 150);
+    --popover-foreground: oklch(0.86 0.21 145);
+    --primary: oklch(0.86 0.21 145);
+    --primary-foreground: oklch(0.15 0.03 150);
+    --secondary: oklch(0.24 0.045 150);
+    --secondary-foreground: oklch(0.86 0.21 145);
+    --muted: oklch(0.22 0.04 150);
+    --muted-foreground: oklch(0.72 0.13 145);
+    --accent: oklch(0.28 0.06 150);
+    --accent-foreground: oklch(0.92 0.2 145);
+    --border: oklch(0.45 0.11 145);
+    --input: oklch(0.45 0.11 145);
+    --ring: oklch(0.86 0.21 145);
+    --sidebar: oklch(0.13 0.022 150);
+    --sidebar-foreground: oklch(0.86 0.21 145);
+    --sidebar-primary: oklch(0.86 0.21 145);
+    --sidebar-primary-foreground: oklch(0.15 0.03 150);
+    --sidebar-accent: oklch(0.28 0.06 150);
+    --sidebar-accent-foreground: oklch(0.92 0.2 145);
+    --sidebar-border: oklch(0.4 0.1 145);
+    --sidebar-ring: oklch(0.86 0.21 145);
+    /* Status colours keep their meaning, so a verdict reads at a glance: green, amber, red-orange, cyan. */
+    --success: oklch(0.86 0.21 145);
+    --success-foreground: oklch(0.15 0.03 150);
+    --success-soft: oklch(0.27 0.07 148);
+    --warning: oklch(0.85 0.16 85);
+    --warning-foreground: oklch(0.18 0.04 80);
+    --warning-soft: oklch(0.27 0.06 80);
+    --danger: oklch(0.74 0.17 35);
+    --danger-foreground: oklch(0.17 0.04 30);
+    --danger-soft: oklch(0.27 0.07 30);
+    --info: oklch(0.83 0.12 210);
+    --info-foreground: oklch(0.17 0.03 220);
+    --info-soft: oklch(0.27 0.05 220);
+    --destructive: oklch(0.74 0.17 35);
+    --destructive-foreground: oklch(0.17 0.04 30);
+}
+
+:root[data-theme='green-terminal'] body {
+    font-family: var(--term-font);
+    /* The tube is drawn by body::before. */
+    background: transparent;
+}
+
+/* A faint vignette, as on a curved tube: one fixed layer behind everything. */
+:root[data-theme='green-terminal'] body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(
+        ellipse at center,
+        oklch(0.18 0.035 150),
+        oklch(0.11 0.02 150) 85%
+    );
+}
+
+/* Scanlines: one fixed layer over everything that ignores the mouse, drawn once, so scrolling stays free. Faint, as the
+   contrast test can't see it: it darkens every third pixel row a little. */
+:root[data-theme='green-terminal'] body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 2147483647;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+        to bottom,
+        transparent 0 2px,
+        oklch(0 0 0 / 0.14) 2px 3px
+    );
+}
+
+/* Glow on headings only: on every text it is slow to draw and blurs small type. */
+:root[data-theme='green-terminal'] :is(h1, h2, h3, [data-slot='card-title']) {
+    text-shadow: var(--term-glow);
+}
+
+/* A prompt before the page title and card titles. */
+:root[data-theme='green-terminal'] :is(h1, [data-slot='card-title'])::before {
+    content: '> ';
+}
+
+:root[data-theme='green-terminal'] [data-slot='page-header'] {
+    border-bottom: 1px dashed var(--border);
+}
+
+/* Panes are outlined, not lifted. Buttons and fields keep their shadows: Tailwind draws the focus ring as one. */
+:root[data-theme='green-terminal']
+    :is(
+        [data-slot='card'],
+        [data-slot='lane'],
+        [data-slot='dialog-content'],
+        [data-slot='dropdown-menu-content'],
+        [data-slot='dropdown-menu-sub-content'],
+        [data-slot='select-content']
+    ) {
+    border: 1px solid var(--border);
+    box-shadow: none;
+}
+
+/* Main actions as [ LABEL ]. Not on ghost or link buttons, icon buttons, toggles (aria-pressed) or menu triggers (a
+   Button that opens a menu takes the trigger's data-slot): on those, brackets turn noisy. Button sets data-variant
+   only when one is passed, so a default button has none. */
+:root[data-theme='green-terminal']
+    [data-slot='button']:not(
+        [data-variant='ghost'],
+        [data-variant='link'],
+        [data-size^='icon'],
+        [aria-pressed]
+    ) {
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+:root[data-theme='green-terminal']
+    [data-slot='button']:not(
+        [data-variant='ghost'],
+        [data-variant='link'],
+        [data-size^='icon'],
+        [aria-pressed]
+    )::before {
+    content: '[';
+}
+
+:root[data-theme='green-terminal']
+    [data-slot='button']:not(
+        [data-variant='ghost'],
+        [data-variant='link'],
+        [data-size^='icon'],
+        [aria-pressed]
+    )::after {
+    content: ']';
+}
+
+:root[data-theme='green-terminal'] [data-slot='badge'] {
+    border-radius: 0;
+}
+
+:root[data-theme='green-terminal'] :is(input, textarea) {
+    caret-color: var(--foreground);
+}
+
+:root[data-theme='green-terminal'] ::selection {
+    background: var(--foreground);
+    color: var(--background);
+}
+
+/* Asked for more contrast: no scanlines, no glow. */
+@media (prefers-contrast: more) {
+    :root[data-theme='green-terminal'] body::after {
+        display: none;
+    }
+
+    :root[data-theme='green-terminal']
+        :is(h1, h2, h3, [data-slot='card-title']) {
+        text-shadow: none;
+    }
+}

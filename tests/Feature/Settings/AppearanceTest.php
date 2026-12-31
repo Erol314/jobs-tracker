@@ -28,20 +28,28 @@ it('sends the picked theme and only its stylesheet', function () {
         ->assertSee('data-theme-css', false);
 })->skip(fn () => Themes::all() === [], 'no theme folders');
 
-/** A theme without a dark look, or null when there is none. */
-function lightOnlyTheme(): ?string
+/** A theme whose one look is $mode, or null when there is none. */
+function onlyModeTheme(string $mode): ?string
 {
-    $theme = collect(Themes::all())->search(fn (array $modes) => ! in_array('dark', $modes, true));
+    $theme = collect(Themes::all())->search(fn (array $modes) => $modes === [$mode]);
 
     return is_string($theme) ? $theme : null;
 }
 
 it('keeps a theme without a dark look light', function () {
-    $this->withUnencryptedCookie('theme', (string) lightOnlyTheme())
+    $this->withUnencryptedCookie('theme', (string) onlyModeTheme('light'))
         ->withUnencryptedCookie('appearance', 'dark')
         ->get('/settings/appearance')
         ->assertDontSee('class="dark"', false);
-})->skip(fn () => lightOnlyTheme() === null, 'no light-only theme');
+})->skip(fn () => onlyModeTheme('light') === null, 'no light-only theme');
+
+it('keeps a theme without a light look dark, whatever the owner or the system picks', function (string $appearance) {
+    $this->withUnencryptedCookie('theme', (string) onlyModeTheme('dark'))
+        ->withUnencryptedCookie('appearance', $appearance)
+        ->get('/settings/appearance')
+        ->assertSee('class="dark"', false)
+        ->assertSee("appearance === 'system' && false", false);
+})->with(['light', 'system'])->skip(fn () => onlyModeTheme('dark') === null, 'no dark-only theme');
 
 it('falls back to the default theme for a name that is no theme folder', function (string $cookie) {
     $this->withUnencryptedCookie('theme', $cookie)
