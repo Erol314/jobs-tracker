@@ -19,6 +19,15 @@ import {
 /** WCAG 2 AA for normal text. The 3:1 large-text bar needs 24px (18.66px bold); the badges are 12px. */
 const MIN_RATIO = 4.5;
 
+type Manifests = Record<string, Record<string, unknown>>;
+
+/** The bar for one look: 4.5:1, or more when its theme.json asks for it ("minContrast": 7 is WCAG AAA). */
+function minRatio(theme: string, manifests: Manifests): number {
+    const id = theme.match(/data-theme='([\w-]+)'/)?.[1] ?? '';
+    const asked = manifests[id]?.minContrast;
+    return typeof asked === 'number' ? Math.max(asked, MIN_RATIO) : MIN_RATIO;
+}
+
 type Themes = Record<string, Record<string, string>>;
 
 /** Pairs of [text, background] beyond the automatic --X-foreground on --X ones. */
@@ -73,19 +82,23 @@ function contrast(text: string, background: string, backdrop = ''): number {
     return wcagContrast(fore, back);
 }
 
-/** Each pair below MIN_RATIO (or unreadable as a colour), in every theme, as "<theme> <text> on <bg>: <ratio>". */
-function failures(themes: Themes): Record<string, string> {
+/** Each pair below its theme's bar (or unreadable as a colour), in every theme, as "<theme> <text> on <bg>". */
+function failures(
+    themes: Themes,
+    manifests: Manifests = themeManifests,
+): Record<string, string> {
     const lightVars = Object.keys(themes[':root'] ?? {});
     const found: Record<string, string> = {};
     for (const theme of Object.keys(themes)) {
+        const min = minRatio(theme, manifests);
         for (const [text, bg] of pairs(lightVars)) {
             const fg = resolveVar(themes, theme, text) ?? '';
             const back = resolveVar(themes, theme, bg) ?? '';
             const under = resolveVar(themes, theme, '--backdrop') ?? '';
             const ratio = contrast(fg, back, under);
-            if (!(ratio >= MIN_RATIO)) {
+            if (!(ratio >= min)) {
                 found[`${theme} ${text} on ${bg}`] =
-                    `${ratio.toFixed(2)}:1 (${fg} on ${back}${under && ` over ${under}`})`;
+                    `${ratio.toFixed(2)}:1, needs ${min}:1 (${fg} on ${back}${under && ` over ${under}`})`;
             }
         }
     }
@@ -116,7 +129,7 @@ describe('theme contrast', () => {
         );
     });
 
-    it(`gives every text/background pair at least ${MIN_RATIO}:1 in every theme`, () => {
+    it(`gives every text/background pair at least ${MIN_RATIO}:1 (or its theme's minContrast) in every theme`, () => {
         const unexpected = Object.fromEntries(
             Object.entries(failing).filter(([pair]) => !(pair in ALLOWED)),
         );
@@ -151,6 +164,32 @@ describe('theme contrast', () => {
         expect(
             contrast('oklch(0.99 0 0)', 'oklch(0.768 0.233 130.85)'),
         ).toBeLessThan(2.2);
+    });
+
+    it('holds a theme that asks for more to its own bar', () => {
+        const sample = parseThemes(
+            [
+                ':root {',
+                '    color-scheme: light;',
+                '    --background: #fff;',
+                '    --foreground: #000;',
+                '}',
+                ":root[data-theme='strict'] {",
+                '    color-scheme: light;',
+                '    --foreground: #6e6e6e;', // 5.1:1 on white: passes 4.5, fails 7
+                '}',
+            ].join('\n'),
+        );
+        expect(Object.keys(failures(sample, {}))).toEqual([]);
+        expect(
+            Object.keys(failures(sample, { strict: { minContrast: 7 } })),
+        ).toEqual([":root[data-theme='strict'] --foreground on --background"]);
+        // A bar below WCAG AA is no bar: 4.5 still holds.
+        expect(
+            minRatio(":root[data-theme='strict']", {
+                strict: { minContrast: 3 },
+            }),
+        ).toBe(MIN_RATIO);
     });
 
     it('lays a see-through background over the backdrop', () => {
