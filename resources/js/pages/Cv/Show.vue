@@ -12,6 +12,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
+import { Textarea } from '@/components/ui/textarea';
 import { plural } from '@/lib/plural';
 import { useActivityReload } from '@/composables/useActivity';
 import { show as showJob } from '@/routes/jobs';
@@ -96,8 +98,6 @@ const remove = () => {
         router.delete(destroy(props.version.id).url);
     }
 };
-const field =
-    'w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none';
 </script>
 
 <template>
@@ -217,11 +217,11 @@ const field =
                     upload it as a new version instead, so the history stays
                     true.
                 </p>
-                <textarea
+                <Textarea
                     id="text"
                     v-model="form.text"
                     rows="24"
-                    :class="[field, 'font-mono']"
+                    class="font-mono"
                 />
                 <InputError :message="form.errors.text" />
             </div>
@@ -239,10 +239,10 @@ const field =
         <template v-else>
             <div class="flex items-center gap-2 text-sm">
                 <Label for="compare">Compare with</Label>
-                <select
+                <NativeSelect
                     id="compare"
                     v-model="compareId"
-                    class="rounded-md border border-input bg-card px-2 py-1"
+                    class="w-auto"
                     @change="pickCompare"
                 >
                     <option value="">—</option>
@@ -253,7 +253,7 @@ const field =
                     >
                         v{{ v.number }} · {{ v.label }}
                     </option>
-                </select>
+                </NativeSelect>
             </div>
 
             <section v-if="diff" class="rounded-lg border bg-card p-4">

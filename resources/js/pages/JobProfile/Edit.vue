@@ -24,6 +24,8 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
+import { Textarea } from '@/components/ui/textarea';
 import { useKeywordPreview } from '@/composables/useKeywordPreview';
 import { useUnsavedChangesGuard } from '@/composables/useUnsavedChangesGuard';
 import {
@@ -354,8 +356,6 @@ const regionOptions = [
     ...codeOptions(regionGroups, 'Regions'),
     ...countryOptions,
 ];
-const selectClass =
-    'h-9 w-full rounded-md border border-input bg-card px-3 text-sm shadow-xs';
 // Closed by default: shows whether a sample is set, without its text.
 const letterState = computed(() => {
     const words = form.cover_letter_sample.trim().split(/\s+/).filter(Boolean);
@@ -376,8 +376,6 @@ const skillChip =
 // Beside the form on wide screens, scrolling on its own when the skills run long.
 const cvPanel =
     'grid gap-3 rounded-lg border bg-card p-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto';
-const textarea =
-    'w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none';
 const err = (key: string) => (form.errors as Record<string, string>)[key];
 </script>
 
@@ -411,10 +409,9 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                         <Label for="residence_country"
                             >Country of residence</Label
                         >
-                        <select
+                        <NativeSelect
                             id="residence_country"
                             v-model="form.residence_country"
-                            :class="selectClass"
                         >
                             <option value="">Not set</option>
                             <option
@@ -424,7 +421,7 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                             >
                                 {{ c.name }}
                             </option>
-                        </select>
+                        </NativeSelect>
                         <CvHint
                             :value="
                                 hint('residence_country') &&
@@ -728,6 +725,7 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                             />
                             <Input
                                 v-model="form.salary_currency"
+                                aria-label="Salary currency"
                                 class="w-24"
                                 placeholder="EUR"
                                 maxlength="3"
@@ -883,11 +881,10 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
 
                 <div class="grid content-start gap-2">
                     <Label for="dealbreakers">Dealbreakers</Label>
-                    <textarea
+                    <Textarea
                         id="dealbreakers"
                         v-model="form.dealbreakers"
                         rows="2"
-                        :class="textarea"
                         placeholder="No gambling or crypto, no agency reposts"
                     />
                 </div>
@@ -912,11 +909,10 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                         <Label for="cover-letter-sample" class="sr-only"
                             >A cover letter you wrote</Label
                         >
-                        <textarea
+                        <Textarea
                             id="cover-letter-sample"
                             v-model="form.cover_letter_sample"
                             rows="6"
-                            :class="textarea"
                             placeholder="Paste one letter you like. Claude copies its voice, not its facts."
                         />
                         <p class="text-sm text-muted-foreground">
