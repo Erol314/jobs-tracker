@@ -26,6 +26,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
 import { useActivityReload } from '@/composables/useActivity';
 import { eligibilityClass, STAGES, stageLabel } from '@/lib/stages';
 import {
@@ -290,8 +291,6 @@ const pickFile = (e: Event) => {
     }
 };
 const eventTypes = ['note', 'cv_sent', 'contact', 'interview'];
-const field =
-    'w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-xs';
 </script>
 
 <template>
@@ -665,15 +664,11 @@ const field =
             >
                 <div class="grid gap-1">
                     <Label for="event-type">Type</Label>
-                    <select
-                        id="event-type"
-                        v-model="eventForm.type"
-                        :class="field"
-                    >
+                    <NativeSelect id="event-type" v-model="eventForm.type">
                         <option v-for="t in eventTypes" :key="t" :value="t">
                             {{ label(t) }}
                         </option>
-                    </select>
+                    </NativeSelect>
                 </div>
                 <div class="grid gap-1">
                     <Label for="event-body">Details</Label>
@@ -702,10 +697,9 @@ const field =
                 </div>
                 <div v-if="eventForm.type === 'cv_sent'" class="grid gap-1">
                     <Label for="event-cv">CV version</Label>
-                    <select
+                    <NativeSelect
                         id="event-cv"
                         v-model="eventForm.cv_version_id"
-                        :class="field"
                     >
                         <option :value="null">—</option>
                         <option
@@ -715,7 +709,7 @@ const field =
                         >
                             v{{ v.number }} · {{ v.label }}
                         </option>
-                    </select>
+                    </NativeSelect>
                     <InputError :message="eventForm.errors.cv_version_id" />
                 </div>
                 <div

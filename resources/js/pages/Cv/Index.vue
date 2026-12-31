@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/collapsible';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import {
     effectiveUploadLimit,
     FILE_FIELD_CLASS,
@@ -119,8 +120,6 @@ const accept = props.extensions.map((e) => `.${e}`).join(',');
 const date = (v: string) => new Date(v).toLocaleDateString();
 const makeActive = (v: Version) =>
     router.post(activate(v.id).url, {}, { preserveScroll: true });
-const textarea =
-    'w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none';
 const tab = (on: boolean) =>
     on
         ? 'rounded-md bg-primary px-3 py-1 text-sm text-primary-foreground'
@@ -185,12 +184,7 @@ const tab = (on: boolean) =>
             </div>
             <div v-else class="grid gap-2">
                 <Label for="cv-text">CV text or Markdown</Label>
-                <textarea
-                    id="cv-text"
-                    v-model="form.text"
-                    rows="12"
-                    :class="textarea"
-                />
+                <Textarea id="cv-text" v-model="form.text" rows="12" />
                 <InputError :message="form.errors.text" />
             </div>
 

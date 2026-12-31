@@ -5,6 +5,9 @@ import { computed, ref, watch } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
+import { Textarea } from '@/components/ui/textarea';
 import { update as updateLetter } from '@/routes/cover-letters';
 import { store as storeLetter } from '@/routes/jobs/cover-letters';
 
@@ -35,8 +38,6 @@ const props = defineProps<{
     highlight: boolean;
 }>();
 
-const field =
-    'w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-xs';
 const languages = ['English', 'German', 'French', 'Spanish', 'Dutch'];
 
 const form = useForm({
@@ -108,20 +109,18 @@ const when = (v: string) => new Date(v).toLocaleString();
         >
             <div class="grid gap-1">
                 <Label for="letter-notes">Notes for this letter</Label>
-                <input
+                <Input
                     id="letter-notes"
                     v-model="form.notes"
-                    :class="field"
                     placeholder="e.g. mention I use their product daily"
                 />
             </div>
             <div class="grid gap-1">
                 <Label for="letter-language">Language</Label>
-                <input
+                <Input
                     id="letter-language"
                     v-model="form.language"
                     list="letter-languages"
-                    :class="field"
                     placeholder="Same as the posting"
                 />
                 <datalist id="letter-languages">
@@ -130,10 +129,10 @@ const when = (v: string) => new Date(v).toLocaleString();
             </div>
             <div class="grid gap-1">
                 <Label for="letter-length">Length</Label>
-                <select id="letter-length" v-model="form.length" :class="field">
+                <NativeSelect id="letter-length" v-model="form.length">
                     <option value="short">Short</option>
                     <option value="medium">Medium</option>
-                </select>
+                </NativeSelect>
             </div>
             <Button
                 type="submit"
@@ -162,10 +161,9 @@ const when = (v: string) => new Date(v).toLocaleString();
         </p>
 
         <div v-if="letter?.status === 'done'" class="mt-4 grid gap-3">
-            <textarea
+            <Textarea
                 v-model="text"
                 rows="14"
-                :class="field"
                 aria-label="Cover letter"
                 data-test="letter-text"
             />
