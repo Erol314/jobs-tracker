@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Support\Themes;
+use App\Support\UploadError;
 use App\Support\Wallpapers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Vite;
@@ -30,7 +31,10 @@ class AppearanceController extends Controller
         return Inertia::render('settings/Appearance', [
             'stylesheets' => $stylesheets,
             'wallpapers' => $wallpapers,
-            'wallpaper' => Wallpapers::pick($request->cookie('wallpaper')),
+            'wallpaper' => Wallpapers::pick($request->cookie('wallpaper'), $request->user()?->id),
+            'upload' => Wallpapers::urls(Wallpapers::UPLOAD, $request->user()?->id),
+            'maxFileBytes' => WallpaperController::MAX_BYTES,
+            'serverMaxBytes' => UploadError::serverLimitBytes(),
         ]);
     }
 }

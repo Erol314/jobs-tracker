@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Assessment\Verdict\Verdict;
+use App\Support\Themes;
 use App\Usage\AnthropicPrices;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Log\Events\MessageLogged;
@@ -92,4 +93,13 @@ function fullAnswer(): array
         'domain_overlap' => ['SaaS'], 'red_flags' => [], 'fit_score' => 80, 'summary' => 'Good fit.',
         'company_fact' => ['can_hire' => true, 'routes' => ['contractor'], 'evidence' => 'Contractors across Europe.'],
     ];
+}
+
+/** The first theme that shows a wallpaper, or null when none does. */
+function wallpaperTheme(): ?string
+{
+    $theme = collect(array_keys(Themes::all()))
+        ->first(fn (string $id) => Themes::showsWallpaper($id));
+
+    return is_string($theme) ? $theme : null;
 }
