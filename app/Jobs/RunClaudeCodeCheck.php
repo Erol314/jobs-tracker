@@ -35,11 +35,12 @@ class RunClaudeCodeCheck implements ShouldQueue
 
     public function handle(ClaudeCodeCli $cli): void
     {
-        $pending = fn () => JobAssessment::where('status', AssessmentStatus::Waiting)
+        // One a run gave up on keeps its error until the owner asks again (that clears it): no retry on its own.
+        $pending = fn () => JobAssessment::where('status', AssessmentStatus::Waiting)->whereNull('error')
             ->when($this->assessmentIds, fn ($q, array $ids) => $q->whereIn('id', $ids));
         $ids = array_values($pending()->get(['id'])->map(fn (JobAssessment $a) => $a->id)->all());
         if ($ids === []) {
-            return; // an earlier run already checked them
+            return; // an earlier run already checked them, or tried and said why it could not
         }
         // The batch starts now: a batch queued behind others is not taken for a run that stopped.
         JobAssessment::whereIn('id', $ids)->update(['run_requested_at' => now()]);
