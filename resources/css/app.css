@@ -123,7 +123,7 @@
     --muted-foreground: oklch(0.486 0.022 67.3);
     --accent: oklch(0.924 0.017 79.3);
     --accent-foreground: oklch(0.265 0.014 67.2);
-    --destructive: oklch(0.577 0.245 27.325);
+    --destructive: oklch(0.54 0.22 27.325);
     --destructive-foreground: oklch(0.99 0 0);
     --success: oklch(0.5 0.12 150);
     --success-foreground: oklch(0.99 0 0);
@@ -160,7 +160,7 @@
     --verdict-not-eligible-border: transparent;
     --border: oklch(0.889 0.02 77.3);
     --input: oklch(0.859 0.022 76.5);
-    --ring: oklch(0.669 0.07 189.6);
+    --ring: oklch(0.55 0.085 189.6);
     --chart-1: oklch(0.646 0.222 41.116);
     --chart-2: oklch(0.6 0.118 184.704);
     --chart-3: oklch(0.398 0.07 227.392);
@@ -174,7 +174,7 @@
     --sidebar-accent: oklch(0.894 0.018 78.2);
     --sidebar-accent-foreground: oklch(0.265 0.014 67.2);
     --sidebar-border: oklch(0.883 0.02 77.3);
-    --sidebar-ring: oklch(0.669 0.07 189.6);
+    --sidebar-ring: oklch(0.55 0.085 189.6);
 }
 
 /* Night + teal: the same teal on a deep blue-grey ground. Each surface is a step lighter than the one below it
@@ -254,9 +254,14 @@
     --sidebar-ring: oklch(0.7 0.08 189);
 }
 
+/* The components ask for a focus ring in half its colour, too faint to see on a light page (under 2:1). */
+[class*='ring-ring/50']:is(:focus-visible, :focus-within) {
+    --tw-ring-color: var(--ring);
+}
+
 @layer base {
     * {
-        @apply border-border outline-ring/50;
+        @apply border-border outline-ring;
     }
 
     body {
