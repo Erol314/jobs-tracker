@@ -107,14 +107,13 @@ const props = defineProps<{
         url: string | null;
         source: string;
         also_seen: { source: string; url: string }[];
-        description: string;
-        description_html: string;
         stage: string;
         closed_reason: string | null;
         step: string | null;
         skip_reason: string | null;
         posting_closed: boolean;
     };
+    description: { text: string; html: string };
     assessment: {
         model: string;
         eligibility: string | null;
@@ -225,7 +224,20 @@ const checking = computed(
         (latest.value?.status === 'queued' && !latest.value.in_batch) ||
         !!latest.value?.running,
 );
-useActivityReload();
+// What background work changes here: a check (verdict, hiring facts, a stage move and its event), a reply Claude
+// sorts (which can move the job too), a cover letter. The posting and the lists to pick from stay as they are.
+useActivityReload({
+    only: [
+        'job',
+        'assessment',
+        'assessments',
+        'facts',
+        'events',
+        'pendingReplies',
+        'waitingReplies',
+        'coverLetter',
+    ],
+});
 
 const eventForm = useForm<{
     type: string;
@@ -769,9 +781,6 @@ const field =
             </ul>
         </section>
 
-        <PostingDescription
-            :html="job.description_html"
-            :text="job.description"
-        />
+        <PostingDescription :html="description.html" :text="description.text" />
     </div>
 </template>
