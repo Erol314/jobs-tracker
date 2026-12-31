@@ -281,3 +281,20 @@ it('splits a run\'s tokens between its jobs, by board, and tells a re-check from
         ->and($rows->sum('cost_usd'))->toEqualWithDelta(0.3, 1e-9)
         ->and($rows->pluck('shared_by')->unique()->all())->toBe([3]);
 });
+
+it('does not give up on jobs that wait in line behind a long run', function () {
+    fakeClaudeBinary();
+    Process::fake(['*' => Process::result(json_encode(['is_error' => false, 'result' => 'done']))]);
+    [$first, $second] = array_map(fn (string $text) => Assessments::queue(JobPosting::create(['description' => $text])),
+        ['first', 'second']);
+    Queue::fake();
+    Assessments::runInClaudeCode();
+
+    $this->travel(20)->minutes();
+    (new RunClaudeCodeCheck([$first->id]))->handle(app(ClaudeCodeCli::class));
+    $this->travel(20)->minutes();
+    expect($second->fresh()->isRunning())->toBeTrue();
+
+    $this->travel(11)->minutes(); // no sign of life for more than half an hour
+    expect($second->fresh()->isRunning())->toBeFalse();
+});

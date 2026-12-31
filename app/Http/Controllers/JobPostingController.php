@@ -93,7 +93,7 @@ class JobPostingController extends Controller
             ],
             'assessment' => $jobPosting->assessments()->where('status', 'done')->latest('id')->first()?->only(['model', 'eligibility', 'fit_score', 'data', 'created_at']),
             'assessments' => $jobPosting->assessments()->latest('id')
-                ->get(['id', 'model', 'status', 'error', 'created_at', 'run_requested_at', 'in_batch'])
+                ->get(['id', 'model', 'status', 'error', 'created_at', 'run_requested_at', 'updated_at', 'in_batch'])
                 ->map(fn (JobAssessment $a) => [
                     ...$a->only(['id', 'model', 'status', 'error', 'created_at', 'in_batch']),
                     'running' => $a->isRunning($paused),

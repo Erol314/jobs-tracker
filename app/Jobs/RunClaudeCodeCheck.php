@@ -7,8 +7,10 @@ namespace App\Jobs;
 use App\Assessment\AiPaused;
 use App\Assessment\ClaudeCodeCli;
 use App\Enums\AssessmentStatus;
+use App\Enums\MailStatus;
 use App\Mcp\Prompts\CheckJobs;
 use App\Models\JobAssessment;
+use App\Models\MailMessage;
 use App\Usage\AiTask;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -41,6 +43,7 @@ class RunClaudeCodeCheck implements ShouldQueue
         }
         // The batch starts now: a batch queued behind others is not taken for a run that stopped.
         JobAssessment::whereIn('id', $ids)->update(['run_requested_at' => now()]);
+        self::keepWaiting();
 
         $for = AiTask::checks(JobAssessment::with('jobPosting')->findMany($ids));
         try {
@@ -54,6 +57,13 @@ class RunClaudeCodeCheck implements ShouldQueue
             'run_requested_at' => null,
             'error' => $error ?? 'Claude Code finished without saving a verdict for this job.',
         ]);
+    }
+
+    /** One run at a time, 20 minutes each: what stands in line behind this one must not look given up meanwhile. */
+    public static function keepWaiting(): void
+    {
+        JobAssessment::where('status', AssessmentStatus::Waiting)->whereNotNull('run_requested_at')->touch();
+        MailMessage::where('status', MailStatus::Waiting)->whereNotNull('run_requested_at')->touch();
     }
 
     public function failed(): void
