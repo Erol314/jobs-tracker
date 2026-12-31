@@ -6,6 +6,25 @@ import laravel from 'laravel-vite-plugin';
 import { bunny } from 'laravel-vite-plugin/fonts';
 import { globSync } from 'node:fs';
 import { defineConfig, lazyPlugins } from 'vite-plus';
+import {
+    appCss,
+    themeCssById,
+    themeManifests,
+} from './resources/js/lib/themeCss';
+import { previewsFrom } from './resources/js/lib/themePreviews';
+
+// The colours of every theme's looks, for the theme cards in Settings, read from the themes' CSS
+// (lib/themePreviews.ts).
+// Read when Vite starts: after changing a theme's colours, restart `composer dev` to see its card follow.
+const PREVIEWS = 'virtual:theme-previews';
+const themePreviews = {
+    name: 'theme-previews',
+    resolveId: (id: string) => (id === PREVIEWS ? `\0${PREVIEWS}` : undefined),
+    load: (id: string) =>
+        id === `\0${PREVIEWS}`
+            ? `export default ${JSON.stringify(previewsFrom(appCss, themeCssById, themeManifests))};`
+            : undefined,
+};
 
 export default defineConfig({
     plugins: lazyPlugins(() => [
@@ -27,6 +46,7 @@ export default defineConfig({
                   ],
         }),
         inertia(),
+        themePreviews,
         tailwindcss(),
         vue({
             template: {

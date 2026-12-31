@@ -12,6 +12,11 @@ Make a folder here named after the theme (`a-z`, `0-9`, `-`; not `default`) with
 - `theme.css`: plain CSS, no Tailwind. Nothing else has to change: Vite builds every `theme.css` as a file of its
   own, the server sends only the picked one, and the settings page lists every `theme.json`.
 
+The theme's card in Settings → Appearance draws a tiny app window from the theme's own variables (`--background`, or
+`--theme-wallpaper` when it has one, `--sidebar`, `--card`, `--foreground`, `--primary`, `--border`), read from
+`theme.css` when Vite starts (`lib/themePreviews.ts`, served as `virtual:theme-previews`). Nothing to add for it; after
+changing a theme's colours, restart `composer dev` to see its card follow.
+
 `theme.json` may also say `"wallpaper": true` (the theme shows a picture behind the app: Settings then offers the
 Background picker) and `"note"` (a line shown under the theme picker while the theme is on).
 
