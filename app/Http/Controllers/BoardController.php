@@ -136,6 +136,7 @@ class BoardController extends Controller
             'company' => $job->company?->name,
             'location' => $job->location_text,
             'source' => $job->source,
+            'url' => $job->url,
             'eligibility' => $a?->eligibility?->value,
             'fit_score' => $a?->fit_score,
             'remote_policy_type' => $verdict?->remotePolicy->type,
