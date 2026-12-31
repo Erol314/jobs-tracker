@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Assessment\ClaudeGateway;
+use App\Ai\LlmGateway;
 use App\Enums\DescriptionFormat;
 use App\Models\JobPosting;
 use App\Models\User;
@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Http;
 
 beforeEach(function () {
     // The queued assessment runs synchronously in tests; keep it off the network.
-    $this->mock(ClaudeGateway::class)->shouldReceive('structured')->andReturn(['stop_reason' => 'end_turn', 'data' => null]);
+    $this->mock(LlmGateway::class)->shouldReceive('structured')->andReturn(llmAnswer(null));
     $this->actingAs(User::factory()->create());
 });
 

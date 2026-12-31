@@ -3,8 +3,9 @@
 declare(strict_types=1);
 
 use Anthropic\Core\Exceptions\APIConnectionException;
+use App\Ai\LlmGateway;
+use App\Ai\Providers\AnthropicGateway;
 use App\Assessment\ClaudeCodeCli;
-use App\Assessment\ClaudeGateway;
 use App\CoverLetter\CoverLetterPrompt;
 use App\Enums\AssessmentMode;
 use App\Enums\AssessmentStatus;
@@ -95,13 +96,13 @@ it('asks Claude with the CV, the check, the posting and the wishes, and saves on
     $letter = $job->coverLetters()->create([
         'model' => 'claude-sonnet-5-5', 'status' => 'queued', 'notes' => 'keep it warm', 'length' => 'short',
     ]);
-    $this->mock(ClaudeGateway::class)->shouldReceive('structured')->once()
-        ->withArgs(fn ($key, $model, $effort, $system, $user, $schema) => $model === 'claude-sonnet-5-5'
+    $this->mock(LlmGateway::class)->shouldReceive('structured')->once()
+        ->withArgs(fn ($model, $effort, $system, $user, $schema) => $model === 'claude-sonnet-5-5'
             && str_contains($system, 'Never invent') && str_contains($system, 'Laravel REST APIs, 6 years')
             && str_contains($user, '- [must] Laravel: CV match strong (6 years)') && str_contains($user, 'keep it warm')
             && str_contains($user, 'Language: the language of the posting') && str_contains($user, 'pineapple')
             && $schema === CoverLetterPrompt::schema())
-        ->andReturn(['stop_reason' => 'end_turn', 'data' => letterAnswer()]);
+        ->andReturn(llmAnswer(letterAnswer()));
 
     app()->call([new WriteCoverLetter($letter->id), 'handle']);
 
@@ -118,8 +119,8 @@ it('asks Claude with the CV, the check, the posting and the wishes, and saves on
 
 it('marks the letter failed when Claude writes none', function () {
     $letter = letterJob()->coverLetters()->create(['model' => 'claude-sonnet-5-5', 'status' => 'queued']);
-    $this->mock(ClaudeGateway::class)->shouldReceive('structured')
-        ->andReturn(['stop_reason' => 'refusal', 'data' => null]);
+    $this->mock(LlmGateway::class)->shouldReceive('structured')
+        ->andReturn(llmAnswer(null, 'refusal'));
 
     app()->call([new WriteCoverLetter($letter->id), 'handle']);
 
@@ -202,8 +203,9 @@ it('asks Claude to match the voice of the owner\'s own letter', function () {
 
 it('says in plain words why the API call failed', function () {
     $letter = letterJob()->coverLetters()->create(['model' => 'claude-sonnet-5-5', 'status' => 'queued']);
-    $this->mock(ClaudeGateway::class)->shouldReceive('structured')
-        ->andThrow(new APIConnectionException(new Request('POST', 'https://api.anthropic.com/v1/messages')));
+    $this->mock(LlmGateway::class)->shouldReceive('structured')
+        ->andThrow(AnthropicGateway::failed(
+            new APIConnectionException(new Request('POST', 'https://api.anthropic.com/v1/messages'))));
 
     app()->call([new WriteCoverLetter($letter->id), 'handle']);
 

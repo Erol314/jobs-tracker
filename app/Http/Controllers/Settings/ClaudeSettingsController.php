@@ -38,7 +38,7 @@ class ClaudeSettingsController extends Controller
             'batch_checks' => $s->batch_checks,
             'claude_code_batch_size' => $s->claude_code_batch_size,
         ],
-            'models' => $models->list($s->claude_api_key),
+            'models' => $models->list(),
             'claudeCli' => $cli->binary(),
             'waiting' => JobAssessment::where('status', AssessmentStatus::Waiting)->count(),
             'mcpCommand' => 'claude mcp add --scope user jobs-tracker -- php '.base_path('artisan').' mcp:start jobs-tracker',

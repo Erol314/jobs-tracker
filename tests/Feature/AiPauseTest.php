@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Ai\LlmGateway;
 use App\Assessment\AiPaused;
 use App\Assessment\AiUse;
 use App\Assessment\Assessments;
 use App\Assessment\ClaudeCodeCli;
-use App\Assessment\ClaudeGateway;
 use App\CoverLetter\CoverLetters;
 use App\Enums\AiAction;
 use App\Enums\AssessmentMode;
@@ -44,7 +44,7 @@ beforeEach(function () {
     $this->actingAs(User::factory()->create());
 });
 
-$verdict = ['stop_reason' => 'end_turn', 'data' => null];
+$verdict = llmAnswer(null);
 
 it('is for signed-in owners only', function () {
     auth()->logout();
@@ -78,7 +78,7 @@ it('shows what Claude cost today and this month', function () {
 
 it('holds a queued check while paused and runs it once after the resume', function () use ($verdict) {
     config(['queue.default' => 'database']);
-    $this->mock(ClaudeGateway::class)->shouldReceive('structured')->never();
+    $this->mock(LlmGateway::class)->shouldReceive('structured')->never();
     $work = fn () => $this->artisan('queue:work', ['--stop-when-empty' => true]);
 
     $a = Assessments::queue(JobPosting::create(['description' => 'Senior PHP']));
@@ -88,7 +88,7 @@ it('holds a queued check while paused and runs it once after the resume', functi
         ->and($a->fresh()->error)->toBeNull()
         ->and($a->fresh()->called_at)->toBeNull();
 
-    $this->mock(ClaudeGateway::class)->shouldReceive('structured')->once()->andReturn($verdict);
+    $this->mock(LlmGateway::class)->shouldReceive('structured')->once()->andReturn($verdict);
     expect(AiUse::resume())->toBe(1);
     $work();
     expect($a->fresh()->status)->toBe(AssessmentStatus::Done);
@@ -96,7 +96,7 @@ it('holds a queued check while paused and runs it once after the resume', functi
 
 it('pays once for a check that is on the queue twice', function () use ($verdict) {
     config(['queue.default' => 'database']);
-    $this->mock(ClaudeGateway::class)->shouldReceive('structured')->once()->andReturn($verdict);
+    $this->mock(LlmGateway::class)->shouldReceive('structured')->once()->andReturn($verdict);
 
     $a = Assessments::queue(JobPosting::create(['description' => 'Senior PHP']));
     AiUse::pause();
@@ -107,7 +107,7 @@ it('pays once for a check that is on the queue twice', function () use ($verdict
 });
 
 it('leaves a check queued when the pause comes just before the call', function () {
-    $this->mock(ClaudeGateway::class)->shouldReceive('structured')->once()->andThrow(new AiPaused);
+    $this->mock(LlmGateway::class)->shouldReceive('structured')->once()->andThrow(new AiPaused);
     Queue::fake();
     $a = Assessments::queue(JobPosting::create(['description' => 'Senior PHP']));
 
@@ -120,7 +120,7 @@ it('refuses every call that spends tokens at the gateway and in Claude Code', fu
     Process::fake();
     AiUse::pause();
 
-    expect(fn () => app(ClaudeGateway::class)->structured('sk', 'claude-haiku-5-5', 'low', 's', 'u', [],
+    expect(fn () => app(LlmGateway::class)->structured('claude-haiku-5-5', 'low', 's', 'u', [],
         AiTask::of(AiAction::Keywords)))->toThrow(AiPaused::class)
         ->and(fn () => app(ClaudeCodeCli::class)->run('check', AiTask::of(AiAction::Check)))->toThrow(AiPaused::class);
     Process::assertNothingRan();
@@ -128,7 +128,7 @@ it('refuses every call that spends tokens at the gateway and in Claude Code', fu
 
 it('holds replies, letters and the unread CV, and starts them again on resume', function () {
     Queue::fake();
-    $this->mock(ClaudeGateway::class)->shouldReceive('structured')->andThrow(new AiPaused);
+    $this->mock(LlmGateway::class)->shouldReceive('structured')->andThrow(new AiPaused);
     $reply = MailMessage::factory()->create(['status' => MailStatus::Queued]);
     $unread = CvVersion::create(['number' => 1, 'label' => 'EN', 'text' => 'PHP']);
     $unread->activate();
@@ -154,14 +154,14 @@ it('holds replies, letters and the unread CV, and starts them again on resume', 
 
 it('adds new jobs while paused, and checks them once it resumes', function () use ($verdict) {
     config(['queue.default' => 'database']);
-    $this->mock(ClaudeGateway::class)->shouldReceive('structured')->never();
+    $this->mock(LlmGateway::class)->shouldReceive('structured')->never();
     AiUse::pause();
 
     $this->post('/jobs', ['text' => 'Senior PHP developer, remote.'])->assertRedirect();
     $this->artisan('queue:work', ['--stop-when-empty' => true]);
     expect(JobAssessment::sole()->status)->toBe(AssessmentStatus::Queued);
 
-    $this->mock(ClaudeGateway::class)->shouldReceive('structured')->once()->andReturn($verdict);
+    $this->mock(LlmGateway::class)->shouldReceive('structured')->once()->andReturn($verdict);
     AiUse::resume();
     $this->artisan('queue:work', ['--stop-when-empty' => true]);
     expect(JobAssessment::sole()->status)->toBe(AssessmentStatus::Done);
@@ -169,7 +169,7 @@ it('adds new jobs while paused, and checks them once it resumes', function () us
 
 it('starts again what was held for a CV that is not the active one', function () {
     Queue::fake();
-    $this->mock(ClaudeGateway::class)->shouldReceive('structured')->andThrow(new AiPaused);
+    $this->mock(LlmGateway::class)->shouldReceive('structured')->andThrow(new AiPaused);
     CvVersion::create([
         'number' => 1, 'label' => 'active', 'text' => 'PHP', 'details' => ['skills' => []], 'keyword_suggestions' => [],
     ])->activate();
@@ -185,7 +185,7 @@ it('starts again what was held for a CV that is not the active one', function ()
 });
 
 it('picks keywords once for a CV that is on the queue twice', function () {
-    $this->mock(ClaudeGateway::class)->shouldReceive('structured')->never();
+    $this->mock(LlmGateway::class)->shouldReceive('structured')->never();
     $cv = CvVersion::create(['number' => 1, 'label' => 'EN', 'text' => 'PHP', 'details' => ['skills' => []],
         'keyword_suggestions' => ['must_have' => []]]);
 

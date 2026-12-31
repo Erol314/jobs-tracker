@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Ai\LlmGateway;
 use App\Assessment\AiPaused;
 use App\Assessment\ClaudeError;
-use App\Assessment\ClaudeGateway;
 use App\Cv\CvExtraction;
 use App\Enums\AiAction;
 use App\Enums\AssessmentMode;
@@ -39,7 +39,7 @@ class ExtractCv implements ShouldQueue
         }
     }
 
-    public function handle(ClaudeGateway $gateway): void
+    public function handle(LlmGateway $gateway): void
     {
         $version = CvVersion::find($this->cvVersionId);
         $settings = AppSetting::current();
@@ -49,7 +49,7 @@ class ExtractCv implements ShouldQueue
         }
 
         try {
-            $result = $gateway->structured($settings->claude_api_key, $settings->default_model, 'low',
+            $answer = $gateway->structured($settings->default_model, 'low',
                 CvExtraction::INSTRUCTIONS, $version->text, CvExtraction::schema(), AiTask::of(AiAction::CvRead));
         } catch (AiPaused) {
             $version->touch(); // still unread; AiUse::resume() sends again what was held since the pause
@@ -57,8 +57,8 @@ class ExtractCv implements ShouldQueue
             return;
         }
 
-        if (is_array($result['data'])) {
-            CvExtraction::save($version, $result['data']);
+        if ($answer->data !== null) {
+            CvExtraction::save($version, $answer->data);
             SuggestKeywords::dispatch($version->id);
         } else {
             $version->update(['read_error' => __('Claude gave no usable answer. Try again.')]);

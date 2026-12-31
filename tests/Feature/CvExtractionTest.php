@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Assessment\ClaudeGateway;
+use App\Ai\LlmGateway;
 use App\Cv\CvExtraction;
 use App\Jobs\ExtractCv;
 use App\Mcp\Prompts\CheckJobs;
@@ -68,8 +68,8 @@ it('normalizes what Claude read out of a CV', function () {
 it('stores what Claude returns', function () {
     AppSetting::current()->update(['claude_api_key' => 'sk-ant-test']);
     $v = CvVersion::create(['number' => 1, 'label' => 'EN', 'text' => 'PHP, Laravel, Vue']);
-    $this->mock(ClaudeGateway::class)->shouldReceive('structured')->once()
-        ->andReturn(['stop_reason' => 'end_turn', 'data' => cvAnswer()]);
+    $this->mock(LlmGateway::class)->shouldReceive('structured')->once()
+        ->andReturn(llmAnswer(cvAnswer()));
 
     app()->call([new ExtractCv($v->id), 'handle']);
 

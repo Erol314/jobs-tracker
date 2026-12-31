@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
-use Anthropic\Core\Exceptions\AnthropicException;
+use App\Ai\AnswerStatus;
+use App\Ai\LlmAnswer;
+use App\Ai\LlmException;
+use App\Ai\LlmGateway;
 use App\Assessment\AiPaused;
 use App\Assessment\AiUse;
 use App\Assessment\AssessmentRecorder;
 use App\Assessment\AssessmentSchema;
 use App\Assessment\ClaudeError;
-use App\Assessment\ClaudeGateway;
 use App\Assessment\PromptBuilder;
 use App\Assessment\Verdict\Verdict;
 use App\Enums\AssessmentStatus;
@@ -40,7 +42,7 @@ class AssessJobPosting implements ShouldQueue
 
     public function __construct(public int $assessmentId) {}
 
-    public function handle(ClaudeGateway $gateway): void
+    public function handle(LlmGateway $gateway): void
     {
         $assessment = JobAssessment::with('jobPosting.company')->find($this->assessmentId);
         // Already done by an earlier copy of this job (resuming queues held checks again): never pay twice.
@@ -69,18 +71,18 @@ class AssessJobPosting implements ShouldQueue
         $ask = self::prompts($assessment, $settings, $profile);
         $assessment->update(['called_at' => now(), 'error' => null, 'profile_hash' => $profile->verdictHash()]);
         try {
-            $result = $gateway->structured((string) $settings->claude_api_key, $assessment->model, $ask['effort'],
-                $ask['system'], $ask['user'], AssessmentSchema::schema(), AiTask::check($assessment));
+            $answer = $gateway->structured($assessment->model, $ask['effort'], $ask['system'], $ask['user'],
+                AssessmentSchema::schema(), AiTask::check($assessment));
         } catch (AiPaused) {
             $assessment->update(['called_at' => null]); // paused just before the call: not counted for today
 
             return;
-        } catch (AnthropicException $e) {
-            self::markFailed($assessment, ClaudeError::explain($e));
+        } catch (LlmException $e) {
+            self::markFailed($assessment, $e->getMessage());
 
             return;
         }
-        self::recordAnswer($assessment, $result);
+        self::recordAnswer($assessment, $answer);
     }
 
     /** Why no check can be sent now, or null. */
@@ -109,18 +111,17 @@ class AssessJobPosting implements ShouldQueue
             'effort' => $assessment->model === $settings->default_model ? 'low' : 'medium'];
     }
 
-    /** @param  array{stop_reason: string, data: array<mixed>|null}  $result */
-    public static function recordAnswer(JobAssessment $assessment, array $result): void
+    public static function recordAnswer(JobAssessment $assessment, LlmAnswer $answer): void
     {
         $recorder = app(AssessmentRecorder::class);
-        if ($result['stop_reason'] === 'refusal' || ! is_array($result['data'])) {
-            $recorder->recordNoVerdict($assessment, $result['stop_reason'] === 'refusal'
+        if ($answer->status !== AnswerStatus::Ok || $answer->data === null) {
+            $recorder->recordNoVerdict($assessment, $answer->status === AnswerStatus::Refused
                 ? 'Claude declined to assess this posting' : 'Claude returned no assessment');
 
             return;
         }
 
-        $verdict = Verdict::fromAnswer($result['data'], "Claude: assessment {$assessment->id}");
+        $verdict = Verdict::fromAnswer($answer->data, "Claude: assessment {$assessment->id}");
         $recorder->record($assessment, $verdict);
     }
 

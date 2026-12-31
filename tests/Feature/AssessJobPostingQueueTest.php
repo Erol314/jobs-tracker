@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Ai\LlmGateway;
 use App\Assessment\Assessments;
-use App\Assessment\ClaudeGateway;
 use App\Enums\AssessmentStatus;
 use App\Models\AppSetting;
 use App\Models\JobPosting;
@@ -20,8 +20,8 @@ beforeEach(function () {
 it('runs a job held back by the daily limit on the next day', function () {
     AppSetting::current()->update(['max_assessments_per_day' => 1]);
     JobPosting::create(['description' => 'other'])->assessments()->create(['model' => 'm', 'status' => 'done', 'called_at' => now()]);
-    $this->mock(ClaudeGateway::class)->shouldReceive('structured')->once()
-        ->andReturn(['stop_reason' => 'end_turn', 'data' => null]);
+    $this->mock(LlmGateway::class)->shouldReceive('structured')->once()
+        ->andReturn(llmAnswer(null));
 
     $a = Assessments::queue($this->job);
     $this->artisan('queue:work', ['--once' => true, '--stop-when-empty' => true]);
@@ -35,7 +35,7 @@ it('runs a job held back by the daily limit on the next day', function () {
 });
 
 it('marks the assessment failed when the job crashes unexpectedly', function () {
-    $this->mock(ClaudeGateway::class)->shouldReceive('structured')->andThrow(new TypeError('odd response shape'));
+    $this->mock(LlmGateway::class)->shouldReceive('structured')->andThrow(new TypeError('odd response shape'));
 
     $a = Assessments::queue($this->job);
     $this->artisan('queue:work', ['--once' => true, '--stop-when-empty' => true]);

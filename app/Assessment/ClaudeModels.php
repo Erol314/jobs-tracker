@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Assessment;
 
-use Anthropic\Core\Exceptions\AnthropicException;
+use App\Ai\LlmException;
+use App\Ai\LlmGateway;
+use App\Models\AppSetting;
 use App\Usage\Prices;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -13,7 +15,7 @@ use Illuminate\Support\Facades\Log;
  * The models the settings page offers. With an API key it is Anthropic's live list (cached for a day), so new
  * models appear and retired ones go by themselves; without one, or when the API cannot be reached, the built-in list.
  *
- * @phpstan-import-type Model from ClaudeGateway
+ * @phpstan-import-type Model from LlmGateway
  */
 class ClaudeModels
 {
@@ -33,14 +35,14 @@ class ClaudeModels
     /** Set for a minute after the API could not be reached, so a page load does not wait for the same error. */
     private const FAILED_KEY = 'claude-models-failed';
 
-    public function __construct(private ClaudeGateway $gateway) {}
+    public function __construct(private LlmGateway $gateway) {}
 
     /**
      * @return array{live: bool, models: list<array{id: string, name: string, line: string|null, deprecated: bool, retires_at: string|null, price: array{0: float|int, 1: float|int}|null}>}
      */
-    public function list(?string $apiKey): array
+    public function list(): array
     {
-        $live = filled($apiKey) ? $this->fetch($apiKey) : null;
+        $live = filled(AppSetting::current()->claude_api_key) ? $this->fetch() : null;
         $models = $live ?? array_map(fn (array $m) => [...$m, 'deprecated' => false, 'retires_at' => null, 'created_at' => ''], self::BUILT_IN);
 
         // Cheapest line first; within a line the newest first, models headed for retirement last.
@@ -102,14 +104,14 @@ class ClaudeModels
     }
 
     /** @return list<Model>|null null when the API cannot be reached */
-    private function fetch(string $apiKey): ?array
+    private function fetch(): ?array
     {
         if (Cache::has(self::FAILED_KEY)) {
             return null;
         }
         try {
-            $models = Cache::remember(self::CACHE_KEY, now()->addDay(), fn () => $this->gateway->models($apiKey));
-        } catch (AnthropicException $e) {
+            $models = Cache::remember(self::CACHE_KEY, now()->addDay(), fn () => $this->gateway->models());
+        } catch (LlmException $e) {
             Log::warning('Could not list Claude models: '.$e->getMessage());
             $models = [];
         }

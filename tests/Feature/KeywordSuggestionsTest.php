@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Assessment\ClaudeGateway;
+use App\Ai\LlmGateway;
 use App\Cv\CvExtraction;
 use App\Cv\KeywordSuggestions;
 use App\Enums\AssessmentMode;
@@ -70,10 +70,10 @@ it('cleans what Claude suggests: one list per keyword, no commas, capped', funct
 it('asks Claude with the CV details and the keywords in use', function () {
     $v = cvWithDetails();
     AppSetting::current()->update(['assessment_mode' => AssessmentMode::Api, 'claude_api_key' => 'sk-ant-test']);
-    $this->mock(ClaudeGateway::class)->shouldReceive('structured')->once()
-        ->withArgs(fn ($key, $model, $effort, $system, $user) => str_contains($user, 'PHP (core, backend)')
+    $this->mock(LlmGateway::class)->shouldReceive('structured')->once()
+        ->withArgs(fn ($model, $effort, $system, $user) => str_contains($user, 'PHP (core, backend)')
             && str_contains($user, '"wordpress"') && str_contains($system, 'must_not'))
-        ->andReturn(['stop_reason' => 'end_turn', 'data' => keywordAnswer()]);
+        ->andReturn(llmAnswer(keywordAnswer()));
 
     $this->actingAs(User::factory()->create())->post('/job-profile/keyword-suggestions')
         ->assertRedirect('/job-profile')->assertInertiaFlash('toast.type', 'success');
@@ -84,7 +84,7 @@ it('asks Claude with the CV details and the keywords in use', function () {
 it('reports a failed API call without losing the page', function () {
     cvWithDetails();
     AppSetting::current()->update(['assessment_mode' => AssessmentMode::Api, 'claude_api_key' => 'sk-ant-test']);
-    $this->mock(ClaudeGateway::class)->shouldReceive('structured')->andThrow(new RuntimeException('overloaded'));
+    $this->mock(LlmGateway::class)->shouldReceive('structured')->andThrow(new RuntimeException('overloaded'));
 
     $this->actingAs(User::factory()->create())->post('/job-profile/keyword-suggestions')
         ->assertRedirect('/job-profile')->assertInertiaFlash('toast.type', 'error');
@@ -124,8 +124,8 @@ it('drops stale suggestions when the CV is read again, and asks again with the A
     $v = cvWithDetails();
     KeywordSuggestions::save($v, keywordAnswer());
     AppSetting::current()->update(['assessment_mode' => AssessmentMode::Api, 'claude_api_key' => 'sk-ant-test']);
-    $this->mock(ClaudeGateway::class)->shouldReceive('structured')->once()
-        ->andReturn(['stop_reason' => 'end_turn', 'data' => ['skills' => [['name' => 'PHP', 'category' => 'backend', 'level' => 'core']]]]);
+    $this->mock(LlmGateway::class)->shouldReceive('structured')->once()
+        ->andReturn(llmAnswer(['skills' => [['name' => 'PHP', 'category' => 'backend', 'level' => 'core']]]));
 
     app()->call([new ExtractCv($v->id), 'handle']);
 

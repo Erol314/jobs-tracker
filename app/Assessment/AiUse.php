@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The owner's switch for everything that spends Claude tokens: job checks, replies, cover letters, CV reading and
- * keywords. While paused, ClaudeGateway and ClaudeCodeCli refuse to call Claude and the queue's jobs leave their rows
+ * keywords. While paused, MeteredGateway and ClaudeCodeCli refuse to call Claude and the queue's jobs leave their rows
  * as they are; what the owner asks for meanwhile is queued as usual. Resuming hands all that held work out again.
  */
 final class AiUse

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Ai\Providers\AnthropicGateway;
 use App\Assessment\AiUse;
 use App\Assessment\Assessments;
 use App\Assessment\BatchChecks;
-use App\Assessment\ClaudeGateway;
 use App\Enums\AssessmentMode;
 use App\Enums\AssessmentStatus;
 use App\Jobs\AssessJobPosting;
@@ -98,9 +98,9 @@ it('sends the held checks in one batch once the queue has settled', function () 
     $b = Assessments::queue(heldJob('Second'), canWait: true);
     $asked = anthropicAnswers([batchJson('in_progress')]);
 
-    expect(BatchChecks::send(app(ClaudeGateway::class)))->toBe(0); // just queued: more may come
+    expect(BatchChecks::send(app(AnthropicGateway::class)))->toBe(0); // just queued: more may come
     $this->travel(6)->minutes();
-    expect(BatchChecks::send(app(ClaudeGateway::class)))->toBe(2);
+    expect(BatchChecks::send(app(AnthropicGateway::class)))->toBe(2);
 
     $body = json_decode((string) $asked[0]['request']->getBody(), true);
     expect($asked[0]['request']->getUri()->getPath())->toBe('/v1/messages/batches')
@@ -118,13 +118,13 @@ it('sends no more than the daily limit leaves, and nothing while AI use is pause
     $this->travel(6)->minutes();
     AiUse::pause();
 
-    expect(BatchChecks::send(app(ClaudeGateway::class)))->toBe(0);
+    expect(BatchChecks::send(app(AnthropicGateway::class)))->toBe(0);
 
     AiUse::resume();
     Queue::assertPushed(AssessJobPosting::class, 0); // held for the batch, not sent alone on resume
     $asked = anthropicAnswers([batchJson('in_progress')]);
 
-    expect(BatchChecks::send(app(ClaudeGateway::class)))->toBe(1)
+    expect(BatchChecks::send(app(AnthropicGateway::class)))->toBe(1)
         ->and(count(json_decode((string) $asked[0]['request']->getBody(), true)['requests']))->toBe(1);
 });
 
@@ -133,7 +133,7 @@ it('records the answers of an ended batch at the batch price', function () {
     $check->update(['batch_id' => 'msgbatch_1', 'called_at' => now(), 'error' => BatchChecks::SENT]);
     anthropicAnswers([batchJson('ended'), batchResults([batchAnswer($check->id)])]);
 
-    expect(BatchChecks::collect(app(ClaudeGateway::class)))->toBe(1);
+    expect(BatchChecks::collect(app(AnthropicGateway::class)))->toBe(1);
 
     $check->refresh();
     expect($check->status)->toBe(AssessmentStatus::Done)
@@ -158,7 +158,7 @@ it('fails an errored check, and holds a cancelled or expired one for the next ba
         ['custom_id' => "check-{$expired->id}", 'result' => ['type' => 'expired']],
     ], 'application/binary')]); // read line by line even when the reply doesn't say JSONL
 
-    BatchChecks::collect(app(ClaudeGateway::class));
+    BatchChecks::collect(app(AnthropicGateway::class));
 
     expect($errored->fresh()?->status)->toBe(AssessmentStatus::Failed)
         ->and($errored->fresh()?->error)->toContain('Prompt is too long')
@@ -173,7 +173,7 @@ it('cancels a running batch while AI use is paused', function () {
     AiUse::pause();
     $asked = anthropicAnswers([batchJson('in_progress'), batchJson('canceling', '2026-12-30T10:05:00Z')]);
 
-    BatchChecks::collect(app(ClaudeGateway::class));
+    BatchChecks::collect(app(AnthropicGateway::class));
 
     expect($asked[1]['request']->getUri()->getPath())->toBe('/v1/messages/batches/msgbatch_1/cancel')
         ->and($check->fresh()?->batch_id)->toBe('msgbatch_1'); // its answer or cancel comes when the batch ends

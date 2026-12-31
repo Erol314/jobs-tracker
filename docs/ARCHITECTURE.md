@@ -261,8 +261,13 @@ npm installs, under the user's profile folder. It checks at most 20 jobs per run
 jobs get one queued run per batch, so no run outgrows Claude's context or time limit, a failed run loses only its
 own batch, and a posting that hides instructions can sway only the jobs in its batch.
 
-- API mode: [`AssessJobPosting`](../app/Jobs/AssessJobPosting.php) →
-  [`ClaudeGateway`](../app/Assessment/ClaudeGateway.php), the only class that calls the Claude API.
+- API mode: [`AssessJobPosting`](../app/Jobs/AssessJobPosting.php) → [`LlmGateway`](../app/Ai/LlmGateway.php). Every
+  API caller depends only on that interface and catches only `LlmException` and `AiPaused`. The container binds it to
+  [`MeteredGateway`](../app/Ai/MeteredGateway.php), which checks the pause and the budgets before each call and writes
+  the answer to the usage ledger, around [`AnthropicGateway`](../app/Ai/Providers/AnthropicGateway.php), the only class
+  that calls the Claude API. The adapter maps Claude's stop reasons to one `AnswerStatus` (ok, refused, empty) and
+  turns the SDK's errors into an `LlmException` with `ClaudeError`'s plain words. A second provider is a second
+  adapter behind the same wrapper (issue #57).
 - Claude Code mode: [`RunClaudeCodeCheck`](../app/Jobs/RunClaudeCodeCheck.php) →
   [`ClaudeCodeCli`](../app/Assessment/ClaudeCodeCli.php), and the tools and prompts in [`app/Mcp`](../app/Mcp).
 - Choosing the mode and moving waiting work between modes: [`Assessments`](../app/Assessment/Assessments.php).
@@ -272,7 +277,8 @@ own batch, and a posting that hides instructions can sway only the jobs in its b
 price (about half): jobs found on the boards, jobs a location rule brings back, bulk re-checks and waiting checks moved
 to the API. A job added or re-checked by hand is still checked at once. `Assessments::queue(..., canWait: true)` holds
 such a check (`job_assessments.in_batch`, status queued) instead of dispatching it.
-[`BatchChecks`](../app/Assessment/BatchChecks.php), run by `ai:batches` every five minutes, first reads the batches
+[`BatchChecks`](../app/Assessment/BatchChecks.php) (it uses the Anthropic adapter directly: batches are an
+Anthropic feature, not part of `LlmGateway`), run by `ai:batches` every five minutes, first reads the batches
 sent (`job_assessments.batch_id`): an ended batch's answers are saved through the same `AssessmentRecorder` and the
 ledger as `api_batch`, an errored request fails its check, and a cancelled or expired one is held for the next batch.
 Then it sends the held checks as one batch once the newest is five minutes old, as many as the daily limit leaves. A
@@ -290,7 +296,7 @@ claim about the owner comes back with the CV fact behind it; anything the postin
 the owner, never done in the letter.
 
 **Pausing AI use.** The owner can stop everything that spends tokens at once
-([`AiUse`](../app/Assessment/AiUse.php), `app_settings.ai_paused_at`). While paused, `ClaudeGateway` and `ClaudeCodeCli`
+([`AiUse`](../app/Assessment/AiUse.php), `app_settings.ai_paused_at`). While paused, `MeteredGateway` and `ClaudeCodeCli`
 throw `AiPaused` instead of calling Claude, and a Claude Code run under way is stopped within a second. The jobs
 catch it and leave their row as it was; the MCP tools that hand out work refuse, so the owner's own Claude Code
 session stops too. What the owner asks for meanwhile (a new job, a re-check, a letter, sorting replies) is queued
@@ -551,7 +557,7 @@ erDiagram
 found there is stored like any other, under its board, and matched to `companies` by name.
 
 `ai_calls` is the usage ledger: one row for every call to Claude, written in the two places that call it,
-[`ClaudeGateway`](../app/Assessment/ClaudeGateway.php) (API, tokens from the answer, cost from
+[`MeteredGateway`](../app/Ai/MeteredGateway.php) (API and batch answers, tokens from the answer, cost from
 [`Prices::of()`](../app/Usage/Prices.php), a [`Price`](../app/Usage/Price.php) per model from `model_prices`, see
 Prices above) and [`ClaudeCodeCli`](../app/Assessment/ClaudeCodeCli.php) (tokens and cost as Claude Code reports them). Each caller
 says what the call is for with an [`AiTask`](../app/Usage/AiTask.php). A Claude Code run that checks several jobs
@@ -629,7 +635,8 @@ app/
   Auth/         the owner's account and the emailed sign-in code
   Discovery/    job board clients, keyword and location pre-filters, duplicate check, HTML to Markdown
   Ingest/       a job added by hand: reading its page; formatting a description for the job page
-  Assessment/   prompt, JSON schema, Claude gateway, Claude Code runner, fit score, recording results
+  Ai/           the AI gateway interface, the metering wrapper and the provider adapters (Anthropic)
+  Assessment/   prompt, JSON schema, Claude Code runner, fit score, recording results, pause
   Location/     cities, regions, distance and time zone checks
   Cv/           CV text extraction, CV details and keyword suggestions
   CoverLetter/  cover letter prompt and answer schema, asking for a letter and saving it

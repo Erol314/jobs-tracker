@@ -3,9 +3,10 @@
 declare(strict_types=1);
 
 use Anthropic\Core\Exceptions\APIConnectionException;
+use App\Ai\LlmGateway;
+use App\Ai\Providers\AnthropicGateway;
 use App\Assessment\AssessmentRecorder;
 use App\Assessment\Assessments;
-use App\Assessment\ClaudeGateway;
 use App\Enums\AssessmentStatus;
 use App\Enums\Eligibility;
 use App\Enums\SkipReason;
@@ -42,8 +43,8 @@ function assessmentData(array $overrides = []): array
 
 function gatewayReturns(array $data, string $stopReason = 'end_turn'): void
 {
-    test()->mock(ClaudeGateway::class)->shouldReceive('structured')->once()
-        ->andReturn(['stop_reason' => $stopReason, 'data' => $data]);
+    test()->mock(LlmGateway::class)->shouldReceive('structured')->once()
+        ->andReturn(llmAnswer($data, $stopReason));
 }
 
 beforeEach(function () {
@@ -81,10 +82,10 @@ it('stores a successful assessment and applies it to the job', function () {
 
 it('remembers the profile the check was sent with, though it changed while Claude answered', function () {
     $sentWith = Profile::current()->verdictHash();
-    test()->mock(ClaudeGateway::class)->shouldReceive('structured')->once()->andReturnUsing(function () {
+    test()->mock(LlmGateway::class)->shouldReceive('structured')->once()->andReturnUsing(function () {
         Profile::current()->update(['cv_text' => 'a newer CV']);
 
-        return ['stop_reason' => 'end_turn', 'data' => assessmentData()];
+        return llmAnswer(assessmentData());
     });
 
     expect(Assessments::queue($this->job)->fresh()->profile_hash)->toBe($sentWith)
@@ -161,8 +162,9 @@ it('treats a refusal as unclear', function () {
 });
 
 it('records an API failure without throwing', function () {
-    $this->mock(ClaudeGateway::class)->shouldReceive('structured')->once()
-        ->andThrow(new APIConnectionException(new Request('POST', 'https://api.anthropic.com/v1/messages'), message: 'Connection failed: timeout'));
+    $this->mock(LlmGateway::class)->shouldReceive('structured')->once()
+        ->andThrow(AnthropicGateway::failed(new APIConnectionException(
+            new Request('POST', 'https://api.anthropic.com/v1/messages'), message: 'Connection failed: timeout')));
 
     $a = Assessments::queue($this->job)->fresh();
 
@@ -173,7 +175,7 @@ it('records an API failure without throwing', function () {
 
 it('fails with a hint when no api key is set', function () {
     AppSetting::current()->update(['claude_api_key' => null]);
-    $this->mock(ClaudeGateway::class)->shouldNotReceive('structured');
+    $this->mock(LlmGateway::class)->shouldNotReceive('structured');
 
     $a = Assessments::queue($this->job)->fresh();
 
@@ -183,7 +185,7 @@ it('fails with a hint when no api key is set', function () {
 
 it('fails with a hint when the profile is incomplete', function () {
     Profile::current()->update(['cv_text' => null]);
-    $this->mock(ClaudeGateway::class)->shouldNotReceive('structured');
+    $this->mock(LlmGateway::class)->shouldNotReceive('structured');
 
     $a = Assessments::queue($this->job)->fresh();
 
@@ -198,7 +200,7 @@ it('waits for tomorrow when the daily limit is reached', function () {
         ['model' => 'm', 'status' => 'done', 'called_at' => now()],
         ['model' => 'm', 'status' => 'done', 'called_at' => now()],
     ]);
-    $gateway = Mockery::mock(ClaudeGateway::class);
+    $gateway = Mockery::mock(LlmGateway::class);
     $gateway->shouldNotReceive('structured');
     $a = $this->job->assessments()->create(['model' => 'claude-haiku-5-5', 'status' => 'queued']);
 
@@ -211,13 +213,13 @@ it('waits for tomorrow when the daily limit is reached', function () {
 });
 
 it('uses low effort for the default model and medium for opus', function () {
-    $gateway = $this->mock(ClaudeGateway::class);
+    $gateway = $this->mock(LlmGateway::class);
     $gateway->shouldReceive('structured')->once()
-        ->withArgs(fn ($key, $model, $effort) => $model === 'claude-haiku-5-5' && $effort === 'low')
-        ->andReturn(['stop_reason' => 'end_turn', 'data' => assessmentData()]);
+        ->withArgs(fn ($model, $effort) => $model === 'claude-haiku-5-5' && $effort === 'low')
+        ->andReturn(llmAnswer(assessmentData()));
     $gateway->shouldReceive('structured')->once()
-        ->withArgs(fn ($key, $model, $effort) => $model === 'claude-opus-5-5' && $effort === 'medium')
-        ->andReturn(['stop_reason' => 'end_turn', 'data' => assessmentData()]);
+        ->withArgs(fn ($model, $effort) => $model === 'claude-opus-5-5' && $effort === 'medium')
+        ->andReturn(llmAnswer(assessmentData()));
 
     Assessments::queue($this->job);
     Assessments::queue($this->job, 'claude-opus-5-5');
