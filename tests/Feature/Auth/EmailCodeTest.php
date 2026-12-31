@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -129,6 +130,7 @@ it('says so when the email cannot be sent', function () {
 
 it('writes the code where the app runs only when there is no mail server', function (string $mailer, bool $shown) {
     config(['mail.default' => $mailer]);
+    $logged = Log::spy();
     $log = tempFile('log');
     $before = ini_set('error_log', $log);
     try {
@@ -138,6 +140,9 @@ it('writes the code where the app runs only when there is no mail server', funct
     }
 
     expect(str_contains((string) file_get_contents($log), sentCode()))->toBe($shown);
+    $shown
+        ? $logged->shouldHaveReceived('notice')->once()->withArgs(fn (string $line) => str_ends_with($line, sentCode()))
+        : $logged->shouldNotHaveReceived('notice');
     $this->get('/login')->assertInertia(fn (Assert $page) => $page->where('reachesInbox', ! $shown))
         ->assertDontSee(sentCode());
     unlink($log);

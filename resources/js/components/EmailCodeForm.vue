@@ -3,6 +3,7 @@ import type { UrlMethodPair } from '@inertiajs/core';
 import { useForm } from '@inertiajs/vue3';
 import { useIntervalFn } from '@vueuse/core';
 import { onMounted, ref, useId, useTemplateRef, watch } from 'vue';
+import CodeInTerminal from '@/components/CodeInTerminal.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -19,6 +20,8 @@ const props = defineProps<{
     check: UrlMethodPair;
     resend: UrlMethodPair;
     button: string;
+    /** True when the app cannot send email: the code is then where the app runs. */
+    inTerminal?: boolean;
 }>();
 
 const LENGTH = 6;
@@ -125,5 +128,6 @@ const digits = (pasted?: string) => (pasted ?? '').replace(/\D/g, '');
         >
             {{ said }}
         </p>
+        <CodeInTerminal v-if="inTerminal" />
     </form>
 </template>

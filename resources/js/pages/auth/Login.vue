@@ -41,9 +41,7 @@ const askForCode = () =>
 const heading = computed(() => {
     if (step.value === 'code' && props.code)
         return {
-            title: props.reachesInbox
-                ? 'Check your email'
-                : 'Look where the app runs',
+            title: props.reachesInbox ? 'Check your email' : 'Find your code',
             description: codeSentTo(
                 props.code.email,
                 props.reachesInbox,
@@ -58,7 +56,10 @@ const heading = computed(() => {
 
     return {
         title: 'Sign in',
-        description: 'Enter your email and get a 6-digit code.',
+        description: props.reachesInbox
+            ? 'Enter your email and get a 6-digit code.'
+            : 'Enter your email. This app cannot send email yet, ' +
+              'so the 6-digit code shows in the terminal where it runs.',
     };
 });
 watchEffect(() => setLayoutProps(heading.value));
@@ -80,6 +81,7 @@ watchEffect(() => setLayoutProps(heading.value));
         :check="signIn()"
         :resend="send()"
         button="Sign in"
+        :in-terminal="!reachesInbox"
     >
         <Button type="button" variant="ghost" size="sm" @click="step = 'email'">
             Use another email

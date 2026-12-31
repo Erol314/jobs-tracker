@@ -50,6 +50,7 @@ watchEffect(() =>
         :check="confirm()"
         :resend="sendConfirmation()"
         button="Confirm"
+        :in-terminal="!reachesInbox"
     >
         <Button
             v-if="hasPassword"
