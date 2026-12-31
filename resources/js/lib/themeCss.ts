@@ -1,8 +1,8 @@
 /// <reference types="node" />
 import { readdirSync, readFileSync } from 'node:fs';
 
-// For the theme tests: the themes and the variables each one sets. Read from disk, because Vite hands a test an empty
-// string for a CSS import, even with ?raw.
+// For the theme tests and the theme previews (vite.config.ts): the themes and the variables each one sets. Read from
+// disk, because Vite hands a test an empty string for a CSS import, even with ?raw.
 
 /** resources/css/app.css: the light theme (:root) and the dark one (.dark). */
 export const appCss = readFileSync(
@@ -10,42 +10,40 @@ export const appCss = readFileSync(
     'utf8',
 );
 
-/** Each extra theme's theme.css (resources/js/themes/<id>/). */
-export const extraThemesCss = readdirSync(
-    new URL('../themes/', import.meta.url),
-    {
-        withFileTypes: true,
-    },
-)
+const themeIds = readdirSync(new URL('../themes/', import.meta.url), {
+    withFileTypes: true,
+})
     .filter((entry) => entry.isDirectory())
-    .map((dir) =>
+    .map((dir) => dir.name);
+
+/** Each extra theme's theme.css (resources/js/themes/<id>/), by id. */
+export const themeCssById: Record<string, string> = Object.fromEntries(
+    themeIds.map((id) => [
+        id,
         readFileSync(
-            new URL(`../themes/${dir.name}/theme.css`, import.meta.url),
+            new URL(`../themes/${id}/theme.css`, import.meta.url),
             'utf8',
         ),
-    );
+    ]),
+);
+
+/** Each extra theme's theme.css. */
+export const extraThemesCss = Object.values(themeCssById);
 
 /** Each extra theme's theme.json, by id. */
 export const themeManifests: Record<
     string,
     Record<string, unknown>
 > = Object.fromEntries(
-    readdirSync(new URL('../themes/', import.meta.url), {
-        withFileTypes: true,
-    })
-        .filter((entry) => entry.isDirectory())
-        .map((dir) => [
-            dir.name,
-            JSON.parse(
-                readFileSync(
-                    new URL(
-                        `../themes/${dir.name}/theme.json`,
-                        import.meta.url,
-                    ),
-                    'utf8',
-                ),
-            ) as Record<string, unknown>,
-        ]),
+    themeIds.map((id) => [
+        id,
+        JSON.parse(
+            readFileSync(
+                new URL(`../themes/${id}/theme.json`, import.meta.url),
+                'utf8',
+            ),
+        ) as Record<string, unknown>,
+    ]),
 );
 
 /** Each theme (a rule that sets color-scheme), by selector, with its variables and their values. */
