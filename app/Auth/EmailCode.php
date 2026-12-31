@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Auth;
 
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -143,7 +144,9 @@ class EmailCode
             $this->refuse('email', 'The email could not be sent. Check the MAIL_ lines in the .env file.');
         }
         if (! self::reachesInbox()) {
-            error_log("Jobs Tracker: the code for {$email} is {$code}"); // shows where the app was started
+            $line = "Jobs Tracker: the code for {$email} is {$code}";
+            error_log($line); // shows where the app was started
+            Log::notice($line); // one line in storage/logs/laravel.log, for the grep the sign-in page offers
         }
     }
 

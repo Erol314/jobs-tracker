@@ -12,8 +12,5 @@ export const codeSentTo = (
         ? `The code for ${email}`
         : `If ${email} belongs to this app, its code`;
 
-    return [
-        `This app cannot send email yet. ${code} is in the window where you started the app,`,
-        'and at the end of storage/logs/laravel.log. It works for 10 minutes.',
-    ].join(' ');
+    return `This app cannot send email yet. ${code} is in the terminal where the app runs. It works for 10 minutes.`;
 };

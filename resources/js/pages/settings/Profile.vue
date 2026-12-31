@@ -136,6 +136,7 @@ const codeHint = computed(() =>
                 :check="ProfileController.confirmEmail()"
                 :resend="ProfileController.sendEmailCode()"
                 button="Change my address"
+                :in-terminal="!reachesInbox"
             />
         </section>
     </div>
