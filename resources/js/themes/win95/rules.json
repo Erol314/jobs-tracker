@@ -13,9 +13,45 @@
         "matches": "MS Sans Serif|Tahoma|mono"
     },
     {
+        "rule": "Letters on whole pixels, no smoothing",
+        "on": "body",
+        "css": "-webkit-font-smoothing",
+        "is": "none"
+    },
+    {
         "rule": "No blurred shadows",
         "on": "boxes",
         "css": "box-shadow",
         "maxShadowBlur": 0
+    },
+    {
+        "rule": "The teal desktop",
+        "on": "body",
+        "css": "background-color",
+        "is": "rgb(0, 128, 128)"
+    },
+    {
+        "rule": "Raised 3D buttons",
+        "on": "[data-slot=button]:not([data-variant=ghost], [data-variant=link])",
+        "css": "box-shadow",
+        "matches": "inset"
+    },
+    {
+        "rule": "Cards raised from the grey face",
+        "on": "[data-test=job-card], [data-slot=card]",
+        "css": "box-shadow",
+        "matches": "inset"
+    },
+    {
+        "rule": "Fields white, sunk into the face",
+        "on": "[data-slot=input], textarea, select",
+        "css": "box-shadow",
+        "matches": "inset"
+    },
+    {
+        "rule": "The page you're on in navy",
+        "on": "[data-slot=sidebar-menu-button][data-active=true]",
+        "css": "background-color",
+        "is": "rgb(0, 0, 128)"
     }
 ]
