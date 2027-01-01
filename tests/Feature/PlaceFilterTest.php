@@ -16,7 +16,7 @@ beforeEach(function () {
     Queue::fake();
     Profile::current()->update([
         'residence_country' => 'RS', 'relocation_countries' => [], 'target_regions' => [],
-        'work_modes' => ['remote', 'onsite'], 'must_have_keywords' => ['php'],
+        'location_rules' => workModes(['remote', 'onsite']), 'must_have_keywords' => ['php'],
         'places' => [[...Cities::find('Belgrade', 'RS'), 'radius_km' => 100]],
     ]);
 });
@@ -61,6 +61,16 @@ it('keeps an on-site job in a country the owner would move to', function () {
     $sf = [['city' => 'San Francisco', 'country' => 'US']];
 
     expect(PlaceFilter::keeps(sitedAt('onsite', $sf), $profile))->toBeTrue();
+});
+
+it('keeps an on-site job past the commute only where the table ticks on-site', function () {
+    $profile = Profile::current();
+    $nis = [['city' => 'Niš', 'country' => 'RS']]; // about 200 km from Belgrade
+
+    expect(PlaceFilter::keeps(sitedAt('onsite', $nis), $profile))->toBeFalse();
+
+    $profile->update(['location_rules' => [...workModes(['onsite']), 'country' => ['remote', 'onsite']]]);
+    expect(PlaceFilter::keeps(sitedAt('onsite', $nis), $profile->fresh()))->toBeTrue();
 });
 
 it('keeps a job when any of its places fits', function () {

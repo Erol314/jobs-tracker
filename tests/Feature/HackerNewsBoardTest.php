@@ -33,7 +33,7 @@ beforeEach(function () {
     Queue::fake();
     Profile::current()->update([
         'residence_country' => 'RS', 'must_have_keywords' => ['php'], 'must_not_keywords' => [],
-        'work_modes' => ['remote'],
+        'location_rules' => workModes(['remote']),
     ]);
 });
 

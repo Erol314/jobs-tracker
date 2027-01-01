@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Location\LocationRules;
 use App\Models\Profile;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -16,7 +17,7 @@ function validProfile(array $overrides = []): array
         'has_eu_work_authorization' => false,
         'needs_visa_sponsorship' => true,
         'relocation_countries' => '',
-        'work_modes' => ['remote', 'hybrid'],
+        'location_rules' => workModes(['remote', 'hybrid']),
         'home_city' => 'Belgrade',
         'commute_radius_km' => 25,
         'target_regions' => 'eu, ch',
@@ -62,6 +63,21 @@ it('saves the profile', function () {
         ->and($p->isComplete())->toBeTrue();
 });
 
+it('saves the location table, dropping office modes where there is no office', function () {
+    $this->actingAs(User::factory()->create())->put('/job-profile', validProfile(['location_rules' => [
+        'near' => ['remote', 'onsite'], 'country' => ['hybrid'], 'region' => ['remote', 'onsite'],
+        'world' => ['remote'],
+    ]]))->assertSessionHasNoErrors();
+
+    expect(Profile::current()->location_rules)->toBe(['near' => ['remote', 'onsite'], 'country' => ['hybrid'],
+        'relocate' => [], 'region' => ['remote'], 'world' => ['remote']]);
+});
+
+it('shows every row of the location table, with defaults for a new profile', function () {
+    $this->actingAs(User::factory()->create())->get('/job-profile')
+        ->assertInertia(fn (Assert $page) => $page->where('profile.location_rules', LocationRules::DEFAULT));
+});
+
 it('rejects a country name instead of a code', function () {
     $this->actingAs(User::factory()->create())
         ->put('/job-profile', validProfile(['residence_country' => 'Serbia']))
@@ -76,8 +92,8 @@ it('rejects an unknown hiring route', function () {
 
 it('rejects an unknown work mode', function () {
     $this->actingAs(User::factory()->create())
-        ->put('/job-profile', validProfile(['work_modes' => ['moon']]))
-        ->assertSessionHasErrors('work_modes.0');
+        ->put('/job-profile', validProfile(['location_rules' => ['near' => ['moon']]]))
+        ->assertSessionHasErrors('location_rules.near.0');
 });
 
 it('rejects a home city it cannot place, and an unknown target region', function () {

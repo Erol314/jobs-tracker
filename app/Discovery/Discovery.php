@@ -87,8 +87,7 @@ class Discovery
             $postings = $board->fetch($mustHave, $progress);
         }
         $fresh = array_values(array_filter($postings, fn (FoundPosting $p) => ! isset($seen[$p->externalId])));
-        $countries = $profile->remoteCountries();
-        $this->collectLeads($board, $fresh, $countries);
+        $this->collectLeads($board, $fresh, $profile);
         $report('Looking for your keywords in '.count($fresh).' new postings', 72);
         $matched = array_values(array_filter(
             $fresh,
@@ -98,7 +97,7 @@ class Discovery
         // Not stored at all: a deep search finds hundreds of these. A later profile change finds them on the next run.
         $matched = array_values(array_filter(
             $matched,
-            fn (FoundPosting $p) => Countries::allows($p->allowedCountries ?? [], $countries) !== false,
+            fn (FoundPosting $p) => $profile->takesRemoteFrom($p->allowedCountries ?? []) !== false,
         ));
         // Also not stored: a hybrid or on-site job the owner could not get to (company boards list every office),
         // and any job from a company the owner blocked.
@@ -160,7 +159,7 @@ class Discovery
     {
         return sha1((string) json_encode([
             array_map('mb_strtolower', $profile->must_have_keywords ?? []), $profile->remoteCountries(),
-            $profile->work_modes, $profile->relocation_countries, $profile->places, $profile->residence_country,
+            $profile->location_rules, $profile->relocation_countries, $profile->places, $profile->residence_country,
             array_keys(Company::blockedNames()),
         ]));
     }
@@ -193,14 +192,13 @@ class Discovery
      * failure here never stops the run.
      *
      * @param  list<FoundPosting>  $fresh
-     * @param  list<string>  $countries  from Profile::remoteCountries()
      */
-    private function collectLeads(Board $board, array $fresh, array $countries): void
+    private function collectLeads(Board $board, array $fresh, Profile $profile): void
     {
         try {
             CompanyLeads::collect($board, array_values(array_filter(
                 $fresh,
-                fn (FoundPosting $p) => Countries::allows($p->allowedCountries ?? [], $countries) !== false,
+                fn (FoundPosting $p) => $profile->takesRemoteFrom($p->allowedCountries ?? []) !== false,
             )));
         } catch (Throwable $e) {
             Log::warning($board->name().': could not remember new companies: '.$e->getMessage());

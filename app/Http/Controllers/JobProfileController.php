@@ -10,6 +10,7 @@ use App\Enums\AssessmentMode;
 use App\Enums\HiringRoute;
 use App\Http\Requests\JobProfileRequest;
 use App\Jobs\SuggestKeywords;
+use App\Location\LocationRules;
 use App\Models\AppSetting;
 use App\Models\Company;
 use App\Models\Profile;
@@ -27,6 +28,7 @@ class JobProfileController extends Controller
         return Inertia::render('JobProfile/Edit', [
             'profile' => [
                 ...$profile->makeHidden('cv_text')->toArray(),
+                'location_rules' => LocationRules::of($profile)->rows(), // every row, defaults filled in
                 'active_cv' => $profile->activeCv === null ? null : [
                     ...$profile->activeCv->only(['id', 'number', 'label', 'skills', 'details', 'keyword_suggestions']),
                     'unread' => $profile->activeCv->unread(),

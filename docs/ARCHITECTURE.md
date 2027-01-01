@@ -69,8 +69,15 @@ the line in the header say what runs. A 401/419 answer says the owner is signed 
 
 The checks run cheapest first, so Claude only sees postings that can matter. Postings in another trade, remote
 jobs limited to countries the owner can neither work from nor target, and hybrid or on-site jobs in a place the owner
-could not get to (by the same rules the place check applies after Claude reads a job) are not stored: a keyword search
-or a company's full job board can return hundreds of those. Neither are jobs from a company the owner **blocked**
+could not get to (by the same rules the place check applies after Claude reads a job) are not stored. Both read the
+profile's "where × how" table ([`LocationRules`](../app/Location/LocationRules.php)): for each zone a job can be in
+([`Zone`](../app/Location/Zone.php): within the commute of a place, elsewhere in the home country, a relocation
+country, a target region, anywhere else), the work modes the owner takes there. Hybrid and on-site can't be ticked for
+the last two. A remote job limited to countries is kept when one of them is in a row with remote ticked, or when
+"anywhere else" has remote (`Profile::takesRemoteFrom`). A place whose zone can't be told (no country, or a city in
+the home country with no place to measure from) is kept for Claude. The table reaches Claude as plain sentences
+(`LocationRules::describe`), the same ones the profile page shows under it. Not storing them matters: a keyword
+search or a company's full job board can return hundreds of those. Neither are jobs from a company the owner **blocked**
 (from one of its jobs; the list, with Unblock, is on the Job profile page). Blocking also skips that company's jobs
 still in the Inbox, drops their checks that have not started, and turns off its company board; jobs the owner already
 moved on stay where they are. They are found again on a later run if the profile changes. A stored job that fails a check is
@@ -475,7 +482,8 @@ Stages: [`Stage`](../app/Enums/Stage.php) and [`ClosedReason`](../app/Enums/Clos
 
 ## 6. Data model
 
-The main tables. `profiles` and `app_settings` hold one row each: the app has a single owner.
+The main tables. `profiles` and `app_settings` hold one row each: the app has a single owner. `profiles.location_rules`
+holds the "where × how" table as zone → work modes (a missing row reads as `LocationRules::DEFAULT`).
 
 ```mermaid
 erDiagram
