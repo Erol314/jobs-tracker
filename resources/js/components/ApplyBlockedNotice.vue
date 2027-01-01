@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { TriangleAlert } from '@lucide/vue';
+// With a better place to apply (block.elsewhere, best first), the job page's "Open posting" already goes there:
+// one quiet line says why. Without one, a warning with a web search for the company's own posting.
+import { Info, TriangleAlert } from '@lucide/vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export type ApplyBlocked = {
@@ -13,7 +15,20 @@ defineProps<{ block: ApplyBlocked }>();
 </script>
 
 <template>
-    <Alert data-test="apply-blocked">
+    <p
+        v-if="block.elsewhere[0]"
+        class="flex items-center gap-2 text-sm text-muted-foreground"
+        data-test="apply-blocked"
+    >
+        <Info class="size-4 shrink-0" />
+        <span
+            >{{ block.board }} lists this job for
+            {{ block.countries.join(', ') }} only and would refuse you at its
+            Apply button, so "Open posting" goes to
+            {{ block.elsewhere[0].source }} instead.</span
+        >
+    </p>
+    <Alert v-else data-test="apply-blocked">
         <TriangleAlert />
         <AlertTitle
             >{{ block.board }} will refuse you at its Apply button</AlertTitle
@@ -25,24 +40,13 @@ defineProps<{ block: ApplyBlocked }>();
                 labels are often narrower than the company's own posting, so
                 apply on the company's site instead.
             </p>
-            <div class="mt-1 flex flex-wrap gap-x-4 gap-y-1">
-                <a
-                    v-for="s in block.elsewhere"
-                    :key="s.url"
-                    :href="s.url"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="font-medium underline"
-                    >Open it on {{ s.source }}</a
-                >
-                <a
-                    :href="block.search_url"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="font-medium underline"
-                    >Find the company's own posting</a
-                >
-            </div>
+            <a
+                :href="block.search_url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="mt-1 font-medium underline"
+                >Find the company's own posting</a
+            >
         </AlertDescription>
     </Alert>
 </template>

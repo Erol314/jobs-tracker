@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Location;
 
+use App\Discovery\ApplyLinks;
 use App\Discovery\Board;
 use App\Discovery\Countries;
 use App\Discovery\GatesApply;
@@ -14,7 +15,8 @@ use App\Models\Profile;
  * Whether the board a job came from will refuse the owner at its Apply button: the board gates applying by work
  * permit (GatesApply), it limits the job to countries, and none of them is one the owner can work in (where they
  * live, a citizenship, or the EU with EU work authorization). Its labels can be narrower than the posting, so the
- * job page then offers the same job on other boards and a web search for the company's own posting.
+ * job page then offers the same job on other boards (best first, as ApplyLinks ranks them) and a web search for the
+ * company's own posting.
  */
 final class ApplyBlock
 {
@@ -35,10 +37,9 @@ final class ApplyBlock
             return null;
         }
         $elsewhere = [];
-        foreach ($job->also_seen ?? [] as $seen) {
-            $other = $boards[$seen['source']] ?? null;
-            if (! $other instanceof GatesApply) {
-                $elsewhere[] = ['source' => $other?->name() ?? $seen['source'], 'url' => $seen['url']];
+        foreach (ApplyLinks::for($job, $boards) as $link) {
+            if (! ($boards[$link['key']] ?? null) instanceof GatesApply) {
+                $elsewhere[] = ['source' => $link['source'], 'url' => $link['url']];
             }
         }
         $query = trim(($job->company->name ?? '').' "'.($job->title ?? '').'" careers');

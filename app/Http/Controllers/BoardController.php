@@ -6,6 +6,9 @@ namespace App\Http\Controllers;
 
 use App\Assessment\Rechecks;
 use App\Board\StageRules;
+use App\Discovery\ApplyLinks;
+use App\Discovery\Board;
+use App\Discovery\Boards;
 use App\Enums\AssessmentMode;
 use App\Enums\AssessmentStatus;
 use App\Enums\ClosedReason;
@@ -34,6 +37,9 @@ class BoardController extends Controller
 
     /** Loaded once per request, on first use. */
     private ?StageRules $rules = null;
+
+    /** @var array<string, Board>|null */
+    private ?array $boards = null;
 
     public function index(Request $request): Response
     {
@@ -136,7 +142,7 @@ class BoardController extends Controller
             'company' => $job->company?->name,
             'location' => $job->location_text,
             'source' => $job->source,
-            'url' => $job->url,
+            'url' => ApplyLinks::for($job, $this->boards ??= Boards::all())[0]['url'] ?? null, // best place to apply
             'eligibility' => $a?->eligibility?->value,
             'fit_score' => $a?->fit_score,
             'remote_policy_type' => $verdict?->remotePolicy->type,

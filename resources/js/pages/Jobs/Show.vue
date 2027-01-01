@@ -107,9 +107,9 @@ const props = defineProps<{
         company_id: number | null;
         company_blocked: boolean;
         location_text: string | null;
-        url: string | null;
         source: string;
-        also_seen: { source: string; url: string }[];
+        /** Where the job was found, best place to apply first (ApplyLinks). */
+        links: { source: string; url: string }[];
         stage: string;
         closed_reason: string | null;
         step: string | null;
@@ -374,19 +374,24 @@ const eventTypes = ['note', 'cv_sent', 'contact', 'interview'];
             </div>
             <div class="flex flex-col items-end gap-1 text-sm">
                 <a
-                    v-if="job.url"
-                    :href="job.url"
+                    v-if="job.links[0]"
+                    :href="job.links[0].url"
                     target="_blank"
                     rel="noopener noreferrer"
                     class="underline"
-                    >Open posting</a
+                    data-test="open-posting"
+                    >Open posting{{
+                        job.links[0].source === job.source
+                            ? ''
+                            : ` on ${job.links[0].source}`
+                    }}</a
                 >
                 <span class="text-muted-foreground"
-                    >{{ job.source === 'added by hand' ? '' : 'via '
+                    >{{ job.source === 'added by hand' ? '' : 'found via '
                     }}{{ job.source }}</span
                 >
                 <a
-                    v-for="s in job.also_seen"
+                    v-for="s in job.links.slice(1)"
                     :key="s.url"
                     :href="s.url"
                     target="_blank"

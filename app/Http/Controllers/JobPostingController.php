@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Assessment\AiUse;
 use App\Assessment\Assessments;
+use App\Discovery\ApplyLinks;
 use App\Discovery\Boards;
 use App\Enums\AssessmentStatus;
 use App\Enums\ClosedReason;
@@ -81,9 +82,9 @@ class JobPostingController extends Controller
                 'company_id' => $jobPosting->company?->id,
                 'company_blocked' => $jobPosting->company?->blocked_at !== null,
                 'location_text' => $jobPosting->location_text,
-                'url' => $jobPosting->url,
                 'source' => $sourceName($jobPosting->source),
-                'also_seen' => array_map(fn (array $s) => ['source' => $sourceName($s['source']), 'url' => $s['url']], $jobPosting->also_seen ?? []),
+                'links' => array_map(fn (array $l) => ['source' => $l['source'], 'url' => $l['url']],
+                    ApplyLinks::for($jobPosting, $boards)), // best place to apply first
                 'stage' => $jobPosting->stage->value,
                 'closed_reason' => $jobPosting->closed_reason?->value,
                 'step' => $jobPosting->step?->value,
