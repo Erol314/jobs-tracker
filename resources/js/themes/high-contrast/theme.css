@@ -233,3 +233,8 @@
     :is([data-slot='dialog-overlay'], [data-slot='sheet-overlay']) {
     background: rgb(0 0 0 / 0.8);
 }
+
+/* No picture or gradient behind text (WCAG F83): the Sources summary is one solid colour. */
+:root[data-theme='high-contrast'] [data-slot='sources-summary'] {
+    background: var(--primary);
+}

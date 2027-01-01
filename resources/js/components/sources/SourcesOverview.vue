@@ -52,6 +52,7 @@ const dot: Record<ReturnType<typeof health>, [string, string]> = {
 <template>
     <div class="grid grid-cols-1 gap-6">
         <section
+            data-slot="sources-summary"
             :class="[
                 'grid gap-5 rounded-2xl p-6 shadow-md',
                 'bg-gradient-to-br from-primary to-primary/75 text-primary-foreground',

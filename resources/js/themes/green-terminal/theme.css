@@ -1,7 +1,11 @@
 /* Terminal: a green phosphor screen. Dark only (theme.json "modes": ["dark"]), so .dark is always on <html> and the
    components' dark: classes and native widgets follow; this rule outranks app.css's .dark, so it is the one look.
    Outside any @layer on purpose: rules outside a layer win over Tailwind's utility classes without !important. Every
-   rule starts with the theme's :root[data-theme], so it does nothing while another theme is on. */
+   rule starts with the theme's :root[data-theme], so it does nothing while another theme is on.
+
+   A monochrome screen has one phosphor colour: all plain text is green. Left on purpose: status marks (badges, reply
+   categories, warnings, danger) keep the app's colours, because they carry information at a glance that one green
+   in two brightnesses can't. */
 :root[data-theme='green-terminal'] {
     color-scheme: dark;
     --radius: 0px;
