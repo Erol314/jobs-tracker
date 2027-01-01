@@ -8,6 +8,7 @@ use App\Models\AppSetting;
 use App\Models\Company;
 use App\Models\JobEvent;
 use App\Models\JobPosting;
+use App\Models\Profile;
 use App\Models\User;
 use App\Support\UploadError;
 use Illuminate\Http\UploadedFile;
@@ -131,3 +132,46 @@ it('retries with the default model', function () {
 it('rejects an unknown re-check model choice', function () {
     $this->post("/jobs/{$this->job->id}/recheck", ['model' => 'gpt'])->assertSessionHasErrors('model');
 });
+
+it('warns that Himalayas blocks Apply when the job is limited to countries the owner cannot work from', function () {
+    Profile::current()->update(['residence_country' => 'RS', 'citizenships' => ['RS']]);
+    $this->job->update([
+        'source' => 'himalayas', 'url' => 'https://himalayas.app/companies/dyflexis/jobs/1',
+        'allowed_countries' => ['Spain'],
+        'also_seen' => [['source' => 'remotive', 'url' => 'https://remotive.com/remote/jobs/1']],
+    ]);
+
+    $this->get("/jobs/{$this->job->id}")->assertInertia(fn (Assert $page) => $page
+        ->where('applyBlocked.board', 'Himalayas')
+        ->where('applyBlocked.countries', ['Spain'])
+        ->where('applyBlocked.elsewhere', [['source' => 'Remotive', 'url' => 'https://remotive.com/remote/jobs/1']])
+        ->where('applyBlocked.search_url', 'https://duckduckgo.com/?q='
+            .rawurlencode('Dyflexis "Senior Full Stack" careers')));
+});
+
+it('does not warn when a country the owner can work from is listed', function (array $profile) {
+    Profile::current()->update($profile);
+    $this->job->update(['source' => 'himalayas', 'allowed_countries' => ['Spain', 'Serbia']]);
+
+    $this->get("/jobs/{$this->job->id}")->assertInertia(fn (Assert $page) => $page->where('applyBlocked', null));
+})->with([
+    'lives there' => [['residence_country' => 'RS']],
+    'citizen' => [['residence_country' => 'BA', 'citizenships' => ['RS']]],
+]);
+
+it('counts EU work authorization as a permit for every EU country', function () {
+    Profile::current()->update(['residence_country' => 'RS', 'has_eu_work_authorization' => true]);
+    $this->job->update(['source' => 'himalayas', 'allowed_countries' => ['Spain']]);
+
+    $this->get("/jobs/{$this->job->id}")->assertInertia(fn (Assert $page) => $page->where('applyBlocked', null));
+});
+
+it('does not warn for a board whose Apply is not gated, or with no limit', function (string $source, array $countries) {
+    Profile::current()->update(['residence_country' => 'RS']);
+    $this->job->update(['source' => $source, 'allowed_countries' => $countries]);
+
+    $this->get("/jobs/{$this->job->id}")->assertInertia(fn (Assert $page) => $page->where('applyBlocked', null));
+})->with([
+    'company board' => ['greenhouse', ['Spain']],
+    'no limit' => ['himalayas', []],
+]);

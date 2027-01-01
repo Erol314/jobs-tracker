@@ -2,6 +2,8 @@
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { Clock } from '@lucide/vue';
 import { computed } from 'vue';
+import ApplyBlockedNotice from '@/components/ApplyBlockedNotice.vue';
+import type { ApplyBlocked } from '@/components/ApplyBlockedNotice.vue';
 import BlockCompany from '@/components/BlockCompany.vue';
 import CopyValue from '@/components/CopyValue.vue';
 import CoverLetterPanel from '@/components/CoverLetterPanel.vue';
@@ -113,6 +115,7 @@ const props = defineProps<{
         skip_reason: string | null;
         posting_closed: boolean;
     };
+    applyBlocked: ApplyBlocked | null;
     description: { text: string; html: string };
     assessment: {
         model: string;
@@ -394,6 +397,8 @@ const field =
                 >
             </div>
         </header>
+
+        <ApplyBlockedNotice v-if="applyBlocked" :block="applyBlocked" />
 
         <section class="rounded-lg border bg-card p-4">
             <div class="flex flex-wrap items-center gap-2">
