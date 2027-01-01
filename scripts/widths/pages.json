@@ -3,7 +3,6 @@
         { "uri": "login", "url": "/login", "guest": true },
         { "uri": "forgot-password", "url": "/forgot-password", "guest": true },
         { "uri": "board", "url": "/board" },
-        { "uri": "activity", "url": "/activity" },
         { "uri": "jobs/create", "url": "/jobs/create" },
         { "uri": "jobs/{jobPosting}", "url": "/jobs/{job}" },
         { "uri": "replies", "url": "/replies" },
@@ -31,6 +30,7 @@
     ],
     "skip": {
         "/": "redirect",
+        "activity": "JSON for the app's activity poll",
         "up": "health check",
         "storage/{path}": "a file",
         ".well-known/passkey-endpoints": "JSON",
