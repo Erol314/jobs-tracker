@@ -26,7 +26,12 @@ const props = defineProps<{
     canResetPassword: boolean;
 }>();
 
-const step = ref<'email' | 'code' | 'password'>(props.code ? 'code' : 'email');
+// Without a mail server a code means a trip to the terminal: an owner with a password starts with that instead.
+const firstStep = () =>
+    !props.reachesInbox && props.hasPassword ? 'password' : 'email';
+const step = ref<'email' | 'code' | 'password'>(
+    props.code ? 'code' : firstStep(),
+);
 const form = useForm({ email: props.code?.email ?? '' });
 // A code that ran out or was tried too often is gone: back to the first step, where the reason is shown.
 watch(
@@ -207,7 +212,11 @@ watchEffect(() => setLayoutProps(heading.value));
                 Sign in
             </Button>
             <Button type="button" variant="ghost" @click="step = 'email'">
-                Use a code instead
+                {{
+                    reachesInbox
+                        ? 'Use a code instead'
+                        : 'Get a code in the terminal instead'
+                }}
             </Button>
         </Form>
     </template>
