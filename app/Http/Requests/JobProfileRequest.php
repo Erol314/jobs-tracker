@@ -6,7 +6,9 @@ namespace App\Http\Requests;
 
 use App\Enums\HiringRoute;
 use App\Location\Cities;
+use App\Location\LocationRules;
 use App\Location\Regions;
+use App\Location\Zone;
 use App\Models\Profile;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
@@ -47,7 +49,6 @@ class JobProfileRequest extends FormRequest
         }
         $routes = $this->input('hiring_routes', []);
         $data['hiring_routes'] = is_array($routes) ? array_values($routes) : $routes;
-        $data['work_modes'] = $this->input('work_modes', []);
         $this->merge($data);
     }
 
@@ -68,8 +69,9 @@ class JobProfileRequest extends FormRequest
             'needs_visa_sponsorship' => ['boolean'],
             'relocation_countries' => ['array'],
             'relocation_countries.*' => $country,
-            'work_modes' => ['array'],
-            'work_modes.*' => [Rule::in(['remote', 'hybrid', 'onsite'])],
+            'location_rules' => ['sometimes', 'array:'.implode(',', array_column(Zone::cases(), 'value'))],
+            'location_rules.*' => ['array'],
+            'location_rules.*.*' => [Rule::in(LocationRules::MODES)],
             'home_city' => ['nullable', 'string', 'max:100'],
             'commute_radius_km' => ['nullable', 'integer', 'min:0', 'max:500'],
             'target_regions' => ['array'],
@@ -148,6 +150,9 @@ class JobProfileRequest extends FormRequest
         $data['places'] = $this->homeCity !== null
             ? [[...$this->homeCity, 'radius_km' => $radius], ...$others] : $others;
         unset($data['home_city'], $data['commute_radius_km']);
+        if (isset($data['location_rules'])) {
+            $data['location_rules'] = LocationRules::normalize((array) $data['location_rules']);
+        }
         $data['hiring_routes'] = array_map(function (mixed $r) {
             $notes = data_get($r, 'notes');
 

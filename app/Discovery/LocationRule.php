@@ -16,8 +16,8 @@ use App\Models\Profile;
 /**
  * Re-applies the location rules to Inbox jobs after the owner's profile changes. Jobs the owner overrode or moved
  * past the Inbox are left alone.
- * - Not checked yet: a job limited to countries they can neither work from nor target is auto-skipped (and its
- *   waiting check dropped); one that fits again comes back and is checked.
+ * - Not checked yet: a job limited to countries they take no remote work from (location table) is auto-skipped
+ *   (and its waiting check dropped); one that fits again comes back and is checked.
  * - Checked: the place, timezone and priority rules (LocationCheck) run again on what Claude read.
  */
 class LocationRule
@@ -26,13 +26,12 @@ class LocationRule
     public function apply(): array
     {
         $profile = Profile::current();
-        $countries = $profile->remoteCountries();
         $result = ['skipped' => 0, 'restored' => 0];
 
         JobPosting::whereNotNull('allowed_countries')->whereNull('overridden_at')->where('stage', Stage::Inbox)
             ->whereDoesntHave('assessments', fn ($q) => $q->where('status', AssessmentStatus::Done))
-            ->each(function (JobPosting $job) use ($countries, &$result) {
-                $fits = Countries::allows($job->allowed_countries ?? [], $countries) !== false;
+            ->each(function (JobPosting $job) use ($profile, &$result) {
+                $fits = $profile->takesRemoteFrom($job->allowed_countries ?? []) !== false;
 
                 if (! $fits && $job->skip_reason === null) {
                     $job->update(['skip_reason' => SkipReason::Location]);

@@ -20,7 +20,7 @@ beforeEach(function () {
     Sleep::fake(syncWithCarbon: true);
     $this->travelTo(CarbonImmutable::parse('2026-12-26 12:00:00'));
     Profile::current()->update(
-        ['residence_country' => 'RS', 'work_modes' => ['remote'], 'must_have_keywords' => ['php']]
+        ['residence_country' => 'RS', 'location_rules' => workModes(['remote']), 'must_have_keywords' => ['php']]
     );
 });
 

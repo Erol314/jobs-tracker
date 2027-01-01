@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Discovery\Countries;
+use App\Location\LocationRules;
 use App\Location\Regions;
+use App\Location\Zone;
 use DateTimeZone;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,7 +18,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property list<string>|null $citizenships
  * @property list<array{route: string, notes?: string|null}>|null $hiring_routes
  * @property list<string>|null $relocation_countries
- * @property list<string>|null $work_modes
+ * @property array<string, list<string>>|null $location_rules zone => work modes (LocationRules)
  * @property list<array{name: string, country: string, lat: float, lng: float, radius_km: int}>|null $places
  * @property list<string>|null $target_regions
  * @property list<string>|null $priority_countries
@@ -28,7 +31,7 @@ class Profile extends Model
     #[\Override]
     protected $guarded = ['id'];
 
-    private const LISTS = ['citizenships', 'hiring_routes', 'relocation_countries', 'work_modes', 'places',
+    private const LISTS = ['citizenships', 'hiring_routes', 'relocation_countries', 'places',
         'target_regions', 'priority_countries', 'languages', 'must_have_keywords', 'must_not_keywords'];
 
     public const DEFAULT_RADIUS_KM = 30;
@@ -40,7 +43,7 @@ class Profile extends Model
             'citizenships' => 'array',
             'hiring_routes' => 'array',
             'relocation_countries' => 'array',
-            'work_modes' => 'array',
+            'location_rules' => 'array',
             'places' => 'array',
             'target_regions' => 'array',
             'priority_countries' => 'array',
@@ -74,14 +77,40 @@ class Profile extends Model
     }
 
     /**
-     * ISO codes of the countries a remote job may be limited to and still be worth a check: where the owner lives or
-     * would relocate, and the target regions (where a contractor or employer-of-record route may open the door).
+     * ISO codes of the countries a remote job may be limited to and still be worth a check, by the rows of the
+     * location table with remote ticked: where the owner lives, where they would relocate, and the target regions
+     * (where a contractor or employer-of-record route may open the door). See remoteAnywhere() for the last row.
      *
      * @return list<string>
      */
     public function remoteCountries(): array
     {
-        return array_values(array_unique([...$this->workCountries(), ...Regions::expand($this->target_regions ?? [])]));
+        $rules = LocationRules::of($this);
+        $home = $rules->allows(Zone::Near, 'remote') || $rules->allows(Zone::Country, 'remote');
+        $countries = [
+            ...($home && filled($this->residence_country) ? [$this->residence_country] : []),
+            ...($rules->allows(Zone::Relocate, 'remote') ? $this->relocation_countries ?? [] : []),
+            ...($rules->allows(Zone::Region, 'remote') ? Regions::expand($this->target_regions ?? []) : []),
+        ];
+
+        return array_values(array_unique($countries));
+    }
+
+    /** Whether remote jobs limited to any other country are wanted too ("anywhere else" ticked for remote). */
+    public function remoteAnywhere(): bool
+    {
+        return LocationRules::of($this)->allows(Zone::World, 'remote');
+    }
+
+    /**
+     * Whether a remote job limited to these countries is worth a check: false when it clearly isn't open to any
+     * country the owner takes remote work from, null when that can't be told (Countries::allows).
+     *
+     * @param  list<string>  $allowed  country names from the posting
+     */
+    public function takesRemoteFrom(array $allowed): ?bool
+    {
+        return $this->remoteAnywhere() ? true : Countries::allows($allowed, $this->remoteCountries());
     }
 
     /** @return array{name: string, country: string, lat: float, lng: float, radius_km: int}|null where the owner lives */
@@ -114,7 +143,7 @@ class Profile extends Model
     {
         return md5((string) json_encode([...$this->only([
             'cv_text', 'residence_country', 'citizenships', 'timezone', 'hiring_routes', 'has_eu_work_authorization',
-            'needs_visa_sponsorship', 'relocation_countries', 'work_modes', 'places', 'target_regions',
+            'needs_visa_sponsorship', 'relocation_countries', 'location_rules', 'places', 'target_regions',
             'priority_countries', 'tz_window_center', 'tz_window_hours', 'languages', 'target_roles', 'seniority',
             'min_salary', 'salary_currency', 'must_have_keywords', 'must_not_keywords', 'dealbreakers',
         ]), 'cv_details' => $this->activeCv?->details]));

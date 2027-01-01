@@ -125,3 +125,18 @@ function wallpaperTheme(): ?string
 
     return is_string($theme) ? $theme : null;
 }
+
+/**
+ * The location table a profile had with this old list of work modes (as the 2027_01_04 migration fills it): the
+ * office modes within the commute and in relocation countries, remote wherever the owner can be hired or targets.
+ *
+ * @param  list<string>  $modes
+ * @return array<string, list<string>>
+ */
+function workModes(array $modes): array
+{
+    $office = array_values(array_intersect(['hybrid', 'onsite'], $modes));
+
+    return ['near' => ['remote', ...$office], 'country' => ['remote'], 'relocate' => ['remote', ...$office],
+        'region' => ['remote'], 'world' => []];
+}

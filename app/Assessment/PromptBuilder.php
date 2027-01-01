@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Assessment;
 
 use App\Cv\CvExtraction;
+use App\Location\LocationRules;
 use App\Models\CompanyHiringFact;
 use App\Models\JobPosting;
 use App\Models\Profile;
@@ -78,7 +79,7 @@ class PromptBuilder
         - EU work authorization: {$yesNo($p->has_eu_work_authorization)}
         - Needs visa sponsorship to work on-site abroad: {$yesNo($p->needs_visa_sponsorship)}
         - Would relocate to: {$list($p->relocation_countries)}
-        - Work modes wanted: {$list($p->work_modes)}
+        - Where and how they work: {$this->table($p)}
         - Commute area for on-site/hybrid: {$this->places($p)}
         - Target regions for remote jobs: {$list($p->target_regions)}; ranked first: {$list($p->priority_countries)}
         - Working hours window: {$this->window($p)}
@@ -94,6 +95,12 @@ class PromptBuilder
         CV:
         {$cv}
         PROMPT;
+    }
+
+    /** The profile's location table in plain words (LocationRules), one sentence per row. */
+    private function table(Profile $p): string
+    {
+        return implode(' ', LocationRules::of($p)->describe($p));
     }
 
     private function places(Profile $p): string
