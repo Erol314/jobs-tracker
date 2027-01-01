@@ -17,6 +17,7 @@ use App\Enums\SkipReason;
 use App\Mail\ReplyClassification;
 use App\Models\AiCall;
 use App\Models\AppSetting;
+use App\Models\AtsCompany;
 use App\Models\Company;
 use App\Models\CvVersion;
 use App\Models\JobAssessment;
@@ -67,6 +68,7 @@ final class DemoStates
         'ai-budget' => 'ai-spend with budgets set, today\'s spent: AI use paused for the daily budget; '
             .'an own price for Sonnet 5.5 (on top of the saved copy of Anthropic\'s prices), a call from a model '
             .'with no price',
+        'learned-companies' => 'three company boards learned from jobs on other boards, and one added by the owner',
     ];
 
     public static function apply(string $name): void
@@ -86,6 +88,7 @@ final class DemoStates
             'blocked-companies' => self::blockedCompanies(),
             'ai-budget' => self::aiBudget(),
             'batch-checks' => self::batchChecks(),
+            'learned-companies' => self::learnedCompanies(),
             default => throw new InvalidArgumentException(
                 "Unknown demo state \"{$name}\". Known: ".implode(', ', array_keys(self::STATES)),
             ),
@@ -291,6 +294,20 @@ final class DemoStates
         if (Schema::hasColumn('cv_versions', 'read_error')) { // also for "before" screenshots of older code
             $cv->update(['read_error' => 'Your Claude API credits are used up. '
                 .'Add some in the Claude Console, then try again.']);
+        }
+    }
+
+    private static function learnedCompanies(): void
+    {
+        foreach ([
+            ['greenhouse', 'northwindpayments', 'Northwind Payments', AtsCompany::LEARNED],
+            ['greenhouse', 'contosologistics', 'Contoso Logistics', AtsCompany::LEARNED],
+            ['greenhouse', 'tailspintravel', 'Tailspin Travel', AtsCompany::USER],
+            ['ashby', 'fabrikam-health', 'Fabrikam Health', AtsCompany::LEARNED],
+        ] as [$provider, $token, $name, $origin]) {
+            AtsCompany::updateOrCreate(
+                ['provider' => $provider, 'token' => $token], ['name' => $name, 'origin' => $origin],
+            );
         }
     }
 

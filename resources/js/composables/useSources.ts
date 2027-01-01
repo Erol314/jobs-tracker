@@ -20,7 +20,12 @@ export type Board = {
     worker_missing: boolean;
     api_key: boolean | null;
     // Company board sources (Greenhouse, Ashby, Lever, Workable) only.
-    companies: { total: number; enabled: number; user: number } | null;
+    companies: {
+        total: number;
+        enabled: number;
+        user: number;
+        learned: number;
+    } | null;
 };
 
 export type SourcesProps = {

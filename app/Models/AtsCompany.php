@@ -50,7 +50,7 @@ class AtsCompany extends Model
     public static function due(string $provider): Builder
     {
         return self::query()->where('provider', $provider)->where('enabled', true)->whereNull('gone_at')
-            ->orderByRaw('origin = ? desc', [self::USER])
+            ->orderByRaw('origin = ? desc', [self::USER])->orderByRaw('origin = ? desc', [self::LEARNED])
             ->orderByRaw('last_fetched_at is not null')->orderBy('last_fetched_at')->orderBy('id');
     }
 }

@@ -28,16 +28,17 @@ it('adds the default list once and keeps the owner\'s choices', function () {
         ->and(AtsCompany::where('provider', 'ashby')->count())->toBe(0);
 });
 
-it('lists user companies first, then the ones read longest ago', function () {
+it('lists user companies first, then learned ones, then the ones read longest ago', function () {
     greenhouseCompany('recent', 'default', '2026-12-25 10:00:00');
     greenhouseCompany('old', 'default', '2026-12-20 10:00:00');
     greenhouseCompany('never', 'default', null);
     greenhouseCompany('mine', 'user', '2026-12-25 12:00:00');
+    greenhouseCompany('learned', 'learned', '2026-12-25 11:00:00');
     greenhouseCompany('gone', 'default', null, ['gone_at' => now()]);
     greenhouseCompany('off', 'default', null, ['enabled' => false]);
     AtsCompany::create(['provider' => 'ashby', 'token' => 'other', 'name' => 'Other', 'origin' => 'default']);
 
-    expect(AtsCompany::due('greenhouse')->pluck('token')->all())->toBe(['mine', 'never', 'old', 'recent']);
+    expect(AtsCompany::due('greenhouse')->pluck('token')->all())->toBe(['mine', 'learned', 'never', 'old', 'recent']);
 });
 
 it('ships a default list for each provider', function (string $provider) {

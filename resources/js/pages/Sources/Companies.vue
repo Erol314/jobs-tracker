@@ -17,7 +17,7 @@ type Company = {
     id: number;
     name: string;
     token: string;
-    origin: 'default' | 'user';
+    origin: 'default' | 'user' | 'learned';
     enabled: boolean;
     last_fetched_at: string | null;
     gone: boolean;
@@ -34,7 +34,7 @@ const props = defineProps<{
         prev_page_url: string | null;
         next_page_url: string | null;
     };
-    counts: { total: number; enabled: number; user: number };
+    counts: { total: number; enabled: number; user: number; learned: number };
     q: string;
 }>();
 
@@ -58,7 +58,7 @@ watchDebounced(
 const description = computed(
     () =>
         `${props.counts.enabled} of ${props.counts.total} companies are read, a few hundred each run, ` +
-        'the ones you added first. Switch off companies you never want jobs from.',
+        'the ones you added first, then the learned ones. Switch off companies you never want jobs from.',
 );
 
 const form = useForm({ input: '' });
@@ -135,6 +135,12 @@ const toggle = (c: Company) =>
                         >
                         <Badge v-if="c.origin === 'user'" variant="secondary"
                             >Added by you</Badge
+                        >
+                        <Badge
+                            v-if="c.origin === 'learned'"
+                            variant="secondary"
+                            title="Found from a job on another source"
+                            >Learned</Badge
                         >
                         <Badge v-if="c.gone" variant="outline"
                             >Board gone</Badge

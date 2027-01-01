@@ -19,15 +19,17 @@ final class AtsCompanies
     }
 
     /**
-     * How many companies a provider has, how many are read (enabled and not gone), and how many the owner added.
+     * How many companies a provider has, how many are read (enabled and not gone), how many the owner added and how
+     * many LearnCompanies found.
      *
-     * @return array{total: int, enabled: int, user: int}
+     * @return array{total: int, enabled: int, user: int, learned: int}
      */
     public static function counts(string $provider): array
     {
         $row = AtsCompany::where('provider', $provider)->selectRaw(
             'count(*) as total, sum(case when enabled and gone_at is null then 1 else 0 end) as enabled, '
-            .'sum(case when origin = ? then 1 else 0 end) as user', [AtsCompany::USER]
+            .'sum(case when origin = ? then 1 else 0 end) as user, '
+            .'sum(case when origin = ? then 1 else 0 end) as learned', [AtsCompany::USER, AtsCompany::LEARNED]
         )->toBase()->first();
 
         $count = fn (mixed $n): int => is_numeric($n) ? (int) $n : 0; // SQLite sums come back as int or null
@@ -36,6 +38,7 @@ final class AtsCompanies
             'total' => $count($row->total ?? null),
             'enabled' => $count($row->enabled ?? null),
             'user' => $count($row->user ?? null),
+            'learned' => $count($row->learned ?? null),
         ];
     }
 

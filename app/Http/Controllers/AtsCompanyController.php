@@ -39,7 +39,8 @@ class AtsCompanyController extends Controller
         $companies = AtsCompany::where('provider', $b->key())
             ->when($q !== '', fn ($query) => $query->where(fn ($w) => $w->where('name', 'like', $like)
                 ->orWhere('token', 'like', $like)))
-            ->orderByRaw('origin = ? desc', [AtsCompany::USER])->orderBy('name')
+            ->orderByRaw('origin = ? desc', [AtsCompany::USER])->orderByRaw('origin = ? desc', [AtsCompany::LEARNED])
+            ->orderBy('name')
             ->paginate(self::PER_PAGE)->withQueryString()
             ->through(fn (AtsCompany $c) => [
                 'id' => $c->id,
