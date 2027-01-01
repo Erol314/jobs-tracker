@@ -20,7 +20,8 @@ final class Http
 
     /**
      * A polite client for public job APIs: identifies itself, waits at most 30 s, tries twice.
-     * A "too many requests" answer is retried after the wait the server asks for (Retry-After).
+     * A "too many requests" answer is retried after the wait the server asks for (Retry-After); other 4xx answers
+     * are final.
      */
     public static function client(): PendingRequest
     {
@@ -29,8 +30,13 @@ final class Http
             ->retry(2, fn (int $attempt, mixed $e) => self::retryDelayMs($e), self::shouldRetry(...), throw: false);
     }
 
+    /** A missing or refused answer (4xx other than 429) won't change when asked again. */
     private static function shouldRetry(Throwable $e): bool
     {
+        $status = $e instanceof RequestException ? $e->response->status() : null;
+        if ($status !== null && $status >= 400 && $status < 500 && $status !== 429) {
+            return false;
+        }
         $wait = self::retryAfter($e);
 
         return $wait === null || $wait <= self::MAX_RETRY_AFTER;
