@@ -4,6 +4,8 @@ import type { LucideIcon } from '@lucide/vue';
 export type BreadcrumbItem = {
     title: string;
     href: NonNullable<InertiaLinkProps['href']>;
+    /** Leads back to the board spot the page was opened from. */
+    back?: boolean;
 };
 
 export type NavItem = {

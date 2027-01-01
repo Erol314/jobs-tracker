@@ -2,7 +2,15 @@
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { Info } from '@lucide/vue';
 import { useDebounceFn } from '@vueuse/core';
-import { computed, ref, watch } from 'vue';
+import {
+    computed,
+    nextTick,
+    onBeforeUnmount,
+    onMounted,
+    ref,
+    useTemplateRef,
+    watch,
+} from 'vue';
 import { VueDraggable } from 'vue-draggable-plus';
 import BoardSearch from '@/components/BoardSearch.vue';
 import FirstSteps from '@/components/FirstSteps.vue';
@@ -33,6 +41,7 @@ import {
     search,
     serverQuery,
 } from '@/lib/boardSearch';
+import { rememberBoard, takeReturnSpot } from '@/lib/boardReturn';
 import { reasonLabel, STAGES } from '@/lib/stages';
 import { useActivityReload } from '@/composables/useActivity';
 import type { StageInfo } from '@/lib/stages';
@@ -87,6 +96,20 @@ watch(query, (q) => {
     if (q) url.searchParams.set('q', q);
     else url.searchParams.delete('q');
     window.history.replaceState(window.history.state, '', url);
+});
+
+// Leaving the board remembers where it was, so the job page's "Back" (or the browser's) lands on the same spot.
+const lanesBox = useTemplateRef('lanesBox');
+const stopRemembering = router.on('start', () =>
+    rememberBoard(lanesBox.value?.scrollLeft ?? 0),
+);
+onBeforeUnmount(stopRemembering);
+onMounted(async () => {
+    const spot = takeReturnSpot();
+    if (!spot) return;
+    await nextTick();
+    lanesBox.value?.scrollTo(spot.x, 0);
+    window.scrollTo(0, spot.y);
 });
 
 const cards = computed(() =>
@@ -257,6 +280,7 @@ const cancelClose = (open: boolean) => {
 
         <div
             v-if="view === 'board'"
+            ref="lanesBox"
             class="flex flex-1 gap-3 overflow-x-auto pb-2"
         >
             <section
