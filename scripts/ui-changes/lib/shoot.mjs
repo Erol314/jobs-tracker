@@ -79,8 +79,10 @@ async function shoot(f, browser, url, state, side, shot, ctx, screenshots) {
         appearance: opt(shot, side, 'mode') ?? 'light',
         ...opt(shot, side, 'storage'),
     };
+    const theme = opt(shot, side, 'theme');
     await context.addCookies([
         { name: 'appearance', value: storage.appearance, url },
+        ...(theme ? [{ name: 'theme', value: theme, url }] : []),
     ]);
     await context.addInitScript((pairs) => {
         for (const [k, v] of Object.entries(pairs)) localStorage.setItem(k, v);

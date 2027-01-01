@@ -52,6 +52,7 @@ export default {
     // base: 'origin/main',
     // branch: 'feat/verdict-badges', // for prune, only when after.json has no branch (detached HEAD)
     seed: ['checks'], // demo:state names, on both sides (php artisan demo:state --list)
+    // themes: ['default', 'win95'],  // each shot once per theme (see "Themes" below); 'all' = default + every theme
     shots: [
         {
             name: 'board', // file names: before-board.png, after-board.png
@@ -59,6 +60,7 @@ export default {
             description: 'One line under the title.',
             url: '/board', // or (ctx) => `/jobs/${ctx.job}`
             mode: 'dark', // light (default) | dark
+            // theme: 'solarized',                    // a theme's id (resources/js/themes/<id>); default: the app's own look
             storage: { 'sources-layout': 'overview' }, // localStorage before the page loads
             // viewport: { width: 1400, height: 900 },
             // fit: false,                               // keep the viewport: don't grow it to the page (sticky UI)
@@ -97,8 +99,17 @@ export default {
 };
 ```
 
-Any shot option (`url`, `mode`, `storage`, `viewport`, `fit`, `act`) can also be set per side, inside `before` /
-`after`.
+Any shot option (`url`, `mode`, `theme`, `storage`, `viewport`, `fit`, `act`) can also be set per side, inside
+`before` / `after`.
+
+### Themes
+
+A change themes restyle (buttons, fields, cards, lanes, the header, dialogs) can look right in the app's own look and
+wrong in a theme. Name the themes to look at in the spec's `themes`: every shot is then taken once per theme, as
+`<name>-<id>`, titled "<title>, <theme's label>"; `'default'` is the app's own look. A theme with no look in the
+shot's `mode` (Synthwave and Terminal are dark only) is shot in its own. Pick the themes whose `theme.css` touches what
+changed (`grep` the `data-slot` names), plus `'default'`; `'all'` (9 looks) only for a change to the look of
+everything. For one shot in one theme, set the shot's `theme` instead.
 
 ## What the app offers
 
