@@ -47,3 +47,5 @@ yarn-error.log
 
 # Before/after screenshots of UI changes (scripts/ui-changes)
 /ui-changes/
+# Screenshots of pages cut off at some width (npm run widths)
+/widths-report/

@@ -9,6 +9,7 @@
         "dev": "vp dev",
         "demo": "node scripts/demo/record.mjs",
         "ui-changes": "node scripts/ui-changes/capture.mjs",
+        "widths": "node scripts/widths/check.mjs",
         "check": "vp check",
         "check:fix": "vp check --fix",
         "test": "LARAVEL_BYPASS_ENV_CHECK=1 vp test run",
