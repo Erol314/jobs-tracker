@@ -52,7 +52,7 @@ defineProps<{ reply: ReplyRow }>();
                 ></span
             >
         </span>
-        <span class="ml-auto flex gap-2">
+        <span class="ml-auto flex flex-wrap gap-2">
             <Button size="sm" @click="acceptReply(reply)"
                 ><Check />Accept</Button
             >

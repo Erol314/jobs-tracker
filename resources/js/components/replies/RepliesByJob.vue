@@ -122,7 +122,7 @@ const stats = computed(() => [
                 <li
                     v-for="r in g.rows"
                     :key="r.id"
-                    class="relative grid gap-2"
+                    class="relative grid grid-cols-1 gap-2"
                     data-test="reply"
                 >
                     <span

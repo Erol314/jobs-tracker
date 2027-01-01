@@ -178,11 +178,11 @@ const runExisting = () =>
             Offer on their own.
         </p>
 
-        <form class="grid gap-8" @submit.prevent="save">
+        <form class="grid grid-cols-1 gap-8" @submit.prevent="save">
             <section
                 v-for="group in groups"
                 :key="group.title"
-                class="grid gap-3"
+                class="grid grid-cols-1 gap-3"
             >
                 <div>
                     <h3 class="text-sm font-semibold">{{ group.title }}</h3>
@@ -193,7 +193,7 @@ const runExisting = () =>
                 <div
                     v-for="row in group.rows"
                     :key="row.key"
-                    class="grid gap-2 rounded-md border bg-card p-3 text-sm"
+                    class="grid grid-cols-1 gap-2 rounded-md border bg-card p-3 text-sm"
                     :data-test="`rule-${row.key}`"
                 >
                     <div class="flex flex-wrap items-center gap-x-1 gap-y-2">
@@ -261,6 +261,7 @@ const runExisting = () =>
                         type="button"
                         size="sm"
                         variant="outline"
+                        class="h-auto min-h-8 shrink whitespace-normal"
                         :disabled="existing === 0 || form.isDirty"
                         data-test="apply-existing"
                         @click="runExisting"
