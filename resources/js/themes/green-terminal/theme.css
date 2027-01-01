@@ -88,6 +88,14 @@
     );
 }
 
+/* Square corners everywhere, as on a character screen: pills, switches and dots too, whose roundness does not come
+   from --radius. */
+:root[data-theme='green-terminal'] *,
+:root[data-theme='green-terminal'] *::before,
+:root[data-theme='green-terminal'] *::after {
+    border-radius: 0;
+}
+
 /* Glow on headings only: on every text it is slow to draw and blurs small type. */
 :root[data-theme='green-terminal'] :is(h1, h2, h3, [data-slot='card-title']) {
     text-shadow: var(--term-glow);

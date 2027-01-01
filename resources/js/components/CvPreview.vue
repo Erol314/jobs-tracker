@@ -80,7 +80,11 @@ const tab = (on: boolean) =>
         />
         <pre
             v-else-if="mode === 'text'"
-            class="max-h-[80vh] overflow-auto rounded-md border bg-card p-4 font-sans text-sm whitespace-pre-wrap"
+            :class="[
+                'max-h-[80vh] overflow-auto rounded-md border bg-card p-4',
+                // the page's font, which a theme may set (not font-sans, which names the app's own)
+                '[font-family:inherit] text-sm whitespace-pre-wrap',
+            ]"
             >{{ version.text }}</pre>
         <div
             v-if="version.preview === 'docx'"

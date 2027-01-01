@@ -185,6 +185,12 @@
     box-shadow: none;
 }
 
+/* Every soft shadow the components ask for (Tailwind's shadow-* classes draw --tw-shadow) is a hard one here; an
+   element without one ignores it. */
+:root[data-theme='neo-brutalism'] * {
+    --tw-shadow: 2px 2px 0 var(--nb-shade);
+}
+
 /* Fields and small labels. A plain input counts only when it draws its own border: one without (a chip box's
    text part) sits inside an outlined wrapper. */
 :root[data-theme='neo-brutalism']

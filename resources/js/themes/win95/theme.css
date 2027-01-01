@@ -89,12 +89,14 @@
     -webkit-font-smoothing: none;
 }
 
-/* Square corners, and nothing slides or fades: Windows 95 had no animations. */
+/* Square corners, no soft shadows, and nothing slides or fades: Windows 95 had no animations. --tw-shadow is what
+   Tailwind's shadow-* classes draw; an element without one ignores it. */
 :root[data-theme='win95'] *,
 :root[data-theme='win95'] *::before,
 :root[data-theme='win95'] *::after {
     border-radius: 0;
     transition-duration: 0s;
+    --tw-shadow: 0 0 #0000;
 }
 
 :root[data-theme='win95'] ::selection {
