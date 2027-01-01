@@ -29,7 +29,8 @@ A wallpaper is a preset in `public/wallpapers/<id>/` (drawn by `scripts/wallpape
 `app/Support/Wallpapers.php`), the owner's own upload (made to fit by `app/Support/WallpaperImage.php`) or none. The
 app puts the picked one on `<html>` as full `background` values: `--app-wallpaper-light` and `--app-wallpaper-dark`,
 sharp, and `--app-wallpaper-frost-light` and `--app-wallpaper-frost-dark`, a blurred copy for panels that look
-frosted without blurring live. A theme that shows wallpapers draws them, and its own background (`--theme-wallpaper`)
+frosted without blurring live (Frosted Glass: the copy as a panel's last background layer, `background-attachment:
+fixed` so it lines up with the sharp picture behind, under the tint the panel would have anyway). A theme that shows wallpapers draws them, and its own background (`--theme-wallpaper`)
 when none is set. Pictures are shown as they are, so such a theme sets its `--backdrop` to black in a light look and
 white in a dark one, and its see-through colours are strong enough for text over any picture (`themeContrast.test.ts`
 checks both; a card, button or hover fill counts as lying on the page or the sidebar). In the inset layout the
