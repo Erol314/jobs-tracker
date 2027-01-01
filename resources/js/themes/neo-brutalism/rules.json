@@ -16,5 +16,48 @@
         "on": "h1, h2, [data-slot=card-title]",
         "css": "font-weight",
         "matches": "^[7-9]00$"
+    },
+    {
+        "rule": "Buttons outlined",
+        "on": "[data-slot=button]:not([data-variant=ghost], [data-variant=link], [data-size^=icon], [aria-pressed])",
+        "css": "border-top-width",
+        "matches": "^[2-9]"
+    },
+    {
+        "rule": "Buttons on a hard offset shadow",
+        "on": "[data-slot=button]:not([data-variant=ghost], [data-variant=link], [data-size^=icon], [aria-pressed])",
+        "css": "box-shadow",
+        "matches": "[1-9]px [1-9]px 0px"
+    },
+    {
+        "rule": "Fields with a thick outline",
+        "on": "[data-slot=input], textarea, select",
+        "css": "border-top-width",
+        "matches": "^[2-9]"
+    },
+    {
+        "rule": "Lanes outlined, in a flat colour",
+        "on": "[data-slot=lane]",
+        "css": "border-top-width",
+        "matches": "^[2-9]"
+    },
+    {
+        "rule": "Nothing see-through",
+        "on": "[data-slot=lane], [data-test=job-card], [data-slot=card]",
+        "css": "background-color",
+        "solid": true
+    },
+    {
+        "rule": "The page you're on, raised like a button",
+        "on": "[data-slot=sidebar-menu-button][data-active=true]",
+        "css": "box-shadow",
+        "matches": "[1-9]px [1-9]px 0px"
+    },
+    {
+        "rule": "A cream page",
+        "mode": "light",
+        "on": "body",
+        "css": "background-color",
+        "is": "rgb(253, 246, 227)"
     }
 ]

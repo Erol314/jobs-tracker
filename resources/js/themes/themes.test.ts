@@ -88,10 +88,20 @@ describe.each(ids)('theme %s', (id) => {
             expect(typeof rule.on).toBe('string');
             expect(typeof rule.css).toBe('string');
             expect(ways.filter((w) => w in rule)).toHaveLength(1);
-            const known = ['rule', 'on', 'css', 'except', ...ways];
+            const known = [
+                'rule',
+                'on',
+                'css',
+                'pseudo',
+                'mode',
+                'except',
+                ...ways,
+            ];
             expect(Object.keys(rule).filter((k) => !known.includes(k))).toEqual(
                 [],
             );
+            expect([undefined, '::before', '::after']).toContain(rule.pseudo);
+            expect([undefined, 'light', 'dark']).toContain(rule.mode);
             if (typeof rule.matches === 'string')
                 expect(() => new RegExp(rule.matches as string)).not.toThrow();
         }

@@ -65,7 +65,8 @@ cover the picture. Blur live only on small layers.
 ## Rules of the look (`rules.json`, checked by `npm run widths`)
 
 Each theme says in its `rules.json` what makes it look like itself, as a few CSS facts that must hold on every page:
-square corners in Windows 95, monospace text in Terminal, see-through cards in the glass themes. `npm run widths`
+square corners and the teal desktop in Windows 95, the `> ` prompt and `[ BUTTONS ]` in Terminal, pill buttons in
+Liquid Glass, the neon glow in Synthwave. `npm run widths`
 (CI job `widths`) opens every page in every theme and fails on an element that breaks one, so a new component that
 brings the app's default look into a theme is caught, not only seen by chance. Taste a rule can't state is for the
 ui-changes pages.
@@ -88,6 +89,11 @@ ui-changes pages.
 - One way to judge: `is` (exact value), `matches` (a regular expression, case ignored), `maxShadowBlur` (px, for
   `box-shadow`), `solid` (`true`: a background is fully opaque or fully clear; `false`: see-through).
 - `except`: selectors of elements (and what is inside them) the rule leaves out, when the original looks that way too.
+- `pseudo`: `::before` or `::after`, to read what the theme draws there (Terminal's `> ` prompt, Synthwave's grid).
+- `mode`: `light` or `dark`, for a rule that holds in one look only. A theme is checked in each look it has.
+
+Write the rules from what the theme's header comment promises, and read the real values first (a page's computed
+style in DevTools): a rule states what is already true, so it fails only when something changes.
 
 `theme.json` stays what the settings page shows: it goes into the app's JavaScript, `rules.json` does not.
 

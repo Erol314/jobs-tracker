@@ -1,8 +1,38 @@
 [
     {
         "rule": "Page and cards in the Solarized palette",
-        "on": "body, [data-slot=card], [data-slot=sidebar-inner]",
+        "on": "body, [data-slot=card], [data-test=job-card], [data-slot=lane]",
         "css": "background-color",
         "matches": "^rgb\\((0, 43, 54|7, 54, 66|238, 232, 213|253, 246, 227)\\)$"
+    },
+    {
+        "rule": "Page title in orange, the keyword colour",
+        "on": "h1",
+        "css": "color",
+        "matches": "^rgb\\((179, 66, 19|203, 75, 22|2[0-3]\\d, 9\\d, [3-6]\\d)\\)$"
+    },
+    {
+        "rule": "Badges in monospace, like tokens",
+        "on": "[data-slot=badge]",
+        "css": "font-family",
+        "matches": "mono"
+    },
+    {
+        "rule": "Flat 1px outlines",
+        "on": "[data-test=job-card], [data-slot=card], [data-slot=lane]",
+        "css": "border-top-width",
+        "is": "1px"
+    },
+    {
+        "rule": "Flat: no soft shadows",
+        "on": "boxes",
+        "css": "box-shadow",
+        "maxShadowBlur": 0
+    },
+    {
+        "rule": "The page you're on, marked like the current line",
+        "on": "[data-slot=sidebar-menu-button][data-active=true]:not(:focus-visible)",
+        "css": "box-shadow",
+        "matches": "inset 3px 0px 0px|3px 0px 0px 0px inset"
     }
 ]

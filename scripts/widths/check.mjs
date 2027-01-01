@@ -41,7 +41,7 @@ const themes = readdirSync(join(root, 'resources/js/themes'), {
         const rules = join(root, 'resources/js/themes', d.name, 'rules.json');
         return {
             id: d.name,
-            mode: manifest.modes?.[0] ?? 'light',
+            modes: manifest.modes ?? ['light'],
             rules: existsSync(rules)
                 ? JSON.parse(readFileSync(rules, 'utf8'))
                 : [],
@@ -79,10 +79,12 @@ function breaks(rules) {
         [...el.childNodes].some(
             (n) => n.nodeType === 3 && n.textContent.trim(),
         );
+    // Any colour function: "rgba(r, g, b, a)" or "oklch(l c h / a)"; none given is opaque.
     const alpha = (colour) => {
-        const m = colour.match(/rgba?\(([^)]+)\)/);
-        const parts = m ? m[1].split(/[ ,/]+/).filter(Boolean) : [];
-        return parts.length > 3 ? parseFloat(parts[3]) : 1;
+        const slash = colour.match(/\/\s*([\d.]+)(%?)\s*\)/);
+        if (slash) return parseFloat(slash[1]) / (slash[2] ? 100 : 1);
+        const parts = colour.match(/rgba\(([^)]+)\)/)?.[1].split(',');
+        return parts?.length === 4 ? parseFloat(parts[3]) : 1;
     };
     // The largest blur of the box-shadow list (the third length of each shadow, 0 when there are two).
     const blur = (shadow) =>
@@ -118,10 +120,14 @@ function breaks(rules) {
             const cs = getComputedStyle(el);
             if (rule.on === 'text' && !ownText(el)) continue;
             if (rule.on === 'boxes' && !box(cs)) continue;
-            const value = cs.getPropertyValue(rule.css);
+            const value = (
+                rule.pseudo ? getComputedStyle(el, rule.pseudo) : cs
+            ).getPropertyValue(rule.css);
             if (checks[check](value, want)) continue;
             el.dataset.widthCut = '';
-            hits.push(`${value.slice(0, 40)} on ${describe(el)}`);
+            hits.push(
+                `${value.slice(0, 40)} on ${describe(el)}${rule.pseudo ?? ''}`,
+            );
         }
         if (hits.length)
             found.push(
@@ -306,7 +312,7 @@ async function check(page, run, { url, layout }) {
         cut[0]?.scrollIntoView({ block: 'center' });
     });
     await page.screenshot({ path: join(out, file) });
-    const where = `${url}${layout ? ` (${layout})` : ''} at ${run.width} px${run.theme ? `, ${run.theme}` : ''}`;
+    const where = `${url}${layout ? ` (${layout})` : ''} at ${run.width} px${run.theme ? `, ${run.theme} (${run.mode})` : ''}`;
     failures.push({ where, found, file });
 }
 
@@ -320,14 +326,17 @@ const visits = pages
         })),
     )
     .filter((v) => !only || v.url.includes(only));
+// The default theme at every width; each theme at 320 px in each of its looks, with the rules for that look.
 const runs = [
     ...WIDTHS.map((width) => ({ width, theme: null, mode: 'light' })),
-    ...themes.map((t) => ({
-        width: THEME_WIDTH,
-        theme: t.id,
-        mode: t.mode,
-        rules: t.rules,
-    })),
+    ...themes.flatMap((t) =>
+        t.modes.map((mode) => ({
+            width: THEME_WIDTH,
+            theme: t.id,
+            mode,
+            rules: t.rules.filter((r) => !r.mode || r.mode === mode),
+        })),
+    ),
 ];
 
 try {

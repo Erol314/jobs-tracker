@@ -1,14 +1,51 @@
 [
     {
         "rule": "See-through cards",
-        "on": "[data-slot=card]",
+        "on": "[data-test=job-card], [data-slot=card]",
         "css": "background-color",
         "solid": false
     },
     {
         "rule": "Rounded cards",
-        "on": "[data-slot=card]",
+        "on": "[data-test=job-card], [data-slot=card]",
         "css": "border-top-left-radius",
         "matches": "^[1-9]"
+    },
+    {
+        "rule": "Cards never blur what is behind them (speed)",
+        "on": "[data-test=job-card], [data-slot=card]",
+        "css": "backdrop-filter",
+        "is": "none"
+    },
+    {
+        "rule": "A picture behind the page",
+        "on": "body",
+        "pseudo": "::before",
+        "css": "background-image",
+        "matches": "url|gradient"
+    },
+    {
+        "rule": "Buttons are pills",
+        "on": "[data-slot=button]:not([data-size^=icon])",
+        "css": "border-top-left-radius",
+        "is": "999px"
+    },
+    {
+        "rule": "The header floats as a pill",
+        "on": "[data-slot=page-header]",
+        "css": "border-top-left-radius",
+        "is": "999px"
+    },
+    {
+        "rule": "The header stays at the top",
+        "on": "[data-slot=page-header]",
+        "css": "position",
+        "is": "sticky"
+    },
+    {
+        "rule": "Bright rims on panes",
+        "on": "[data-slot=lane], [data-slot=page-header]",
+        "css": "box-shadow",
+        "matches": "inset"
     }
 ]

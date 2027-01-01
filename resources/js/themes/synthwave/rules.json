@@ -4,5 +4,44 @@
         "on": "h1",
         "css": "text-transform",
         "is": "uppercase"
+    },
+    {
+        "rule": "Page title glows neon pink",
+        "on": "h1",
+        "css": "text-shadow",
+        "matches": "255, 42, 109"
+    },
+    {
+        "rule": "The main button glows neon pink",
+        "on": "[data-slot=button]:not([data-variant], :focus-visible)",
+        "css": "box-shadow",
+        "matches": "255, 42, 109"
+    },
+    { "rule": "Night only", "on": "body", "css": "color-scheme", "is": "dark" },
+    {
+        "rule": "The sunset sky behind the page",
+        "on": "body",
+        "pseudo": "::before",
+        "css": "background-image",
+        "matches": "gradient"
+    },
+    {
+        "rule": "The pink grid on the floor",
+        "on": "body",
+        "pseudo": "::after",
+        "css": "background-image",
+        "matches": "repeating-linear-gradient"
+    },
+    {
+        "rule": "Lanes with a neon top edge",
+        "on": "[data-slot=lane]",
+        "css": "box-shadow",
+        "matches": "inset"
+    },
+    {
+        "rule": "Cards solid, outlined, not lifted",
+        "on": "[data-test=job-card], [data-slot=card]",
+        "css": "background-color",
+        "solid": true
     }
 ]

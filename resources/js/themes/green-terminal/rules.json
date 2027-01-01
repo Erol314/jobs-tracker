@@ -10,5 +10,56 @@
         "on": "boxes",
         "css": "border-top-left-radius",
         "is": "0px"
+    },
+    {
+        "rule": "Green phosphor text",
+        "on": "body",
+        "css": "color",
+        "matches": "oklch\\([\\d.]+ [\\d.]+ 1[2-6]\\d"
+    },
+    {
+        "rule": "Dark screen only",
+        "on": "body",
+        "css": "color-scheme",
+        "is": "dark"
+    },
+    {
+        "rule": "Scanlines over everything",
+        "on": "body",
+        "pseudo": "::after",
+        "css": "background-image",
+        "matches": "repeating-linear-gradient"
+    },
+    {
+        "rule": "A prompt before the page title",
+        "on": "h1",
+        "pseudo": "::before",
+        "css": "content",
+        "is": "\"> \""
+    },
+    {
+        "rule": "Glowing titles",
+        "on": "h1",
+        "css": "text-shadow",
+        "matches": "px"
+    },
+    {
+        "rule": "Main actions as [ LABEL ]",
+        "on": "[data-slot=button]:not([data-variant=ghost], [data-variant=link], [data-size^=icon], [aria-pressed])",
+        "pseudo": "::before",
+        "css": "content",
+        "is": "\"[\""
+    },
+    {
+        "rule": "Main actions in capitals",
+        "on": "[data-slot=button]:not([data-variant=ghost], [data-variant=link], [data-size^=icon], [aria-pressed])",
+        "css": "text-transform",
+        "is": "uppercase"
+    },
+    {
+        "rule": "Panes outlined, not lifted",
+        "on": "[data-test=job-card], [data-slot=card]",
+        "css": "box-shadow",
+        "maxShadowBlur": 0
     }
 ]
