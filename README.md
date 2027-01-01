@@ -25,7 +25,8 @@ How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](d
   out, with the original text one click away. Its "Open posting" link goes to the best place to apply: the company's
   own job board when the job was seen there, before the board that found it. When a board such as Himalayas would
   refuse you at its Apply button (its country label leaves yours out) and there is nowhere else to go, the job page
-  says so and links to a search for the company's own posting.
+  says so and links to a search for the company's own posting. In the background the app looks for that posting
+  itself, on the company's own board, a few jobs at a time.
 - **Filters cheaply first.** Must-have and must-not keywords, the countries a remote job is limited to, and for a
   hybrid or on-site job whether you can get to its office are all checked before any AI call. Working hours are
   checked after the AI has read them from the posting. Remote jobs limited to countries you can't work from are not
