@@ -379,6 +379,7 @@ it('shows a fetch as queued, then running with its steps, then idle', function (
 });
 
 it('reports each Himalayas search as a step', function () {
+    Profile::current()->update(['residence_country' => null]); // one search per keyword
     Http::fake(['himalayas.app/*' => Http::response(['jobs' => []])]);
     $steps = [];
 
@@ -474,6 +475,7 @@ function himalayasPage(int $from, int $daysAgo = 1): array
 }
 
 it('reads Himalayas page by page, newest first, pausing between requests', function () {
+    Profile::current()->update(['residence_country' => null]); // one search per keyword
     fakeHimalayasPages([1 => himalayasPage(1), 2 => himalayasPage(21), 3 => himalayasPage(41)]);
 
     $found = (new Himalayas)->fetch(['laravel']);
@@ -484,7 +486,35 @@ it('reads Himalayas page by page, newest first, pausing between requests', funct
     Sleep::assertSleptTimes(3);
 });
 
+it('searches Himalayas for jobs open to the owner\'s country first, then all of them', function () {
+    Profile::current()->update(['residence_country' => 'RS']);
+    fakeHimalayasPages([1 => himalayasPage(1)]);
+
+    $steps = [];
+    $found = (new Himalayas)->fetch(['php'], function (string $step) use (&$steps) {
+        $steps[] = $step;
+    });
+
+    expect($found)->toHaveCount(20);
+    $urls = Http::recorded()->map(fn (array $pair) => $pair[0]->url())->all();
+    expect($urls)->toHaveCount(4) // pages 1 and the empty 2, for each search
+        ->and($urls[0])->toContain('q=php&sort=recent&page=1&country=RS')
+        ->and($urls[2])->toContain('q=php&sort=recent&page=1')->not->toContain('country=')
+        ->and($steps[0])->toStartWith('Searching “php” open to Serbia (1 of 2), page 1');
+});
+
+it('searches Himalayas without a country when the owner has none', function () {
+    Profile::current()->update(['residence_country' => null]);
+    fakeHimalayasPages([]);
+
+    (new Himalayas)->fetch(['php']);
+
+    Http::assertSentCount(1);
+    Http::assertNotSent(fn (Request $req) => str_contains($req->url(), 'country='));
+});
+
 it('stops a Himalayas search at a page with nothing new', function () {
+    Profile::current()->update(['residence_country' => null]); // one search per keyword
     fakeHimalayasPages([1 => himalayasPage(1), 2 => himalayasPage(1), 3 => himalayasPage(41)]);
 
     expect((new Himalayas)->fetch(['php']))->toHaveCount(20);
@@ -492,6 +522,7 @@ it('stops a Himalayas search at a page with nothing new', function () {
 });
 
 it('reads deeper for a keyword whose first page another keyword already found', function () {
+    Profile::current()->update(['residence_country' => null]); // one search per keyword
     fakeHimalayasPages([1 => himalayasPage(1), 2 => himalayasPage(21)]);
 
     expect((new Himalayas)->fetch(['php', 'laravel']))->toHaveCount(40);
@@ -499,6 +530,7 @@ it('reads deeper for a keyword whose first page another keyword already found', 
 });
 
 it('stops a Himalayas search at a page of old jobs', function () {
+    Profile::current()->update(['residence_country' => null]); // one search per keyword
     $old = Himalayas::MAX_AGE_DAYS + 5;
     fakeHimalayasPages([1 => himalayasPage(1), 2 => himalayasPage(21, $old), 3 => himalayasPage(41)]);
 

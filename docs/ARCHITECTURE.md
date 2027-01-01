@@ -81,16 +81,18 @@ Boards are read politely. Himalayas searches by keyword, so each search is read 
 1 s pause between requests, until a page brings nothing new or only old jobs (or 25 pages, or 3 minutes for the
 run). A "too many requests" answer is retried once after the wait the server asks for; if it refuses again, the run
 keeps what it already read. An optional free API key, added with a short wizard on the Sources page and
-checked with Himalayas before it is saved, raises its limit. Himalayas' Apply button refuses anyone without a work
-permit for the countries it lists for a job, and those lists are sometimes narrower than the company's posting. So a
-board that gates applying (`GatesApply`) makes the job page warn when none of the owner's countries is listed
-(`ApplyBlock`: residence, citizenships, the EU with EU work authorization). The job page's "Open posting" and the
-board card's link icon take the best of the addresses the job was found at (`ApplyLinks`: a company board, then a
-board that lets anyone apply, then a gating board; the finder first within a rank). When one of them is free of the
-gate, the warning is one line saying "Open posting" goes there (and where the company's own posting places the job,
-when `OwnPostings` found it); otherwise it offers a web search for the company's own
-posting. `ats:learn` also looks for that company's own posting (`OwnPostings`, below), so most such jobs get a free
-link within a few runs.
+checked with Himalayas before it is saved, raises its limit. Himalayas also knows which countries each job can hire
+from: when the profile has a country of residence, each keyword is first searched for jobs open to that country (a few
+dozen, which a thousand other remote jobs would otherwise push past the page limit), then without a country. Himalayas'
+Apply button refuses anyone without a work permit for the countries it lists for a job, and those lists are sometimes
+narrower than the company's posting. So a board that gates applying (`GatesApply`) makes the job page warn when none of
+the owner's countries is listed (`ApplyBlock`: residence, citizenships, the EU with EU work authorization). The job
+page's "Open posting" and the board card's link icon take the best of the addresses the job was found at (`ApplyLinks`:
+a company board, then a board that lets anyone apply, then a gating board; the finder first within a rank). When one of
+them is free of the gate, the warning is one line saying "Open posting" goes there (and where the company's own posting
+places the job, when `OwnPostings` found it); otherwise it offers a web search for the company's own posting.
+`ats:learn` also looks for that company's own posting (`OwnPostings`, below), so some such jobs get a free link within a
+few runs.
 The schedule reads every board each `JobBoard::EVERY_HOURS` (6). "Fetch all now" on the Sources page leaves out the
 boards read without an error within that time, so a press between two scheduled runs doesn't ask the same boards
 again; a board's own "Fetch now" still reads it at any time.
