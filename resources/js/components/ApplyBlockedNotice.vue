@@ -2,16 +2,35 @@
 // With a better place to apply (block.elsewhere, best first), the job page's "Open posting" already goes there:
 // one quiet line says why. Without one, a warning with a web search for the company's own posting.
 import { Info, TriangleAlert } from '@lucide/vue';
+import { computed } from 'vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export type ApplyBlocked = {
     board: string;
     countries: string[];
-    elsewhere: { source: string; url: string }[];
+    elsewhere: { source: string; url: string; location: string | null }[];
     search_url: string;
 };
 
-defineProps<{ block: ApplyBlocked }>();
+const props = defineProps<{ block: ApplyBlocked }>();
+
+// The one-line note when "Open posting" already goes somewhere else.
+const note = computed(() => {
+    const to = props.block.elsewhere[0];
+    if (!to) {
+        return '';
+    }
+    const where = to.location
+        ? ` ${to.source} lists it as ${to.location}.`
+        : '';
+
+    const only = props.block.countries.join(', ');
+
+    return (
+        `${props.block.board} lists this job for ${only} only and would refuse you at its Apply button, ` +
+        `so "Open posting" goes to ${to.source} instead.${where}`
+    );
+});
 </script>
 
 <template>
@@ -21,12 +40,7 @@ defineProps<{ block: ApplyBlocked }>();
         data-test="apply-blocked"
     >
         <Info class="size-4 shrink-0" />
-        <span
-            >{{ block.board }} lists this job for
-            {{ block.countries.join(', ') }} only and would refuse you at its
-            Apply button, so "Open posting" goes to
-            {{ block.elsewhere[0].source }} instead.</span
-        >
+        <span>{{ note }}</span>
     </p>
     <Alert v-else data-test="apply-blocked">
         <TriangleAlert />

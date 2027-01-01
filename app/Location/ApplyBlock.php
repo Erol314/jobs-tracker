@@ -22,8 +22,8 @@ final class ApplyBlock
 {
     /**
      * @param  array<string, Board>  $boards  by key (Boards::all())
-     * @return array{board: string, countries: list<string>, elsewhere: list<array{source: string, url: string}>,
-     *     search_url: string}|null
+     * @return array{board: string, countries: list<string>,
+     *     elsewhere: list<array{source: string, url: string, location: string|null}>, search_url: string}|null
      */
     public static function for(JobPosting $job, Profile $profile, array $boards): ?array
     {
@@ -39,7 +39,7 @@ final class ApplyBlock
         $elsewhere = [];
         foreach (ApplyLinks::for($job, $boards) as $link) {
             if (! ($boards[$link['key']] ?? null) instanceof GatesApply) {
-                $elsewhere[] = ['source' => $link['source'], 'url' => $link['url']];
+                $elsewhere[] = ['source' => $link['source'], 'url' => $link['url'], 'location' => $link['location']];
             }
         }
         $query = trim(($job->company->name ?? '').' "'.($job->title ?? '').'" careers');
