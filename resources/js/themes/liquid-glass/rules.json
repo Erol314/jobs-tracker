@@ -1,0 +1,14 @@
+[
+    {
+        "rule": "See-through cards",
+        "on": "[data-slot=card]",
+        "css": "background-color",
+        "solid": false
+    },
+    {
+        "rule": "Rounded cards",
+        "on": "[data-slot=card]",
+        "css": "border-top-left-radius",
+        "matches": "^[1-9]"
+    }
+]

@@ -1,0 +1,14 @@
+[
+    {
+        "rule": "Monospace text",
+        "on": "text",
+        "css": "font-family",
+        "matches": "mono"
+    },
+    {
+        "rule": "Square corners",
+        "on": "boxes",
+        "css": "border-top-left-radius",
+        "is": "0px"
+    }
+]

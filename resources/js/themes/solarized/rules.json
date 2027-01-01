@@ -1,0 +1,8 @@
+[
+    {
+        "rule": "Page and cards in the Solarized palette",
+        "on": "body, [data-slot=card], [data-slot=sidebar-inner]",
+        "css": "background-color",
+        "matches": "^rgb\\((0, 43, 54|7, 54, 66|238, 232, 213|253, 246, 227)\\)$"
+    }
+]

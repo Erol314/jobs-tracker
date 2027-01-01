@@ -1,0 +1,20 @@
+[
+    {
+        "rule": "Hard shadows, no blur",
+        "on": "boxes",
+        "css": "box-shadow",
+        "maxShadowBlur": 0
+    },
+    {
+        "rule": "Thick outlines on cards",
+        "on": "[data-slot=card]",
+        "css": "border-top-width",
+        "matches": "^[2-9]"
+    },
+    {
+        "rule": "Bold titles",
+        "on": "h1, h2, [data-slot=card-title]",
+        "css": "font-weight",
+        "matches": "^[7-9]00$"
+    }
+]

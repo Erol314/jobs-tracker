@@ -1,0 +1,20 @@
+[
+    {
+        "rule": "Nothing see-through",
+        "on": "boxes",
+        "css": "background-color",
+        "solid": true
+    },
+    {
+        "rule": "Nothing blurred",
+        "on": "boxes",
+        "css": "box-shadow",
+        "maxShadowBlur": 0
+    },
+    {
+        "rule": "Solid 2px outlines on cards and fields",
+        "on": "[data-slot=card], [data-slot=input], [data-slot=select-trigger], textarea, select",
+        "css": "border-top-width",
+        "is": "2px"
+    }
+]

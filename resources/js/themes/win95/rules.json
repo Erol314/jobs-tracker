@@ -1,0 +1,21 @@
+[
+    {
+        "rule": "Square corners",
+        "on": "boxes",
+        "css": "border-top-left-radius",
+        "is": "0px",
+        "except": ["input[type=radio]"]
+    },
+    {
+        "rule": "System font",
+        "on": "text",
+        "css": "font-family",
+        "matches": "MS Sans Serif|Tahoma|mono"
+    },
+    {
+        "rule": "No blurred shadows",
+        "on": "boxes",
+        "css": "box-shadow",
+        "maxShadowBlur": 0
+    }
+]

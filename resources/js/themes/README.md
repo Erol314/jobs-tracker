@@ -62,6 +62,35 @@ cover the picture. Blur live only on small layers.
 - Tailwind does not read this folder (`@source not` in `app.css`), so nothing here adds to the app's own stylesheet.
   Code a theme adds later (a Vue component) styles itself in its `theme.css`, not with utility classes.
 
+## Rules of the look (`rules.json`, checked by `npm run widths`)
+
+Each theme says in its `rules.json` what makes it look like itself, as a few CSS facts that must hold on every page:
+square corners in Windows 95, monospace text in Terminal, see-through cards in the glass themes. `npm run widths`
+(CI job `widths`) opens every page in every theme and fails on an element that breaks one, so a new component that
+brings the app's default look into a theme is caught, not only seen by chance. Taste a rule can't state is for the
+ui-changes pages.
+
+```json
+[
+    {
+        "rule": "Square corners",
+        "on": "boxes",
+        "css": "border-top-left-radius",
+        "is": "0px",
+        "except": ["input[type=radio]"]
+    }
+]
+```
+
+- `rule`: the name a failure shows. `css`: the computed property to read.
+- `on`: `boxes` (visible elements that draw a border, background or shadow), `text` (visible elements with text of
+  their own), or a CSS selector.
+- One way to judge: `is` (exact value), `matches` (a regular expression, case ignored), `maxShadowBlur` (px, for
+  `box-shadow`), `solid` (`true`: a background is fully opaque or fully clear; `false`: see-through).
+- `except`: selectors of elements (and what is inside them) the rule leaves out, when the original looks that way too.
+
+`theme.json` stays what the settings page shows: it goes into the app's JavaScript, `rules.json` does not.
+
 ## Speed
 
 A theme's stylesheet is downloaded only by those who picked it, but for them it runs on every page, so:

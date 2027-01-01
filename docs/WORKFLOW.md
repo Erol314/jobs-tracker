@@ -17,7 +17,7 @@ composer ci:check   # line length, vp check (format + lint), vue-tsc, Pint, PHPS
 ```
 
 CI also runs `npm run widths` beside it (about 1.5 min, needs `npx vp build` first): every page at 320–1024 px, and
-every theme at 320 px, fails when something is cut off on the right. Run it before pushing a layout change; see
+every theme at 320 px, fails when something is cut off on the right or breaks a theme's `rules.json` (its look). Run it before pushing a layout change; see
 `scripts/widths/README.md` for the usual fixes.
 
 No line a branch adds to code may be over 120 characters (`composer lines:check`, which compares with `origin/main`).

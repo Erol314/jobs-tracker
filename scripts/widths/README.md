@@ -3,7 +3,9 @@
 `npm run widths` opens every page of the app at 320, 360, 390, 414, 768 and 1024 px wide in the default theme, and
 every theme at 320 px, and fails when something sticks out past the right edge: the page scrolls sideways, a box
 runs past the edge, or a line of text that may not wrap runs out of its box. Parts that scroll sideways on purpose
-(the board's lanes) and text cut with "…" on purpose (`truncate`) don't count. It runs in CI (`widths` job in
+(the board's lanes) and text cut with "…" on purpose (`truncate`) don't count. In each theme it also checks the rules of the theme's look, from
+its `rules.json` (square corners in Windows 95, monospace text in Terminal...; `resources/js/themes/README.md`,
+"Rules of the look"). It runs in CI (`widths` job in
 `.github/workflows/tests.yml`); on a failure, the screenshots are the job's `widths-report` artifact.
 
 - `npm run widths -- replies`: only the pages whose address contains `replies`.
