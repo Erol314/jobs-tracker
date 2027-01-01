@@ -40,6 +40,11 @@ class PromptBuilder
           employer-of-record from their country.
         - Signals of contractor/B2B, employer-of-record (Deel, Remote.com, Oyster...), "work from anywhere" or
           worldwide remote raise eligibility, if the person offers that route.
+        - eligibility.only_country_limit: true when the ONLY thing against the person is that the job is limited
+          to countries or regions they don't live in and the posting states no hiring route (nothing about
+          contractors, an employer of record or employees). False when anything else rules them out too: a
+          citizenship or work permit it asks for, having to be based there already, a language, military service,
+          student status, or a stated employee-only contract. False when nothing is against them.
         - On-site or hybrid roles are eligible only within the commute area below, or in relocation countries
           when the person can work there (citizenship, or visa sponsorship offered when they need it). Everywhere
           else only remote work counts.

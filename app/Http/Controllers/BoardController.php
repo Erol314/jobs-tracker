@@ -155,6 +155,7 @@ class BoardController extends Controller
             'skip_reason' => $job->skip_reason?->value,
             'eligibility_reason' => $location->reason ?? $verdict?->eligibility->reason,
             'priority' => $location->priority ?? false,
+            'ask_them' => $location->askThem ?? false,
             'outside_hours' => $location->timezoneMismatch ?? false,
             'distance_km' => $location?->distanceKm,
             'quote' => $verdict?->eligibility->quote,

@@ -254,6 +254,14 @@ flowchart TD
   [`FitScore`](../app/Assessment/FitScore.php) and [`LocationCheck`](../app/Location/LocationCheck.php).
 - A company-wide rule ("we hire contractors anywhere") is stored as a `CompanyHiringFact` and used for that company's
   later postings, both in the cheap checks and in the prompt.
+- A remote job limited to countries the owner neither lives in nor moves to (let in by a target region or "anywhere
+  else") is judged by [`HiringRouteRule`](../app/Location/HiringRouteRule.php), in the app, not by Claude: a
+  contractor or employer-of-record route the posting offers and the owner ticked keeps Claude's verdict; employee
+  only is skipped (`hiring_route`) unless a `CompanyHiringFact` says the company can hire in the owner's country; a
+  posting that doesn't say is kept as **ask them** with eligibility `unclear` (the card shows a badge), or skipped
+  when the owner unticks `profiles.ask_when_route_unsaid`. Claude's "not eligible" is lifted to `unclear` only when
+  it flags the country limit as the only obstacle (`eligibility.only_country_limit`); its own verdict stays in the
+  stored JSON, the rule's goes to `job_assessments.eligibility`.
 
 ## 3. Two ways to ask Claude
 
@@ -555,6 +563,7 @@ erDiagram
     PROFILES {
         json citizenships
         json hiring_routes
+        boolean ask_when_route_unsaid
         json must_have_keywords
         json places
         string timezone

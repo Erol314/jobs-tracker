@@ -55,10 +55,12 @@ class LocationRule
                     return;
                 }
                 $location = LocationCheck::evaluate($profile, $verdict, $a->fit_score ?? 0, $job);
-                // Only the location part changes: the rest stays as it was stored.
-                $a->update(['data' => [...$a->data ?? [], 'location' => $location->toArray()]]);
+                // Only the location part, and the verdict it may replace, change: the rest stays as it was stored.
+                $eligibility = $location->eligibility ?? $verdict->eligibility();
+                $a->update(['eligibility' => $eligibility,
+                    'data' => [...$a->data ?? [], 'location' => $location->toArray()]]);
 
-                $skip = AssessmentRecorder::skipReason($a->eligibility, $location);
+                $skip = AssessmentRecorder::skipReason($eligibility, $location);
                 if ($skip !== null && $job->skip_reason === null) {
                     $job->update(['skip_reason' => $skip]);
                     $result['skipped']++;

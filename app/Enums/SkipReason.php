@@ -28,9 +28,13 @@ enum SkipReason: string
     /** Working hours outside the owner's timezone window, and not a strong enough fit to be worth it. */
     case Timezone = 'timezone';
 
+    /** Remote, limited to other countries, and hiring only in ways the owner can't be hired (LocationCheck). */
+    case HiringRoute = 'hiring_route';
+
     /** Reasons decided from a finished check, which a later check or a profile change may lift again. */
     public function fromCheck(): bool
     {
-        return in_array($this, [self::NotEligible, self::WorkMode, self::Distance, self::Timezone], true);
+        return in_array($this, [self::NotEligible, self::WorkMode, self::Distance, self::Timezone,
+            self::HiringRoute], true);
     }
 }

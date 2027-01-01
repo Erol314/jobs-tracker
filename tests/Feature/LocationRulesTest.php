@@ -7,11 +7,14 @@ use App\Assessment\Assessments;
 use App\Assessment\PromptBuilder;
 use App\Discovery\Countries;
 use App\Discovery\LocationRule;
+use App\Enums\Eligibility;
 use App\Enums\SkipReason;
 use App\Location\Cities;
 use App\Location\LocationCheck;
 use App\Location\LocationRules;
 use App\Location\Regions;
+use App\Models\Company;
+use App\Models\CompanyHiringFact;
 use App\Models\JobPosting;
 use App\Models\Profile;
 use App\Models\User;
@@ -165,6 +168,7 @@ it('puts jobs outside the working hours last on the board, and priority ones hig
     $this->get('/board')->assertInertia(fn (Assert $page) => $page
         ->where('lanes.inbox.0.title', 'priority')
         ->where('lanes.inbox.1.title', 'plain')
+        ->where('lanes.inbox.1.ask_them', false) // saved before the flag existed
         ->where('lanes.inbox.2.title', 'late hours')
         ->where('lanes.inbox.2.outside_hours', true));
 });
@@ -240,4 +244,87 @@ it('fills the table from the old work modes so nothing changes', function () {
     $migration->up();
 
     expect(Profile::current()->location_rules)->toBe(workModes(['remote', 'hybrid']));
+});
+
+/** A remote job limited to Poland, which the Belgrade owner reaches only through a target region or "anywhere else". */
+function polandOnly(string $verdict, array $types, bool $onlyCountryLimit = false): array
+{
+    return placed('remote_regions', null, null, [
+        'eligibility' => ['verdict' => $verdict, 'reason' => 'r', 'quote' => null,
+            'only_country_limit' => $onlyCountryLimit],
+        'remote_policy' => ['type' => 'remote_regions', 'allowed_regions' => ['Poland']],
+        'contract_types' => $types,
+    ]);
+}
+
+function routesProfile(array $overrides = []): Profile
+{
+    return belgradeProfile([
+        'target_regions' => ['EU'], 'location_rules' => workModes(['remote']),
+        'hiring_routes' => [['route' => 'contractor', 'notes' => '']], ...$overrides,
+    ]);
+}
+
+it('keeps a job abroad that hires contractors the owner can be, and skips employee-only ones', function () {
+    $p = routesProfile();
+
+    expect(located($p, polandOnly('likely', ['contractor'])))->toMatchArray(['skip' => null, 'ask_them' => false])
+        ->and(located($p, polandOnly('likely', ['employment'])))->toMatchArray([
+            'skip' => 'hiring_route',
+            'reason' => 'Remote only in Poland, hiring employees: not a way you can be hired from Serbia.',
+        ])
+        ->and(located($p, polandOnly('likely', ['eor']))['skip'])->toBe('hiring_route') // eor not ticked
+        ->and(located($p, polandOnly('eligible', ['employment']))['skip'])->toBeNull(); // quoted from the posting
+});
+
+it('keeps an employee-only job abroad when the company is known to hire in the owner\'s country', function () {
+    $p = routesProfile();
+    $company = Company::create(['name' => 'Acme', 'normalized_name' => 'acme']);
+    $job = JobPosting::create(['source' => 'manual', 'title' => 'Dev', 'description' => 'x',
+        'company_id' => $company->id]);
+    CompanyHiringFact::create(['company_id' => $company->id, 'country' => 'RS', 'can_hire' => true, 'routes' => [],
+        'source' => 'owner', 'learned_at' => now()]);
+
+    expect(located($p, polandOnly('likely', ['employment']), $job)['skip'])->toBeNull();
+});
+
+it('keeps a job abroad that does not say how it hires as "ask them", unless the owner skips those', function () {
+    $p = routesProfile();
+    $ask = located($p, polandOnly('likely', ['unknown']));
+
+    expect($ask)->toMatchArray(['skip' => null, 'eligibility' => 'unclear', 'ask_them' => true])
+        ->and($ask['reason'])->toContain('ask them whether they can hire you from Serbia')
+        ->and(located($p, polandOnly('not_eligible', ['unknown'], true))['eligibility'])->toBe('unclear')
+        ->and(located($p, polandOnly('not_eligible', ['unknown'])))
+        ->toMatchArray(['eligibility' => null, 'ask_them' => false]);
+
+    $p->update(['ask_when_route_unsaid' => false]);
+    expect(located($p->fresh(), polandOnly('likely', ['unknown']))['skip'])->toBe('hiring_route');
+});
+
+it('leaves jobs open to the owner\'s own country to Claude', function () {
+    $p = routesProfile();
+    $serbia = polandOnly('likely', ['employment']);
+    $serbia['remote_policy']['allowed_regions'] = ['Serbia'];
+
+    expect(located($p, $serbia))->toMatchArray(['skip' => null, 'eligibility' => null, 'ask_them' => false]);
+});
+
+it('saves the "ask them" eligibility over Claude\'s and shows it on the card', function () {
+    Queue::fake();
+    routesProfile();
+    $job = JobPosting::create(['source' => 'manual', 'title' => 'Dev', 'description' => 'x']);
+    $verdict = readVerdict(polandOnly('not_eligible', ['unknown'], true));
+    app(AssessmentRecorder::class)->record(Assessments::queue($job), $verdict);
+    $assessment = $job->latestAssessment()->first();
+
+    expect($job->fresh()->skip_reason)->toBeNull()
+        ->and($assessment->eligibility)->toBe(Eligibility::Unclear)
+        ->and($assessment->data['eligibility']['verdict'])->toBe('not_eligible');
+    $this->actingAs(User::factory()->create())->get('/board')
+        ->assertInertia(fn (Assert $page) => $page->where('lanes.inbox.0.ask_them', true));
+
+    Profile::current()->update(['ask_when_route_unsaid' => false]);
+    app(LocationRule::class)->apply();
+    expect($job->fresh()->skip_reason)->toBe(SkipReason::HiringRoute);
 });

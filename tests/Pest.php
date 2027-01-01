@@ -97,6 +97,7 @@ function fullAnswer(): array
         'company_name' => 'Acme', 'job_title' => 'Laravel Developer', 'location_text' => 'Remote, Europe',
         'eligibility' => [
             'verdict' => 'eligible', 'reason' => 'Hires contractors in Europe.', 'quote' => 'B2B welcome',
+            'only_country_limit' => false,
         ],
         'remote_policy' => ['type' => 'remote_regions', 'allowed_regions' => ['Europe']],
         'work_location' => ['city' => null, 'country' => null],
