@@ -22,6 +22,8 @@
         radial-gradient(at 18% 92%, oklch(0.83 0.08 250), transparent 50%),
         oklch(0.93 0.03 270);
     --frosted-wallpaper: var(--app-wallpaper-light, var(--theme-wallpaper));
+    /* The same picture blurred, for the panels (the theme's own gradient is soft already: it serves as its own). */
+    --frosted-blur: var(--app-wallpaper-frost-light, var(--theme-wallpaper));
     /* Solid colours for text drawn in the page's colour (inverted chips, tooltips), and for the shadows. */
     --frosted-solid: oklch(0.98 0.008 270);
     --frosted-shade: oklch(0.3 0.06 280 / 0.16);
@@ -71,6 +73,7 @@
         radial-gradient(at 18% 92%, oklch(0.38 0.11 250), transparent 50%),
         oklch(0.21 0.035 275);
     --frosted-wallpaper: var(--app-wallpaper-dark, var(--theme-wallpaper));
+    --frosted-blur: var(--app-wallpaper-frost-dark, var(--theme-wallpaper));
     --frosted-solid: oklch(0.2 0.025 275);
     --frosted-shade: oklch(0.05 0.02 275 / 0.45);
     --frosted-edge: oklch(1 0 0 / 0.16);
@@ -133,8 +136,48 @@
     color: var(--frosted-solid);
 }
 
-/* A light edge along the top of each panel, as light catches the rim of a glass pane. Inset, no blur: cheap. */
-:root[data-theme='frosted-glass'] :is([data-slot='card'], [data-slot='lane']) {
+/* Frosted panels: the sidebar, the page's header, the board's lanes and the cards that stand on the page show the
+   picture blurred (--frosted-blur) where the page shows it sharp. No live blur: the blurred copy is a second picture,
+   made once on upload, pinned to the screen (fixed) so it lines up with the sharp one behind. Each panel lays over it
+   the tint it would have over the sharp picture (the sidebar's, or the page's), so the contrast test still holds,
+   and the blurred copy is the same picture: no darker or lighter than the one the test assumes. The frost layer goes
+   last: the theme's own gradient ends with a plain colour, which only the last layer may be. */
+:root[data-theme='frosted-glass']
+    [data-sidebar='sidebar']:not([data-mobile='true']) {
+    background:
+        linear-gradient(var(--sidebar), var(--sidebar)), var(--frosted-blur);
+}
+
+:root[data-theme='frosted-glass']
+    :is([data-slot='page-header'], [data-slot='lane']) {
+    background:
+        linear-gradient(var(--background), var(--background)),
+        var(--frosted-blur);
+}
+
+:root[data-theme='frosted-glass']
+    [data-slot='card']:not(:is([data-slot='lane'], [role='dialog']) *) {
+    background:
+        linear-gradient(var(--card), var(--card)),
+        linear-gradient(var(--background), var(--background)),
+        var(--frosted-blur);
+}
+
+:root[data-theme='frosted-glass']
+    :is(
+        [data-sidebar='sidebar']:not([data-mobile='true']),
+        [data-slot='page-header'],
+        [data-slot='lane'],
+        [data-slot='card']:not(:is([data-slot='lane'], [role='dialog']) *)
+    ) {
+    background-attachment: fixed;
+    box-shadow:
+        inset 0 1px 0 var(--frosted-edge),
+        0 8px 24px var(--frosted-shade);
+}
+
+/* A light edge along the top of each card on a lane, as light catches the rim of a glass pane. Inset, no blur. */
+:root[data-theme='frosted-glass'] [data-slot='lane'] [data-slot='card'] {
     box-shadow: inset 0 1px 0 var(--frosted-edge);
 }
 
@@ -196,5 +239,10 @@
 
     :root[data-theme='frosted-glass'] body::before {
         display: none;
+    }
+
+    :root[data-theme='frosted-glass'],
+    :root[data-theme='frosted-glass'].dark {
+        --frosted-blur: none;
     }
 }
