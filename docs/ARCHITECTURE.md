@@ -658,7 +658,12 @@ routes/
   web.php, settings.php   pages
   console.php             schedule (boards, mail, daily stage rules)
   ai.php                  MCP server
+local/          optional and git-excluded: additions kept on one machine (see below)
 ```
+
+**Local extensions.** `local/src/` autoloads as `Local\`. When it holds `Local\LocalServiceProvider`,
+[`bootstrap/providers.php`](../bootstrap/providers.php) loads it, and it can add job boards with `Boards::extend()`.
+They run, store and show on the Sources page like the built-in ones. Without that folder nothing changes.
 
 ### Which way dependencies point
 
