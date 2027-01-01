@@ -1,50 +1,62 @@
 /// <reference types="node" />
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 
 // For the theme tests and the theme previews (vite.config.ts): the themes and the variables each one sets. Read from
 // disk, because Vite hands a test an empty string for a CSS import, even with ?raw.
 
-/** resources/css/app.css: the light theme (:root) and the dark one (.dark). */
-export const appCss = readFileSync(
-    new URL('../../css/app.css', import.meta.url),
-    'utf8',
-);
+const read = (path: string): string =>
+    readFileSync(new URL(path, import.meta.url), 'utf8');
 
-const themeIds = readdirSync(new URL('../themes/', import.meta.url), {
-    withFileTypes: true,
-})
-    .filter((entry) => entry.isDirectory())
-    .map((dir) => dir.name);
+/**
+ * The theme files as they are on disk now. The dev server calls it again when one changes (vite.config.ts), so a
+ * theme's card follows its CSS without a restart.
+ */
+export function readThemeFiles(): {
+    appCss: string;
+    themeCssById: Record<string, string>;
+    themeManifests: Record<string, Record<string, unknown>>;
+} {
+    const ids = readdirSync(new URL('../themes/', import.meta.url), {
+        withFileTypes: true,
+    })
+        .filter((entry) => entry.isDirectory())
+        .map((dir) => dir.name)
+        // A theme still being made (one of its two files not there yet) is skipped until it is whole.
+        .filter((id) =>
+            ['theme.css', 'theme.json'].every((file) =>
+                existsSync(new URL(`../themes/${id}/${file}`, import.meta.url)),
+            ),
+        );
+    return {
+        appCss: read('../../css/app.css'),
+        themeCssById: Object.fromEntries(
+            ids.map((id) => [id, read(`../themes/${id}/theme.css`)]),
+        ),
+        themeManifests: Object.fromEntries(
+            ids.map((id) => [
+                id,
+                JSON.parse(read(`../themes/${id}/theme.json`)) as Record<
+                    string,
+                    unknown
+                >,
+            ]),
+        ),
+    };
+}
+
+const files = readThemeFiles();
+
+/** resources/css/app.css: the light theme (:root) and the dark one (.dark). */
+export const appCss = files.appCss;
 
 /** Each extra theme's theme.css (resources/js/themes/<id>/), by id. */
-export const themeCssById: Record<string, string> = Object.fromEntries(
-    themeIds.map((id) => [
-        id,
-        readFileSync(
-            new URL(`../themes/${id}/theme.css`, import.meta.url),
-            'utf8',
-        ),
-    ]),
-);
+export const themeCssById = files.themeCssById;
 
 /** Each extra theme's theme.css. */
 export const extraThemesCss = Object.values(themeCssById);
 
 /** Each extra theme's theme.json, by id. */
-export const themeManifests: Record<
-    string,
-    Record<string, unknown>
-> = Object.fromEntries(
-    themeIds.map((id) => [
-        id,
-        JSON.parse(
-            readFileSync(
-                new URL(`../themes/${id}/theme.json`, import.meta.url),
-                'utf8',
-            ),
-        ) as Record<string, unknown>,
-    ]),
-);
+export const themeManifests = files.themeManifests;
 
 /** Each theme (a rule that sets color-scheme), by selector, with its variables and their values. */
 export function parseThemes(

@@ -5,25 +5,31 @@ import vue from '@vitejs/plugin-vue';
 import laravel from 'laravel-vite-plugin';
 import { bunny } from 'laravel-vite-plugin/fonts';
 import { globSync } from 'node:fs';
-import { defineConfig, lazyPlugins } from 'vite-plus';
-import {
-    appCss,
-    themeCssById,
-    themeManifests,
-} from './resources/js/lib/themeCss';
+import { defineConfig, lazyPlugins, type Plugin } from 'vite-plus';
+import { readThemeFiles } from './resources/js/lib/themeCss';
 import { previewsFrom } from './resources/js/lib/themePreviews';
 
 // The colours of every theme's looks, for the theme cards in Settings, read from the themes' CSS
-// (lib/themePreviews.ts).
-// Read when Vite starts: after changing a theme's colours, restart `composer dev` to see its card follow.
+// (lib/themePreviews.ts). The dev server reads them again when a theme file is added, changed or removed, and the
+// open page updates: without that, a theme added while `composer dev` runs got a blank card until a restart.
 const PREVIEWS = 'virtual:theme-previews';
-const themePreviews = {
+const THEME_FILE =
+    /resources\/(css\/app\.css|js\/themes\/[^/]+\/theme\.(css|json))$/;
+const themePreviews: Plugin = {
     name: 'theme-previews',
-    resolveId: (id: string) => (id === PREVIEWS ? `\0${PREVIEWS}` : undefined),
-    load: (id: string) =>
-        id === `\0${PREVIEWS}`
-            ? `export default ${JSON.stringify(previewsFrom(appCss, themeCssById, themeManifests))};`
-            : undefined,
+    resolveId: (id) => (id === PREVIEWS ? `\0${PREVIEWS}` : undefined),
+    load: (id) => {
+        if (id !== `\0${PREVIEWS}`) return undefined;
+        const { appCss, themeCssById, themeManifests } = readThemeFiles();
+        return `export default ${JSON.stringify(previewsFrom(appCss, themeCssById, themeManifests))};`;
+    },
+    configureServer: (server) => {
+        server.watcher.on('all', (_event, file) => {
+            const previews = server.moduleGraph.getModuleById(`\0${PREVIEWS}`);
+            if (previews && THEME_FILE.test(file.replaceAll('\\', '/')))
+                void server.reloadModule(previews);
+        });
+    },
 };
 
 export default defineConfig({
