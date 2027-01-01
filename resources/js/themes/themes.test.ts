@@ -95,6 +95,7 @@ describe.each(ids)('theme %s', (id) => {
                 'pseudo',
                 'mode',
                 'except',
+                'source',
                 ...ways,
             ];
             expect(Object.keys(rule).filter((k) => !known.includes(k))).toEqual(
@@ -102,6 +103,8 @@ describe.each(ids)('theme %s', (id) => {
             );
             expect([undefined, '::before', '::after']).toContain(rule.pseudo);
             expect([undefined, 'light', 'dark']).toContain(rule.mode);
+            if ('source' in rule)
+                expect(String(rule.source)).toMatch(/^https:\/\//);
             if (typeof rule.matches === 'string')
                 expect(() => new RegExp(rule.matches as string)).not.toThrow();
         }

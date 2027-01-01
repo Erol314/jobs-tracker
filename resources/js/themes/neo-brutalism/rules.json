@@ -3,13 +3,15 @@
         "rule": "Hard shadows, no blur",
         "on": "boxes",
         "css": "box-shadow",
-        "maxShadowBlur": 0
+        "maxShadowBlur": 0,
+        "source": "https://www.nngroup.com/articles/neobrutalism/"
     },
     {
         "rule": "Thick outlines on cards",
         "on": "[data-slot=card]",
         "css": "border-top-width",
-        "matches": "^[2-9]"
+        "matches": "^[2-9]",
+        "source": "https://www.nngroup.com/articles/neobrutalism/"
     },
     {
         "rule": "Bold titles",
@@ -21,25 +23,29 @@
         "rule": "Buttons outlined",
         "on": "[data-slot=button]:not([data-variant=ghost], [data-variant=link], [data-size^=icon], [aria-pressed])",
         "css": "border-top-width",
-        "matches": "^[2-9]"
+        "matches": "^[2-9]",
+        "source": "https://www.nngroup.com/articles/neobrutalism/"
     },
     {
         "rule": "Buttons on a hard offset shadow",
         "on": "[data-slot=button]:not([data-variant=ghost], [data-variant=link], [data-size^=icon], [aria-pressed])",
         "css": "box-shadow",
-        "matches": "[1-9]px [1-9]px 0px"
+        "matches": "[1-9]px [1-9]px 0px",
+        "source": "https://www.nngroup.com/articles/neobrutalism/"
     },
     {
         "rule": "Fields with a thick outline",
         "on": "[data-slot=input], textarea, select",
         "css": "border-top-width",
-        "matches": "^[2-9]"
+        "matches": "^[2-9]",
+        "source": "https://www.nngroup.com/articles/neobrutalism/"
     },
     {
         "rule": "Lanes outlined, in a flat colour",
         "on": "[data-slot=lane]",
         "css": "border-top-width",
-        "matches": "^[2-9]"
+        "matches": "^[2-9]",
+        "source": "https://www.nngroup.com/articles/neobrutalism/"
     },
     {
         "rule": "Nothing see-through",
@@ -59,5 +65,20 @@
         "on": "body",
         "css": "background-color",
         "is": "rgb(253, 246, 227)"
+    },
+    {
+        "rule": "Angular corners",
+        "on": "boxes",
+        "css": "border-top-left-radius",
+        "is": "0px",
+        "source": "https://www.nngroup.com/articles/neobrutalism/",
+        "except": ["input[type=radio]"]
+    },
+    {
+        "rule": "No gradients",
+        "on": "boxes",
+        "css": "background-image",
+        "is": "none",
+        "source": "https://www.nngroup.com/articles/neobrutalism/"
     }
 ]

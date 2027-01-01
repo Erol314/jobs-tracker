@@ -3,7 +3,8 @@
         "rule": "Panes never see-through",
         "on": "[data-slot=card], [data-slot=lane], [data-slot=dialog-content], [data-slot=dropdown-menu-content], [data-slot=select-content], [data-test=job-card]",
         "css": "background-color",
-        "solid": true
+        "solid": true,
+        "source": "https://www.w3.org/WAI/WCAG22/Understanding/contrast-enhanced"
     },
     {
         "rule": "Nothing blurred",
@@ -21,53 +22,67 @@
         "rule": "Solid 2px outlines on cards and fields",
         "on": "[data-slot=card], [data-slot=input], [data-slot=select-trigger], textarea, select",
         "css": "border-top-width",
-        "is": "2px"
+        "is": "2px",
+        "source": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast"
     },
     {
         "rule": "Solid 2px outlines on lanes, buttons and badges",
         "on": "[data-slot=lane], [data-slot=badge], [data-slot=button]:not([data-variant=ghost], [data-variant=link], [data-size^=icon], [aria-pressed])",
         "css": "border-top-width",
-        "is": "2px"
+        "is": "2px",
+        "source": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast"
     },
     {
         "rule": "Black on white",
         "mode": "light",
         "on": "body",
         "css": "color",
-        "is": "rgb(0, 0, 0)"
+        "is": "rgb(0, 0, 0)",
+        "source": "https://www.w3.org/WAI/WCAG22/Understanding/contrast-enhanced"
     },
     {
         "rule": "White page",
         "mode": "light",
         "on": "body",
         "css": "background-color",
-        "is": "rgb(255, 255, 255)"
+        "is": "rgb(255, 255, 255)",
+        "source": "https://www.w3.org/WAI/WCAG22/Understanding/contrast-enhanced"
     },
     {
         "rule": "White on black",
         "mode": "dark",
         "on": "body",
         "css": "color",
-        "is": "rgb(255, 255, 255)"
+        "is": "rgb(255, 255, 255)",
+        "source": "https://www.w3.org/WAI/WCAG22/Understanding/contrast-enhanced"
     },
     {
         "rule": "Black page",
         "mode": "dark",
         "on": "body",
         "css": "background-color",
-        "is": "rgb(0, 0, 0)"
+        "is": "rgb(0, 0, 0)",
+        "source": "https://www.w3.org/WAI/WCAG22/Understanding/contrast-enhanced"
     },
     {
         "rule": "Links in the page underlined",
         "on": "main a:not([data-slot])",
         "except": ["a:has(svg)"],
         "css": "text-decoration-line",
-        "is": "underline"
+        "is": "underline",
+        "source": "https://www.w3.org/WAI/WCAG22/Understanding/use-of-color"
     },
     {
         "rule": "Disabled controls stay readable, not faded",
         "on": ":disabled",
         "css": "opacity",
         "is": "1"
+    },
+    {
+        "rule": "No pictures behind text",
+        "on": "boxes",
+        "css": "background-image",
+        "is": "none",
+        "source": "https://www.w3.org/WAI/WCAG22/Understanding/contrast-enhanced"
     }
 ]

@@ -15,13 +15,15 @@
         "rule": "Green phosphor text",
         "on": "body",
         "css": "color",
-        "matches": "oklch\\([\\d.]+ [\\d.]+ 1[2-6]\\d"
+        "matches": "oklch\\([\\d.]+ [\\d.]+ 1[2-6]\\d",
+        "source": "https://en.wikipedia.org/wiki/Monochrome_monitor"
     },
     {
         "rule": "Dark screen only",
         "on": "body",
         "css": "color-scheme",
-        "is": "dark"
+        "is": "dark",
+        "source": "https://en.wikipedia.org/wiki/Monochrome_monitor"
     },
     {
         "rule": "Scanlines over everything",
@@ -61,5 +63,28 @@
         "on": "[data-test=job-card], [data-slot=card]",
         "css": "box-shadow",
         "maxShadowBlur": 0
+    },
+    {
+        "rule": "One phosphor colour for plain text; status marks keep theirs",
+        "on": "text",
+        "css": "color",
+        "matches": "oklch\\([0-9.]+ [0-9.]+ 1[2-6][0-9.]*",
+        "except": [
+            "[data-slot=badge]",
+            "[data-test=reply-category]",
+            ".text-warning",
+            ".text-danger",
+            ".text-destructive",
+            "[data-variant=destructive]",
+            "[aria-invalid=true]"
+        ],
+        "source": "https://en.wikipedia.org/wiki/Monochrome_monitor"
+    },
+    {
+        "rule": "Near-black glass behind the text",
+        "on": "body",
+        "css": "background-color",
+        "matches": "^oklch\\(0\\.1[0-9]* ",
+        "source": "https://en.wikipedia.org/wiki/Monochrome_monitor"
     }
 ]

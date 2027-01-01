@@ -3,13 +3,15 @@
         "rule": "Page and cards in the Solarized palette",
         "on": "body, [data-slot=card], [data-test=job-card], [data-slot=lane]",
         "css": "background-color",
-        "matches": "^rgb\\((0, 43, 54|7, 54, 66|238, 232, 213|253, 246, 227)\\)$"
+        "matches": "^rgb\\((0, 43, 54|7, 54, 66|238, 232, 213|253, 246, 227)\\)$",
+        "source": "https://github.com/altercation/solarized#the-values"
     },
     {
         "rule": "Page title in orange, the keyword colour",
         "on": "h1",
         "css": "color",
-        "matches": "^rgb\\((179, 66, 19|203, 75, 22|2[0-3]\\d, 9\\d, [3-6]\\d)\\)$"
+        "matches": "^rgb\\((179, 66, 19|203, 75, 22|2[0-3]\\d, 9\\d, [3-6]\\d)\\)$",
+        "source": "https://github.com/altercation/solarized#the-values"
     },
     {
         "rule": "Badges in monospace, like tokens",
@@ -34,5 +36,19 @@
         "on": "[data-slot=sidebar-menu-button][data-active=true]:not(:focus-visible)",
         "css": "box-shadow",
         "matches": "inset 3px 0px 0px|3px 0px 0px 0px inset"
+    },
+    {
+        "rule": "Sidebar in the palette",
+        "on": "[data-sidebar=sidebar]",
+        "css": "background-color",
+        "matches": "rgb\\((0, 43, 54|7, 54, 66|238, 232, 213|253, 246, 227)\\)",
+        "source": "https://github.com/altercation/solarized#the-values"
+    },
+    {
+        "rule": "Field outlines in base1 (light) or base01 (dark), blue when focused",
+        "on": "[data-slot=input]",
+        "css": "border-top-color",
+        "matches": "rgb\\((147, 161, 161|88, 110, 117|38, 139, 210)\\)",
+        "source": "https://github.com/altercation/solarized#the-values"
     }
 ]
