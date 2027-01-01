@@ -14,6 +14,7 @@ final readonly class FoundPosting
      * @param  list<string>|null  $allowedCountries  country names the job is limited to; null when the board doesn't say
      * @param  'remote'|'hybrid'|'onsite'|null  $workplace  how the job is worked; null when the board doesn't say
      * @param  list<array{city: string|null, country: string|null}>  $places  where it is worked (ISO country codes)
+     * @param  list<string>  $companyHints  names the company's job board may go by (its website, the board's slug)
      */
     public function __construct(
         public string $externalId,
@@ -27,6 +28,7 @@ final readonly class FoundPosting
         public ?array $allowedCountries = null,
         public ?string $workplace = null,
         public array $places = [],
+        public array $companyHints = [],
     ) {}
 
     /** Title and tags: a keyword here says what the job is, not just what it mentions. */

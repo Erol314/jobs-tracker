@@ -64,6 +64,14 @@ it('asks Jobicy for engineering jobs and reads each job', function () {
     Http::assertSent(fn (Request $req) => str_ends_with($req->url(), '/api/jobs?industry=engineering&count=100'));
 });
 
+it('keeps the company slug as a hint to its job board', function () {
+    fakeJobicyPages([1 => [[...jobicyJob(1), 'companySlug' => 'trm-labs'], jobicyJob(2)]]);
+
+    [$with, $without] = (new Jobicy)->fetch([]);
+
+    expect($with->companyHints)->toBe(['trm-labs'])->and($without->companyHints)->toBe([]);
+});
+
 it('treats Anywhere, or no place, as open to anyone', function () {
     fakeJobicyPages([1 => [jobicyJob(1, geo: 'Anywhere'), jobicyJob(2, geo: '')]]);
 
