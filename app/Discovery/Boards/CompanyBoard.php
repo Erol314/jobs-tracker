@@ -6,6 +6,7 @@ namespace App\Discovery\Boards;
 
 use App\Discovery\AtsCompanies;
 use App\Discovery\Board;
+use App\Discovery\Duplicates;
 use App\Discovery\FoundPosting;
 use App\Discovery\Http;
 use App\Models\AtsCompany;
@@ -114,6 +115,42 @@ abstract class CompanyBoard implements Board
         } finally {
             $this->keywords = $keywords;
         }
+    }
+
+    /**
+     * The job on one company's board that $title names: the one whose title has the same words, else the one whose
+     * title is related (Duplicates::related); null when there is none, more than one, or no such board; false when
+     * the host limited or could not be asked. Details are read for that title only, where the host reads them on
+     * demand.
+     */
+    public function find(string $token, string $title): FoundPosting|false|null
+    {
+        $keywords = $this->keywords;
+        try {
+            $response = Http::client()->get($this->endpoint($token));
+            if ($response->status() === 404) {
+                return null;
+            }
+            $json = $response->successful() ? $response->json() : null;
+            if (! is_array($json)) {
+                return false;
+            }
+            $this->keywords = [Duplicates::words($title)];
+            $company = new AtsCompany(['provider' => $this->key(), 'token' => $token, 'name' => $token]);
+            $postings = $this->postings($json, $company);
+        } catch (Throwable $e) {
+            Log::warning($this->name().": {$token} could not be read: {$e->getMessage()}");
+
+            return false;
+        } finally {
+            $this->keywords = $keywords;
+        }
+        $words = Duplicates::words($title);
+        $same = array_filter($postings, fn (FoundPosting $p) => Duplicates::words($p->title) === $words);
+        $match = count($same) === 1
+            ? $same : array_filter($postings, fn (FoundPosting $p) => Duplicates::related($p->title, $title));
+
+        return count($match) === 1 ? array_values($match)[0] : null;
     }
 
     #[\Override]

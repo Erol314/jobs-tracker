@@ -55,7 +55,8 @@ final class Duplicates
         return null;
     }
 
-    private static function related(string $a, string $b): bool
+    /** Whether two titles can name one job: one contains the other outside brackets, and their brackets agree. */
+    public static function related(string $a, string $b): bool
     {
         [$wordsA, $wordsB] = [self::words($a), self::words($b)];
         [$bracketsA, $bracketsB] = [self::brackets($a), self::brackets($b)];
@@ -65,7 +66,7 @@ final class Duplicates
     }
 
     /** Lowercase words outside brackets. */
-    private static function words(string $title): string
+    public static function words(string $title): string
     {
         return self::plain((string) preg_replace(self::BRACKETS, ' ', $title));
     }
