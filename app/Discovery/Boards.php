@@ -14,6 +14,7 @@ use App\Discovery\Boards\Jobicy;
 use App\Discovery\Boards\Lever;
 use App\Discovery\Boards\RemoteOk;
 use App\Discovery\Boards\Remotive;
+use App\Discovery\Boards\Rippling;
 use App\Discovery\Boards\WeWorkRemotely;
 use App\Discovery\Boards\Workable;
 use InvalidArgumentException;
@@ -34,6 +35,7 @@ final class Boards
         Ashby::class,
         Lever::class,
         Workable::class,
+        Rippling::class,
     ];
 
     /** @var list<class-string> boards added by a local extension (see bootstrap/providers.php), checked in all() */

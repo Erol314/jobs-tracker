@@ -19,7 +19,7 @@ export type Board = {
     progress: { step: string; percent: number } | null;
     worker_missing: boolean;
     api_key: boolean | null;
-    // Company board sources (Greenhouse, Ashby, Lever, Workable) only.
+    // Company board sources (Greenhouse, Ashby, Lever, Workable, Rippling) only.
     companies: {
         total: number;
         enabled: number;
@@ -49,6 +49,7 @@ const LOGOS: Record<string, string> = {
     ashby: '/images/sources/ashby.png',
     lever: '/images/sources/lever.png',
     workable: '/images/sources/workable.png',
+    rippling: '/images/sources/rippling.png',
 };
 export const logo = (key: string): string | null => LOGOS[key] ?? null;
 

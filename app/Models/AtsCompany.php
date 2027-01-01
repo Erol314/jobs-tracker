@@ -8,9 +8,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A company whose public job board a company board source (Greenhouse, Ashby, Lever, Workable) reads. "default" rows
- * come from the list shipped in resources/data/ats, "user" rows were added by the owner from a board address,
- * "learned" rows by LearnCompanies.
+ * A company whose public job board a company board source (Greenhouse, Ashby, Lever, Workable, Rippling) reads.
+ * "default" rows come from the list shipped in resources/data/ats, "user" rows were added by the owner from a board
+ * address, "learned" rows by LearnCompanies.
  *
  * @property string $provider
  * @property string $token

@@ -15,8 +15,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The companies a company board source (Greenhouse, Ashby, Lever, Workable) reads: search them, add one, switch one
- * off.
+ * The companies a company board source (Greenhouse, Ashby, Lever, Workable, Rippling) reads: search them, add one,
+ * switch one off.
  */
 class AtsCompanyController extends Controller
 {
@@ -27,6 +27,7 @@ class AtsCompanyController extends Controller
         'ashby' => 'https://jobs.ashbyhq.com/acme',
         'lever' => 'https://jobs.lever.co/acme',
         'workable' => 'https://apply.workable.com/acme/',
+        'rippling' => 'https://ats.rippling.com/acme/jobs',
     ];
 
     public function index(Request $request, string $board): Response
