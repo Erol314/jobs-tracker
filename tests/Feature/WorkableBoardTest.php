@@ -80,7 +80,7 @@ it('leaves the work mode unknown when no title holds a keyword', function () {
 it('gives the company name when a board is probed', function () {
     fakeWorkable([]);
 
-    expect((new Workable)->probe('acme'))->toBe(['status' => 'ok', 'name' => 'Acme']);
+    expect((new Workable)->probe('acme'))->toBe(['status' => 'ok', 'name' => 'Acme', 'titles' => []]);
 });
 
 it('reads the token from a board address', function (string $input, ?string $token) {
