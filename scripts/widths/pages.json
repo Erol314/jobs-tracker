@@ -1,0 +1,59 @@
+{
+    "pages": [
+        { "uri": "login", "url": "/login", "guest": true },
+        { "uri": "forgot-password", "url": "/forgot-password", "guest": true },
+        { "uri": "board", "url": "/board" },
+        { "uri": "activity", "url": "/activity" },
+        { "uri": "jobs/create", "url": "/jobs/create" },
+        { "uri": "jobs/{jobPosting}", "url": "/jobs/{job}" },
+        { "uri": "replies", "url": "/replies" },
+        { "uri": "cv", "url": "/cv" },
+        { "uri": "cv/{cvVersion}", "url": "/cv/{cv}" },
+        { "uri": "job-profile", "url": "/job-profile" },
+        {
+            "uri": "sources",
+            "url": "/sources",
+            "layouts": ["cards", "list", "overview"]
+        },
+        {
+            "uri": "sources/{board}/companies",
+            "url": "/sources/greenhouse/companies"
+        },
+        { "uri": "usage", "url": "/usage" },
+        { "uri": "settings/profile", "url": "/settings/profile" },
+        { "uri": "settings/security", "url": "/settings/security" },
+        { "uri": "settings/appearance", "url": "/settings/appearance" },
+        { "uri": "settings/claude", "url": "/settings/claude" },
+        { "uri": "settings/email", "url": "/settings/email" },
+        { "uri": "settings/automation", "url": "/settings/automation" },
+        { "uri": "settings/ai-spend", "url": "/settings/ai-spend" },
+        { "uri": "user/confirm-password", "url": "/user/confirm-password" }
+    ],
+    "skip": {
+        "/": "redirect",
+        "up": "health check",
+        "storage/{path}": "a file",
+        ".well-known/passkey-endpoints": "JSON",
+        "dashboard": "redirect",
+        "settings": "redirect",
+        "board/search": "JSON",
+        "cv/{cvVersion}/file": "a file",
+        "cv/{cvVersion}/preview": "a file",
+        "events/{jobEvent}/file": "a file",
+        "settings/appearance/wallpaper/{file}": "a file",
+        "job-profile/keyword-preview": "JSON",
+        "email/verify": "needs an unverified user",
+        "email/verify/{id}/{hash}": "a signed link",
+        "reset-password/{token}": "needs a reset token",
+        "two-factor-challenge": "needs a two-factor sign-in in progress",
+        "gmail/connect": "redirect to Google",
+        "gmail/callback": "redirect from Google",
+        "passkeys/confirm/options": "JSON",
+        "passkeys/login/options": "JSON",
+        "user/passkeys/options": "JSON",
+        "user/confirmed-password-status": "JSON",
+        "user/two-factor-qr-code": "JSON",
+        "user/two-factor-recovery-codes": "JSON",
+        "user/two-factor-secret-key": "JSON"
+    }
+}

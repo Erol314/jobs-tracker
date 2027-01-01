@@ -37,3 +37,42 @@ jobs:
 
       - name: Run CI Checks
         run: composer ci:check
+
+  # Every page at phone, tablet and laptop widths, and every theme at 320 px: fails when something is cut off
+  # (scripts/widths). Runs beside `ci`, on the demo database.
+  widths:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: '8.5'
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Setup Application
+        run: composer setup
+
+      - name: Install the browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Check page widths
+        run: npm run widths
+
+      - name: Keep the screenshots of what is cut off
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: widths-report
+          path: widths-report/
