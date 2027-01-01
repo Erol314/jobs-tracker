@@ -158,14 +158,16 @@ final class LearnCompanies
 
     /**
      * @param  list<string>  $hints
-     * @return list<string> the tokens to try: the board's hints, then the name with dashes and run together
+     * @return list<string> the tokens to try: the board's hints, the name with dashes and run together, then a name
+     *                      like "Chess.com" without its web ending
      */
     private function guesses(string $name, array $hints): array
     {
         $words = trim((string) preg_replace('/[^a-z0-9]+/', '-', Str::lower(Str::ascii($name))), '-');
+        $site = (string) preg_replace('/-(com|io|ai|co|app|dev|net|org)$/', '', $words);
 
         return array_values(array_unique(array_filter(
-            [...$hints, $words, str_replace('-', '', $words)],
+            [...$hints, $words, str_replace('-', '', $words), $site],
             fn (string $t) => preg_match('/^[a-z0-9][a-z0-9._-]{1,119}$/', $t) === 1,
         )));
     }
