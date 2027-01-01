@@ -38,7 +38,10 @@ How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](d
   block from one of its jobs is never processed again: its new jobs are not stored, so they cost no AI call.
 - **Asks Claude the hard question:** given where you live, your citizenships and how you can be hired (local
   employee, contractor/B2B, employer-of-record), can this company hire you for this role? The answer is a structured
-  verdict (eligible, likely, unclear or not eligible) with a quote from the posting as evidence.
+  verdict (eligible, likely, unclear or not eligible) with a quote from the posting as evidence. A remote job limited
+  to other countries (that your target regions or "anywhere else" let in) is kept only when it hires in a way you
+  ticked, such as contractors, or when the company is known to hire in your country. When the posting doesn't say
+  how it hires, the job is kept, marked "ask them" (or skipped, if you choose so on the Job profile).
 - **Computes a fit score you can check.** Claude lists every requirement in the posting and matches each one against
   your CV. The score comes from fixed weights in [`FitScore`](app/Assessment/FitScore.php) (must, important,
   nice to have; strong, partial, none), so every job is scored by the same rule and the breakdown is shown line by

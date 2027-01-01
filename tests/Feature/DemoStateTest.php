@@ -45,6 +45,14 @@ it('makes Himalayas jobs whose Apply button would refuse the demo owner, one als
         ->and($jobs->pluck('also_seen')->contains(null))->toBeTrue();
 });
 
+it('marks a job abroad that does not say how it hires as "ask them"', function () {
+    $this->artisan('demo:state', ['names' => ['ask-them']])->assertSuccessful();
+
+    $row = DB::connection('demo')->table('job_assessments')->where('data->location->ask_them', true)->sole();
+
+    expect($row->eligibility)->toBe('unclear');
+});
+
 it('keeps the verdicts the seeder made when verdicts is applied again', function () {
     $before = DB::connection('demo')->table('job_assessments')->count();
 
