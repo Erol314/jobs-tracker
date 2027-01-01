@@ -21,5 +21,6 @@ final readonly class HimalayasJob
         public ?string $excerpt = null,
         public ?int $pubDate = null,
         public array $categories = [],
+        public ?string $companySlug = null,
     ) {}
 }

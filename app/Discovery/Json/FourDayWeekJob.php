@@ -18,7 +18,7 @@ namespace App\Discovery\Json;
 final readonly class FourDayWeekJob
 {
     /**
-     * @param  array{name?: string|null, hiresWorldwide?: bool|null}|null  $company
+     * @param  array{name?: string|null, hiresWorldwide?: bool|null, website?: string|null}|null  $company
      * @param  list<Location>  $locations
      * @param  list<array{name?: string|null}>  $stack
      */

@@ -75,6 +75,17 @@ it('asks 4dayweek.io for remote engineering jobs, newest first, and reads each j
     ));
 });
 
+it('keeps the first label of the company website as a hint to its job board', function () {
+    fakeFourDayWeekPages([1 => [
+        [...fourDayWeekJob(1), 'company' => ['name' => 'SplitMetrics', 'website' => 'https://www.splitmetrics.com/']],
+        fourDayWeekJob(2),
+    ]]);
+
+    [$with, $without] = (new FourDayWeek)->fetch([]);
+
+    expect($with->companyHints)->toBe(['splitmetrics'])->and($without->companyHints)->toBe([]);
+});
+
 it('treats a company that hires worldwide, or a job without places, as open to anyone', function () {
     fakeFourDayWeekPages([1 => [
         [...fourDayWeekJob(1), 'company' => ['name' => 'Anywhere', 'hires_worldwide' => true]],

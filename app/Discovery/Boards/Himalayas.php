@@ -199,6 +199,7 @@ class Himalayas implements KeywordSearch
             postedAt: $j->pubDate !== null ? CarbonImmutable::createFromTimestamp($j->pubDate) : null,
             tags: $j->categories,
             allowedCountries: $regions,
+            companyHints: filled($j->companySlug) ? [strtolower($j->companySlug)] : [],
         );
     }
 }

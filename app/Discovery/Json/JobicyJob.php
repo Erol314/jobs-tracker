@@ -18,5 +18,6 @@ final readonly class JobicyJob
         public ?string $jobExcerpt = null,
         public ?string $pubDate = null,
         public array $jobIndustry = [],
+        public ?string $companySlug = null,
     ) {}
 }

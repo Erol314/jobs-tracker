@@ -252,7 +252,8 @@ it('reads each board\'s API format', function () {
     Http::fake([
         'himalayas.app/*' => Http::response(['jobs' => [[
             'guid' => 'https://himalayas.app/companies/x/jobs/1', 'applicationLink' => 'https://himalayas.app/companies/x/jobs/1',
-            'title' => 'Laravel Engineer', 'companyName' => 'X', 'locationRestrictions' => ['Romania', 'Serbia'],
+            'title' => 'Laravel Engineer', 'companyName' => 'X', 'companySlug' => 'micro1',
+            'locationRestrictions' => ['Romania', 'Serbia'],
             'description' => '<ul><li>PHP</li><li>Vue</li></ul>', 'pubDate' => 1797858300, 'categories' => ['Backend'],
         ]]]),
         'www.arbeitnow.com/*' => Http::response(['data' => [[
@@ -266,7 +267,8 @@ it('reads each board\'s API format', function () {
     [$a] = (new Arbeitnow)->fetch([]);
 
     expect($h->location)->toBe('Remote (Romania, Serbia)')->and($h->description)->toBe("- PHP\n- Vue")
-        ->and($h->postedAt->timestamp)->toBe(1797858300)
+        ->and($h->postedAt->timestamp)->toBe(1797858300)->and($h->companyHints)->toBe(['micro1'])
+        ->and($a->companyHints)->toBe([])
         ->and($a->location)->toBe('Berlin (remote)')->and($a->description)->toBe('PHP & Laravel')
         ->and($a->tags)->toBe(['PHP', 'full time']);
     Http::assertSent(

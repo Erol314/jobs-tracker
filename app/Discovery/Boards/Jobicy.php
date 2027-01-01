@@ -88,6 +88,7 @@ class Jobicy implements PagedBoard
             tags: $j->jobIndustry,
             allowedCountries: $worldwide || $where === [] ? null : $where,
             workplace: 'remote',
+            companyHints: filled($j->companySlug) ? [strtolower($j->companySlug)] : [],
         );
     }
 }

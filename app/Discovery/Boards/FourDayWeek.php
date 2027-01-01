@@ -111,6 +111,20 @@ class FourDayWeek implements PagedBoard
             )),
             allowedCountries: $worldwide || $where === [] ? null : $where,
             workplace: 'remote',
+            companyHints: self::websiteLabel($j->company['website'] ?? null),
         );
+    }
+
+    /**
+     * The first label of the company's website, the name its job board most often goes by: https://www.acme.io → acme.
+     *
+     * @return list<string>
+     */
+    private static function websiteLabel(?string $website): array
+    {
+        $host = parse_url((string) $website, PHP_URL_HOST);
+        $label = is_string($host) ? explode('.', (string) preg_replace('/^www\./i', '', strtolower($host)))[0] : '';
+
+        return $label !== '' ? [$label] : [];
     }
 }
