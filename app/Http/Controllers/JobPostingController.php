@@ -14,6 +14,7 @@ use App\Enums\MailStatus;
 use App\Http\Requests\StoreJobPostingRequest;
 use App\Ingest\PageFetcher;
 use App\Ingest\PostingText;
+use App\Location\ApplyBlock;
 use App\Models\AppSetting;
 use App\Models\CvVersion;
 use App\Models\JobAssessment;
@@ -89,6 +90,7 @@ class JobPostingController extends Controller
                 'skip_reason' => $jobPosting->skip_reason?->value,
                 'posting_closed' => $jobPosting->posting_closed_at !== null,
             ],
+            'applyBlocked' => ApplyBlock::for($jobPosting, Profile::current(), $boards),
             // Apart from the job, and built only when asked for, like the lists below: the page's reload while
             // background work runs leaves them out (Jobs/Show.vue, useActivityReload).
             'description' => fn () => [

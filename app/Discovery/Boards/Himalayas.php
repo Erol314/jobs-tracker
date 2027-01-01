@@ -6,6 +6,7 @@ namespace App\Discovery\Boards;
 
 use App\Discovery\BoardJson;
 use App\Discovery\FoundPosting;
+use App\Discovery\GatesApply;
 use App\Discovery\Html;
 use App\Discovery\Http;
 use App\Discovery\Json\HimalayasJob;
@@ -20,7 +21,8 @@ use Illuminate\Support\Sleep;
 use RuntimeException;
 
 /**
- * himalayas.app: remote jobs, searched by keyword, newest first, 20 to a page.
+ * himalayas.app: remote jobs, searched by keyword, newest first, 20 to a page. Its Apply button refuses anyone without
+ * a permit for the countries it lists for a job (GatesApply).
  *
  * A keyword can match over a thousand jobs, so each search is read page by page with a pause between requests
  * (no API key shares one public allowance with every caller). A search stops at an empty page, a page with nothing
@@ -28,7 +30,7 @@ use RuntimeException;
  * TIME_BUDGET seconds, or when the server keeps refusing ("too many requests", HTML instead of JSON); what was read
  * so far is kept.
  */
-class Himalayas implements KeywordSearch
+class Himalayas implements GatesApply, KeywordSearch
 {
     private const MAX_KEYWORDS = 5;
 

@@ -64,6 +64,7 @@ final class DemoStates
         'skipped-jobs' => 'twelve more auto-skipped jobs, at least one for each common skip reason',
         'ai-spend' => 'twelve days of Claude calls, from three boards, for the side panel and the Usage page',
         'blocked-companies' => '18 companies blocked, two with notes: enough for the search box',
+        'apply-blocked' => 'the Northwind Payments job came from Himalayas, labelled Spain only, and is also on Remotive',
         'batch-checks' => 'API mode with batch checks on: one check held for the next batch, one sent in a batch',
         'ai-budget' => 'ai-spend with budgets set, today\'s spent: AI use paused for the daily budget; '
             .'an own price for Sonnet 5.5 (on top of the saved copy of Anthropic\'s prices), a call from a model '
@@ -86,6 +87,7 @@ final class DemoStates
             'skipped-jobs' => self::skippedJobs(),
             'ai-spend' => self::aiSpend(),
             'blocked-companies' => self::blockedCompanies(),
+            'apply-blocked' => self::applyBlocked(),
             'ai-budget' => self::aiBudget(),
             'batch-checks' => self::batchChecks(),
             'learned-companies' => self::learnedCompanies(),
@@ -220,6 +222,15 @@ final class DemoStates
                 'model' => 'claude-haiku-5-5', 'status' => AssessmentStatus::Waiting,
             ]);
         }
+    }
+
+    private static function applyBlocked(): void
+    {
+        self::job('Northwind Payments')?->update([
+            'source' => 'himalayas', 'url' => 'https://himalayas.app/companies/northwind/jobs/backend-engineer',
+            'allowed_countries' => ['Spain'],
+            'also_seen' => [['source' => 'remotive', 'url' => 'https://remotive.com/remote-jobs/software-dev/1']],
+        ]);
     }
 
     private static function coverLetter(): void

@@ -81,7 +81,11 @@ Boards are read politely. Himalayas searches by keyword, so each search is read 
 1 s pause between requests, until a page brings nothing new or only old jobs (or 25 pages, or 3 minutes for the
 run). A "too many requests" answer is retried once after the wait the server asks for; if it refuses again, the run
 keeps what it already read. An optional free API key, added with a short wizard on the Sources page and
-checked with Himalayas before it is saved, raises its limit.
+checked with Himalayas before it is saved, raises its limit. Himalayas' Apply button refuses anyone without a work
+permit for the countries it lists for a job, and those lists are sometimes narrower than the company's posting. So a
+board that gates applying (`GatesApply`) makes the job page warn when none of the owner's countries is listed
+(`ApplyBlock`: residence, citizenships, the EU with EU work authorization), with links to the same job on other boards
+and a web search for the company's own posting.
 The schedule reads every board each `JobBoard::EVERY_HOURS` (6). "Fetch all now" on the Sources page leaves out the
 boards read without an error within that time, so a press between two scheduled runs doesn't ask the same boards
 again; a board's own "Fetch now" still reads it at any time.

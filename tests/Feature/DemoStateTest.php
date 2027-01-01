@@ -34,6 +34,14 @@ it('adds named states to the demo database only', function () {
         ->and(DB::table('job_assessments')->count())->toBe(0);
 });
 
+it('makes a Himalayas job whose Apply button would refuse the demo owner', function () {
+    $this->artisan('demo:state', ['names' => ['apply-blocked']])->assertSuccessful();
+
+    $job = DB::connection('demo')->table('job_postings')->where('source', 'himalayas')->first();
+
+    expect($job?->allowed_countries)->toBe('["Spain"]')->and($job?->also_seen)->toContain('remotive');
+});
+
 it('keeps the verdicts the seeder made when verdicts is applied again', function () {
     $before = DB::connection('demo')->table('job_assessments')->count();
 
