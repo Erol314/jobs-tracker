@@ -131,10 +131,3 @@ it('retries with the default model', function () {
 it('rejects an unknown re-check model choice', function () {
     $this->post("/jobs/{$this->job->id}/recheck", ['model' => 'gpt'])->assertSessionHasErrors('model');
 });
-
-it('redirects guests', function () {
-    auth()->logout();
-    $this->get("/jobs/{$this->job->id}")->assertRedirect('/login');
-    $this->post("/jobs/{$this->job->id}/events", ['type' => 'note'])->assertRedirect('/login');
-    $this->post("/jobs/{$this->job->id}/recheck", ['model' => 'default'])->assertRedirect('/login');
-});

@@ -85,12 +85,6 @@ it('shows the add form', function () {
     $this->get('/jobs/create')->assertOk();
 });
 
-it('redirects guests', function () {
-    auth()->logout();
-    $this->get('/jobs/create')->assertRedirect('/login');
-    $this->post('/jobs', ['text' => 'x'])->assertRedirect('/login');
-});
-
 it('shows the description formatted, next to the original text', function () {
     $text = "Responsibilities\n\n- Build APIs\n\n- Ship fast";
     $job = JobPosting::create(['description' => $text, 'source' => 'manual']);

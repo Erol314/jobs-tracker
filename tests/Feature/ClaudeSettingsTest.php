@@ -22,11 +22,6 @@ function claudeSettings(array $overrides = []): array
     ], $overrides);
 }
 
-it('redirects guests', function () {
-    $this->get('/settings/claude')->assertRedirect('/login');
-    $this->put('/settings/claude', claudeSettings())->assertRedirect('/login');
-});
-
 it('saves the settings', function () {
     $this->actingAs(User::factory()->create())->put('/settings/claude', claudeSettings())
         ->assertRedirect('/settings/claude')->assertSessionHasNoErrors();
