@@ -110,6 +110,12 @@
     border-bottom: 1px dashed var(--border);
 }
 
+/* No soft drop shadows anywhere, as on a screen of characters (job cards too, which no rule below names).
+   --tw-shadow is what Tailwind's shadow-* classes draw; the focus ring is a shadow of its own and stays. */
+:root[data-theme='green-terminal'] * {
+    --tw-shadow: 0 0 #0000;
+}
+
 /* Panes are outlined, not lifted. Buttons and fields keep their shadows: Tailwind draws the focus ring as one. */
 :root[data-theme='green-terminal']
     :is(

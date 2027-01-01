@@ -111,6 +111,12 @@
 }
 
 /* An editor's feel: the page title in the keyword colour, badges in monospace like tokens, flat 1px outlines. */
+/* Flat: none of the components' soft shadows (--tw-shadow is what Tailwind's shadow-* classes draw; the focus ring is
+   a shadow of its own and stays). */
+:root[data-theme='solarized'] * {
+    --tw-shadow: 0 0 #0000;
+}
+
 :root[data-theme='solarized'] h1 {
     color: var(--sol-title);
 }

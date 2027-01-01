@@ -138,6 +138,11 @@
     border: 2px solid currentcolor;
 }
 
+/* Lanes are solid too: the components tint them with a see-through --muted. */
+:root[data-theme='high-contrast'] [data-slot='lane'] {
+    background: var(--background);
+}
+
 /* A ghost button keeps an outline of no colour, so it doesn't jump when it gets one on hover. */
 :root[data-theme='high-contrast'] [data-variant='ghost'] {
     border-color: transparent;
