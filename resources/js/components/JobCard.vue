@@ -36,6 +36,7 @@ export type JobCardData = {
     quote: string | null;
     reply?: 'waiting' | 'review' | null;
     priority?: boolean;
+    ask_them?: boolean;
     outside_hours?: boolean;
     distance_km?: number | null;
     /** A stage rule moved the job in the last day; Undo puts it back in `from`. */
@@ -177,6 +178,14 @@ const post = (route: { url: string; method: 'post' }) =>
                 "
                 variant="outline"
                 >{{ card.distance_km }} km</Badge
+            >
+            <Badge
+                v-if="card.ask_them"
+                variant="outline"
+                class="border-warning/60 text-warning"
+                title="Remote from another country, and the posting doesn't say how it hires: ask them"
+                data-test="ask-them"
+                >ask them</Badge
             >
             <Badge
                 v-if="card.priority"

@@ -72,6 +72,7 @@ type Profile = {
     timezone: string | null;
     hiring_routes: Route[];
     has_eu_work_authorization: boolean;
+    ask_when_route_unsaid: boolean;
     needs_visa_sponsorship: boolean;
     relocation_countries: string[];
     location_rules: LocationRows;
@@ -139,6 +140,7 @@ const form = useForm({
     timezone: p.timezone ?? '',
     routeRows,
     has_eu_work_authorization: p.has_eu_work_authorization,
+    ask_when_route_unsaid: p.ask_when_route_unsaid ?? true,
     needs_visa_sponsorship: p.needs_visa_sponsorship,
     relocation_countries: joined(p.relocation_countries),
     location_rules: { ...p.location_rules } as LocationRows,
@@ -521,6 +523,37 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                             />
                         </li>
                     </ul>
+                    <div class="grid gap-1.5 text-sm" data-test="route-unsaid">
+                        <p class="text-xs text-muted-foreground">
+                            A remote job limited to other countries is kept when
+                            it hires in a way ticked above (contractor, employer
+                            of record). Employee-only, only when the company is
+                            known to hire in your country.
+                        </p>
+                        <span
+                            >When such a posting doesn't say how it hires</span
+                        >
+                        <div class="flex flex-wrap gap-4">
+                            <label class="flex items-center gap-2">
+                                <input
+                                    v-model="form.ask_when_route_unsaid"
+                                    type="radio"
+                                    name="ask_when_route_unsaid"
+                                    :value="true"
+                                />
+                                Keep it, marked “ask them”
+                            </label>
+                            <label class="flex items-center gap-2">
+                                <input
+                                    v-model="form.ask_when_route_unsaid"
+                                    type="radio"
+                                    name="ask_when_route_unsaid"
+                                    :value="false"
+                                />
+                                Skip it
+                            </label>
+                        </div>
+                    </div>
                 </section>
 
                 <section class="grid gap-4 rounded-lg border bg-card p-4">

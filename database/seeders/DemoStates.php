@@ -71,6 +71,7 @@ final class DemoStates
             .'an own price for Sonnet 5.5 (on top of the saved copy of Anthropic\'s prices), a call from a model '
             .'with no price',
         'learned-companies' => 'three company boards learned from jobs on other boards, and one added by the owner',
+        'ask-them' => 'Contoso Logistics remote in Poland only, not saying how it hires: kept, marked "ask them"',
     ];
 
     public static function apply(string $name): void
@@ -92,6 +93,7 @@ final class DemoStates
             'ai-budget' => self::aiBudget(),
             'batch-checks' => self::batchChecks(),
             'learned-companies' => self::learnedCompanies(),
+            'ask-them' => self::askThem(),
             default => throw new InvalidArgumentException(
                 "Unknown demo state \"{$name}\". Known: ".implode(', ', array_keys(self::STATES)),
             ),
@@ -240,6 +242,24 @@ final class DemoStates
             'source' => 'himalayas', 'url' => 'https://himalayas.app/companies/contoso/jobs/platform-engineer',
             'allowed_countries' => ['Spain'], 'also_seen' => null,
         ]);
+    }
+
+    /** A verdict the hiring-route rule turned into "ask them" (written as the rule saves it). */
+    private static function askThem(): void
+    {
+        $assessment = self::job('Contoso Logistics')?->latestAssessment()->first();
+        if ($assessment === null) {
+            return;
+        }
+        $reason = "Remote only in Poland, and the posting doesn't say how it hires: ask them whether they can hire "
+            .'you from Serbia.';
+        $assessment->update(['eligibility' => 'unclear', 'data' => [
+            ...($assessment->data ?? []),
+            'remote_policy' => ['type' => 'remote_regions', 'allowed_regions' => ['Poland']],
+            'contract_types' => ['unknown'],
+            'location' => ['skip' => null, 'reason' => $reason, 'distance_km' => null, 'timezone_mismatch' => false,
+                'priority' => false, 'eligibility' => 'unclear', 'ask_them' => true],
+        ]]);
     }
 
     private static function coverLetter(): void

@@ -66,6 +66,7 @@ class JobProfileRequest extends FormRequest
             'hiring_routes.*.route' => ['required', Rule::enum(HiringRoute::class)],
             'hiring_routes.*.notes' => ['nullable', 'string', 'max:500'],
             'has_eu_work_authorization' => ['boolean'],
+            'ask_when_route_unsaid' => ['sometimes', 'boolean'],
             'needs_visa_sponsorship' => ['boolean'],
             'relocation_countries' => ['array'],
             'relocation_countries.*' => $country,

@@ -127,3 +127,11 @@ it('says in plain words what is wrong with a list, wherever in it that is', func
             'salary_currency' => 'Use a 3-letter currency code, like EUR.',
         ]);
 });
+
+it('keeps jobs that do not say how they hire unless the owner says to skip them', function () {
+    expect(Profile::current()->ask_when_route_unsaid)->toBeTrue();
+
+    $this->actingAs(User::factory()->create())
+        ->put('/job-profile', validProfile(['ask_when_route_unsaid' => false]))->assertSessionHasNoErrors();
+    expect(Profile::current()->fresh()->ask_when_route_unsaid)->toBeFalse();
+});
