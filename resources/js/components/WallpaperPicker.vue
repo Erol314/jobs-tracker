@@ -3,7 +3,11 @@ import { router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
-import { NO_WALLPAPER, useWallpaper } from '@/composables/useWallpaper';
+import {
+    filesOf,
+    NO_WALLPAPER,
+    useWallpaper,
+} from '@/composables/useWallpaper';
 import type { Wallpaper, WallpaperFiles } from '@/composables/useWallpaper';
 import { fileSizeError } from '@/lib/uploadLimit';
 import { destroy, store } from '@/routes/appearance/wallpaper';
@@ -13,6 +17,7 @@ const props = defineProps<{
     wallpapers: Wallpaper[];
     current: string;
     upload: WallpaperFiles | null;
+    oldUpload: boolean;
     maxFileBytes: number;
     serverMaxBytes: number | null;
 }>();
@@ -33,7 +38,7 @@ const THUMB = 'block h-16 rounded-md bg-cover bg-center';
 const fileInput = ref<HTMLInputElement | null>(null);
 const form = useForm<{ file: File | null }>({ file: null });
 
-/** Uploads the picked file at once and shows it: the server keeps only a blurred light and dark copy. */
+/** Uploads the picked file at once and shows it: the server keeps a sharp copy and a blurred one. */
 function uploadFile(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0] ?? null;
@@ -64,10 +69,7 @@ function remove(): void {
             if (wallpaper.value !== UPLOAD) return;
             const first = props.wallpapers[0];
             if (first) {
-                pickWallpaper(first.id, {
-                    light: first.light,
-                    dark: first.dark,
-                });
+                pickWallpaper(first.id, filesOf(first));
             } else {
                 pickWallpaper(NO_WALLPAPER, null);
             }
@@ -106,7 +108,7 @@ function remove(): void {
                 :aria-checked="wallpaper === w.id"
                 :data-test="`wallpaper-${w.id}`"
                 :class="option(wallpaper === w.id)"
-                @click="pickWallpaper(w.id, { light: w.light, dark: w.dark })"
+                @click="pickWallpaper(w.id, filesOf(w))"
             >
                 <span
                     :class="[THUMB, 'dark:hidden']"
@@ -172,8 +174,16 @@ function remove(): void {
             </Button>
         </div>
         <p class="text-sm text-muted-foreground">
-            JPEG, PNG or WebP. It is blurred and toned down so the text over it
-            stays readable; the original is not kept.
+            JPEG, PNG or WebP, shown as it is, up to 2560 pixels wide; the
+            original file is not kept.
+        </p>
+        <p
+            v-if="oldUpload"
+            class="text-sm text-muted-foreground"
+            data-test="wallpaper-old-upload"
+        >
+            The picture you uploaded earlier was kept only pale and blurred.
+            Upload it again to see it sharp.
         </p>
         <InputError :message="form.errors.file" />
     </div>

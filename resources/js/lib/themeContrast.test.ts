@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { readFileSync } from 'node:fs';
 import { blend, parse, toGamut, wcagContrast, wcagLuminance } from 'culori';
 import {
     appCss,
@@ -13,8 +12,10 @@ import {
 // button is always some text variable on some background variable. Checking those pairs in every theme checks every
 // badge in every theme, with no browser. PR #28 put white text on the light theme's lime and amber badges (about 2:1);
 // this test would have failed on it. A see-through background is laid over the theme's --backdrop, the colour behind
-// it where text is hardest to read (a glass theme's wallpaper at its darkest, or lightest when dark). What only a
-// browser sees (blur, opacity on text, text over images) is the ui-changes kit's contrast check's job.
+// it where text is hardest to read (for a glass theme, black behind a light look and white behind a dark one: it shows
+// pictures as they are). A surface that always lies on the page or the sidebar (PARENTS) is laid over that first, the
+// thinner of the two counting. What only a browser sees (blur, opacity on text, text over images) is the ui-changes
+// kit's contrast check's job.
 
 /** WCAG 2 AA for normal text. The 3:1 large-text bar needs 24px (18.66px bold); the badges are 12px. */
 const MIN_RATIO = 4.5;
@@ -67,17 +68,36 @@ const seeThrough = (colour: { alpha?: number }): boolean =>
     (colour.alpha ?? 1) < 1;
 
 /**
- * The WCAG 2 ratio of two CSS colours, after mapping each into sRGB the way a browser draws it. A see-through
- * background is first laid over the backdrop, which must be solid; see-through text over that.
+ * What a surface always lies on: cards, buttons and hover fills sit on the page or in the sidebar, never straight on
+ * the picture. Menus and tooltips float over anything, so they have none.
  */
-function contrast(text: string, background: string, backdrop = ''): number {
-    const [a, b, under] = [parse(text), parse(background), parse(backdrop)];
-    if (!a || !b) return Number.NaN;
-    let back = inGamut(b);
-    if (seeThrough(b)) {
-        if (!under || seeThrough(under)) return Number.NaN;
-        back = blend([inGamut(under), back]);
+const PARENTS: Record<string, string[]> = Object.fromEntries(
+    ['--card', '--secondary', '--muted', '--accent'].map((v) => [
+        v,
+        ['--background', '--sidebar'],
+    ]),
+);
+PARENTS['--sidebar-accent'] = ['--sidebar'];
+PARENTS['--sidebar-primary'] = ['--sidebar'];
+
+/**
+ * The WCAG 2 ratio of two CSS colours, after mapping each into sRGB the way a browser draws it. The background is laid
+ * over the layers under it (top first, the last one solid), see-through text over that.
+ */
+function contrast(
+    text: string,
+    background: string,
+    ...under: string[]
+): number {
+    const a = parse(text);
+    const layers = [background, ...under.filter(Boolean)].map(parse);
+    if (!a || layers.some((layer) => !layer)) return Number.NaN;
+    let back;
+    for (const layer of layers.reverse()) {
+        const colour = inGamut(layer!);
+        back = !back || !seeThrough(colour) ? colour : blend([back, colour]);
     }
+    if (!back || seeThrough(back)) return Number.NaN;
     const fore = seeThrough(a) ? blend([back, inGamut(a)]) : inGamut(a);
     return wcagContrast(fore, back);
 }
@@ -95,10 +115,18 @@ function failures(
             const fg = resolveVar(themes, theme, text) ?? '';
             const back = resolveVar(themes, theme, bg) ?? '';
             const under = resolveVar(themes, theme, '--backdrop') ?? '';
-            const ratio = contrast(fg, back, under);
+            const parents = (PARENTS[bg] ?? ['']).map((v) =>
+                v ? (resolveVar(themes, theme, v) ?? '') : '',
+            );
+            const [ratio = Number.NaN, parent = ''] =
+                parents
+                    .map((p) => [contrast(fg, back, p, under), p] as const)
+                    .sort(([x], [y]) => (Number.isNaN(x) ? -1 : x - y))[0] ??
+                [];
             if (!(ratio >= min)) {
+                const layers = [back, parent, under].filter(Boolean);
                 found[`${theme} ${text} on ${bg}`] =
-                    `${ratio.toFixed(2)}:1, needs ${min}:1 (${fg} on ${back}${under && ` over ${under}`})`;
+                    `${ratio.toFixed(2)}:1, needs ${min}:1 (${fg} on ${layers.join(' over ')})`;
             }
         }
     }
@@ -234,42 +262,29 @@ describe('theme contrast', () => {
     });
 });
 
-/** resources/wallpapers/contract.json: the darkest a channel may get in a light wallpaper, the brightest in a dark. */
-const contract = JSON.parse(
-    readFileSync(
-        new URL('../../wallpapers/contract.json', import.meta.url),
-        'utf8',
-    ),
-) as { lightFloor: number; darkCeiling: number };
-
 const luminance = (colour: string): number => {
     const parsed = parse(colour);
     return parsed ? wcagLuminance(inGamut(parsed)) : Number.NaN;
 };
-const grey = (channel: number): string => {
-    const v = Math.round(channel * 255);
-    return `rgb(${v} ${v} ${v})`;
-};
-
 describe('wallpaper themes', () => {
     const shows = Object.entries(themeManifests).filter(
         ([, manifest]) => manifest.wallpaper === true,
     );
 
     it.each(shows.map(([id]) => id))(
-        '%s checks its text against the wallpaper contract',
+        '%s checks its text over any picture',
         (id) => {
-            // Its --backdrop is no lighter than a light wallpaper may get dark, and no darker than a dark one may get
-            // light: then text that passes over the backdrop passes over any wallpaper.
+            // Pictures are shown as they are, so the backdrop is the worst any picture can be: black behind the light
+            // look's dark text, white behind the dark look's light text.
             const light = `:root[data-theme='${id}']`;
             const dark = `${light}.dark`;
             expect(
                 luminance(resolveVar(themes, light, '--backdrop') ?? ''),
-            ).toBeLessThanOrEqual(luminance(grey(contract.lightFloor)));
+            ).toBe(0);
             if (dark in themes) {
                 expect(
                     luminance(resolveVar(themes, dark, '--backdrop') ?? ''),
-                ).toBeGreaterThanOrEqual(luminance(grey(contract.darkCeiling)));
+                ).toBe(1);
             }
         },
     );

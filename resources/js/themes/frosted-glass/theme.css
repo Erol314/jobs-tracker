@@ -3,19 +3,18 @@
    !important. Every rule starts with the theme's :root[data-theme], so it does nothing while another theme is on.
 
    How it stays fast: the surfaces get their look from see-through colour variables, so every card and panel turns to
-   glass with no rule per component. The pictures come already blurred (app/Support/Wallpapers.php), so the panels
-   look frosted without blurring anything live; only the few layers that float over the page itself (dialogs,
-   sheets, menus, tooltips) blur what is behind them. Cards never do: the board draws every card, and each blur is
-   redone on every scroll and drag. */
+   glass with no rule per component. Nothing big blurs live: only the few layers that float over the page itself
+   (dialogs, sheets, menus, tooltips) blur what is behind them. Cards never do: the board draws every card, and each
+   blur is redone on every scroll and drag. */
 
 /* Light. The wallpaper is the one picked in Settings (--app-wallpaper-light, set on <html> by the app), else the
-   theme's own gradient (--theme-wallpaper, also the picker's "Theme's own" thumbnail). --backdrop is the darkest
-   any wallpaper may be in a light look (the grey of lightFloor in resources/wallpapers/contract.json): the contrast
-   test lays the see-through colours over it. */
+   theme's own gradient (--theme-wallpaper, also the picker's "Theme's own" thumbnail). Pictures are shown as they
+   are, so --backdrop is black, the darkest any picture can be: the contrast test lays the see-through colours over
+   it, and the page's tint is what keeps text readable. */
 :root[data-theme='frosted-glass'] {
     color-scheme: light;
     --radius: 0.875rem;
-    --backdrop: rgb(165 165 165);
+    --backdrop: #000;
     --theme-wallpaper:
         radial-gradient(at 12% 18%, oklch(0.84 0.09 195), transparent 55%),
         radial-gradient(at 88% 10%, oklch(0.82 0.1 300), transparent 50%),
@@ -28,9 +27,9 @@
     --frosted-shade: oklch(0.3 0.06 280 / 0.16);
     --frosted-edge: oklch(1 0 0 / 0.55);
 
-    --background: oklch(0.99 0.01 270 / 0.16);
+    --background: oklch(0.99 0.01 270 / 0.62);
     --foreground: oklch(0.24 0.03 275);
-    --card: oklch(0.995 0.005 270 / 0.42);
+    --card: oklch(0.995 0.005 270 / 0.5);
     --card-foreground: oklch(0.24 0.03 275);
     --popover: oklch(0.99 0.006 270 / 0.78);
     --popover-foreground: oklch(0.24 0.03 275);
@@ -39,13 +38,13 @@
     --secondary: oklch(1 0 0 / 0.4);
     --secondary-foreground: oklch(0.24 0.03 275);
     --muted: oklch(1 0 0 / 0.25);
-    --muted-foreground: oklch(0.37 0.04 275);
+    --muted-foreground: oklch(0.3 0.04 275);
     --accent: oklch(1 0 0 / 0.5);
     --accent-foreground: oklch(0.24 0.03 275);
     --border: oklch(1 0 0 / 0.6);
     --input: oklch(0.45 0.05 275 / 0.3);
     --ring: oklch(0.6 0.14 280);
-    --sidebar: oklch(0.99 0.006 270 / 0.28);
+    --sidebar: oklch(0.99 0.006 270 / 0.66);
     --sidebar-foreground: oklch(0.24 0.03 275);
     --sidebar-primary: oklch(0.47 0.16 280);
     --sidebar-primary-foreground: oklch(0.99 0 0);
@@ -60,11 +59,11 @@
     --info: oklch(0.43 0.1 240);
 }
 
-/* Dark. It inherits the light look, so it sets again every colour above. --backdrop is the lightest any wallpaper may
-   be in a dark look (the grey of darkCeiling in the contract). */
+/* Dark. It inherits the light look, so it sets again every colour above. --backdrop is white, the lightest any
+   picture can be. */
 :root[data-theme='frosted-glass'].dark {
     color-scheme: dark;
-    --backdrop: rgb(90 90 90);
+    --backdrop: #fff;
     --theme-wallpaper:
         radial-gradient(at 12% 18%, oklch(0.42 0.09 195), transparent 55%),
         radial-gradient(at 88% 10%, oklch(0.41 0.14 300), transparent 50%),
@@ -76,9 +75,9 @@
     --frosted-shade: oklch(0.05 0.02 275 / 0.45);
     --frosted-edge: oklch(1 0 0 / 0.16);
 
-    --background: oklch(0.16 0.02 275 / 0.15);
+    --background: oklch(0.16 0.02 275 / 0.72);
     --foreground: oklch(0.96 0.01 270);
-    --card: oklch(0.2 0.025 275 / 0.42);
+    --card: oklch(0.2 0.025 275 / 0.45);
     --card-foreground: oklch(0.96 0.01 270);
     --popover: oklch(0.22 0.025 275 / 0.8);
     --popover-foreground: oklch(0.96 0.01 270);
@@ -87,13 +86,13 @@
     --secondary: oklch(1 0 0 / 0.08);
     --secondary-foreground: oklch(0.96 0.01 270);
     --muted: oklch(0.12 0.02 275 / 0.2);
-    --muted-foreground: oklch(0.84 0.025 270);
+    --muted-foreground: oklch(0.88 0.02 270);
     --accent: oklch(1 0 0 / 0.12);
     --accent-foreground: oklch(0.97 0.01 270);
     --border: oklch(1 0 0 / 0.14);
     --input: oklch(1 0 0 / 0.2);
     --ring: oklch(0.72 0.12 285);
-    --sidebar: oklch(0.16 0.02 275 / 0.35);
+    --sidebar: oklch(0.14 0.02 275 / 0.75);
     --sidebar-foreground: oklch(0.94 0.01 270);
     --sidebar-primary: oklch(0.8 0.12 285);
     --sidebar-primary-foreground: oklch(0.2 0.05 285);
@@ -111,6 +110,12 @@
 /* The wallpaper: a fixed layer of its own behind the page, so scrolling never repaints it (background-attachment:
    fixed would). The body's own colour would cover it. */
 :root[data-theme='frosted-glass'] body {
+    background: transparent;
+}
+
+/* The inset layout paints the sidebar's colour behind the whole page too, which would lay a second tint over the
+   picture under the main panel: the page's own tint is the one the contrast test counts. */
+:root[data-theme='frosted-glass'] [data-slot='sidebar-wrapper'] {
     background: transparent;
 }
 

@@ -14,7 +14,7 @@ beforeEach(function () {
     $this->actingAs($this->user);
 });
 
-/** A JPEG with pure black, pure white and bright colour in it: the worst case for the contract. */
+/** A JPEG with pure black, pure white and bright colour in it. */
 function harshPicture(int $width = 400, int $height = 300): string
 {
     $image = imagecreatetruecolor($width, $height);
@@ -57,25 +57,55 @@ function channelRange(string $bytes): array
     return [$low, $high];
 }
 
-it('keeps an uploaded picture inside the wallpaper contract, light and dark', function () {
+it('keeps an uploaded picture sharp and its colours as they are, with a small blurred copy', function () {
     $this->post('/settings/appearance/wallpaper', [
         'file' => UploadedFile::fake()->createWithContent('photo.jpg', harshPicture()),
     ])->assertRedirect('/settings/appearance');
 
-    $contract = WallpaperImage::contract();
-    [$lightLow] = channelRange((string) Storage::disk('local')->get(Wallpapers::uploadPath($this->user->id, 'light')));
-    [, $darkHigh] = channelRange((string) Storage::disk('local')->get(Wallpapers::uploadPath($this->user->id, 'dark')));
+    $disk = Storage::disk('local');
+    $sharp = imagecreatefromstring((string) $disk->get(Wallpapers::uploadPath($this->user->id, 'sharp')));
+    $frost = imagecreatefromstring((string) $disk->get(Wallpapers::uploadPath($this->user->id, 'frost')));
+    [$low, $high] = channelRange((string) $disk->get(Wallpapers::uploadPath($this->user->id, 'sharp')));
 
-    expect($lightLow)->toBeGreaterThanOrEqual((int) ceil($contract['lightFloor'] * 255))
-        ->and($darkHigh)->toBeLessThanOrEqual((int) floor($contract['darkCeiling'] * 255));
+    expect([imagesx($sharp), imagesy($sharp)])->toBe([400, 300])
+        ->and($low)->toBeLessThan(10)
+        ->and($high)->toBeGreaterThan(245)
+        ->and(imagesx($frost))->toBe(640);
+});
+
+it('shrinks a big picture to 2560 pixels on its longest side', function () {
+    $files = WallpaperImage::make(harshPicture(1200, 3200));
+    $image = imagecreatefromstring($files['sharp']);
+
+    expect([imagesx($image), imagesy($image)])->toBe([960, 2560]);
 });
 
 it('turns a phone photo upright by its EXIF orientation', function () {
     $files = WallpaperImage::make(harshPicture(400, 200), 6);
-    $image = imagecreatefromstring($files['light']);
+    $image = imagecreatefromstring($files['sharp']);
 
     expect($image)->not->toBeFalse()
         ->and(imagesy($image))->toBeGreaterThan(imagesx($image));
+});
+
+it('asks again for a picture uploaded before sharp ones were kept, and replaces it', function () {
+    $disk = Storage::disk('local');
+    $disk->put(Wallpapers::uploadPath($this->user->id, 'light'), 'old');
+    $disk->put(Wallpapers::uploadPath($this->user->id, 'dark'), 'old');
+
+    $this->get('/settings/appearance')->assertInertia(fn ($assert) => $assert
+        ->where('oldUpload', true)
+        ->where('upload', null));
+
+    $this->post('/settings/appearance/wallpaper', [
+        'file' => UploadedFile::fake()->createWithContent('photo.jpg', harshPicture()),
+    ]);
+
+    expect($disk->allFiles())->toEqualCanonicalizing([
+        Wallpapers::uploadPath($this->user->id, 'sharp'),
+        Wallpapers::uploadPath($this->user->id, 'frost'),
+    ]);
+    $this->get('/settings/appearance')->assertInertia(fn ($assert) => $assert->where('oldUpload', false));
 });
 
 it('refuses a file that is no picture', function () {
@@ -87,16 +117,18 @@ it('refuses a file that is no picture', function () {
 });
 
 it('serves the owner their picture as WebP, and nothing before an upload', function () {
-    $this->get('/settings/appearance/wallpaper/light')->assertNotFound();
+    $this->get('/settings/appearance/wallpaper/sharp')->assertNotFound();
 
     $this->post('/settings/appearance/wallpaper', [
         'file' => UploadedFile::fake()->createWithContent('photo.jpg', harshPicture()),
     ]);
 
-    $this->get('/settings/appearance/wallpaper/dark')
-        ->assertOk()
-        ->assertHeader('Content-Type', 'image/webp');
-    $this->get('/settings/appearance/wallpaper/other')->assertNotFound();
+    foreach (['sharp', 'frost'] as $file) {
+        $this->get("/settings/appearance/wallpaper/{$file}")
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/webp');
+    }
+    $this->get('/settings/appearance/wallpaper/light')->assertNotFound();
 });
 
 it('shows the uploaded picture once picked, and the default preset after it is removed', function () {
@@ -108,15 +140,17 @@ it('shows the uploaded picture once picked, and the default preset after it is r
         ->withUnencryptedCookie('wallpaper', Wallpapers::UPLOAD)
         ->get('/settings/appearance');
 
-    $page()->assertSee(route('appearance.wallpaper.show', ['mode' => 'light']), false)
+    $page()->assertSee(route('appearance.wallpaper.show', ['file' => 'sharp']), false)
+        ->assertSee('--app-wallpaper-frost-dark: url('.route('appearance.wallpaper.show', ['file' => 'frost']), false)
         ->assertInertia(fn ($assert) => $assert
             ->where('wallpaper', Wallpapers::UPLOAD)
-            ->where('upload.light', fn (string $url) => str_contains($url, '/settings/appearance/wallpaper/light')));
+            ->where('upload.light', fn (string $url) => str_contains($url, '/settings/appearance/wallpaper/sharp'))
+            ->where('upload.dark', fn (string $url) => str_contains($url, '/settings/appearance/wallpaper/sharp')));
 
     $this->delete('/settings/appearance/wallpaper')->assertRedirect('/settings/appearance');
 
     expect(Storage::disk('local')->allFiles())->toBe([]);
-    $page()->assertDontSee('/settings/appearance/wallpaper/light', false)
+    $page()->assertDontSee('/settings/appearance/wallpaper/sharp', false)
         ->assertInertia(fn ($assert) => $assert
             ->where('wallpaper', array_key_first(Wallpapers::presets()) ?? Wallpapers::NONE)
             ->where('upload', null));
@@ -126,5 +160,5 @@ it('keeps guests out', function () {
     auth()->logout();
 
     $this->post('/settings/appearance/wallpaper')->assertRedirect('/login');
-    $this->get('/settings/appearance/wallpaper/light')->assertRedirect('/login');
+    $this->get('/settings/appearance/wallpaper/sharp')->assertRedirect('/login');
 });

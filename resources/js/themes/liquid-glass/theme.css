@@ -11,12 +11,12 @@
    Speed: as in Frosted Glass, cards and lanes never blur; the glass look there is see-through colour variables and
    rims drawn as 0-blur inset shadows. Live filters sit only on the header and on what floats over the page. */
 
-/* Light. --backdrop is the darkest any wallpaper may be in a light look (lightFloor in
-   resources/wallpapers/contract.json): the contrast test lays the see-through colours over it. */
+/* Light. Pictures are shown as they are, so --backdrop is black, the darkest any picture can be: the contrast test
+   lays the see-through colours over it, and the page's tint is what keeps text readable. */
 :root[data-theme='liquid-glass'] {
     color-scheme: light;
     --radius: 1.125rem;
-    --backdrop: rgb(165 165 165);
+    --backdrop: #000;
     --theme-wallpaper:
         radial-gradient(at 15% 20%, oklch(0.86 0.08 230), transparent 50%),
         radial-gradient(at 85% 15%, oklch(0.88 0.07 175), transparent 45%),
@@ -30,9 +30,9 @@
     --liquid-rim-low: oklch(1 0 0 / 0.35);
     --liquid-shade: oklch(0.3 0.04 250 / 0.16);
 
-    --background: oklch(0.99 0.005 240 / 0.12);
+    --background: oklch(0.99 0.005 240 / 0.62);
     --foreground: oklch(0.22 0.02 250);
-    --card: oklch(1 0 0 / 0.42);
+    --card: oklch(1 0 0 / 0.5);
     --card-foreground: oklch(0.22 0.02 250);
     --popover: oklch(0.99 0.004 240 / 0.8);
     --popover-foreground: oklch(0.22 0.02 250);
@@ -41,13 +41,13 @@
     --secondary: oklch(1 0 0 / 0.45);
     --secondary-foreground: oklch(0.22 0.02 250);
     --muted: oklch(1 0 0 / 0.25);
-    --muted-foreground: oklch(0.36 0.03 250);
+    --muted-foreground: oklch(0.3 0.03 250);
     --accent: oklch(1 0 0 / 0.55);
     --accent-foreground: oklch(0.22 0.02 250);
     --border: oklch(1 0 0 / 0.65);
     --input: oklch(0.45 0.04 250 / 0.3);
     --ring: oklch(0.6 0.16 255);
-    --sidebar: oklch(1 0 0 / 0.3);
+    --sidebar: oklch(1 0 0 / 0.66);
     --sidebar-foreground: oklch(0.22 0.02 250);
     --sidebar-primary: oklch(0.5 0.19 255);
     --sidebar-primary-foreground: oklch(0.99 0 0);
@@ -62,11 +62,11 @@
     --info: oklch(0.43 0.1 240);
 }
 
-/* Dark. It inherits the light look, so it sets again every colour above. --backdrop is the lightest any wallpaper may
-   be in a dark look (darkCeiling in the contract). */
+/* Dark. It inherits the light look, so it sets again every colour above. --backdrop is white, the lightest any
+   picture can be. */
 :root[data-theme='liquid-glass'].dark {
     color-scheme: dark;
-    --backdrop: rgb(90 90 90);
+    --backdrop: #fff;
     --theme-wallpaper:
         radial-gradient(at 15% 20%, oklch(0.4 0.1 230), transparent 50%),
         radial-gradient(at 85% 15%, oklch(0.4 0.08 175), transparent 45%),
@@ -79,9 +79,9 @@
     --liquid-rim-low: oklch(1 0 0 / 0.1);
     --liquid-shade: oklch(0.05 0.02 250 / 0.45);
 
-    --background: oklch(0.16 0.02 250 / 0.15);
+    --background: oklch(0.16 0.02 250 / 0.72);
     --foreground: oklch(0.96 0.008 240);
-    --card: oklch(0.2 0.02 250 / 0.42);
+    --card: oklch(0.2 0.02 250 / 0.45);
     --card-foreground: oklch(0.96 0.008 240);
     --popover: oklch(0.22 0.02 250 / 0.82);
     --popover-foreground: oklch(0.96 0.008 240);
@@ -90,13 +90,13 @@
     --secondary: oklch(1 0 0 / 0.08);
     --secondary-foreground: oklch(0.96 0.008 240);
     --muted: oklch(0.12 0.02 250 / 0.2);
-    --muted-foreground: oklch(0.84 0.02 240);
+    --muted-foreground: oklch(0.88 0.02 240);
     --accent: oklch(1 0 0 / 0.12);
     --accent-foreground: oklch(0.97 0.008 240);
     --border: oklch(1 0 0 / 0.16);
     --input: oklch(1 0 0 / 0.2);
     --ring: oklch(0.72 0.13 250);
-    --sidebar: oklch(0.16 0.02 250 / 0.35);
+    --sidebar: oklch(0.14 0.02 250 / 0.75);
     --sidebar-foreground: oklch(0.94 0.008 240);
     --sidebar-primary: oklch(0.78 0.13 250);
     --sidebar-primary-foreground: oklch(0.2 0.05 255);
@@ -113,6 +113,12 @@
 
 /* The wallpaper: a fixed layer of its own behind the page, so scrolling never repaints it. */
 :root[data-theme='liquid-glass'] body {
+    background: transparent;
+}
+
+/* The inset layout paints the sidebar's colour behind the whole page too, which would lay a second tint over the
+   picture under the main panel: the page's own tint is the one the contrast test counts. */
+:root[data-theme='liquid-glass'] [data-slot='sidebar-wrapper'] {
     background: transparent;
 }
 
