@@ -88,7 +88,8 @@ board that gates applying (`GatesApply`) makes the job page warn when none of th
 board card's link icon take the best of the addresses the job was found at (`ApplyLinks`: a company board, then a
 board that lets anyone apply, then a gating board; the finder first within a rank). When one of them is free of the
 gate, the warning is one line saying "Open posting" goes there; otherwise it offers a web search for the company's own
-posting.
+posting. `ats:learn` also looks for that company's own posting (`OwnPostings`, below), so most such jobs get a free
+link within a few runs.
 The schedule reads every board each `JobBoard::EVERY_HOURS` (6). "Fetch all now" on the Sources page leaves out the
 boards read without an error within that time, so a press between two scheduled runs doesn't ask the same boards
 again; a board's own "Fetch now" still reads it at any time.
@@ -109,15 +110,22 @@ read into remote, hybrid or on-site, countries and regions, which feed the two "
 The lists also grow on their own. Every run of another board remembers, as a `company_leads` row
 ([`CompanyLeads`](../app/Discovery/CompanyLeads.php)), each new company in its fresh postings that are open to the owner
 (keyword match or not): the name, one job title, the hints the board gives (4dayweek's company website, Jobicy's and
-Himalayas' company slug) and any Greenhouse, Ashby, Lever or Workable link in the text (HN posts often have one). Names
+Himalayas' company slug) and any Greenhouse, Ashby, Lever, Workable or Rippling link in the text (HN posts often have one). Names
 are compared without legal forms, so "TRM Labs Inc." and "trm labs" are one company; companies already on a list and
 blocked ones are skipped. Half an hour after each run, `ats:learn` ([`LearnCompanies`](../app/Discovery/LearnCompanies.php))
 looks up 20 waiting companies: a linked board is taken as it is; otherwise the hints, the name with dashes and the name
-run together are tried on Greenhouse, Ashby and Lever, and a board counts only if it lists the job the company was seen
+run together are tried on Greenhouse, Ashby, Lever and Rippling, and a board counts only if it lists the job the company was seen
 with or gives the same company name (a common word can be another company's board). Workable is never guessed, only
 followed from a link: it blocks an IP after a handful of requests, which would also stop its regular reading. A found
 board becomes a "learned" company; a company already listed is left as it is. Each company is tried once. A host that
-limits requests is left alone for the rest of the run, and a company that needed it waits for the next one. `ATS_LEARN_COMPANIES=false` turns this off.
+limits requests is left alone for the rest of the run, and a company that needed it waits for the next one.
+The same command then takes 10 jobs a gating board won't let the owner apply to (`ApplyBlock`, nowhere else to go),
+still in the Inbox or To apply ([`OwnPostings`](../app/Discovery/OwnPostings.php)). It finds the company's board (on
+a list, a found lead, or the lookup above, then added as learned) and asks it for the job by title
+(`CompanyBoard::find`: same words, else one related title, as `Duplicates` compares them). A match is added to the
+job's `also_seen` with where that board places it, so "Open posting" goes there. The keyword and place filters of a
+regular read don't apply: the job is already stored. Each job is looked up once (`own_posting_checked_at`).
+`ATS_LEARN_COMPANIES=false` turns all of this off.
 
 So boards are read in three ways. All three end in the same list of postings, which goes through the checks below.
 
@@ -580,7 +588,8 @@ erDiagram
 linked to nothing: a job found there is stored like any other, under its board, and matched to `companies` by name.
 Its `origin` says where a row came from: `default` (the shipped list), `user` (added by board address) or `learned`
 (found by `LearnCompanies`). `company_leads` holds the companies other boards showed that no list had, with `status`
-pending, found (and the board it found) or missing; it is linked to nothing either.
+pending, found (and the board it found) or missing; it is linked to nothing either. `job_postings.also_seen` lists the
+other addresses of a job: `{source, url}` from other boards, plus `location` for the company's own posting.
 
 `ai_calls` is the usage ledger: one row for every call to Claude, written in the two places that call it,
 [`MeteredGateway`](../app/Ai/MeteredGateway.php) (API and batch answers, tokens from the answer, cost from

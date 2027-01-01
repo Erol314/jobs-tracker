@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * @property list<string>|null $allowed_countries
- * @property list<array{source: string, url: string}>|null $also_seen the same job on other boards (Discovery)
+ * @property list<array{source: string, url: string, location?: string|null}>|null $also_seen other addresses
  * @property list<string>|null $dismissed_rules StageRule values the owner said no to while the job is in its stage
  * @property-read int|null $replies_waiting from withCount on the board
  * @property-read int|null $replies_to_review from withCount on the board
@@ -46,7 +46,8 @@ class JobPosting extends Model
             'overridden_at' => 'datetime',
             'stage_changed_at' => 'datetime',
             'posting_closed_at' => 'datetime',
-            'also_seen' => 'array',
+            'own_posting_checked_at' => 'datetime',
+            'also_seen' => 'array', // other boards' copies (Discovery), the company's own posting (OwnPostings)
             'allowed_countries' => 'array',
             'stage_before' => Stage::class,
             'step_before' => Step::class,
