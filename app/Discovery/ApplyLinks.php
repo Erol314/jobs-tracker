@@ -16,8 +16,11 @@ use App\Models\JobPosting;
 final class ApplyLinks
 {
     /**
+     * Each link's source is the board's name; location is where the company's own posting places the job, when
+     * OwnPostings found it.
+     *
      * @param  array<string, Board>  $boards  by key (Boards::all())
-     * @return list<array{key: string, source: string, url: string}> source is the board's name
+     * @return list<array{key: string, source: string, url: string, location: string|null}>
      */
     public static function for(JobPosting $job, array $boards): array
     {
@@ -32,7 +35,8 @@ final class ApplyLinks
                 default => 1,
             };
             $name = $board?->name() ?? 'added by hand';
-            $link = ['key' => $seen['source'], 'source' => $name, 'url' => $seen['url']];
+            $link = ['key' => $seen['source'], 'source' => $name, 'url' => $seen['url'],
+                'location' => $seen['location'] ?? null];
             $links[] = ['rank' => $rank, 'link' => $link];
         }
         usort($links, fn (array $a, array $b) => $a['rank'] <=> $b['rank']); // stable: ties keep the stored order

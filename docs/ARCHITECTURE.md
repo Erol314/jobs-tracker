@@ -87,7 +87,8 @@ board that gates applying (`GatesApply`) makes the job page warn when none of th
 (`ApplyBlock`: residence, citizenships, the EU with EU work authorization). The job page's "Open posting" and the
 board card's link icon take the best of the addresses the job was found at (`ApplyLinks`: a company board, then a
 board that lets anyone apply, then a gating board; the finder first within a rank). When one of them is free of the
-gate, the warning is one line saying "Open posting" goes there; otherwise it offers a web search for the company's own
+gate, the warning is one line saying "Open posting" goes there (and where the company's own posting places the job,
+when `OwnPostings` found it); otherwise it offers a web search for the company's own
 posting. `ats:learn` also looks for that company's own posting (`OwnPostings`, below), so most such jobs get a free
 link within a few runs.
 The schedule reads every board each `JobBoard::EVERY_HOURS` (6). "Fetch all now" on the Sources page leaves out the

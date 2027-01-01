@@ -232,7 +232,8 @@ final class DemoStates
             'allowed_countries' => ['Spain'],
             'also_seen' => [
                 ['source' => 'remotive', 'url' => 'https://remotive.com/remote-jobs/software-dev/1'],
-                ['source' => 'greenhouse', 'url' => 'https://job-boards.greenhouse.io/northwind/jobs/1'],
+                ['source' => 'greenhouse', 'url' => 'https://job-boards.greenhouse.io/northwind/jobs/1',
+                    'location' => 'Remote (Europe)'],
             ],
         ]);
         self::job('Contoso Logistics')?->update([

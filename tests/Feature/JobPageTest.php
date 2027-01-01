@@ -144,7 +144,9 @@ it('warns that Himalayas blocks Apply when the job is limited to countries the o
     $this->get("/jobs/{$this->job->id}")->assertInertia(fn (Assert $page) => $page
         ->where('applyBlocked.board', 'Himalayas')
         ->where('applyBlocked.countries', ['Spain'])
-        ->where('applyBlocked.elsewhere', [['source' => 'Remotive', 'url' => 'https://remotive.com/remote/jobs/1']])
+        ->where('applyBlocked.elsewhere', [
+            ['source' => 'Remotive', 'url' => 'https://remotive.com/remote/jobs/1', 'location' => null],
+        ])
         ->where('applyBlocked.search_url', 'https://duckduckgo.com/?q='
             .rawurlencode('Dyflexis "Senior Full Stack" careers')));
 });
@@ -175,6 +177,18 @@ it('keeps the address of a job added by hand first', function () {
     $this->get("/jobs/{$this->job->id}")->assertInertia(fn (Assert $page) => $page
         ->where('job.links.0', ['source' => 'added by hand', 'url' => 'https://example.com/j'])
         ->where('job.links.1.source', 'Remotive'));
+});
+
+it('says where the company\'s own posting places the job', function () {
+    Profile::current()->update(['residence_country' => 'RS']);
+    $this->job->update(['source' => 'himalayas', 'allowed_countries' => ['Spain'], 'also_seen' => [
+        ['source' => 'rippling', 'url' => 'https://ats.rippling.com/dyflexis/jobs/1', 'location' => 'Remote'],
+    ]]);
+
+    $this->get("/jobs/{$this->job->id}")->assertInertia(fn (Assert $page) => $page
+        ->where('applyBlocked.elsewhere.0.source', 'Rippling')
+        ->where('applyBlocked.elsewhere.0.location', 'Remote')
+        ->where('job.links.0.url', 'https://ats.rippling.com/dyflexis/jobs/1'));
 });
 
 it('does not warn when a country the owner can work from is listed', function (array $profile) {
