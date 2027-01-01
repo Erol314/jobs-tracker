@@ -178,8 +178,10 @@ watchEffect(() => setLayoutProps(heading.value));
             <div class="grid gap-2">
                 <div class="flex items-center justify-between">
                     <Label for="password">Password</Label>
+                    <!-- The reset link goes by email: without a mail server,
+                         a code from the terminal is the way in instead. -->
                     <TextLink
-                        v-if="canResetPassword"
+                        v-if="canResetPassword && reachesInbox"
                         :href="request()"
                         class="text-sm"
                     >
