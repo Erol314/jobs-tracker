@@ -72,7 +72,8 @@ it('puts the default wallpaper on a theme that shows one, before any pick', func
     $this->withUnencryptedCookie('theme', (string) wallpaperTheme())
         ->get('/settings/appearance')
         ->assertSee('--app-wallpaper-light: url('.asset("wallpapers/{$default}/light.svg"), false)
-        ->assertSee('--app-wallpaper-dark: url('.asset("wallpapers/{$default}/dark.svg"), false);
+        ->assertSee('--app-wallpaper-dark: url('.asset("wallpapers/{$default}/dark.svg"), false)
+        ->assertSee('--app-wallpaper-frost-light: url('.asset("wallpapers/{$default}/frost-light.svg"), false);
 })->skip(fn () => wallpaperTheme() === null || Wallpapers::presets() === [], 'no wallpaper theme or preset');
 
 it('puts the picked wallpaper on, and none for the theme\'s own', function () {

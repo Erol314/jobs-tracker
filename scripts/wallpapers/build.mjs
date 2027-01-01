@@ -1,17 +1,13 @@
 // Draws the preset wallpapers (public/wallpapers/<id>/) as SVG: our own drawings, so no picture licences. Each has a
-// light file (day) and a dark one (night), already blurred and kept inside the wallpaper contract
-// (resources/wallpapers/contract.json): every colour channel at least lightFloor in a light file and at most
-// darkCeiling in a dark one, so text on a see-through theme over any wallpaper is as readable as the contrast test
-// assumes. Run `node scripts/wallpapers/build.mjs` after changing a drawing; wallpapers.test.ts checks the files are
-// up to date.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+// light drawing (day) and a dark one (night), sharp, and a blurred copy of each (frost-light.svg, frost-dark.svg) for
+// panels that look frosted. Colours are as drawn: the themes' see-through colours are strong enough for text over any
+// picture. Run `node scripts/wallpapers/build.mjs` after changing a drawing; build.test.mjs checks the files are up to
+// date.
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const contract = JSON.parse(
-    readFileSync(join(ROOT, 'resources/wallpapers/contract.json'), 'utf8'),
-);
 
 const W = 1600;
 const H = 900;
@@ -28,33 +24,6 @@ function random(seed) {
         return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
 }
-
-export const channels = (hex) =>
-    [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
-
-/**
- * The feComponentTransfer that keeps the drawing inside the contract, from the colours it uses (a blur only mixes
- * colours, so no pixel goes beyond them): a light file is lifted just enough that its darkest channel reaches the
- * floor, a dark one dimmed just enough that its brightest reaches the ceiling.
- */
-export function clamp(colours, mode) {
-    const all = colours.flatMap(channels);
-    if (mode === 'light') {
-        const low = Math.min(...all);
-        const lift =
-            low >= contract.lightFloor
-                ? 0
-                : (contract.lightFloor - low) / (1 - low);
-        return { slope: 1 - lift, intercept: lift };
-    }
-    const high = Math.max(...all);
-    return {
-        slope: high <= contract.darkCeiling ? 1 : contract.darkCeiling / high,
-        intercept: 0,
-    };
-}
-
-const round = (n) => Number(n.toFixed(4));
 
 /** Ridge lines across the picture: a few sine waves per layer, seeded. */
 function ridge(rand, base, amp) {
@@ -112,29 +81,19 @@ export function landscape({ seed, sky, glow, layers, ripples }) {
             );
         }
     });
-    const colours = [
-        ...sky,
-        glow.colour,
-        ...layers.flatMap(([, , lit, shade]) => [lit, shade]),
-    ];
-    return { defs, shapes, colours };
+    return { defs, shapes };
 }
 
-function svg(drawing, mode) {
-    const { slope, intercept } = clamp(drawing.colours, mode);
-    const transfer = ['R', 'G', 'B']
-        .map(
-            (c) =>
-                `<feFunc${c} type="linear" slope="${round(slope)}" intercept="${round(intercept)}"/>`,
-        )
-        .join('');
+/** The drawing as an SVG file: sharp, or blurred for frosted panels. */
+function svg(drawing, blurred) {
+    const filter = `<filter id="frost" x="${-PAD}" y="${-PAD}" width="${W + 2 * PAD}" height="${H + 2 * PAD}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="${BLUR}"/></filter>`;
     return [
         `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">`,
         '<defs>',
         ...drawing.defs,
-        `<filter id="frost" x="${-PAD}" y="${-PAD}" width="${W + 2 * PAD}" height="${H + 2 * PAD}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="${BLUR}"/><feComponentTransfer>${transfer}</feComponentTransfer></filter>`,
+        ...(blurred ? [filter] : []),
         '</defs>',
-        '<g filter="url(#frost)">',
+        blurred ? '<g filter="url(#frost)">' : '<g>',
         ...drawing.shapes,
         '</g>',
         '</svg>',
@@ -214,7 +173,9 @@ export function build() {
         files[`${dir}/wallpaper.json`] =
             `${JSON.stringify({ label: preset.label }, null, 4)}\n`;
         for (const mode of ['light', 'dark']) {
-            files[`${dir}/${mode}.svg`] = svg(landscape(preset[mode]), mode);
+            const drawing = landscape(preset[mode]);
+            files[`${dir}/${mode}.svg`] = svg(drawing, false);
+            files[`${dir}/frost-${mode}.svg`] = svg(drawing, true);
         }
     }
     return files;

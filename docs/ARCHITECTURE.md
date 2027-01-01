@@ -622,13 +622,14 @@ Tables from the Laravel starter kit (users, passkeys, cache, queue) are left out
   attributes. Each `theme.css` is built as a file of its own and sent only to those who picked that theme
   ([`Themes`](../app/Support/Themes.php) checks the `theme` cookie against the folders), so a theme costs the others
   nothing, and no file outside the folder names a theme (`themes.test.ts`).
-- **Wallpapers keep a contrast contract.** A theme that shows pictures behind the app ("wallpaper": true) gets the
-  Background picker; [`Wallpapers`](../app/Support/Wallpapers.php) reads the `wallpaper` cookie and puts the picture
-  on `<html>` for the first paint. Every wallpaper is blurred once and kept inside
-  `resources/wallpapers/contract.json` (light ones no darker than a grey, dark ones no lighter), so a theme's text,
-  checked against those greys, stays readable over any of them; nothing on the page blurs it live. An uploaded picture
-  ([`WallpaperImage`](../app/Support/WallpaperImage.php)) is shrunk, blurred, and lifted or dimmed into the contract
-  at upload; only those two small WebP files are kept (`storage/app/private/wallpapers/<user>/`), not the original.
+- **Wallpapers are shown as they are; the tint keeps text readable.** A theme that shows pictures behind the app
+  ("wallpaper": true) gets the Background picker; [`Wallpapers`](../app/Support/Wallpapers.php) reads the `wallpaper`
+  cookie and puts the picture on `<html>` for the first paint: sharp, plus a blurred copy for panels that look frosted,
+  so nothing big blurs live. Colours are not changed, so the theme's see-through colours are checked over black (light
+  look) and white (dark look), the worst any picture can be (`themeContrast.test.ts`). An uploaded picture
+  ([`WallpaperImage`](../app/Support/WallpaperImage.php)) is kept as one sharp WebP (at most 2560 px on its longest
+  side) and a small blurred one (`storage/app/private/wallpapers/<user>/`), not the original. An upload from before
+  this kept only pale blurred copies: Settings asks for it again.
 
 ## Where things live
 

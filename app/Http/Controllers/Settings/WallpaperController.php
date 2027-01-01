@@ -18,8 +18,8 @@ use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
- * The owner's own background picture (Settings → Appearance → Background). The upload is turned at once into a small
- * blurred light and dark file inside the wallpaper contract (WallpaperImage); the original is not kept.
+ * The owner's own background picture (Settings → Appearance → Background). The upload is turned at once into a sharp
+ * file and a small blurred one (WallpaperImage); the original is not kept.
  */
 class WallpaperController extends Controller
 {
@@ -51,17 +51,19 @@ class WallpaperController extends Controller
             throw ValidationException::withMessages(['file' => 'This picture could not be read. Try a JPEG or PNG.']);
         }
 
+        // A new picture replaces everything in the folder, the pale copies of an older upload included.
         $user = self::user($request);
-        foreach ($files as $mode => $bytes) {
-            Storage::disk('local')->put(Wallpapers::uploadPath($user->id, $mode), $bytes);
+        Storage::disk('local')->deleteDirectory(dirname(Wallpapers::uploadPath($user->id, 'sharp')));
+        foreach ($files as $name => $bytes) {
+            Storage::disk('local')->put(Wallpapers::uploadPath($user->id, $name), $bytes);
         }
 
         return to_route('appearance.edit');
     }
 
-    public function show(Request $request, string $mode): BinaryFileResponse
+    public function show(Request $request, string $file): BinaryFileResponse
     {
-        $path = Wallpapers::uploadPath(self::user($request)->id, $mode);
+        $path = Wallpapers::uploadPath(self::user($request)->id, $file);
         abort_unless(Storage::disk('local')->exists($path), 404);
 
         // The URL carries the file's hash (Wallpapers::urls), so the browser may keep it for good.
@@ -73,7 +75,7 @@ class WallpaperController extends Controller
 
     public function destroy(Request $request): RedirectResponse
     {
-        Storage::disk('local')->deleteDirectory(dirname(Wallpapers::uploadPath(self::user($request)->id, 'light')));
+        Storage::disk('local')->deleteDirectory(dirname(Wallpapers::uploadPath(self::user($request)->id, 'sharp')));
 
         return to_route('appearance.edit');
     }

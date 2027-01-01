@@ -33,6 +33,7 @@ class AppearanceController extends Controller
             'wallpapers' => $wallpapers,
             'wallpaper' => Wallpapers::pick($request->cookie('wallpaper'), $request->user()?->id),
             'upload' => Wallpapers::urls(Wallpapers::UPLOAD, $request->user()?->id),
+            'oldUpload' => $request->user() !== null && Wallpapers::hasOldUpload($request->user()->id),
             'maxFileBytes' => WallpaperController::MAX_BYTES,
             'serverMaxBytes' => UploadError::serverLimitBytes(),
         ]);

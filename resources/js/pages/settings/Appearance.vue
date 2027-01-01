@@ -20,6 +20,7 @@ defineProps<{
     wallpapers: Wallpaper[];
     wallpaper: string;
     upload: WallpaperFiles | null;
+    oldUpload: boolean;
     maxFileBytes: number;
     serverMaxBytes: number | null;
 }>();
@@ -96,6 +97,7 @@ const suggestion = computed(() =>
                 :wallpapers="wallpapers"
                 :current="wallpaper"
                 :upload="upload"
+                :old-upload="oldUpload"
                 :max-file-bytes="maxFileBytes"
                 :server-max-bytes="serverMaxBytes"
             />

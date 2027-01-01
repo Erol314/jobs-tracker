@@ -37,8 +37,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('appearance.wallpaper.store');
     Route::delete('settings/appearance/wallpaper', [WallpaperController::class, 'destroy'])
         ->name('appearance.wallpaper.destroy');
-    Route::get('settings/appearance/wallpaper/{mode}', [WallpaperController::class, 'show'])
-        ->whereIn('mode', ['light', 'dark'])
+    Route::get('settings/appearance/wallpaper/{file}', [WallpaperController::class, 'show'])
+        ->whereIn('file', ['sharp', 'frost'])
         ->name('appearance.wallpaper.show');
 
     Route::get('settings/claude', [ClaudeSettingsController::class, 'edit'])->name('claude-settings.edit');
