@@ -9,7 +9,8 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * A company whose public job board a company board source (Greenhouse, Ashby, Lever, Workable) reads. "default" rows
- * come from the list shipped in resources/data/ats, "user" rows were added by the owner from a board address.
+ * come from the list shipped in resources/data/ats, "user" rows were added by the owner from a board address,
+ * "learned" rows by LearnCompanies.
  *
  * @property string $provider
  * @property string $token
@@ -23,6 +24,9 @@ class AtsCompany extends Model
     public const DEFAULT = 'default';
 
     public const USER = 'user';
+
+    /** Found by LearnCompanies from a company an aggregator board showed. */
+    public const LEARNED = 'learned';
 
     #[\Override]
     protected $guarded = ['id'];

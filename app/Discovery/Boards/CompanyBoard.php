@@ -71,22 +71,48 @@ abstract class CompanyBoard implements Board
     }
 
     /**
-     * Whether a board exists: 'ok' with the company's name when the board gives one, 'missing' when the host says
-     * there is no such board, 'unreachable' when the host could not be asked.
+     * Whether a board exists: 'ok' with the company's name when the board gives one and the titles of the jobs it
+     * lists, 'missing' when the host says there is no such board, 'limited' when it refuses for too many requests,
+     * 'unreachable' when it could not be asked.
      *
-     * @return array{status: 'ok'|'missing'|'unreachable', name: string|null}
+     * @return array{status: 'ok'|'missing'|'limited'|'unreachable', name: string|null, titles: list<string>}
      */
     public function probe(string $token): array
     {
         $response = Http::client()->get($this->endpoint($token));
-        if ($response->status() === 404) {
-            return ['status' => 'missing', 'name' => null];
-        }
         $json = $response->successful() ? $response->json() : null;
+        $status = match (true) {
+            $response->status() === 404 => 'missing',
+            $response->status() === 429 => 'limited',
+            is_array($json) => 'ok',
+            default => 'unreachable',
+        };
+        if (! is_array($json) || $status !== 'ok') {
+            return ['status' => $status, 'name' => null, 'titles' => []];
+        }
 
-        return is_array($json)
-            ? ['status' => 'ok', 'name' => $this->companyName($json)]
-            : ['status' => 'unreachable', 'name' => null];
+        return ['status' => 'ok', 'name' => $this->companyName($json), 'titles' => $this->titles($json, $token)];
+    }
+
+    /**
+     * The titles of the jobs a board lists, read without the owner's keywords so no job details are fetched.
+     *
+     * @param  array<mixed>  $json
+     * @return list<string>
+     */
+    private function titles(array $json, string $token): array
+    {
+        $keywords = $this->keywords;
+        $this->keywords = [];
+        try {
+            $company = new AtsCompany(['provider' => $this->key(), 'token' => $token, 'name' => $token]);
+
+            return array_map(fn (FoundPosting $p) => $p->title, $this->postings($json, $company));
+        } catch (Throwable) {
+            return [];
+        } finally {
+            $this->keywords = $keywords;
+        }
     }
 
     #[\Override]
