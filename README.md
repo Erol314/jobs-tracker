@@ -139,10 +139,11 @@ assets. Don't run `composer setup` again: it would replace the app key in `.env`
 
 ### Signing in
 
-- **With a code (the default).** Enter your email, type in the 6 digits. A code works once, for 10 minutes, in the
+- **With a code** (the default once the app can send email). Enter your email, type in the 6 digits. A code works once, for 10 minutes, in the
   browser that asked for it, and is given up after 5 wrong tries. You stay signed in until you sign out.
-- **With your password**, if you have one: "Use your password instead" on the sign-in page. Without one (an empty
-  password in `app:create-owner`), codes are the way in; Settings → Security can set one later.
+- **With your password**, if you have one: "Use your password instead" on the sign-in page. Until the app can send
+  email, the page opens with the password, and a code (shown in the terminal) is one click away. Without a password
+  (an empty one in `app:create-owner`), codes are the way in; Settings → Security can set one later.
 - **With a passkey** (fingerprint, face or PIN): add one under Settings → Security. The button appears once you have.
 
 Two-factor codes, when switched on, are asked after a code as well. Other addresses than the owner's get no code, but
