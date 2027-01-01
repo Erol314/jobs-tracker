@@ -10,7 +10,8 @@
         "rule": "System font",
         "on": "text",
         "css": "font-family",
-        "matches": "MS Sans Serif|Tahoma|mono"
+        "matches": "MS Sans Serif|Tahoma|mono",
+        "source": "https://learn.microsoft.com/en-us/previous-versions/ms997617(v=msdn.10)"
     },
     {
         "rule": "Letters on whole pixels, no smoothing",
@@ -34,24 +35,63 @@
         "rule": "Raised 3D buttons",
         "on": "[data-slot=button]:not([data-variant=ghost], [data-variant=link])",
         "css": "box-shadow",
-        "matches": "inset"
+        "matches": "inset",
+        "source": "https://peteroupc.github.io/classic-wallpaper/docs/uielements.html"
     },
     {
         "rule": "Cards raised from the grey face",
         "on": "[data-test=job-card], [data-slot=card]",
         "css": "box-shadow",
-        "matches": "inset"
+        "matches": "inset",
+        "source": "https://peteroupc.github.io/classic-wallpaper/docs/uielements.html"
     },
     {
         "rule": "Fields white, sunk into the face",
         "on": "[data-slot=input], textarea, select",
         "css": "box-shadow",
-        "matches": "inset"
+        "matches": "inset",
+        "source": "https://peteroupc.github.io/classic-wallpaper/docs/uielements.html"
     },
     {
         "rule": "The page you're on in navy",
         "on": "[data-slot=sidebar-menu-button][data-active=true]",
         "css": "background-color",
-        "is": "rgb(0, 0, 128)"
+        "is": "rgb(0, 0, 128)",
+        "source": "https://goma.googlesource.com/wine/+/6e5f3c759faa6db64df4ac081ed01a66b325e335/windows/syscolor.c"
+    },
+    {
+        "rule": "Buttons in the grey button face",
+        "on": "[data-slot=button]:not([data-variant=ghost], [data-variant=link], [aria-pressed=true], [aria-checked=true])",
+        "css": "background-color",
+        "is": "rgb(192, 192, 192)",
+        "source": "https://goma.googlesource.com/wine/+/6e5f3c759faa6db64df4ac081ed01a66b325e335/windows/syscolor.c"
+    },
+    {
+        "rule": "3D edges in the four system colours, lit from the top left",
+        "on": "[data-slot=button]:not([data-variant=ghost], [data-variant=link], [aria-pressed=true], [aria-checked=true])",
+        "css": "box-shadow",
+        "matches": "^rgb\\(0, 0, 0\\) -1px -1px .*rgb\\(255, 255, 255\\) 1px 1px .*rgb\\(128, 128, 128\\) -2px -2px .*rgb\\(192, 192, 192\\) 2px 2px",
+        "source": "https://peteroupc.github.io/classic-wallpaper/docs/uielements.html"
+    },
+    {
+        "rule": "The title bar solid navy (the fade came with Windows 98)",
+        "on": "[data-slot=page-header]",
+        "css": "background-color",
+        "is": "rgb(0, 0, 128)",
+        "source": "https://goma.googlesource.com/wine/+/6e5f3c759faa6db64df4ac081ed01a66b325e335/windows/syscolor.c"
+    },
+    {
+        "rule": "No fade on the title bar",
+        "on": "[data-slot=page-header]",
+        "css": "background-image",
+        "is": "none",
+        "source": "https://goma.googlesource.com/wine/+/6e5f3c759faa6db64df4ac081ed01a66b325e335/windows/syscolor.c"
+    },
+    {
+        "rule": "White title text",
+        "on": "[data-slot=page-header]",
+        "css": "color",
+        "is": "rgb(255, 255, 255)",
+        "source": "https://goma.googlesource.com/wine/+/6e5f3c759faa6db64df4ac081ed01a66b325e335/windows/syscolor.c"
     }
 ]

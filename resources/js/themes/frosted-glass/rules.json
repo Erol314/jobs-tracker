@@ -3,7 +3,8 @@
         "rule": "See-through cards",
         "on": "[data-test=job-card], [data-slot=card]",
         "css": "background-color",
-        "solid": false
+        "solid": false,
+        "source": "https://www.nngroup.com/articles/glassmorphism/"
     },
     {
         "rule": "Rounded cards",
@@ -22,24 +23,41 @@
         "on": "body",
         "pseudo": "::before",
         "css": "background-image",
-        "matches": "url|gradient"
+        "matches": "url|gradient",
+        "source": "https://www.nngroup.com/articles/glassmorphism/"
     },
     {
         "rule": "Frosted lanes: the picture blurred",
         "on": "[data-slot=lane]",
         "css": "background-image",
-        "matches": "url|gradient"
+        "matches": "url|gradient",
+        "source": "https://www.nngroup.com/articles/glassmorphism/"
     },
     {
         "rule": "Light along the rim of each pane",
         "on": "[data-slot=lane], [data-slot=page-header]",
         "css": "box-shadow",
-        "matches": "inset"
+        "matches": "inset",
+        "source": "https://www.nngroup.com/articles/glassmorphism/"
     },
     {
         "rule": "Rounded buttons",
         "on": "[data-slot=button]:not([data-variant=ghost], [data-variant=link], [data-size^=icon], [aria-pressed])",
         "css": "border-top-left-radius",
         "matches": "^[1-9]"
+    },
+    {
+        "rule": "Cards standing on the page show the picture blurred",
+        "on": "[data-slot=card]:not([data-slot=lane] *, [role=dialog] *)",
+        "css": "background-image",
+        "matches": "url|gradient",
+        "source": "https://www.nngroup.com/articles/glassmorphism/"
+    },
+    {
+        "rule": "The header shows the picture blurred",
+        "on": "[data-slot=page-header]",
+        "css": "background-image",
+        "matches": "url|gradient",
+        "source": "https://www.nngroup.com/articles/glassmorphism/"
     }
 ]

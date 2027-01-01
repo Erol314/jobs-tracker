@@ -9,15 +9,22 @@
         "rule": "Page title glows neon pink",
         "on": "h1",
         "css": "text-shadow",
-        "matches": "255, 42, 109"
+        "matches": "255, 42, 109",
+        "source": "https://en.wikipedia.org/wiki/Synthwave"
     },
     {
         "rule": "The main button glows neon pink",
         "on": "[data-slot=button]:not([data-variant], :focus-visible)",
         "css": "box-shadow",
-        "matches": "255, 42, 109"
+        "matches": "255, 42, 109",
+        "source": "https://en.wikipedia.org/wiki/Synthwave"
     },
-    { "rule": "Night only", "on": "body", "css": "color-scheme", "is": "dark" },
+    {
+        "rule": "Night only",
+        "on": "body",
+        "css": "color-scheme",
+        "is": "dark"
+    },
     {
         "rule": "The sunset sky behind the page",
         "on": "body",
@@ -30,7 +37,8 @@
         "on": "body",
         "pseudo": "::after",
         "css": "background-image",
-        "matches": "repeating-linear-gradient"
+        "matches": "repeating-linear-gradient",
+        "source": "https://en.wikipedia.org/wiki/Synthwave"
     },
     {
         "rule": "Lanes with a neon top edge",

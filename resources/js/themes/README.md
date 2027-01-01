@@ -91,9 +91,13 @@ ui-changes pages.
 - `except`: selectors of elements (and what is inside them) the rule leaves out, when the original looks that way too.
 - `pseudo`: `::before` or `::after`, to read what the theme draws there (Terminal's `> ` prompt, Synthwave's grid).
 - `mode`: `light` or `dark`, for a rule that holds in one look only. A theme is checked in each look it has.
+- `source`: the page that defines the original look (a spec, a design guide), for a rule taken from it. A rule with
+  no source is the theme's own choice, or a rule of this app (speed, readability).
 
-Write the rules from what the theme's header comment promises, and read the real values first (a page's computed
-style in DevTools): a rule states what is already true, so it fails only when something changes.
+Write the rules from what defines the original look (its spec or a design guide, linked in `source`) and from what
+the theme's header comment promises, and read the real values first (a page's computed style in DevTools): a rule
+states what is already true, so it fails only when something changes. Where a theme leaves the original on purpose
+(Solarized's text colours, moved for WCAG AA), its header comment says what and why.
 
 `theme.json` stays what the settings page shows: it goes into the app's JavaScript, `rules.json` does not.
 

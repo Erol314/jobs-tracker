@@ -3,7 +3,8 @@
         "rule": "See-through cards",
         "on": "[data-test=job-card], [data-slot=card]",
         "css": "background-color",
-        "solid": false
+        "solid": false,
+        "source": "https://www.apple.com/newsroom/2025/06/apple-introduces-a-delightful-and-elegant-new-software-design/"
     },
     {
         "rule": "Rounded cards",
@@ -28,24 +29,36 @@
         "rule": "Buttons are pills",
         "on": "[data-slot=button]:not([data-size^=icon])",
         "css": "border-top-left-radius",
-        "is": "999px"
+        "is": "999px",
+        "source": "https://www.apple.com/newsroom/2025/06/apple-introduces-a-delightful-and-elegant-new-software-design/"
     },
     {
         "rule": "The header floats as a pill",
         "on": "[data-slot=page-header]",
         "css": "border-top-left-radius",
-        "is": "999px"
+        "is": "999px",
+        "source": "https://www.apple.com/newsroom/2025/06/apple-introduces-a-delightful-and-elegant-new-software-design/"
     },
     {
         "rule": "The header stays at the top",
         "on": "[data-slot=page-header]",
         "css": "position",
-        "is": "sticky"
+        "is": "sticky",
+        "source": "https://www.apple.com/newsroom/2025/06/apple-introduces-a-delightful-and-elegant-new-software-design/"
     },
     {
         "rule": "Bright rims on panes",
         "on": "[data-slot=lane], [data-slot=page-header]",
         "css": "box-shadow",
-        "matches": "inset"
+        "matches": "inset",
+        "source": "https://www.apple.com/newsroom/2025/06/apple-introduces-a-delightful-and-elegant-new-software-design/"
+    },
+    {
+        "rule": "The header bends what passes behind it",
+        "on": "[data-slot=page-header]",
+        "pseudo": "::before",
+        "css": "backdrop-filter",
+        "matches": "url\\(",
+        "source": "https://www.apple.com/newsroom/2025/06/apple-introduces-a-delightful-and-elegant-new-software-design/"
     }
 ]
