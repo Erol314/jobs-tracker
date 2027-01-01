@@ -31,6 +31,10 @@ class Profile extends Model
     #[\Override]
     protected $guarded = ['id'];
 
+    /** Column defaults a new profile needs before it is read back. */
+    #[\Override]
+    protected $attributes = ['ask_when_route_unsaid' => true];
+
     private const LISTS = ['citizenships', 'hiring_routes', 'relocation_countries', 'places',
         'target_regions', 'priority_countries', 'languages', 'must_have_keywords', 'must_not_keywords'];
 
@@ -51,6 +55,7 @@ class Profile extends Model
             'must_have_keywords' => 'array',
             'must_not_keywords' => 'array',
             'has_eu_work_authorization' => 'boolean',
+            'ask_when_route_unsaid' => 'boolean',
             'needs_visa_sponsorship' => 'boolean',
             'min_salary' => 'integer',
             'tz_window_hours' => 'integer',

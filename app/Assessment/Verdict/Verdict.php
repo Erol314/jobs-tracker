@@ -94,7 +94,7 @@ final readonly class Verdict
      *
      * @return array{
      *     company_name: string|null, job_title: string|null, location_text: string|null,
-     *     eligibility: array{verdict: string, reason: string|null, quote: string|null},
+     *     eligibility: array{verdict: string, reason: string|null, quote: string|null, only_country_limit: bool},
      *     remote_policy: array{type: string, allowed_regions: list<string>},
      *     work_location: array{city: string|null, country: string|null},
      *     company_country: string|null,

@@ -28,9 +28,10 @@ class AssessmentRecorder
         // As it is now: the owner may have moved the job while Claude was reading it.
         $job = $assessment->jobPosting->refresh();
         $profile = Profile::current();
-        $eligibility = $verdict->eligibility();
         $fit = FitScore::compute($verdict);
         $location = LocationCheck::evaluate($profile, $verdict, $fit->score, $job);
+        // The app's own verdict wins where it has one ("ask them"); Claude's stays in data.eligibility.
+        $eligibility = $location->eligibility ?? $verdict->eligibility();
 
         $assessment->update([
             'status' => AssessmentStatus::Done,

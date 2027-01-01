@@ -31,6 +31,7 @@ class AssessmentSchema
                 'verdict' => ['type' => 'string', 'enum' => array_column(Eligibility::cases(), 'value')],
                 'reason' => $str,
                 'quote' => $nullableStr,
+                'only_country_limit' => ['type' => 'boolean'],
             ]),
             'remote_policy' => self::object([
                 'type' => ['type' => 'string', 'enum' => ['remote_worldwide', 'remote_regions', 'hybrid', 'onsite', 'unknown']],

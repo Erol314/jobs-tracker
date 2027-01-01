@@ -17,6 +17,7 @@ use App\Models\Profile;
  * - remote work happens at home: always fine here (Claude judges whether the company can hire from there);
  * - hybrid and on-site only where the profile's location table ticks that mode for the job's zone (LocationRules:
  *   within the commute, elsewhere in the home country, in a country they would move to);
+ * - remote jobs limited to other countries need a way to hire the owner from home (HiringRouteRule);
  * - working hours outside the owner's timezone window rank the job last, and skip it unless the fit is strong;
  * - a job tied to a priority country ranks higher.
  */
@@ -33,6 +34,8 @@ final class LocationCheck
         ?JobPosting $job = null,
     ): LocationResult {
         [$skip, $reason, $distance] = self::place($profile, $verdict);
+        $route = HiringRouteRule::check($profile, $verdict, $job);
+        [$skip, $reason] = $skip !== null ? [$skip, $reason] : [$route->skip, $route->reason];
         $mismatch = self::timezoneMismatch($profile, $verdict->timezoneRequirement);
         if ($skip === null && $mismatch && $fitScore < self::TIMEZONE_MIN_FIT) {
             [$skip, $reason] = [SkipReason::Timezone, 'Working hours outside your timezone window, and the fit is below '.self::TIMEZONE_MIN_FIT.'.'];
@@ -44,6 +47,8 @@ final class LocationCheck
             distanceKm: $distance,
             timezoneMismatch: $mismatch,
             priority: self::priority($profile, $verdict, $job),
+            eligibility: $skip === null ? $route->eligibility : null,
+            askThem: $skip === null && $route->askThem,
         );
     }
 
