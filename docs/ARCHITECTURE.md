@@ -89,7 +89,7 @@ again; a board's own "Fetch now" still reads it at any time.
 Greenhouse, Ashby, Lever and Workable have no search across companies: each company has its own public board. The app
 keeps a list of companies per host (the default list comes from [JobSync](https://github.com/Gsync/jobsync), MIT; the
 owner adds companies by board address and switches off the ones they never want). Each run reads the owner's companies
-first, then the ones read longest ago, six at a time with a 1 s pause, for at most 150 seconds, so the whole list is
+first, then the learned ones (below), then the ones read longest ago, six at a time with a 1 s pause, for at most 150 seconds, so the whole list is
 read over several runs. Postings older than 60 days are left out. Greenhouse is read without descriptions (about 16
 times less data), and only a job with a keyword in its title is then read in full. Lever has a second host for EU
 companies (`jobs.eu.lever.co`); those are stored with an `eu:` token prefix. Workable ships no list (only the
@@ -97,6 +97,19 @@ companies the owner adds), and its board answer only says whether a job is remot
 whose title holds a keyword, its jobs API is asked once for hybrid or on-site. A board that answers "not found" three
 runs in a row is marked gone. Their free-text locations ("Remote - US", "San Francisco, CA", "Remote (Europe)") are
 read into remote, hybrid or on-site, countries and regions, which feed the two "not stored" checks above.
+
+The lists also grow on their own. Every run of another board remembers, as a `company_leads` row
+([`CompanyLeads`](../app/Discovery/CompanyLeads.php)), each new company in its fresh postings that are open to the owner
+(keyword match or not): the name, one job title, the hints the board gives (4dayweek's company website, Jobicy's and
+Himalayas' company slug) and any Greenhouse, Ashby, Lever or Workable link in the text (HN posts often have one). Names
+are compared without legal forms, so "TRM Labs Inc." and "trm labs" are one company; companies already on a list and
+blocked ones are skipped. Half an hour after each run, `ats:learn` ([`LearnCompanies`](../app/Discovery/LearnCompanies.php))
+looks up 20 waiting companies: a linked board is taken as it is; otherwise the hints, the name with dashes and the name
+run together are tried on Greenhouse, Ashby and Lever, and a board counts only if it lists the job the company was seen
+with or gives the same company name (a common word can be another company's board). Workable is never guessed, only
+followed from a link: it blocks an IP after a handful of requests, which would also stop its regular reading. A found
+board becomes a "learned" company; a company already listed is left as it is. Each company is tried once. A host that
+limits requests is left alone for the rest of the run, and a company that needed it waits for the next one. `ATS_LEARN_COMPANIES=false` turns this off.
 
 So boards are read in three ways. All three end in the same list of postings, which goes through the checks below.
 
@@ -134,7 +147,7 @@ or a company board brings everything, any trade, and the keyword match happens h
 return is never stored. There, a keyword only in the description is usually a passing mention (a presales job at a
 company whose SDKs include PHP), so such a job is filed as auto-skipped without a check; one named after the keyword
 in its title or tags is checked. A company board is also only as wide as the company list: a company not on it is
-never seen.
+never seen there, until another board shows one of its jobs and its board is learned.
 
 A board's answer is checked against a small typed class per board while it is read
 ([Valinor](https://github.com/CuyZ/Valinor)). A broken optional field (tags, a date that is not a date) is dropped
@@ -556,7 +569,10 @@ erDiagram
 ```
 
 `ats_companies` is the list of company boards Greenhouse, Ashby, Lever and Workable are read from. It is linked to nothing: a job
-found there is stored like any other, under its board, and matched to `companies` by name.
+found there is stored like any other, under its board, and matched to `companies` by name. Its `origin` says where a
+row came from: `default` (the shipped list), `user` (added by board address) or `learned` (found by `LearnCompanies`).
+`company_leads` holds the companies other boards showed that no list had, with `status` pending, found (and the board
+it found) or missing; it is linked to nothing either.
 
 `ai_calls` is the usage ledger: one row for every call to Claude, written in the two places that call it,
 [`MeteredGateway`](../app/Ai/MeteredGateway.php) (API and batch answers, tokens from the answer, cost from
@@ -636,7 +652,8 @@ Tables from the Laravel starter kit (users, passkeys, cache, queue) are left out
 ```
 app/
   Auth/         the owner's account and the emailed sign-in code
-  Discovery/    job board clients, keyword and location pre-filters, duplicate check, HTML to Markdown
+  Discovery/    job board clients, keyword and location pre-filters, duplicate check, HTML to Markdown,
+                learned companies
   Ingest/       a job added by hand: reading its page; formatting a description for the job page
   Ai/           the AI interfaces (gateway, agent program), the metering wrapper, the provider adapters
   Assessment/   prompt, JSON schema, Claude Code runner, fit score, recording results, pause
@@ -656,7 +673,7 @@ resources/js/
   themes/       one folder per theme (theme.json + theme.css), see its README
 routes/
   web.php, settings.php   pages
-  console.php             schedule (boards, mail, daily stage rules)
+  console.php             schedule (boards, learned companies, mail, daily stage rules)
   ai.php                  MCP server
 local/          optional and git-excluded: additions kept on one machine (see below)
 ```

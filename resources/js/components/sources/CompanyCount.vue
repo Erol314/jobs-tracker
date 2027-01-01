@@ -5,7 +5,12 @@ import { index } from '@/routes/sources/companies';
 
 defineProps<{
     board: string;
-    companies: { total: number; enabled: number; user: number };
+    companies: {
+        total: number;
+        enabled: number;
+        user: number;
+        learned: number;
+    };
 }>();
 </script>
 
@@ -16,6 +21,8 @@ defineProps<{
             >{{ companies.enabled }} of {{ companies.total }} companies<template
                 v-if="companies.user"
                 >, {{ companies.user }} added by you</template
+            ><template v-if="companies.learned"
+                >, {{ companies.learned }} learned</template
             ></span
         >
         ·

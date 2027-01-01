@@ -66,6 +66,15 @@ it('empties the board', function () {
     expect(DB::connection('demo')->table('job_postings')->count())->toBe(0);
 });
 
+it('adds learned company boards next to one the owner added', function () {
+    $this->artisan('demo:state', ['names' => ['learned-companies']])->assertSuccessful();
+
+    $companies = DB::connection('demo')->table('ats_companies');
+    expect((clone $companies)->where('origin', 'learned')->orderBy('token')->pluck('token')->all())
+        ->toBe(['contosologistics', 'fabrikam-health', 'northwindpayments'])
+        ->and((clone $companies)->where('origin', 'user')->count())->toBe(1);
+});
+
 it('lists the states and refuses an unknown one', function () {
     $this->artisan('demo:state', ['--list' => true])->expectsOutputToContain('source-error')->assertSuccessful();
     $this->artisan('demo:state', ['names' => ['nope']])->expectsOutputToContain('Unknown state: nope')->assertFailed();

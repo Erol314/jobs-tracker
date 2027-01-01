@@ -69,7 +69,7 @@ class SourceController extends Controller
         ]);
     }
 
-    /** @return array{total: int, enabled: int, user: int} */
+    /** @return array{total: int, enabled: int, user: int, learned: int} */
     private static function companies(string $key): array
     {
         AtsCompanies::ensureLoaded($key);
