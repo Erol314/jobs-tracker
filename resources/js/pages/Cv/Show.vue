@@ -266,7 +266,9 @@ const remove = () => {
                         >removed</span
                     >
                 </h2>
-                <pre class="font-sans text-sm whitespace-pre-wrap"><template
+                <pre
+                    class="[font-family:inherit] text-sm whitespace-pre-wrap"
+                ><template
                     v-for="(part, i) in diff.parts"
                     :key="i"
                 ><ins
