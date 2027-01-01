@@ -63,6 +63,17 @@ it('groups jobs by stage and orders the inbox by eligibility then score', functi
         ->where('skipped_count', 0));
 });
 
+it('links the card to the best place to apply: the company\'s own board before the board that found it', function () {
+    jobWith('eligible', 80, [
+        'source' => 'himalayas', 'url' => 'https://himalayas.app/jobs/1',
+        'also_seen' => [['source' => 'ashby', 'url' => 'https://jobs.ashbyhq.com/acme/1']],
+    ]);
+
+    $this->get('/board')->assertInertia(fn (Assert $page) => $page
+        ->where('lanes.inbox.0.source', 'himalayas')
+        ->where('lanes.inbox.0.url', 'https://jobs.ashbyhq.com/acme/1'));
+});
+
 it('keeps the last verdict on the card while a new check is under way', function () {
     $job = jobWith('likely', 70);
     $job->assessments()->create(['model' => 'claude-haiku-5-5', 'status' => 'queued']);

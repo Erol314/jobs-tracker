@@ -149,6 +149,34 @@ it('warns that Himalayas blocks Apply when the job is limited to countries the o
             .rawurlencode('Dyflexis "Senior Full Stack" careers')));
 });
 
+it('lists where the job was found, the company\'s own board first and boards that gate Apply last', function () {
+    $this->job->update([
+        'source' => 'himalayas', 'url' => 'https://himalayas.app/companies/dyflexis/jobs/1',
+        'also_seen' => [
+            ['source' => 'remotive', 'url' => 'https://remotive.com/remote/jobs/1'],
+            ['source' => 'greenhouse', 'url' => 'https://job-boards.greenhouse.io/dyflexis/jobs/1'],
+        ],
+    ]);
+
+    $this->get("/jobs/{$this->job->id}")->assertInertia(fn (Assert $page) => $page
+        ->where('job.source', 'Himalayas')
+        ->where('job.links', [
+            ['source' => 'Greenhouse', 'url' => 'https://job-boards.greenhouse.io/dyflexis/jobs/1'],
+            ['source' => 'Remotive', 'url' => 'https://remotive.com/remote/jobs/1'],
+            ['source' => 'Himalayas', 'url' => 'https://himalayas.app/companies/dyflexis/jobs/1'],
+        ]));
+});
+
+it('keeps the address of a job added by hand first', function () {
+    $this->job->update([
+        'source' => 'manual', 'also_seen' => [['source' => 'remotive', 'url' => 'https://remotive.com/1']],
+    ]);
+
+    $this->get("/jobs/{$this->job->id}")->assertInertia(fn (Assert $page) => $page
+        ->where('job.links.0', ['source' => 'added by hand', 'url' => 'https://example.com/j'])
+        ->where('job.links.1.source', 'Remotive'));
+});
+
 it('does not warn when a country the owner can work from is listed', function (array $profile) {
     Profile::current()->update($profile);
     $this->job->update(['source' => 'himalayas', 'allowed_countries' => ['Spain', 'Serbia']]);

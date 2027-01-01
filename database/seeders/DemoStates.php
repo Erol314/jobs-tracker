@@ -64,7 +64,8 @@ final class DemoStates
         'skipped-jobs' => 'twelve more auto-skipped jobs, at least one for each common skip reason',
         'ai-spend' => 'twelve days of Claude calls, from three boards, for the side panel and the Usage page',
         'blocked-companies' => '18 companies blocked, two with notes: enough for the search box',
-        'apply-blocked' => 'the Northwind Payments job came from Himalayas, labelled Spain only, and is also on Remotive',
+        'apply-blocked' => 'Himalayas jobs labelled Spain only: Northwind Payments is also on its own Greenhouse board '
+            .'and on Remotive, Contoso Logistics is nowhere else',
         'batch-checks' => 'API mode with batch checks on: one check held for the next batch, one sent in a batch',
         'ai-budget' => 'ai-spend with budgets set, today\'s spent: AI use paused for the daily budget; '
             .'an own price for Sonnet 5.5 (on top of the saved copy of Anthropic\'s prices), a call from a model '
@@ -229,7 +230,14 @@ final class DemoStates
         self::job('Northwind Payments')?->update([
             'source' => 'himalayas', 'url' => 'https://himalayas.app/companies/northwind/jobs/backend-engineer',
             'allowed_countries' => ['Spain'],
-            'also_seen' => [['source' => 'remotive', 'url' => 'https://remotive.com/remote-jobs/software-dev/1']],
+            'also_seen' => [
+                ['source' => 'remotive', 'url' => 'https://remotive.com/remote-jobs/software-dev/1'],
+                ['source' => 'greenhouse', 'url' => 'https://job-boards.greenhouse.io/northwind/jobs/1'],
+            ],
+        ]);
+        self::job('Contoso Logistics')?->update([
+            'source' => 'himalayas', 'url' => 'https://himalayas.app/companies/contoso/jobs/platform-engineer',
+            'allowed_countries' => ['Spain'], 'also_seen' => null,
         ]);
     }
 
