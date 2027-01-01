@@ -29,7 +29,9 @@ How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](d
   the job page says so and links to a search for the company's own posting. In the background the app looks for that
   posting itself, on the company's own board, a few jobs at a time.
 - **Filters cheaply first.** Must-have and must-not keywords, the countries a remote job is limited to, and for a
-  hybrid or on-site job whether you can get to its office are all checked before any AI call. Working hours are
+  hybrid or on-site job whether you can get to its office are all checked before any AI call. You say where you take
+  which work in one table on the Job profile: for example remote, hybrid or on-site within your commute, remote only
+  elsewhere in your country and abroad. Working hours are
   checked after the AI has read them from the posting. Remote jobs limited to countries you can't work from are not
   stored. A job that only mentions your keyword in its description, on a board that returns every trade, is not sent
   to the AI. Jobs that fail are auto-skipped with the reason shown, never deleted, and can be restored. A company you
@@ -125,7 +127,8 @@ composer dev                           # web server, queue worker and Vite
 Open http://localhost:8000 and sign in with your email: the 6-digit code is in the window where `composer dev` runs,
 until you [let the app send email](#getting-the-codes-by-email). Then:
 
-1. **Job profile:** where you live, citizenships, how you can be hired, work modes, keywords.
+1. **Job profile:** where you live, citizenships, how you can be hired, where you take remote, hybrid or on-site
+   work, keywords.
 2. **CV:** upload your CV.
 3. **Settings → Claude:** choose the API mode (paste a key) or Claude Code mode.
 4. **Sources:** enable job boards, or add a job by hand.

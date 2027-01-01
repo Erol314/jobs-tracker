@@ -17,6 +17,8 @@ import HelpTip from '@/components/HelpTip.vue';
 import InputError from '@/components/InputError.vue';
 import KeywordInput from '@/components/KeywordInput.vue';
 import KeywordPreview from '@/components/KeywordPreview.vue';
+import LocationTable from '@/components/LocationTable.vue';
+import type { LocationRows } from '@/components/LocationTable.vue';
 import type { KeywordOption } from '@/components/KeywordInput.vue';
 import BlockedCompanies from '@/components/BlockedCompanies.vue';
 import type { BlockedCompany } from '@/components/BlockedCompanies.vue';
@@ -72,7 +74,7 @@ type Profile = {
     has_eu_work_authorization: boolean;
     needs_visa_sponsorship: boolean;
     relocation_countries: string[];
-    work_modes: string[];
+    location_rules: LocationRows;
     places: {
         name: string;
         country: string;
@@ -121,16 +123,6 @@ const routeLabels: Record<string, string> = {
         'Contractor / B2B through my own company or sole-trader registration',
     eor: 'Through an employer-of-record (Deel, Remote.com...)',
 };
-const workModes: Record<string, string> = {
-    remote: 'Remote',
-    hybrid: 'Hybrid',
-    onsite: 'On-site',
-};
-// Work modes are a list; each checkbox adds or removes its own.
-const toggleMode = (mode: string, on: boolean | 'indeterminate') => {
-    const rest = form.work_modes.filter((m) => m !== mode);
-    form.work_modes = on === true ? [...rest, mode] : rest;
-};
 
 const joined = (list: string[]) => (list ?? []).join(', ');
 const p = props.profile;
@@ -149,7 +141,7 @@ const form = useForm({
     has_eu_work_authorization: p.has_eu_work_authorization,
     needs_visa_sponsorship: p.needs_visa_sponsorship,
     relocation_countries: joined(p.relocation_countries),
-    work_modes: [...(p.work_modes ?? [])],
+    location_rules: { ...p.location_rules } as LocationRows,
     home_city: p.places?.[0]?.name ?? '',
     commute_radius_km: p.places?.[0]?.radius_km ?? 30,
     target_regions: joined(p.target_regions),
@@ -537,32 +529,12 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                             Where and when you work
                         </h2>
                         <p class="text-xs text-muted-foreground">
-                            Hybrid and on-site jobs outside your commute or
-                            relocation countries are skipped.
+                            For each place, tick how you would work there. A job
+                            is kept when its place and its work mode meet a
+                            ticked box.
                         </p>
                     </div>
                     <div class="grid gap-4 sm:grid-cols-2">
-                        <div class="grid content-start gap-2">
-                            <Label>Work modes you want</Label>
-                            <div class="flex gap-4">
-                                <label
-                                    v-for="(name, mode) in workModes"
-                                    :key="mode"
-                                    class="flex items-center gap-2 text-sm"
-                                >
-                                    <Checkbox
-                                        :model-value="
-                                            form.work_modes.includes(mode)
-                                        "
-                                        @update:model-value="
-                                            toggleMode(mode, $event)
-                                        "
-                                    />
-                                    {{ name }}
-                                </label>
-                            </div>
-                            <InputError :message="err('work_modes.0')" />
-                        </div>
                         <div class="grid content-start gap-2">
                             <Label for="home_city"
                                 >Home city, and how far you commute</Label
@@ -638,6 +610,24 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                             <InputError
                                 :message="err('priority_countries.0')"
                             />
+                        </div>
+                        <div class="grid gap-2 sm:col-span-2">
+                            <Label>Where you work</Label>
+                            <LocationTable
+                                v-model="form.location_rules"
+                                :home-city="form.home_city"
+                                :radius-km="form.commute_radius_km"
+                                :country="
+                                    form.residence_country
+                                        ? (countryName(
+                                              form.residence_country,
+                                          ) ?? form.residence_country)
+                                        : null
+                                "
+                                :relocation="String(form.relocation_countries)"
+                                :regions="String(form.target_regions)"
+                            />
+                            <InputError :message="err('location_rules')" />
                         </div>
                         <div class="grid gap-2 sm:col-span-2">
                             <div class="flex items-center gap-1.5">
