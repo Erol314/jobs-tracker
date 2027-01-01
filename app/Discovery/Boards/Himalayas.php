@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Discovery\Boards;
 
 use App\Discovery\BoardJson;
+use App\Discovery\Countries;
 use App\Discovery\FoundPosting;
 use App\Discovery\GatesApply;
 use App\Discovery\Html;
@@ -12,6 +13,7 @@ use App\Discovery\Http;
 use App\Discovery\Json\HimalayasJob;
 use App\Discovery\KeywordSearch;
 use App\Models\AppSetting;
+use App\Models\Profile;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Http\Client\PendingRequest;
@@ -23,6 +25,11 @@ use RuntimeException;
 /**
  * himalayas.app: remote jobs, searched by keyword, newest first, 20 to a page. Its Apply button refuses anyone without
  * a permit for the countries it lists for a job (GatesApply).
+ *
+ * Himalayas knows which countries each job can hire from. When the owner's country of residence is set, each keyword
+ * is first searched for jobs open to that country (a few dozen, easily lost among a thousand remote ones otherwise),
+ * then without a country, as before: its country lists are not complete, and a job limited to a target region may
+ * still open through a contractor route.
  *
  * A keyword can match over a thousand jobs, so each search is read page by page with a pause between requests
  * (no API key shares one public allowance with every caller). A search stops at an empty page, a page with nothing
@@ -67,11 +74,16 @@ class Himalayas implements GatesApply, KeywordSearch
     {
         $found = [];
         $keywords = array_slice($keywords, 0, self::MAX_KEYWORDS);
+        $country = Profile::current()->residence_country;
+        $searches = [
+            ...(filled($country) ? array_map(fn (string $k) => [$k, $country], $keywords) : []),
+            ...array_map(fn (string $k) => [$k, null], $keywords),
+        ];
         $deadline = CarbonImmutable::now()->addSeconds(self::TIME_BUDGET);
         $oldest = CarbonImmutable::now()->subDays(self::MAX_AGE_DAYS);
         $requests = 0;
 
-        foreach ($keywords as $i => $keyword) {
+        foreach ($searches as $i => [$keyword, $in]) {
             $seen = []; // per search: another keyword may already have found this page's jobs
             for ($page = 1; $page <= self::MAX_PAGES; $page++) {
                 if (CarbonImmutable::now()->gte($deadline)) {
@@ -79,13 +91,14 @@ class Himalayas implements GatesApply, KeywordSearch
 
                     return array_values($found);
                 }
-                $step = 'Searching “'.$keyword.'” ('.($i + 1).' of '.count($keywords).'), page '.$page;
-                $progress?->__invoke($step.' · '.count($found).' postings so far', $i / count($keywords));
+                $open = $in !== null ? ' open to '.(Countries::name($in) ?? $in) : '';
+                $step = 'Searching “'.$keyword.'”'.$open.' ('.($i + 1).' of '.count($searches).'), page '.$page;
+                $progress?->__invoke($step.' · '.count($found).' postings so far', $i / count($searches));
                 if ($requests++ > 0) {
                     Sleep::for(self::PAUSE)->seconds();
                 }
 
-                $jobs = $this->page($keyword, $page);
+                $jobs = $this->page($keyword, $page, $in);
                 if ($jobs === null) {
                     $this->refused($keyword, $page, count($found));
 
@@ -141,15 +154,20 @@ class Himalayas implements GatesApply, KeywordSearch
     }
 
     /**
-     * One page of a search, or null when the server refused it or answered without a list of jobs.
+     * One page of a search (only jobs open to $country, an ISO code, when given), or null when the server refused it
+     * or answered without a list of jobs.
      *
      * @return list<HimalayasJob>|null
      */
-    private function page(string $keyword, int $page): ?array
+    private function page(string $keyword, int $page, ?string $country): ?array
     {
+        $query = ['q' => $keyword, 'sort' => 'recent', 'page' => $page];
+        if ($country !== null) {
+            $query['country'] = $country;
+        }
         /** @var Response $response */
         $response = self::client(AppSetting::current()->himalayas_api_key)
-            ->get('https://himalayas.app/jobs/api/search', ['q' => $keyword, 'sort' => 'recent', 'page' => $page]);
+            ->get('https://himalayas.app/jobs/api/search', $query);
         if ($response->status() === 401) {
             throw new RuntimeException(
                 'Himalayas no longer accepts your API key. Replace or remove it on this page.'
