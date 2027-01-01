@@ -1,7 +1,12 @@
 /* The Windows 95 look: grey 3D surfaces, a navy title bar on a teal desktop, square corners, system fonts.
    Everything is drawn here with plain CSS; no artwork from Windows is used. Outside any @layer on purpose: rules
    outside a layer win over Tailwind's utility classes (which are in one) without !important. Every rule starts with
-   the theme's :root[data-theme] so that it does nothing while another theme is on. */
+   the theme's :root[data-theme] so that it does nothing while another theme is on.
+
+   Windows 95's own default colours (rules.json links the sources), not Windows 98's: a solid navy title bar (the fade
+   came with 98), and 3D edges of black, white, #808080 and the face grey, with no light-grey inner line.
+   Left on purpose: text keeps the app's sizes, not the 8-point system font, which is too small to read on today's
+   screens; and the app's red for danger, which Windows 95 had no colour for. */
 
 /* Colours. :root[data-theme] also wins over .dark, so a stale dark mode cannot leak in: this theme has none. */
 :root[data-theme='win95'] {
@@ -13,15 +18,15 @@
     /* The four lines of a 3D edge: raised (buttons, windows), pressed (a held button), sunken (fields, lists). */
     --w95-face: #c0c0c0;
     --w95-raised:
-        inset -1px -1px #0a0a0a, inset 1px 1px #fff, inset -2px -2px #808080,
-        inset 2px 2px #dfdfdf;
+        inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080,
+        inset 2px 2px #c0c0c0;
     --w95-pressed:
-        inset -1px -1px #fff, inset 1px 1px #0a0a0a, inset -2px -2px #dfdfdf,
+        inset -1px -1px #fff, inset 1px 1px #000, inset -2px -2px #c0c0c0,
         inset 2px 2px #808080;
     --w95-sunken:
-        inset -1px -1px #fff, inset 1px 1px #808080, inset -2px -2px #dfdfdf,
-        inset 2px 2px #0a0a0a;
-    --w95-title: linear-gradient(90deg, #000080, #1084d0);
+        inset -1px -1px #fff, inset 1px 1px #808080, inset -2px -2px #c0c0c0,
+        inset 2px 2px #000;
+    --w95-title: #000080;
 
     --background: #c0c0c0;
     --foreground: #000;

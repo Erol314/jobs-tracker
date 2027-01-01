@@ -8,7 +8,9 @@
      light: base01 -> #3e4e53 (text), base00 -> #576a71 (muted); blue #1d6ba2, green #5e6d00, yellow #816100,
             red #c22c29, orange #b34213
      dark:  base1 -> #b7c0c0 (text), base0 -> #8d9d9e (muted); blue #4fa1db, green #91a319, yellow #bc9519,
-            red #e87a78, orange #dc8561 */
+            red #e87a78, orange #dc8561
+   The sidebar mirrors light mode's: the highlight tone (base2 / base02), its current item the page tone (base3 /
+   base03). */
 :root[data-theme='solarized'] {
     color-scheme: light;
     --radius: 0.375rem;
@@ -87,11 +89,11 @@
     --accent-foreground: #eee8d5;
     --border: #1d4d58;
     --input: #586e75;
-    --sidebar: #00252f;
+    --sidebar: #073642;
     --sidebar-foreground: #b7c0c0;
     --sidebar-primary: #4fa1db;
     --sidebar-primary-foreground: #002b36;
-    --sidebar-accent: #073642;
+    --sidebar-accent: #002b36;
     --sidebar-accent-foreground: #eee8d5;
     --sidebar-border: #1d4d58;
     --success: #91a319;

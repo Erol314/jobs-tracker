@@ -8,7 +8,7 @@
 /* Light: cream page, white cards, a yellow sidebar, pink main actions. */
 :root[data-theme='neo-brutalism'] {
     color-scheme: light;
-    --radius: 0.375rem;
+    --radius: 0px;
     --nb-ink: #111;
     /* The colour of the hard shadows, and the flat colours the lanes take in turn. */
     --nb-shade: #111;
@@ -254,4 +254,21 @@
 :root[data-theme='neo-brutalism']
     :is([data-slot='dialog-overlay'], [data-slot='sheet-overlay']) {
     background: rgb(17 17 17 / 0.4);
+}
+
+/* Angular forms (NN/g's definition): square corners everywhere, pills and checkboxes too. Radio dots stay round: the
+   circle is what tells a radio from a checkbox. */
+:root[data-theme='neo-brutalism'] *,
+:root[data-theme='neo-brutalism'] *::before,
+:root[data-theme='neo-brutalism'] *::after {
+    border-radius: 0;
+}
+
+:root[data-theme='neo-brutalism'] input[type='radio'] {
+    border-radius: 9999px;
+}
+
+/* Flat colour, no gradients: the Sources summary is one solid block of the main colour. */
+:root[data-theme='neo-brutalism'] [data-slot='sources-summary'] {
+    background: var(--primary);
 }
