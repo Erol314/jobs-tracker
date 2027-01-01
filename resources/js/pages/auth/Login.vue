@@ -213,7 +213,12 @@ watchEffect(() => setLayoutProps(heading.value));
                 <Spinner v-if="processing" />
                 Sign in
             </Button>
-            <Button type="button" variant="ghost" @click="step = 'email'">
+            <Button
+                type="button"
+                variant="ghost"
+                class="h-auto min-h-9 whitespace-normal"
+                @click="step = 'email'"
+            >
                 {{
                     reachesInbox
                         ? 'Use a code instead'
