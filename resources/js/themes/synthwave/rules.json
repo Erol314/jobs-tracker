@@ -1,0 +1,8 @@
+[
+    {
+        "rule": "Page title in capitals",
+        "on": "h1",
+        "css": "text-transform",
+        "is": "uppercase"
+    }
+]

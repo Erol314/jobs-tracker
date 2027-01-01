@@ -1,8 +1,15 @@
 // Every page at phone, tablet and laptop widths, and in every theme at 320 px: fails when something sticks out past
 // the right edge of the screen (the page scrolls sideways, or a part of it is cut off). Sideways-scrolling parts,
 // such as the board's lanes, may be wider. Demo database only. `npm run widths`; `npm run widths -- board` for the
-// pages whose url contains "board". See scripts/widths/README.md.
-import { mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+// pages whose url contains "board". In each theme it also checks the rules of its look (resources/js/themes/<id>/
+// rules.json). See scripts/widths/README.md.
+import {
+    existsSync,
+    mkdirSync,
+    readFileSync,
+    readdirSync,
+    rmSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { launch } from '../ui-changes/lib/browser.mjs';
 import { sh } from '../ui-changes/lib/feature.mjs';
@@ -31,10 +38,99 @@ const themes = readdirSync(join(root, 'resources/js/themes'), {
                 'utf8',
             ),
         );
-        return { id: d.name, mode: manifest.modes?.[0] ?? 'light' };
+        const rules = join(root, 'resources/js/themes', d.name, 'rules.json');
+        return {
+            id: d.name,
+            mode: manifest.modes?.[0] ?? 'light',
+            rules: existsSync(rules)
+                ? JSON.parse(readFileSync(rules, 'utf8'))
+                : [],
+        };
     });
 
 // What sticks out past the right edge, outermost first, skipping what scrolls sideways on purpose.
+// A theme's rules.json: what every visible element must keep in that theme (its look), each broken one as
+// "<rule>: <value> on <element>", a few per rule. See resources/js/themes/README.md, "Rules of the look".
+function breaks(rules) {
+    const found = [];
+    const describe = (el) => {
+        const slot = el.dataset.slot ? ` data-slot=${el.dataset.slot}` : '';
+        const cls = (el.getAttribute('class') ?? '').slice(0, 60);
+        const text = (el.textContent ?? '').trim().slice(0, 30);
+        return `<${el.tagName.toLowerCase()}${slot} class="${cls}">${text ? ` "${text}"` : ''}`;
+    };
+    const visible = (el) => {
+        const r = el.getBoundingClientRect();
+        return (
+            r.width > 0 &&
+            r.height > 0 &&
+            getComputedStyle(el).visibility !== 'hidden' &&
+            !el.closest('.sr-only, [aria-hidden=true], [inert]')
+        );
+    };
+    const clear = (colour) => /^(transparent|rgba\(.*, 0\))$/.test(colour);
+    // Draws something of its own: a border, a background or a shadow, not only a wrapper.
+    const box = (cs) =>
+        parseFloat(cs.borderTopWidth) > 0 ||
+        !clear(cs.backgroundColor) ||
+        cs.backgroundImage !== 'none' ||
+        cs.boxShadow !== 'none';
+    const ownText = (el) =>
+        [...el.childNodes].some(
+            (n) => n.nodeType === 3 && n.textContent.trim(),
+        );
+    const alpha = (colour) => {
+        const m = colour.match(/rgba?\(([^)]+)\)/);
+        const parts = m ? m[1].split(/[ ,/]+/).filter(Boolean) : [];
+        return parts.length > 3 ? parseFloat(parts[3]) : 1;
+    };
+    // The largest blur of the box-shadow list (the third length of each shadow, 0 when there are two).
+    const blur = (shadow) =>
+        Math.max(
+            0,
+            ...shadow
+                .split(/,(?![^(]*\))/)
+                .map(
+                    (s) =>
+                        s
+                            .replace(/rgba?\([^)]*\)|inset/g, '')
+                            .match(/-?[\d.]+px/g) ?? [],
+                )
+                .map((lengths) => parseFloat(lengths[2] ?? '0')),
+        );
+    const checks = {
+        is: (value, want) => value === want,
+        matches: (value, want) => new RegExp(want, 'i').test(value),
+        maxShadowBlur: (value, want) => value === 'none' || blur(value) <= want,
+        solid: (value, want) => [0, 1].includes(alpha(value)) === want,
+    };
+    for (const rule of rules) {
+        const [check, want] =
+            Object.entries(rule).find(([k]) => k in checks) ?? [];
+        const hits = [];
+        const candidates =
+            rule.on === 'text' || rule.on === 'boxes'
+                ? document.body.querySelectorAll('*')
+                : document.body.querySelectorAll(rule.on);
+        for (const el of candidates) {
+            if (!visible(el)) continue;
+            if (rule.except?.some((sel) => el.closest(sel))) continue;
+            const cs = getComputedStyle(el);
+            if (rule.on === 'text' && !ownText(el)) continue;
+            if (rule.on === 'boxes' && !box(cs)) continue;
+            const value = cs.getPropertyValue(rule.css);
+            if (checks[check](value, want)) continue;
+            el.dataset.widthCut = '';
+            hits.push(`${value.slice(0, 40)} on ${describe(el)}`);
+        }
+        if (hits.length)
+            found.push(
+                `theme rule "${rule.rule}" broken ${hits.length}×: ${hits.slice(0, 3).join('; ')}`,
+            );
+    }
+    return found;
+}
+
 function measure() {
     window.scrollTo(0, window.scrollY); // a page scrolled sideways would hide what sticks out
     const width = document.documentElement.clientWidth;
@@ -197,7 +293,10 @@ async function check(page, run, { url, layout }) {
     const found =
         response && response.status() >= 400
             ? [`HTTP ${response.status()}`]
-            : await page.evaluate(measure);
+            : [
+                  ...(await page.evaluate(measure)),
+                  ...(await page.evaluate(breaks, run.rules ?? [])),
+              ];
     if (!found.length) return;
     mkdirSync(out, { recursive: true });
     const file = `${failures.length + 1}.png`;
@@ -223,7 +322,12 @@ const visits = pages
     .filter((v) => !only || v.url.includes(only));
 const runs = [
     ...WIDTHS.map((width) => ({ width, theme: null, mode: 'light' })),
-    ...themes.map((t) => ({ width: THEME_WIDTH, theme: t.id, mode: t.mode })),
+    ...themes.map((t) => ({
+        width: THEME_WIDTH,
+        theme: t.id,
+        mode: t.mode,
+        rules: t.rules,
+    })),
 ];
 
 try {
@@ -250,7 +354,7 @@ for (const f of failures) {
 }
 console.log(
     failures.length
-        ? `${failures.length} of ${loads} page loads have something cut off.`
-        : `✅ ${loads} page loads, nothing sticks out.`,
+        ? `${failures.length} of ${loads} page loads have something cut off or off-theme.`
+        : `✅ ${loads} page loads, nothing sticks out, every theme keeps its look.`,
 );
 process.exit(failures.length ? 1 : 0);

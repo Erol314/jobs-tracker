@@ -72,6 +72,31 @@ describe.each(ids)('theme %s', (id) => {
         expect(existsSync(join(here, id, 'theme.css'))).toBe(true);
     });
 
+    it('states its look as rules npm run widths can check', () => {
+        // rules.json (README, "Rules of the look"): each rule names what it is about, which elements, one CSS
+        // property and exactly one way to judge it.
+        const file = join(here, id, 'rules.json');
+        expect(existsSync(file)).toBe(true);
+        const rules = JSON.parse(readFileSync(file, 'utf8')) as Record<
+            string,
+            unknown
+        >[];
+        expect(rules.length).toBeGreaterThan(0);
+        const ways = ['is', 'matches', 'maxShadowBlur', 'solid'];
+        for (const rule of rules) {
+            expect(typeof rule.rule).toBe('string');
+            expect(typeof rule.on).toBe('string');
+            expect(typeof rule.css).toBe('string');
+            expect(ways.filter((w) => w in rule)).toHaveLength(1);
+            const known = ['rule', 'on', 'css', 'except', ...ways];
+            expect(Object.keys(rule).filter((k) => !known.includes(k))).toEqual(
+                [],
+            );
+            if (typeof rule.matches === 'string')
+                expect(() => new RegExp(rule.matches as string)).not.toThrow();
+        }
+    });
+
     it('styles nothing while another theme is on', () => {
         const loose = selectorsOf(css).filter(
             (selector) => !selector.startsWith(`:root[data-theme='${id}']`),
