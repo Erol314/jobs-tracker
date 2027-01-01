@@ -40,6 +40,8 @@ return [
     // Company board sources (Greenhouse, Ashby, Lever, Workable) load their shipped company lists; tests turn this off.
     'ats' => [
         'default_lists' => (bool) env('ATS_DEFAULT_LISTS', true),
+        // Look up the job boards of new companies the other boards show, and read them too (LearnCompanies).
+        'learn' => (bool) env('ATS_LEARN_COMPANIES', true),
     ],
 
 ];

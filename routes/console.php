@@ -16,6 +16,9 @@ Artisan::command('inspire', function () {
 // Jobicy asks integrations to avoid the top of the hour, when most of them call.
 Schedule::command('jobs:discover')->cron('17 */'.JobBoard::EVERY_HOURS.' * * *')->withoutOverlapping();
 
+// The boards of the new companies those runs showed (LearnCompanies), half an hour later so the fetches are done.
+Schedule::command('ats:learn')->cron('47 */'.JobBoard::EVERY_HOURS.' * * *')->withoutOverlapping()->runInBackground();
+
 // Stage rules that look at time: jobs left in the Inbox, applications nobody answered (Settings → Automation).
 Schedule::command('jobs:stage-rules')->daily();
 
