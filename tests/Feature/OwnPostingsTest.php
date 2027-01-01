@@ -74,6 +74,15 @@ it('adds the company\'s own posting to a job a board won\'t let the owner apply 
         ->toBe(['provider' => 'greenhouse', 'token' => 'acme', 'origin' => AtsCompany::LEARNED]);
 });
 
+it('guesses a board named like a company\'s site without its web ending', function () {
+    fakeOwnBoards(['chess' => ['Security Engineer']]);
+    $job = blockedJob('Chess.com');
+
+    ownPostings();
+
+    expect($job->refresh()->also_seen[0]['url'] ?? null)->toBe('https://job-boards.greenhouse.io/chess/jobs/1');
+});
+
 it('uses a company already on a list without guessing', function () {
     AtsCompany::create(['provider' => 'greenhouse', 'token' => 'acmehq', 'name' => 'Acme']);
     fakeOwnBoards(['acmehq' => ['Security Engineer']]);

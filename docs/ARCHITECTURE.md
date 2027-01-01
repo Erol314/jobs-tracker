@@ -114,8 +114,8 @@ The lists also grow on their own. Every run of another board remembers, as a `co
 Himalayas' company slug) and any Greenhouse, Ashby, Lever, Workable or Rippling link in the text (HN posts often have one). Names
 are compared without legal forms, so "TRM Labs Inc." and "trm labs" are one company; companies already on a list and
 blocked ones are skipped. Half an hour after each run, `ats:learn` ([`LearnCompanies`](../app/Discovery/LearnCompanies.php))
-looks up 20 waiting companies: a linked board is taken as it is; otherwise the hints, the name with dashes and the name
-run together are tried on Greenhouse, Ashby, Lever and Rippling, and a board counts only if it lists the job the company was seen
+looks up 20 waiting companies: a linked board is taken as it is; otherwise the hints, the name with dashes, the name
+run together and a name like "Chess.com" without its web ending are tried on Greenhouse, Ashby, Lever and Rippling, and a board counts only if it lists the job the company was seen
 with or gives the same company name (a common word can be another company's board). Workable is never guessed, only
 followed from a link: it blocks an IP after a handful of requests, which would also stop its regular reading. A found
 board becomes a "learned" company; a company already listed is left as it is. Each company is tried once. A host that
