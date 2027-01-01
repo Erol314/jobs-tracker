@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { Clock } from '@lucide/vue';
-import { computed } from 'vue';
+import { Head, Link, router, setLayoutProps, useForm } from '@inertiajs/vue3';
+import { Clock, ExternalLink } from '@lucide/vue';
+import { computed, onMounted, ref, useTemplateRef } from 'vue';
 import ApplyBlockedNotice from '@/components/ApplyBlockedNotice.vue';
 import type { ApplyBlocked } from '@/components/ApplyBlockedNotice.vue';
 import BlockCompany from '@/components/BlockCompany.vue';
@@ -9,6 +9,7 @@ import CopyValue from '@/components/CopyValue.vue';
 import CoverLetterPanel from '@/components/CoverLetterPanel.vue';
 import type { CoverLetter } from '@/components/CoverLetterPanel.vue';
 import InputError from '@/components/InputError.vue';
+import PinnedBar from '@/components/PinnedBar.vue';
 import PostingDescription from '@/components/PostingDescription.vue';
 import ReplySuggestion from '@/components/ReplySuggestion.vue';
 import type { ReplyRow } from '@/types';
@@ -30,6 +31,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import { useActivityReload } from '@/composables/useActivity';
+import { useInView } from '@/composables/useInView';
+import { boardReturn, markReturning } from '@/lib/boardReturn';
 import { eligibilityClass, STAGES, stageLabel } from '@/lib/stages';
 import {
     effectiveUploadLimit,
@@ -163,6 +166,20 @@ const props = defineProps<{
 defineOptions({
     layout: { breadcrumbs: [{ title: 'Board', href: board() }] },
 });
+
+// Back leads to the list the job was opened from, at the same spot; the bar keeps it in view on a long page.
+// The browser tab holds that spot, so the server renders the plain board link first.
+const back = ref({ url: board().url, label: 'Back to board' });
+onMounted(() => {
+    back.value = boardReturn(board().url);
+    setLayoutProps({
+        breadcrumbs: [
+            { title: 'Board', href: back.value.url, back: true },
+            { title: props.job.title ?? 'Untitled job', href: '' },
+        ],
+    });
+});
+const titleVisible = useInView(useTemplateRef<HTMLElement>('title'));
 
 const d = computed<Data>(() => props.assessment?.data ?? {});
 
@@ -299,10 +316,47 @@ const eventTypes = ['note', 'cv_sent', 'contact', 'interview'];
 <template>
     <Head :title="job.title ?? 'Job'" />
 
+    <PinnedBar
+        :back-url="back.url"
+        :back-label="back.label"
+        :show-title="!titleVisible"
+        @back="markReturning"
+    >
+        <template #title>
+            <span class="font-medium">{{ job.title ?? 'Untitled job' }}</span>
+            <span v-if="job.company" class="text-muted-foreground">
+                · {{ job.company }}</span
+            >
+        </template>
+        <Badge
+            v-if="assessment?.eligibility && !titleVisible"
+            :class="[
+                'hidden sm:inline-flex',
+                eligibilityClass[assessment.eligibility],
+            ]"
+            >{{ label(assessment.eligibility) }}</Badge
+        >
+        <Button
+            v-if="job.links[0]"
+            as-child
+            variant="ghost"
+            size="sm"
+            class="shrink-0"
+        >
+            <a
+                :href="job.links[0].url"
+                target="_blank"
+                rel="noopener noreferrer"
+                ><span class="max-[26rem]:sr-only">Open posting</span
+                ><ExternalLink
+            /></a>
+        </Button>
+    </PinnedBar>
+
     <div class="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4">
         <header class="flex flex-wrap items-start gap-3">
-            <div class="flex-1">
-                <h1 class="text-xl font-semibold">
+            <div class="min-w-0 flex-1">
+                <h1 ref="title" class="text-xl font-semibold wrap-anywhere">
                     {{ job.title ?? 'Untitled job' }}
                 </h1>
                 <div class="text-muted-foreground">
