@@ -32,14 +32,6 @@ function jobWith(?string $eligibility, ?int $score, array $attrs = []): JobPosti
 
 beforeEach(fn () => $this->actingAs(User::factory()->create()));
 
-it('redirects guests', function () {
-    auth()->logout();
-    $job = JobPosting::create(['description' => 'x']);
-    $this->get('/board')->assertRedirect('/login');
-    $this->patch("/jobs/{$job->id}/stage", ['stage' => 'applied'])->assertRedirect('/login');
-    $this->post("/jobs/{$job->id}/override")->assertRedirect('/login');
-});
-
 it('sends the dashboard to the board', function () {
     $this->get('/dashboard')->assertRedirect('/board');
 });

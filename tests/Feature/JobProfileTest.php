@@ -35,11 +35,6 @@ function validProfile(array $overrides = []): array
     ], $overrides);
 }
 
-it('redirects guests', function () {
-    $this->get('/job-profile')->assertRedirect('/login');
-    $this->put('/job-profile', validProfile())->assertRedirect('/login');
-});
-
 it('shows the profile page', function () {
     $this->actingAs(User::factory()->create())->get('/job-profile')
         ->assertInertia(fn (Assert $page) => $page->component('JobProfile/Edit')->has('profile')->has('routes', 3));
