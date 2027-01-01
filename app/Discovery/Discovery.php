@@ -14,6 +14,7 @@ use App\Models\JobPosting;
 use App\Models\Profile;
 use App\Models\SeenPosting;
 use Closure;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
@@ -86,6 +87,8 @@ class Discovery
             $postings = $board->fetch($mustHave, $progress);
         }
         $fresh = array_values(array_filter($postings, fn (FoundPosting $p) => ! isset($seen[$p->externalId])));
+        $countries = $profile->remoteCountries();
+        $this->collectLeads($board, $fresh, $countries);
         $report('Looking for your keywords in '.count($fresh).' new postings', 72);
         $matched = array_values(array_filter(
             $fresh,
@@ -93,7 +96,6 @@ class Discovery
         ));
         $keywordMatches = count($matched);
         // Not stored at all: a deep search finds hundreds of these. A later profile change finds them on the next run.
-        $countries = $profile->remoteCountries();
         $matched = array_values(array_filter(
             $matched,
             fn (FoundPosting $p) => Countries::allows($p->allowedCountries ?? [], $countries) !== false,
@@ -183,6 +185,25 @@ class Discovery
         }
         foreach (array_chunk(array_values($rows), 500) as $chunk) {
             SeenPosting::insertOrIgnore($chunk);
+        }
+    }
+
+    /**
+     * Remembers new companies from the fresh postings open to the owner, keyword match or not (CompanyLeads). A
+     * failure here never stops the run.
+     *
+     * @param  list<FoundPosting>  $fresh
+     * @param  list<string>  $countries  from Profile::remoteCountries()
+     */
+    private function collectLeads(Board $board, array $fresh, array $countries): void
+    {
+        try {
+            CompanyLeads::collect($board, array_values(array_filter(
+                $fresh,
+                fn (FoundPosting $p) => Countries::allows($p->allowedCountries ?? [], $countries) !== false,
+            )));
+        } catch (Throwable $e) {
+            Log::warning($board->name().': could not remember new companies: '.$e->getMessage());
         }
     }
 
