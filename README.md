@@ -12,6 +12,10 @@ with your situation and your CV, and puts the jobs you can really get at the top
 
 ![How Jobs Tracker works: fetch from job boards, filter cheaply, ask Claude whether the company can hire you, score the fit against your CV, track it on a board](docs/images/how-it-works.svg)
 
+**Try it in your browser: [erol314.github.io/jobs-tracker](https://erol314.github.io/jobs-tracker/).** The whole
+app runs in the tab (PHP compiled to WebAssembly, about a 15 MB download), on made-up jobs, with answers made up by
+simple rules instead of Claude. Nothing leaves the page, and your changes stay in that browser.
+
 How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## What it does
