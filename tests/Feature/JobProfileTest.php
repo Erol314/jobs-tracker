@@ -24,7 +24,8 @@ function validProfile(array $overrides = []): array
         'priority_countries' => 'ro, nl',
         'tz_window_center' => 'Europe/Paris',
         'tz_window_hours' => 3,
-        'languages' => 'English C1, Romanian native, Russian native',
+        'languages' => [['language' => 'English', 'level' => 'C1'], ['language' => 'Romanian', 'level' => 'native'],
+            ['language' => '', 'level' => null]],
         'target_roles' => 'Senior PHP / Laravel developer',
         'must_have_keywords' => 'php, laravel',
         'must_not_keywords' => 'wordpress',
@@ -52,7 +53,8 @@ it('saves the profile', function () {
         ->and($p->hiring_routes)->toBe([['route' => 'contractor', 'notes' => 'via own company']])
         ->and($p->must_have_keywords)->toBe(['php', 'laravel'])
         ->and($p->relocation_countries)->toBe([])
-        ->and($p->languages)->toBe(['English C1', 'Romanian native', 'Russian native'])
+        ->and($p->languages)->toBe([['language' => 'English', 'level' => 'C1'],
+            ['language' => 'Romanian', 'level' => 'native']])
         ->and($p->salary_currency)->toBe('EUR')
         ->and($p->needs_visa_sponsorship)->toBeTrue()
         ->and($p->cover_letter_sample)->toBe('Hello, I am Mara.')
@@ -102,6 +104,12 @@ it('rejects a home city it cannot place, and an unknown target region', function
         ->assertSessionHasErrors(['target_regions.1']);
     $this->put('/job-profile', validProfile(['home_city' => 'Xyzzyville']))->assertSessionHasErrors(['home_city']);
     $this->put('/job-profile', validProfile(['home_city' => 'Belgrade', 'residence_country' => '']))->assertSessionHasErrors(['home_city']);
+});
+
+it('rejects a language level off the ladder', function () {
+    $this->actingAs(User::factory()->create())
+        ->put('/job-profile', validProfile(['languages' => [['language' => 'English', 'level' => 'fluent']]]))
+        ->assertSessionHasErrors(['languages.0.level']);
 });
 
 it('defaults the commute distance to 30 km and keeps further places', function () {

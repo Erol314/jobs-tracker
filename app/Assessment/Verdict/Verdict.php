@@ -23,7 +23,7 @@ final readonly class Verdict
 
     /**
      * @param  list<string>  $contractTypes  employment, contractor, eor or unknown
-     * @param  list<string>  $languagesRequired
+     * @param  list<LanguageRequirement>  $languagesRequired
      * @param  list<Requirement>  $requirements
      * @param  list<string>  $domainOverlap  business domains the job shares with the CV
      * @param  list<string>  $redFlags
@@ -74,6 +74,13 @@ final readonly class Verdict
             return new self;
         }
         $answer = array_filter($answer, fn (mixed $value) => $value !== null);
+        if (is_array($answer['languages_required'] ?? null)) {
+            // Before languages carried a level, the list held names only: none of them counts as required.
+            $answer['languages_required'] = LooseJson::fittingItems(LanguageRequirement::class, array_map(
+                fn (mixed $l) => is_string($l) ? ['language' => $l, 'required' => false] : $l,
+                $answer['languages_required'],
+            ), "{$label}: language");
+        }
         if (array_key_exists('requirements', $answer)) {
             $answer['requirements'] = LooseJson::fittingItems(
                 Requirement::class,
@@ -100,7 +107,8 @@ final readonly class Verdict
      *     work_location: array{city: string|null, country: string|null},
      *     company_country: string|null,
      *     timezone_requirement: array{utc_from: int|float|null, utc_to: int|float|null, quote: string|null},
-     *     contract_types: list<string>, visa_sponsorship: string, relocation: string, languages_required: list<string>,
+     *     contract_types: list<string>, visa_sponsorship: string, relocation: string,
+     *     languages_required: list<array{language: string, level: string|null, required: bool}>,
      *     salary: array{min: int|null, max: int|null, currency: string|null, period: string|null},
      *     seniority: string|null, manages_people: bool,
      *     requirements: list<array{text: string, importance: string, category: string, match: string,
@@ -123,7 +131,7 @@ final readonly class Verdict
             'contract_types' => $this->contractTypes,
             'visa_sponsorship' => $this->visaSponsorship,
             'relocation' => $this->relocation,
-            'languages_required' => $this->languagesRequired,
+            'languages_required' => array_map(fn (LanguageRequirement $l) => $l->toArray(), $this->languagesRequired),
             'salary' => $this->salary->toArray(),
             'seniority' => $this->seniority,
             'manages_people' => $this->managesPeople,

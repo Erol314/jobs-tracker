@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Assessment\ClaudeError;
+use App\Assessment\LanguageLevel;
 use App\Assessment\Seniority;
 use App\Discovery\LocationRule;
 use App\Enums\AssessmentMode;
@@ -39,6 +40,7 @@ class JobProfileController extends Controller
             'routes' => array_map(fn (HiringRoute $r) => $r->value, HiringRoute::cases()),
             'seniorities' => array_map(fn (Seniority $s) => ['value' => $s->value, 'label' => ucfirst($s->label())],
                 Seniority::cases()),
+            'languageLevels' => array_column(LanguageLevel::cases(), 'value'),
             'blockedCompanies' => Company::whereNotNull('blocked_at')->orderBy('name')
                 ->get(['id', 'name', 'block_note', 'blocked_at']),
         ]);

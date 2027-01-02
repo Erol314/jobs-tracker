@@ -73,6 +73,8 @@ final class DemoStates
         'learned-companies' => 'three company boards learned from jobs on other boards, and one added by the owner',
         'stretch-role' => 'Tailspin Travel read as a lead role, one step above the demo owner: kept, noted '
             .'"stretch role"',
+        'language-note' => 'Northwind Payments asks for English C2, one step above the demo owner\'s C1: kept, '
+            .'noted "English C2?"',
         'ask-them' => 'Contoso Logistics remote in Poland only, not saying how it hires: kept, marked "ask them"',
     ];
 
@@ -96,6 +98,7 @@ final class DemoStates
             'batch-checks' => self::batchChecks(),
             'learned-companies' => self::learnedCompanies(),
             'stretch-role' => self::stretchRole(),
+            'language-note' => self::languageNote(),
             'ask-them' => self::askThem(),
             default => throw new InvalidArgumentException(
                 "Unknown demo state \"{$name}\". Known: ".implode(', ', array_keys(self::STATES)),
@@ -273,6 +276,19 @@ final class DemoStates
         $assessment?->update(['data' => [...$data, 'seniority' => 'lead', 'location' => [
             ...(is_array($data['location'] ?? null) ? $data['location'] : []), 'notes' => ['stretch role'],
         ]]]);
+    }
+
+    /** A required language one step above the owner's level, as the language rule saves it. */
+    private static function languageNote(): void
+    {
+        $assessment = self::job('Northwind Payments')?->latestAssessment()->first();
+        $data = $assessment->data ?? [];
+        $assessment?->update(['data' => [...$data,
+            'languages_required' => [['language' => 'English', 'level' => 'C2', 'required' => true]],
+            'location' => [
+                ...(is_array($data['location'] ?? null) ? $data['location'] : []), 'notes' => ['English C2?'],
+            ],
+        ]]);
     }
 
     private static function coverLetter(): void

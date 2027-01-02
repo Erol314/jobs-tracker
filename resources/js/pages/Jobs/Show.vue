@@ -66,7 +66,11 @@ type Data = {
     contract_types?: string[];
     visa_sponsorship?: string;
     relocation?: string;
-    languages_required?: string[];
+    // Names only in checks from before languages carried a level.
+    languages_required?: (
+        | string
+        | { language: string; level: string | null; required: boolean }
+    )[];
     salary?: {
         min: number | null;
         max: number | null;
@@ -205,6 +209,9 @@ const locationNote = computed(() => {
     if (l.priority) notes.push('In one of your priority countries.');
     if (l.notes?.includes('stretch role'))
         notes.push('A stretch role: above your level, within your reach.');
+    const languages = l.notes?.filter((n) => n.endsWith('?')) ?? [];
+    if (languages.length)
+        notes.push(`Check the language level: ${languages.join(', ')}`);
     return notes.filter(Boolean).join(' ') || null;
 });
 const fitExplained = computed(() => {
@@ -230,6 +237,18 @@ const moveTo = (to: string, closedReason?: string) =>
         { preserveScroll: true },
     );
 const list = (v?: string[]) => (v?.length ? v.join(', ') : '—');
+const languages = computed(() =>
+    list(
+        d.value.languages_required?.map((l) => {
+            if (typeof l === 'string') return l;
+            const level = l.level === 'fluent' ? 'fluent' : (l.level ?? '');
+            return (
+                `${l.language} ${level}`.trim() +
+                (l.required ? '' : ' (a plus)')
+            );
+        }),
+    ),
+);
 const date = (v: string) => new Date(v).toLocaleDateString();
 const salary = computed(() => {
     const s = d.value.salary;
@@ -566,7 +585,11 @@ const eventTypes = ['note', 'cv_sent', 'contact', 'interview'];
                     “{{ d.eligibility.quote }}”
                 </blockquote>
                 <p v-if="d.summary" class="mt-3 text-sm">{{ d.summary }}</p>
-                <p v-if="locationNote" class="mt-2 text-sm text-warning">
+                <p
+                    v-if="locationNote"
+                    class="mt-2 text-sm text-warning"
+                    data-test="location-note"
+                >
                     {{ locationNote }}
                 </p>
 
@@ -605,7 +628,7 @@ const eventTypes = ['note', 'cv_sent', 'contact', 'interview'];
                         <dt class="text-muted-foreground">
                             Languages required
                         </dt>
-                        <dd>{{ list(d.languages_required) }}</dd>
+                        <dd data-test="languages-required">{{ languages }}</dd>
                     </div>
                     <div>
                         <dt class="text-muted-foreground">Salary</dt>

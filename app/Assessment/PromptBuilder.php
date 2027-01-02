@@ -43,8 +43,10 @@ class PromptBuilder
         - eligibility.only_country_limit: true when the ONLY thing against the person is that the job is limited
           to countries or regions they don't live in and the posting states no hiring route (nothing about
           contractors, an employer of record or employees). False when anything else rules them out too: a
-          citizenship or work permit it asks for, having to be based there already, a language, military service,
-          student status, or a stated employee-only contract. False when nothing is against them.
+          citizenship or work permit it asks for, having to be based there already, military service, student
+          status, or a stated employee-only contract. False when nothing is against them.
+        - A language is never a reason for the verdict: it goes in languages_required, and the app compares it
+          with the person's languages.
         - On-site or hybrid roles are eligible only within the commute area below, or in relocation countries
           when the person can work there (citizenship, or visa sponsorship offered when they need it). Everywhere
           else only remote work counts.
@@ -68,6 +70,11 @@ class PromptBuilder
           tools count: MariaDB for MySQL, Vue for "a modern JS framework"), "partial" when related or less than
           asked (4 years for 5+), "none" when the CV does not show it. evidence: the CV fact behind the match, or
           null. Do not list location, work-mode or hiring-route conditions here: those are eligibility.
+        - languages_required: each spoken language the posting asks for, by its English name. level: A1 to C2 or
+          native when the posting states or clearly implies one ("C1", "native speaker", "mother tongue"), "fluent"
+          for a high level in vague words (fluent, excellent, business level), null when it names none. required:
+          false when it is a plus or nice to have, or when any one of several languages will do ("German or
+          English").
         - domain_overlap: business domains or kinds of systems the job works on that the CV also shows (e.g.
           "multi-tenant B2B SaaS", "invoicing"), or [].
         - red_flags: dealbreakers met, a much lower salary than the profile wants, or a role far from the target
@@ -92,7 +99,7 @@ class PromptBuilder
         - Commute area for on-site/hybrid: {$this->places($p)}
         - Target regions for remote jobs: {$list($p->target_regions)}; ranked first: {$list($p->priority_countries)}
         - Working hours window: {$this->window($p)}
-        - Languages: {$list($p->languages)}
+        - Languages: {$this->languages($p)}
         - Target roles: {$text($p->target_roles)}
         - Seniority: {$text($p->seniority)}
         - Minimum salary: {$salary}
@@ -117,6 +124,16 @@ class PromptBuilder
         $places = array_map(fn (array $x) => "within {$x['radius_km']} km of {$x['name']}, {$x['country']}", $p->places ?? []);
 
         return $places !== [] ? implode('; ', $places) : 'not set';
+    }
+
+    private function languages(Profile $p): string
+    {
+        $rows = array_map(
+            fn (array $l) => implode(' ', array_filter([$l['language'], $l['level']], is_string(...))),
+            $p->languages ?? [],
+        );
+
+        return $rows === [] ? 'none' : implode(', ', $rows);
     }
 
     private function window(Profile $p): string

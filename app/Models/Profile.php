@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property list<array{name: string, country: string, lat: float, lng: float, radius_km: int}>|null $places
  * @property list<string>|null $target_regions
  * @property list<string>|null $priority_countries
- * @property list<string>|null $languages
+ * @property list<array{language: string, level: string|null}>|null $languages level: a LanguageLevel, or null
  * @property list<string>|null $must_have_keywords
  * @property list<string>|null $must_not_keywords
  */

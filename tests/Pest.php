@@ -108,7 +108,7 @@ function fullAnswer(): array
         'company_country' => 'NL',
         'timezone_requirement' => ['utc_from' => -1, 'utc_to' => 2.5, 'quote' => 'CET hours'],
         'contract_types' => ['contractor'], 'visa_sponsorship' => 'unknown', 'relocation' => 'no',
-        'languages_required' => ['English'],
+        'languages_required' => [['language' => 'English', 'level' => 'B2', 'required' => true]],
         'salary' => ['min' => 50000, 'max' => 70000, 'currency' => 'EUR', 'period' => 'year'],
         'seniority' => 'senior',
         'manages_people' => false,

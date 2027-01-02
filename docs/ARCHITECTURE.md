@@ -267,6 +267,12 @@ flowchart TD
   skips it (`seniority`) beyond `profiles.seniority_reach_up` / `seniority_reach_down`, notes "stretch role" above
   within reach, and skips people-manager roles (`manages_people`) unless `takes_manager_roles`. It runs inside
   `LocationCheck`, so it shares its stored result (`data.location`, with `notes` for the card) and its re-apply.
+- The languages the job requires (Claude's `languages_required`: language, a
+  [`LanguageLevel`](../app/Assessment/LanguageLevel.php) or "fluent", required) against `profiles.languages` (rows of language and level):
+  [`LanguageRule`](../app/Assessment/LanguageRule.php) skips it (`language`) for a required language the owner
+  doesn't list or a level two steps above theirs, and notes one step above ("German C1?") or "fluent" over a level
+  below C1. Old verdicts list names only and count as not required. Claude no longer weighs language in the verdict.
+  Also inside `LocationCheck`, after the seniority rule.
 
 ## 3. Two ways to ask Claude
 
@@ -571,6 +577,7 @@ erDiagram
         boolean ask_when_route_unsaid
         string seniority "a Seniority step"
         int seniority_reach_up
+        json languages "rows: language, level"
         json must_have_keywords
         json places
         string timezone

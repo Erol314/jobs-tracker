@@ -47,7 +47,12 @@ class AssessmentSchema
             'contract_types' => ['type' => 'array', 'items' => ['type' => 'string', 'enum' => ['employment', 'contractor', 'eor', 'unknown']]],
             'visa_sponsorship' => $yesNo,
             'relocation' => $yesNo,
-            'languages_required' => $strList,
+            'languages_required' => ['type' => 'array', 'items' => self::object([
+                'language' => $str,
+                'level' => ['type' => ['string', 'null'],
+                    'enum' => [...array_column(LanguageLevel::cases(), 'value'), 'fluent', null]],
+                'required' => ['type' => 'boolean'],
+            ])],
             'salary' => self::object([
                 'min' => ['type' => ['integer', 'null']],
                 'max' => ['type' => ['integer', 'null']],

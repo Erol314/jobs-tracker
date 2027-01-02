@@ -12,7 +12,7 @@ it('builds a deterministic system prompt with the profile', function () {
         'citizenships' => ['RS'], 'residence_country' => 'RS', 'timezone' => 'Europe/Belgrade',
         'hiring_routes' => [['route' => 'contractor', 'notes' => 'via own company']], 'has_eu_work_authorization' => false,
         'needs_visa_sponsorship' => true, 'relocation_countries' => [], 'location_rules' => workModes(['remote']),
-        'languages' => ['English C1'], 'cv_text' => 'Laravel and Vue for 8 years',
+        'languages' => [['language' => 'English', 'level' => 'C1']], 'cv_text' => 'Laravel and Vue for 8 years',
         'target_roles' => 'Senior PHP', 'must_have_keywords' => ['php'], 'must_not_keywords' => [],
         'min_salary' => 3000, 'salary_currency' => 'EUR', 'seniority' => 'senior', 'dealbreakers' => 'No gambling',
     ]);
@@ -23,6 +23,7 @@ it('builds a deterministic system prompt with the profile', function () {
         ->toContain('Country of residence: RS')
         ->toContain('contractor (via own company)')
         ->toContain('EU work authorization: no')
+        ->toContain('Languages: English C1')
         ->toContain('Laravel and Vue for 8 years')
         ->toContain('No gambling');
 });
