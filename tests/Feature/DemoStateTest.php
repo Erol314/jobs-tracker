@@ -159,3 +159,19 @@ it('pauses AI use for the daily budget in the ai-budget state, with an own price
         ->and($demo->table('model_prices')->whereNotNull('own_input_usd')->count())->toBe(1)
         ->and($demo->table('ai_calls')->whereNull('cost_usd')->count())->toBe(1);
 });
+
+it('fills every stage for the public demo, each new job checked by the demo AI, with nothing left queued', function () {
+    $this->artisan('demo:state', ['names' => ['showcase']])->assertSuccessful();
+
+    $jobs = $this->demo->table('job_postings')->where('url', 'like', '%/showcase/%');
+    $checks = $this->demo->table('job_assessments')->whereIn('job_posting_id', (clone $jobs)->pluck('id'));
+    expect((clone $jobs)->count())->toBe(16)
+        ->and((clone $jobs)->distinct()->pluck('stage')->sort()->values()->all())
+        ->toBe(['applied', 'closed', 'inbox', 'interviewing', 'offer', 'to_apply'])
+        ->and((clone $jobs)->whereNotNull('step')->count())->toBe(5)
+        ->and((clone $checks)->where('status', 'done')->count())->toBe(16)
+        ->and((clone $checks)->pluck('eligibility')->unique()->sort()->values()->all())
+        ->toBe(['eligible', 'not_eligible', 'unclear'])
+        ->and($this->demo->table('jobs')->count())->toBe(0)
+        ->and(config('app.demo'))->toBeFalse();
+});
