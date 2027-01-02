@@ -61,6 +61,14 @@ it('marks a job one step above the demo owner as a stretch role', function () {
     expect(json_decode($row->data, true)['location']['notes'])->toBe(['stretch role']);
 });
 
+it('notes a required language one step above the demo owner\'s level', function () {
+    $this->artisan('demo:state', ['names' => ['language-note']])->assertSuccessful();
+
+    $row = DB::connection('demo')->table('job_assessments')->where('data->location->notes', 'like', '%C2%')->sole();
+
+    expect(json_decode($row->data, true)['location']['notes'])->toBe(['English C2?']);
+});
+
 it('keeps the verdicts the seeder made when verdicts is applied again', function () {
     $before = DB::connection('demo')->table('job_assessments')->count();
 

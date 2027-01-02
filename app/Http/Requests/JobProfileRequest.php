@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests;
 
+use App\Assessment\LanguageLevel;
 use App\Assessment\Seniority;
 use App\Enums\HiringRoute;
 use App\Location\Cities;
@@ -20,7 +21,7 @@ class JobProfileRequest extends FormRequest
 {
     /** Fields the form sends as comma-separated text and the profile stores as lists. */
     private const COMMA_LISTS = ['citizenships', 'relocation_countries', 'target_regions', 'priority_countries',
-        'languages', 'must_have_keywords', 'must_not_keywords'];
+        'must_have_keywords', 'must_not_keywords'];
 
     private const COUNTRY_LISTS = ['citizenships', 'relocation_countries', 'target_regions', 'priority_countries'];
 
@@ -47,6 +48,11 @@ class JobProfileRequest extends FormRequest
             if (is_string($value)) {
                 $data[$field] = strtoupper(trim($value));
             }
+        }
+        $languages = $this->input('languages', []);
+        if (is_array($languages)) { // a row left with no language is dropped
+            $data['languages'] = array_values(array_filter($languages,
+                fn (mixed $l) => ! is_array($l) || filled($l['language'] ?? null)));
         }
         $routes = $this->input('hiring_routes', []);
         $data['hiring_routes'] = is_array($routes) ? array_values($routes) : $routes;
@@ -86,8 +92,9 @@ class JobProfileRequest extends FormRequest
             'priority_countries.*' => $country,
             'tz_window_center' => ['nullable', 'timezone:all'],
             'tz_window_hours' => ['nullable', 'integer', 'min:0', 'max:12'],
-            'languages' => ['array'],
-            'languages.*' => ['string', 'max:100'],
+            'languages' => ['array', 'max:20'],
+            'languages.*.language' => ['required', 'string', 'max:50'],
+            'languages.*.level' => ['nullable', Rule::enum(LanguageLevel::class)],
             'target_roles' => ['nullable', 'string', 'max:1000'],
             'must_have_keywords' => ['array'],
             'must_have_keywords.*' => ['string', 'max:100'],

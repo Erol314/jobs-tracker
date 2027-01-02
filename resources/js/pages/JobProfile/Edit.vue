@@ -7,6 +7,7 @@ import {
     Plus,
     RefreshCw,
     Sparkles,
+    X,
 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import CvHint from '@/components/CvHint.vue';
@@ -87,7 +88,7 @@ type Profile = {
     priority_countries: string[];
     tz_window_center: string | null;
     tz_window_hours: number | null;
-    languages: string[];
+    languages: LanguageRow[];
     active_cv: {
         id: number;
         number: number;
@@ -114,6 +115,7 @@ const props = defineProps<{
     profile: Profile;
     routes: string[];
     seniorities: { value: string; label: string }[];
+    languageLevels: string[];
     assessmentMode: 'api' | 'claude_code';
     blockedCompanies: BlockedCompany[];
 }>();
@@ -130,6 +132,20 @@ const routeLabels: Record<string, string> = {
 };
 
 const joined = (list: string[]) => (list ?? []).join(', ');
+
+type LanguageRow = { language: string; level: string | null };
+const rowsText = (rows: LanguageRow[]) =>
+    rows
+        .map((l) => (l.level ? `${l.language} ${l.level}` : l.language))
+        .join(', ');
+// The level a CV writes ("B2+", "native speaker") as one of the profile's; vague words ("fluent") stay unknown.
+const levelOf = (text: string | null) => {
+    const cefr = text?.match(/\b([ABC][12])\b/i)?.[1];
+    if (cefr) return cefr.toUpperCase();
+    return text && /native|mother tongue|first language/i.test(text)
+        ? 'native'
+        : null;
+};
 const p = props.profile;
 
 // One row per known route; only checked rows are sent.
@@ -154,7 +170,7 @@ const form = useForm({
     priority_countries: joined(p.priority_countries),
     tz_window_center: p.tz_window_center ?? '',
     tz_window_hours: p.tz_window_hours ?? ('' as number | ''),
-    languages: joined(p.languages),
+    languages: (p.languages ?? []).map((l) => ({ ...l })),
     target_roles: p.target_roles ?? '',
     must_have_keywords: joined(p.must_have_keywords),
     must_not_keywords: joined(p.must_not_keywords),
@@ -192,27 +208,35 @@ type Field =
     | 'languages'
     | 'seniority'
     | 'target_roles';
+const cvLanguages: LanguageRow[] = (details?.languages ?? []).map((l) => ({
+    language: l.language,
+    level: levelOf(l.level),
+}));
 const suggested: Partial<Record<Field, string>> = details
     ? {
           residence_country: details.residence.country ?? '',
           home_city: details.residence.city ?? '',
           timezone: details.timezone ?? '',
-          languages: details.languages
-              .map((l) => (l.level ? `${l.language} ${l.level}` : l.language))
-              .join(', '),
+          languages: rowsText(cvLanguages),
           seniority: details.seniority ?? '',
           target_roles: details.target_roles.join(', '),
       }
     : {};
+const fieldText = (f: Field) =>
+    f === 'languages' ? rowsText(form.languages) : String(form[f] ?? '');
 const suggestions = computed(() =>
     (Object.keys(suggested) as Field[])
-        .filter((f) => suggested[f] && suggested[f] !== String(form[f] ?? ''))
+        .filter((f) => suggested[f] && suggested[f] !== fieldText(f))
         .map((f) => ({ field: f, value: suggested[f]! })),
 );
 // Shown under each field; empty when the CV has nothing new for it.
 const hint = (field: Field) =>
     suggestions.value.find((s) => s.field === field)?.value;
-const useSuggestion = (field: Field) => (form[field] = suggested[field] ?? '');
+const useSuggestion = (field: Field) => {
+    if (field === 'languages')
+        form.languages = cvLanguages.map((l) => ({ ...l }));
+    else form[field] = suggested[field] ?? '';
+};
 const useAllSuggestions = () =>
     suggestions.value.forEach((s) => useSuggestion(s.field));
 
@@ -719,11 +743,72 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
 
                 <section class="grid gap-4 sm:grid-cols-2">
                     <div class="grid content-start gap-2">
-                        <Label for="languages">Languages and level</Label>
-                        <Input
-                            id="languages"
-                            v-model="form.languages"
-                            placeholder="English C1, Romanian native"
+                        <Label for="language-0">Languages and level</Label>
+                        <div
+                            v-for="(row, i) in form.languages"
+                            :key="i"
+                            class="flex gap-2"
+                            data-test="language-row"
+                        >
+                            <Input
+                                :id="`language-${i}`"
+                                v-model="row.language"
+                                placeholder="English"
+                                aria-label="Language"
+                            />
+                            <NativeSelect
+                                v-model="row.level"
+                                aria-label="Level"
+                                class="w-32"
+                            >
+                                <option :value="null">Level?</option>
+                                <option
+                                    v-for="l in languageLevels"
+                                    :key="l"
+                                    :value="l"
+                                >
+                                    {{ l === 'native' ? 'Native' : l }}
+                                </option>
+                            </NativeSelect>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label="Remove language"
+                                @click="form.languages.splice(i, 1)"
+                            >
+                                <X class="size-4" />
+                            </Button>
+                        </div>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            class="justify-self-start"
+                            @click="
+                                form.languages.push({
+                                    language: '',
+                                    level: null,
+                                })
+                            "
+                        >
+                            <Plus class="size-3.5" />Add a language
+                        </Button>
+                        <p class="text-sm text-muted-foreground">
+                            A job that requires a language you don't list, or a
+                            level two steps above yours, is skipped; one step
+                            above is kept with a note. A level left unknown
+                            never skips a job.
+                        </p>
+                        <InputError
+                            :message="
+                                err('languages') ??
+                                form.languages
+                                    .map((_, i) =>
+                                        err(`languages.${i}.language`),
+                                    )
+                                    .find(Boolean)
+                            "
                         />
                         <CvHint
                             :value="hint('languages')"

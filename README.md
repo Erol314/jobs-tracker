@@ -45,6 +45,9 @@ How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](d
 - **Compares the job's level with yours** on one ladder (student, junior, mid, senior, lead or staff, principal or
   architect). A job more steps above or below your level than you reach (one each way by default) is skipped; one
   above, within reach, is kept and marked "stretch role". People-manager roles are skipped unless you take them.
+- **Compares the languages a job requires with yours** (CEFR level or native). A required language you don't list,
+  or a level two steps above yours, skips the job; one step above, or "fluent" when yours is below C1, keeps it with
+  a note such as "German C1?". A language that is only a plus never skips a job.
 - **Computes a fit score you can check.** Claude lists every requirement in the posting and matches each one against
   your CV. The score comes from fixed weights in [`FitScore`](app/Assessment/FitScore.php) (must, important,
   nice to have; strong, partial, none), so every job is scored by the same rule and the breakdown is shown line by

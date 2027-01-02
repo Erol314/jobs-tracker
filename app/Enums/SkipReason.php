@@ -34,10 +34,13 @@ enum SkipReason: string
     /** Too many steps above or below the owner's level, or a people-manager role they don't take (SeniorityRule). */
     case Seniority = 'seniority';
 
+    /** A required language the owner doesn't speak, or a level well above theirs (LanguageRule). */
+    case Language = 'language';
+
     /** Reasons decided from a finished check, which a later check or a profile change may lift again. */
     public function fromCheck(): bool
     {
         return in_array($this, [self::NotEligible, self::WorkMode, self::Distance, self::Timezone,
-            self::HiringRoute, self::Seniority], true);
+            self::HiringRoute, self::Seniority, self::Language], true);
     }
 }

@@ -98,7 +98,7 @@ class DemoSeeder extends Seeder
                 'relocate' => ['remote', 'hybrid'], 'region' => ['remote'], 'world' => []],
             'places' => [['name' => 'Belgrade', 'country' => 'RS', 'lat' => 44.8125, 'lng' => 20.4612, 'radius_km' => 30]],
             'target_regions' => ['EU'],
-            'languages' => ['English C1', 'Serbian native'],
+            'languages' => [['language' => 'English', 'level' => 'C1'], ['language' => 'Serbian', 'level' => 'native']],
             'target_roles' => 'Senior PHP / Laravel developer',
             'must_have_keywords' => ['php', 'laravel'],
             'must_not_keywords' => ['wordpress'],

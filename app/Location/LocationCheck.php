@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Location;
 
+use App\Assessment\LanguageRule;
 use App\Assessment\SeniorityRule;
 use App\Assessment\Verdict\TimezoneRequirement;
 use App\Assessment\Verdict\Verdict;
@@ -19,8 +20,9 @@ use App\Models\Profile;
  * - hybrid and on-site only where the profile's location table ticks that mode for the job's zone (LocationRules:
  *   within the commute, elsewhere in the home country, in a country they would move to);
  * - remote jobs limited to other countries need a way to hire the owner from home (HiringRouteRule);
- * - the job's level against the owner's (SeniorityRule: not place or time, but decided the same way, so it shares
- *   this result, its skip and its re-apply on profile changes);
+ * - the job's level against the owner's (SeniorityRule), and the languages it requires against theirs
+ *   (LanguageRule): not place or time, but decided the same way, so they share this result, its skip and its
+ *   re-apply on profile changes;
  * - working hours outside the owner's timezone window rank the job last, and skip it unless the fit is strong;
  * - a job tied to a priority country ranks higher.
  */
@@ -41,6 +43,10 @@ final class LocationCheck
         [$skip, $reason] = $skip !== null ? [$skip, $reason] : [$route->skip, $route->reason];
         [$levelSkip, $levelReason, $levelNote] = SeniorityRule::check($profile, $verdict);
         [$skip, $reason] = $skip === null && $levelSkip !== null ? [$levelSkip, $levelReason] : [$skip, $reason];
+        [$languageSkip, $languageReason, $languageNotes] = LanguageRule::check($profile, $verdict);
+        if ($skip === null && $languageSkip !== null) {
+            [$skip, $reason] = [$languageSkip, $languageReason];
+        }
         $mismatch = self::timezoneMismatch($profile, $verdict->timezoneRequirement);
         if ($skip === null && $mismatch && $fitScore < self::TIMEZONE_MIN_FIT) {
             [$skip, $reason] = [SkipReason::Timezone, 'Working hours outside your timezone window, and the fit is below '.self::TIMEZONE_MIN_FIT.'.'];
@@ -54,7 +60,7 @@ final class LocationCheck
             priority: self::priority($profile, $verdict, $job),
             eligibility: $skip === null ? $route->eligibility : null,
             askThem: $skip === null && $route->askThem,
-            notes: $skip === null && $levelNote !== null ? [$levelNote] : [],
+            notes: $skip === null ? [...($levelNote !== null ? [$levelNote] : []), ...$languageNotes] : [],
         );
     }
 
