@@ -9,6 +9,7 @@ use App\Ai\LlmGateway;
 use App\Ai\MeteredGateway;
 use App\Ai\Providers\AnthropicGateway;
 use App\Assessment\ClaudeCodeCli;
+use App\Demo\DemoGateway;
 use App\Models\AppSetting;
 use App\Support\LooseJson;
 use App\Support\PendingMigrations;
@@ -50,8 +51,8 @@ class AppServiceProvider extends ServiceProvider
         // Built per use, not once: a queue worker runs for hours, and the owner may change the key meanwhile.
         $this->app->bind(AnthropicGateway::class,
             fn (): AnthropicGateway => new AnthropicGateway((string) AppSetting::current()->claude_api_key));
-        $this->app->bind(LlmGateway::class,
-            fn (): LlmGateway => new MeteredGateway($this->app->make(AnthropicGateway::class)));
+        $this->app->bind(LlmGateway::class, fn (): LlmGateway => new MeteredGateway(
+            config('app.demo') === true ? new DemoGateway : $this->app->make(AnthropicGateway::class)));
         $this->app->bind(AgentCli::class, ClaudeCodeCli::class);
     }
 
