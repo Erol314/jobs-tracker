@@ -25,7 +25,9 @@ it('builds a deterministic system prompt with the profile', function () {
         ->toContain('EU work authorization: no')
         ->toContain('Languages: English C1')
         ->toContain('Laravel and Vue for 8 years')
-        ->toContain('No gambling');
+        ->toContain('No gambling')
+        ->toContain('A required security clearance')
+        ->not->toContain('a much lower salary');
 });
 
 it('adds what was read out of the CV, and the requirement rules', function () {

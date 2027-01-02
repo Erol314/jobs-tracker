@@ -61,6 +61,8 @@ class AssessmentSchema
             ]),
             'seniority' => $nullableStr,
             'manages_people' => ['type' => 'boolean'],
+            'employment_type' => ['type' => ['string', 'null'],
+                'enum' => [...array_column(EmploymentType::cases(), 'value'), null]],
             'requirements' => ['type' => 'array', 'items' => self::object([
                 'text' => $str,
                 'importance' => ['type' => 'string', 'enum' => array_keys(FitScore::IMPORTANCE)],

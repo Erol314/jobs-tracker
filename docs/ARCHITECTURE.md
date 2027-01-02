@@ -273,6 +273,11 @@ flowchart TD
   doesn't list or a level two steps above theirs, and notes one step above ("German C1?") or "fluent" over a level
   below C1. Old verdicts list names only and count as not required. Claude no longer weighs language in the verdict.
   Also inside `LocationCheck`, after the seniority rule.
+- Pay and employment type, last: [`SalaryRule`](../app/Assessment/SalaryRule.php) skips (`salary`) when Claude's
+  `salary.max` (a month, or a year / 12) is below `profiles.min_salary` in `profiles.salary_currency`; another
+  currency or an hourly rate decides nothing. [`EmploymentTypeRule`](../app/Assessment/EmploymentTypeRule.php) skips
+  (`employment_type`) a stated `employment_type` not in `profiles.employment_types` (default full-time, fixed-term,
+  freelance project). Both inside `LocationCheck`, where the first rule that skips gives the reason.
 
 ## 3. Two ways to ask Claude
 
@@ -578,6 +583,7 @@ erDiagram
         string seniority "a Seniority step"
         int seniority_reach_up
         json languages "rows: language, level"
+        json employment_types "EmploymentType values taken"
         json must_have_keywords
         json places
         string timezone

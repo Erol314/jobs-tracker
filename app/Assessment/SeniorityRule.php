@@ -18,28 +18,28 @@ use App\Models\Profile;
  */
 final class SeniorityRule
 {
-    /** @return array{0: SkipReason|null, 1: string|null, 2: string|null} skip, its reason, a note for the card */
+    /** @return array{0: SkipReason|null, 1: string|null, 2: list<string>} skip, its reason, notes for the card */
     public static function check(Profile $profile, Verdict $verdict): array
     {
         if ($verdict->managesPeople && ! $profile->takes_manager_roles) {
-            return [SkipReason::Seniority, 'A people-manager role: you take no manager roles.', null];
+            return [SkipReason::Seniority, 'A people-manager role: you take no manager roles.', []];
         }
         $own = Seniority::fromText($profile->seniority);
         $job = Seniority::fromText($verdict->seniority);
         if ($own === null || $job === null) {
-            return [null, null, null];
+            return [null, null, []];
         }
         $gap = $job->step() - $own->step();
         $steps = fn (int $n) => $n === 1 ? '1 step' : "{$n} steps";
         if ($gap > $profile->seniority_reach_up) {
             return [SkipReason::Seniority, ucfirst($job->label())." role, {$steps($gap)} above your {$own->label()} "
-                ."level: you reach {$steps($profile->seniority_reach_up)} up.", null];
+                ."level: you reach {$steps($profile->seniority_reach_up)} up.", []];
         }
         if (-$gap > $profile->seniority_reach_down) {
             return [SkipReason::Seniority, ucfirst($job->label())." role, {$steps(-$gap)} below your {$own->label()} "
-                ."level: you take {$steps($profile->seniority_reach_down)} down.", null];
+                ."level: you take {$steps($profile->seniority_reach_down)} down.", []];
         }
 
-        return [null, null, $gap > 0 ? 'stretch role' : null];
+        return [null, null, $gap > 0 ? ['stretch role'] : []];
     }
 }

@@ -136,7 +136,7 @@ it('adds skipped jobs for every common reason, once', function () {
 
     expect($reasons)->toMatchArray([
         'not_eligible' => 4, 'location' => 3, 'keyword' => 2, 'keyword_only_in_description' => 2,
-        'work_mode' => 2, 'timezone' => 1,
+        'work_mode' => 2, 'timezone' => 1, 'salary' => 1, 'employment_type' => 1,
     ]);
 });
 

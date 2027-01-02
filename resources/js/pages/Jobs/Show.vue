@@ -78,6 +78,7 @@ type Data = {
         period: string | null;
     };
     seniority?: string | null;
+    employment_type?: string | null;
     stack?: { matched: string[]; missing: string[] };
     requirements?: Requirement[];
     domain_overlap?: string[];
@@ -637,6 +638,12 @@ const eventTypes = ['note', 'cv_sent', 'contact', 'interview'];
                     <div>
                         <dt class="text-muted-foreground">Seniority</dt>
                         <dd>{{ d.seniority ?? '—' }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-muted-foreground">Employment type</dt>
+                        <dd data-test="employment-type">
+                            {{ d.employment_type?.replaceAll('_', ' ') ?? '—' }}
+                        </dd>
                     </div>
                     <template v-if="d.stack && !d.requirements">
                         <div>
