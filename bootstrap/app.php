@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Http\Middleware\DemoMode;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\HandlePostTooLarge;
 use App\Http\Middleware\RefuseWithPendingMigrations;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -30,7 +32,10 @@ return Application::configure(basePath: dirname(__DIR__))
             HandlePostTooLarge::class,
         );
 
+        // Signs the demo visitor in, so before the auth check of the route (App\Demo\Demo)
+        $middleware->prependToPriorityList(AuthenticatesRequests::class, DemoMode::class);
         $middleware->web(append: [
+            DemoMode::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
