@@ -156,6 +156,7 @@ class BoardController extends Controller
             'eligibility_reason' => $location->reason ?? $verdict?->eligibility->reason,
             'priority' => $location->priority ?? false,
             'ask_them' => $location->askThem ?? false,
+            'notes' => $location->notes ?? [],
             'outside_hours' => $location->timezoneMismatch ?? false,
             'distance_km' => $location?->distanceKm,
             'quote' => $verdict?->eligibility->quote,

@@ -10,7 +10,6 @@ use App\Discovery\LocationRule;
 use App\Enums\Eligibility;
 use App\Enums\SkipReason;
 use App\Location\Cities;
-use App\Location\LocationCheck;
 use App\Location\LocationRules;
 use App\Location\Regions;
 use App\Models\Company;
@@ -21,35 +20,6 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
-
-function belgradeProfile(array $overrides = []): Profile
-{
-    $profile = Profile::current();
-    $profile->update(array_replace([
-        'residence_country' => 'RS', 'timezone' => 'Europe/Belgrade', 'cv_text' => 'CV',
-        'location_rules' => workModes(['remote', 'hybrid', 'onsite']), 'relocation_countries' => [],
-        'places' => [[...Cities::find('Belgrade', 'RS'), 'radius_km' => 30]],
-    ], $overrides));
-
-    return $profile->fresh();
-}
-
-/** The location rule's result for an answer, as the stored array; the fit comes from the answer's fit.score. */
-function located(Profile $profile, array $answer, ?JobPosting $job = null): array
-{
-    return LocationCheck::evaluate($profile, readVerdict($answer), $answer['fit']['score'] ?? 0, $job)->toArray();
-}
-
-function placed(string $mode, ?string $city, ?string $country, array $extra = []): array
-{
-    return [
-        'eligibility' => ['verdict' => 'eligible', 'reason' => 'ok', 'quote' => null],
-        'remote_policy' => ['type' => $mode, 'allowed_regions' => []],
-        'work_location' => ['city' => $city, 'country' => $country],
-        'fit' => ['score' => 80],
-        ...$extra,
-    ];
-}
 
 it('finds cities by any spelling and measures distances', function () {
     expect(Cities::find('Niš')['country'])->toBe('RS')

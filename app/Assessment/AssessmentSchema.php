@@ -55,6 +55,7 @@ class AssessmentSchema
                 'period' => $nullableStr,
             ]),
             'seniority' => $nullableStr,
+            'manages_people' => ['type' => 'boolean'],
             'requirements' => ['type' => 'array', 'items' => self::object([
                 'text' => $str,
                 'importance' => ['type' => 'string', 'enum' => array_keys(FitScore::IMPORTANCE)],

@@ -12,6 +12,7 @@ export const SKIP_REASONS: Record<string, { title: string; profile: boolean }> =
         distance: { title: 'Distance', profile: true },
         timezone: { title: 'Timezone', profile: true },
         hiring_route: { title: 'Hiring route', profile: true },
+        seniority: { title: 'Seniority', profile: true },
         company_fact: { title: 'Company cannot hire you', profile: false },
         blocked_company: { title: 'Blocked company', profile: false },
     };

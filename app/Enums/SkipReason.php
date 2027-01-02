@@ -31,10 +31,13 @@ enum SkipReason: string
     /** Remote, limited to other countries, and hiring only in ways the owner can't be hired (LocationCheck). */
     case HiringRoute = 'hiring_route';
 
+    /** Too many steps above or below the owner's level, or a people-manager role they don't take (SeniorityRule). */
+    case Seniority = 'seniority';
+
     /** Reasons decided from a finished check, which a later check or a profile change may lift again. */
     public function fromCheck(): bool
     {
         return in_array($this, [self::NotEligible, self::WorkMode, self::Distance, self::Timezone,
-            self::HiringRoute], true);
+            self::HiringRoute, self::Seniority], true);
     }
 }

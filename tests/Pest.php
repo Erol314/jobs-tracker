@@ -5,6 +5,10 @@ declare(strict_types=1);
 use App\Ai\AnswerStatus;
 use App\Ai\LlmAnswer;
 use App\Assessment\Verdict\Verdict;
+use App\Location\Cities;
+use App\Location\LocationCheck;
+use App\Models\JobPosting;
+use App\Models\Profile;
 use App\Support\Themes;
 use App\Usage\AnthropicPrices;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -107,6 +111,7 @@ function fullAnswer(): array
         'languages_required' => ['English'],
         'salary' => ['min' => 50000, 'max' => 70000, 'currency' => 'EUR', 'period' => 'year'],
         'seniority' => 'senior',
+        'manages_people' => false,
         'requirements' => [
             [
                 'text' => 'Laravel', 'importance' => 'must', 'category' => 'skill', 'match' => 'strong',
@@ -140,4 +145,34 @@ function workModes(array $modes): array
 
     return ['near' => ['remote', ...$office], 'country' => ['remote'], 'relocate' => ['remote', ...$office],
         'region' => ['remote'], 'world' => []];
+}
+
+/** The owner in Belgrade, taking every work mode within 30 km. */
+function belgradeProfile(array $overrides = []): Profile
+{
+    $profile = Profile::current();
+    $profile->update(array_replace([
+        'residence_country' => 'RS', 'timezone' => 'Europe/Belgrade', 'cv_text' => 'CV',
+        'location_rules' => workModes(['remote', 'hybrid', 'onsite']), 'relocation_countries' => [],
+        'places' => [[...Cities::find('Belgrade', 'RS'), 'radius_km' => 30]],
+    ], $overrides));
+
+    return $profile->fresh();
+}
+
+/** The location rule's result for an answer, as the stored array; the fit comes from the answer's fit.score. */
+function located(Profile $profile, array $answer, ?JobPosting $job = null): array
+{
+    return LocationCheck::evaluate($profile, readVerdict($answer), $answer['fit']['score'] ?? 0, $job)->toArray();
+}
+
+function placed(string $mode, ?string $city, ?string $country, array $extra = []): array
+{
+    return [
+        'eligibility' => ['verdict' => 'eligible', 'reason' => 'ok', 'quote' => null],
+        'remote_policy' => ['type' => $mode, 'allowed_regions' => []],
+        'work_location' => ['city' => $city, 'country' => $country],
+        'fit' => ['score' => 80],
+        ...$extra,
+    ];
 }
