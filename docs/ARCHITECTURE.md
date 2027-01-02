@@ -315,6 +315,10 @@ own batch, and a posting that hides instructions can sway only the jobs in its b
   that calls the Claude API. The adapter maps Claude's stop reasons to one `AnswerStatus` (ok, refused, empty) and
   turns the SDK's errors into an `LlmException` with `ClaudeError`'s plain words. A second provider is a second
   adapter behind the same wrapper (issue #57).
+  With `DEMO_MODE` on (`config('app.demo')`, the public demo), the wrapper holds
+  [`DemoGateway`](../app/Demo/DemoGateway.php) instead: [`DemoAnswers`](../app/Demo/DemoAnswers.php) answers each
+  task by simple rules over the same inputs (where the posting lets you work, which known technologies it names and
+  the CV shows), marked as made up, with no network and no key. Pause, budgets and the ledger behave as with Claude.
 - Claude Code mode: [`RunClaudeCodeCheck`](../app/Jobs/RunClaudeCodeCheck.php) →
   [`AgentCli`](../app/Ai/AgentCli.php), bound to [`ClaudeCodeCli`](../app/Assessment/ClaudeCodeCli.php), and the tools
   and prompts in [`app/Mcp`](../app/Mcp). The runs for replies and cover letters use the same interface. A runner
@@ -693,6 +697,7 @@ app/
                 learned companies
   Ingest/       a job added by hand: reading its page; formatting a description for the job page
   Ai/           the AI interfaces (gateway, agent program), the metering wrapper, the provider adapters
+  Demo/         the public demo (DEMO_MODE): the AI that answers by rules
   Assessment/   prompt, JSON schema, Claude Code runner, fit score, recording results, pause
   Location/     cities, regions, distance and time zone checks
   Cv/           CV text extraction, CV details and keyword suggestions

@@ -41,6 +41,11 @@ return [
     |
     */
 
+    /*
+    | The public demo: made-up data, and an AI that answers by rules instead of Claude (see App\Demo).
+    */
+    'demo' => (bool) env('DEMO_MODE', false),
+
     'debug' => (bool) env('APP_DEBUG', false),
 
     /*
