@@ -717,7 +717,7 @@ app/
                 learned companies
   Ingest/       a job added by hand: reading its page; formatting a description for the job page
   Ai/           the AI interfaces (gateway, agent program), the metering wrapper, the provider adapters
-  Demo/         the public demo (DEMO_MODE): the AI that answers by rules
+  Demo/         the public demo (DEMO_MODE): what it turns off, the AI that answers by rules
   Assessment/   prompt, JSON schema, Claude Code runner, fit score, recording results, pause
   Location/     cities, regions, distance and time zone checks
   Cv/           CV text extraction, CV details and keyword suggestions
@@ -743,6 +743,13 @@ local/          optional and git-excluded: additions kept on one machine (see be
 **Local extensions.** `local/src/` autoloads as `Local\`. When it holds `Local\LocalServiceProvider`,
 [`bootstrap/providers.php`](../bootstrap/providers.php) loads it, and it can add job boards with `Boards::extend()`.
 They run, store and show on the Sources page like the built-in ones. Without that folder nothing changes.
+
+**The public demo.** With `DEMO_MODE=true`, [`Demo`](../app/Demo/Demo.php) holds what changes, in one place:
+[`DemoMode`](../app/Http/Middleware/DemoMode.php) (placed before the auth check) signs every visitor in as the one
+user and refuses the routes that would fetch from the internet, change a key or mail settings, or change the account,
+with a toast that says why; adding a job works with pasted text, not by fetching its link. Outbound HTTP is an error
+(`Http::preventStrayRequests()`), the scheduled work that fetches is skipped, Claude Code is never looked for, and
+the AI is [`DemoGateway`](../app/Demo/DemoGateway.php). Pages get a `demo` prop and show a banner.
 
 ### Which way dependencies point
 

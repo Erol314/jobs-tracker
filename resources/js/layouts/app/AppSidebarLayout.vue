@@ -3,6 +3,7 @@ import AppContent from '@/components/AppContent.vue';
 import AppShell from '@/components/AppShell.vue';
 import AppSidebar from '@/components/AppSidebar.vue';
 import AppSidebarHeader from '@/components/AppSidebarHeader.vue';
+import DemoBanner from '@/components/DemoBanner.vue';
 import TopProgress from '@/components/TopProgress.vue';
 import { Toaster } from '@/components/ui/sonner';
 import { useActivityPolling } from '@/composables/useActivity';
@@ -24,6 +25,7 @@ useActivityPolling();
         <TopProgress />
         <AppSidebar />
         <AppContent class="min-w-0 overflow-x-clip">
+            <DemoBanner />
             <AppSidebarHeader :breadcrumbs="breadcrumbs" />
             <slot />
         </AppContent>
