@@ -98,6 +98,18 @@ DEMO_MODE=true DB_CONNECTION=demo SESSION_COOKIE=jobs_tracker_demo_session php a
 `tests/Feature/DemoPagesTest.php` opens every page that way in CI. A route that needs the internet, a secret or the
 account goes in `App\Demo\Demo::REFUSED`.
 
+The same demo runs in the browser, with no server (`demo-wasm/`, see ARCHITECTURE.md). Building it needs Docker with
+buildx; the first build compiles PHP (about 20 minutes), later ones take a few. Then check it in a real browser:
+
+```bash
+demo-wasm/build.sh        # BUILDER=<your php-wasm-builder clone> to skip the pinned clone
+node demo-wasm/check.mjs  # every page, a move, a re-check, a reload; exits 1 on a problem
+python3 -m http.server -d demo-wasm/public 8790  # then open http://localhost:8790
+```
+
+A route or page that fails only there is often PHP that wants a program (`exec`, `proc_open`), the network, or Fibers,
+none of which a tab has.
+
 ### Writing a scenario
 
 A scenario is `scripts/demo/scenarios/<name>.mjs` exporting one async function. It receives:

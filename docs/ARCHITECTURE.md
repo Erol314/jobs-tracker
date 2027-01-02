@@ -718,6 +718,7 @@ routes/
   console.php             schedule (boards, learned companies, mail, daily stage rules)
   ai.php                  MCP server
 local/          optional and git-excluded: additions kept on one machine (see below)
+demo-wasm/      the demo in the browser: build script, page, browser check (see below)
 ```
 
 **Local extensions.** `local/src/` autoloads as `Local\`. When it holds `Local\LocalServiceProvider`,
@@ -734,6 +735,15 @@ the AI is [`DemoGateway`](../app/Demo/DemoGateway.php): `AppSetting::current()` 
 batches, without saving that. Its data is `demo:reset` plus the `showcase` state
 ([`DemoShowcase`](../database/seeders/DemoShowcase.php)): the other pages' states and jobs in every stage, each
 checked through `AssessJobPosting` by the demo's AI. Pages get a `demo` prop and show a banner.
+
+**The demo in the browser.** [`demo-wasm/`](../demo-wasm) runs that demo with no server: PHP compiled to WebAssembly
+([php-wasm-builder](https://github.com/lyrixx/php-wasm-builder), MIT) with the app, its production dependencies and
+the demo database inside one `.wasm` file. The page (`demo-wasm/public/`) starts PHP in a web worker, and a service
+worker hands the frame's requests to it, so the app runs at `<page>/app/`. It is built with `WASM_DEMO=1`: asset URLs
+are relative and Wayfinder's URLs get the path the page gives (`window.__APP_BASE__`, set in `app.blade.php` when the
+app is not at the root). The visitor's database and uploads live in IndexedDB, copied fresh from the build on the first
+visit, after a new build or "Start over"; one tab at a time holds them. No artisan runs there: the console looks for
+the php program, which a tab cannot start.
 
 ### Which way dependencies point
 
