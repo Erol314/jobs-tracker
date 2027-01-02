@@ -1,0 +1,15 @@
+APP_NAME="Jobs tracker demo"
+APP_ENV=local
+APP_DEBUG=false
+APP_URL=http://localhost
+DEMO_MODE=true
+LOG_CHANNEL=stderr
+LOG_LEVEL=warning
+DB_CONNECTION=sqlite
+DB_DATABASE=/jobs-tracker-demo/database.sqlite
+SESSION_DRIVER=database
+CACHE_STORE=array
+QUEUE_CONNECTION=sync
+MAIL_MAILER=log
+BROADCAST_CONNECTION=log
+FILESYSTEM_DISK=local

@@ -20,6 +20,7 @@ use CuyZ\Valinor\Cache\FileWatchingCache;
 use CuyZ\Valinor\Mapper\TreeMapper;
 use CuyZ\Valinor\MapperBuilder;
 use Illuminate\Foundation\DevCommands;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -66,9 +67,12 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
         PendingMigrations::guard();
 
-        // The public demo reaches nothing outside: a call that would is an error, not a fetch (App\Demo\Demo)
+        // The public demo reaches nothing outside: a call that would is an error, not a fetch (App\Demo\Demo).
         if (Demo::on()) {
             Http::preventStrayRequests();
+            // Nothing to protect: made-up data, and in the browser build the "server" is the visitor's own tab, whose
+            // frame cannot read the XSRF cookie (demo-wasm/)
+            PreventRequestForgery::except(['*']);
         }
 
         // `composer dev` also runs the scheduler, which fetches the job boards every 6 hours.

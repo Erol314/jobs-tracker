@@ -8,6 +8,10 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        {{-- Served under a path (the demo in the browser, demo-wasm/): the frontend adds it to its URLs --}}
+        @if (request()->getBaseUrl() !== '')
+            <script>window.__APP_BASE__ = @json(request()->getBaseUrl());</script>
+        @endif
 
         {{-- Inline script to detect system dark mode preference and apply it immediately --}}
         <script>
@@ -36,11 +40,17 @@
             }
         </style>
 
-        <link rel="icon" href="/favicon.ico" sizes="any">
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+        <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+        <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
 
-        @fonts
+        @if (request()->getBaseUrl() === '')
+            @fonts
+        @else
+            {{-- Built with relative URLs (demo-wasm/): the font files are relative to their CSS, inlined here --}}
+            @php($fonts = (string) app(\Illuminate\Foundation\Vite::class)->fonts())
+            {!! str_replace('url("./', 'url("'.asset('build/assets').'/', $fonts) !!}
+        @endif
 
         @vite(['resources/css/app.css', 'resources/js/app.ts', "resources/js/pages/{$page['component']}.vue"])
         {{-- The picked theme's own stylesheet, only for those who use it; see resources/js/themes/README.md --}}

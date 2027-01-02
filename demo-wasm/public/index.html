@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Jobs tracker: try it in your browser</title>
+        <link rel="icon" href="app/favicon.svg" type="image/svg+xml" />
+        <style>
+            html,
+            body {
+                margin: 0;
+                height: 100%;
+                font:
+                    14px/1.4 system-ui,
+                    sans-serif;
+                color-scheme: light dark;
+            }
+            body {
+                display: flex;
+                flex-direction: column;
+            }
+            #bar {
+                display: flex;
+                gap: 0.75rem;
+                align-items: center;
+                padding: 0.2rem 0.75rem;
+                font-size: 12px;
+                background: #1e293b;
+                color: #e2e8f0;
+            }
+            #bar button {
+                margin-left: auto;
+                font: inherit;
+            }
+            #loading {
+                flex: 1;
+                display: grid;
+                place-content: center;
+                gap: 0.5rem;
+                text-align: center;
+                padding: 1rem;
+            }
+            #loading p {
+                margin: 0;
+            }
+            #message {
+                opacity: 0.75;
+            }
+            iframe {
+                flex: 1;
+                border: 0;
+                width: 100%;
+            }
+            [hidden] {
+                display: none !important;
+            }
+        </style>
+    </head>
+    <body>
+        <div id="bar">
+            <span
+                >Jobs tracker demo: the app runs in this tab, your changes stay
+                in this browser.</span
+            >
+            <button id="reset" type="button" hidden>Start over</button>
+        </div>
+        <div id="loading">
+            <p><strong>Loading the demo…</strong></p>
+            <p id="message">Downloading PHP (about 15 MB, once).</p>
+        </div>
+        <iframe id="frame" title="Jobs tracker" hidden></iframe>
+        <script type="module">
+            import {
+                createPhpInWorker,
+                serveInFrame,
+            } from './build/php-web.mjs';
+            import { start, reset } from './start.mjs';
+
+            const message = document.getElementById('message');
+            const frame = document.getElementById('frame');
+            const button = document.getElementById('reset');
+
+            // One tab at a time: two would each keep their own copy of the database and overwrite each other's changes
+            navigator.locks.request(
+                'jobs-tracker-demo',
+                { ifAvailable: true },
+                async (lock) => {
+                    if (!lock) {
+                        message.textContent =
+                            'The demo is open in another tab. Close that tab, then reload this one.';
+                        return;
+                    }
+                    try {
+                        const php = await createPhpInWorker({
+                            persist: '/jobs-tracker-demo',
+                        });
+                        message.textContent = 'Preparing the demo data…';
+                        await start(php);
+                        button.onclick = async () => {
+                            if (
+                                !confirm(
+                                    'Start over with fresh demo data? Your changes in the demo are lost.',
+                                )
+                            )
+                                return;
+                            await reset(php);
+                            location.reload();
+                        };
+                        message.textContent = 'Starting the app…';
+                        frame.addEventListener(
+                            'load',
+                            () => {
+                                document.getElementById('loading').hidden =
+                                    true;
+                                frame.hidden = false;
+                                button.hidden = false;
+                            },
+                            { once: true },
+                        );
+                        await serveInFrame(php, {
+                            frame,
+                            documentRoot: '/app/public',
+                            start: 'board',
+                        });
+                    } catch (error) {
+                        message.textContent = `The demo could not start: ${error.message}`;
+                        throw error;
+                    }
+                    await new Promise(() => {}); // keep the lock while the tab is open
+                },
+            );
+        </script>
+    </body>
+</html>

@@ -32,8 +32,28 @@ const themePreviews: Plugin = {
     },
 };
 
+// The demo in the browser (demo-wasm/) serves the app under a path, not at the root. Wayfinder's URLs and the board
+// logos start with "/", so they get the path the page gives in window.__APP_BASE__ (resources/views/app.blade.php).
+// Before the TypeScript transform, which changes the quotes.
+const WASM = process.env.WASM_DEMO === '1';
+const BASED = /resources\/js\/(routes|actions)\/|composables\/useSources\.ts$/;
+const wasmBase: Plugin = {
+    name: 'wasm-base',
+    enforce: 'pre',
+    transform: (code, id) =>
+        BASED.test(id)
+            ? code.replace(
+                  /(url: |: )'\/(?=[a-z.{]|')/g,
+                  "$1(globalThis.__APP_BASE__ ?? '') + '/",
+              )
+            : undefined,
+};
+
 export default defineConfig({
+    // Asset URLs relative to the file that loads them (CSS fonts, lazy chunks), not /build/ at the root
+    ...(WASM ? { base: './' } : {}),
     plugins: lazyPlugins(() => [
+        ...(WASM ? [wasmBase] : []),
         laravel({
             input: [
                 'resources/css/app.css',
@@ -133,7 +153,8 @@ export default defineConfig({
             {
                 // The dev scripts are plain JavaScript: with no type annotations every parameter is `any`,
                 // so the no-unsafe-* rules would flag nearly every line. The promise rules still apply.
-                files: ['scripts/**/*.mjs'],
+                // demo-wasm/ calls the php-wasm builder's untyped files too.
+                files: ['scripts/**/*.mjs', 'demo-wasm/**/*.{mjs,js}'],
                 rules: {
                     'typescript/no-unsafe-assignment': 'off',
                     'typescript/no-unsafe-member-access': 'off',

@@ -1,0 +1,6 @@
+.stage/
+.out/
+.out-*.log
+public/build/
+warm.json
+.builder/
