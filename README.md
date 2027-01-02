@@ -42,6 +42,9 @@ How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](d
   to other countries (that your target regions or "anywhere else" let in) is kept only when it hires in a way you
   ticked, such as contractors, or when the company is known to hire in your country. When the posting doesn't say
   how it hires, the job is kept, marked "ask them" (or skipped, if you choose so on the Job profile).
+- **Compares the job's level with yours** on one ladder (student, junior, mid, senior, lead or staff, principal or
+  architect). A job more steps above or below your level than you reach (one each way by default) is skipped; one
+  above, within reach, is kept and marked "stretch role". People-manager roles are skipped unless you take them.
 - **Computes a fit score you can check.** Claude lists every requirement in the posting and matches each one against
   your CV. The score comes from fixed weights in [`FitScore`](app/Assessment/FitScore.php) (must, important,
   nice to have; strong, partial, none), so every job is scored by the same rule and the breakdown is shown line by

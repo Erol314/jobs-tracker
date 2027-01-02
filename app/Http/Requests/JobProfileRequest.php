@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests;
 
+use App\Assessment\Seniority;
 use App\Enums\HiringRoute;
 use App\Location\Cities;
 use App\Location\LocationRules;
@@ -94,7 +95,10 @@ class JobProfileRequest extends FormRequest
             'must_not_keywords.*' => ['string', 'max:100'],
             'min_salary' => ['nullable', 'integer', 'min:0'],
             'salary_currency' => ['nullable', 'string', 'regex:/^[A-Z]{3}$/'],
-            'seniority' => ['nullable', 'string', 'max:50'],
+            'seniority' => ['nullable', Rule::enum(Seniority::class)],
+            'seniority_reach_up' => ['sometimes', 'integer', 'min:0', 'max:5'],
+            'seniority_reach_down' => ['sometimes', 'integer', 'min:0', 'max:5'],
+            'takes_manager_roles' => ['sometimes', 'boolean'],
             'dealbreakers' => ['nullable', 'string', 'max:2000'],
             'cover_letter_sample' => ['nullable', 'string', 'max:8000'],
         ];

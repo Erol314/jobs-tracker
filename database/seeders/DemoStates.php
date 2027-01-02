@@ -71,6 +71,8 @@ final class DemoStates
             .'an own price for Sonnet 5.5 (on top of the saved copy of Anthropic\'s prices), a call from a model '
             .'with no price',
         'learned-companies' => 'three company boards learned from jobs on other boards, and one added by the owner',
+        'stretch-role' => 'Tailspin Travel read as a lead role, one step above the demo owner: kept, noted '
+            .'"stretch role"',
         'ask-them' => 'Contoso Logistics remote in Poland only, not saying how it hires: kept, marked "ask them"',
     ];
 
@@ -93,6 +95,7 @@ final class DemoStates
             'ai-budget' => self::aiBudget(),
             'batch-checks' => self::batchChecks(),
             'learned-companies' => self::learnedCompanies(),
+            'stretch-role' => self::stretchRole(),
             'ask-them' => self::askThem(),
             default => throw new InvalidArgumentException(
                 "Unknown demo state \"{$name}\". Known: ".implode(', ', array_keys(self::STATES)),
@@ -260,6 +263,16 @@ final class DemoStates
             'location' => ['skip' => null, 'reason' => $reason, 'distance_km' => null, 'timezone_mismatch' => false,
                 'priority' => false, 'eligibility' => 'unclear', 'ask_them' => true],
         ]]);
+    }
+
+    /** A verdict one step above the owner's level, as the seniority rule saves it. */
+    private static function stretchRole(): void
+    {
+        $assessment = self::job('Tailspin Travel')?->latestAssessment()->first();
+        $data = $assessment->data ?? [];
+        $assessment?->update(['data' => [...$data, 'seniority' => 'lead', 'location' => [
+            ...(is_array($data['location'] ?? null) ? $data['location'] : []), 'notes' => ['stretch role'],
+        ]]]);
     }
 
     private static function coverLetter(): void
