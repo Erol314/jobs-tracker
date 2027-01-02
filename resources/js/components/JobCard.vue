@@ -37,6 +37,8 @@ export type JobCardData = {
     reply?: 'waiting' | 'review' | null;
     priority?: boolean;
     ask_them?: boolean;
+    /** Notes from the app's rules, such as "stretch role". */
+    notes?: string[];
     outside_hours?: boolean;
     distance_km?: number | null;
     /** A stage rule moved the job in the last day; Undo puts it back in `from`. */
@@ -186,6 +188,14 @@ const post = (route: { url: string; method: 'post' }) =>
                 title="Remote from another country, and the posting doesn't say how it hires: ask them"
                 data-test="ask-them"
                 >ask them</Badge
+            >
+            <Badge
+                v-for="note in card.notes ?? []"
+                :key="note"
+                variant="outline"
+                class="border-warning/60 text-warning"
+                data-test="rule-note"
+                >{{ note }}</Badge
             >
             <Badge
                 v-if="card.priority"

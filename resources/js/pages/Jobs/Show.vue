@@ -97,6 +97,7 @@ type Data = {
         distance_km: number | null;
         timezone_mismatch: boolean;
         priority: boolean;
+        notes?: string[];
     };
     fit_score?: number;
     summary?: string;
@@ -202,6 +203,8 @@ const locationNote = computed(() => {
     if (l.distance_km !== null && !l.reason)
         notes.push(`${l.distance_km} km from home.`);
     if (l.priority) notes.push('In one of your priority countries.');
+    if (l.notes?.includes('stretch role'))
+        notes.push('A stretch role: above your level, within your reach.');
     return notes.filter(Boolean).join(' ') || null;
 });
 const fitExplained = computed(() => {

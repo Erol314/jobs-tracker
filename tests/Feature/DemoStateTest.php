@@ -53,6 +53,14 @@ it('marks a job abroad that does not say how it hires as "ask them"', function (
     expect($row->eligibility)->toBe('unclear');
 });
 
+it('marks a job one step above the demo owner as a stretch role', function () {
+    $this->artisan('demo:state', ['names' => ['stretch-role']])->assertSuccessful();
+
+    $row = DB::connection('demo')->table('job_assessments')->where('data->seniority', 'lead')->sole();
+
+    expect(json_decode($row->data, true)['location']['notes'])->toBe(['stretch role']);
+});
+
 it('keeps the verdicts the seeder made when verdicts is applied again', function () {
     $before = DB::connection('demo')->table('job_assessments')->count();
 

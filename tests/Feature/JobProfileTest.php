@@ -135,3 +135,16 @@ it('keeps jobs that do not say how they hire unless the owner says to skip them'
         ->put('/job-profile', validProfile(['ask_when_route_unsaid' => false]))->assertSessionHasNoErrors();
     expect(Profile::current()->fresh()->ask_when_route_unsaid)->toBeFalse();
 });
+
+it('saves the level as a step of the ladder, with how far the owner reaches', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user)->put('/job-profile', validProfile(['seniority' => 'guru']))
+        ->assertSessionHasErrors('seniority');
+
+    $this->actingAs($user)->put('/job-profile', validProfile([
+        'seniority' => 'lead', 'seniority_reach_up' => 0, 'seniority_reach_down' => 2, 'takes_manager_roles' => true,
+    ]))->assertSessionHasNoErrors();
+
+    expect(Profile::current()->fresh())->seniority->toBe('lead')->seniority_reach_up->toBe(0)
+        ->seniority_reach_down->toBe(2)->takes_manager_roles->toBeTrue();
+});

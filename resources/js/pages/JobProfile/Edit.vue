@@ -103,6 +103,9 @@ type Profile = {
     min_salary: number | null;
     salary_currency: string | null;
     seniority: string | null;
+    seniority_reach_up: number;
+    seniority_reach_down: number;
+    takes_manager_roles: boolean;
     dealbreakers: string | null;
     cover_letter_sample: string | null;
 };
@@ -110,6 +113,7 @@ type Profile = {
 const props = defineProps<{
     profile: Profile;
     routes: string[];
+    seniorities: { value: string; label: string }[];
     assessmentMode: 'api' | 'claude_code';
     blockedCompanies: BlockedCompany[];
 }>();
@@ -157,6 +161,9 @@ const form = useForm({
     min_salary: p.min_salary ?? '',
     salary_currency: p.salary_currency ?? '',
     seniority: p.seniority ?? '',
+    seniority_reach_up: p.seniority_reach_up ?? 1,
+    seniority_reach_down: p.seniority_reach_down ?? 1,
+    takes_manager_roles: p.takes_manager_roles ?? false,
     dealbreakers: p.dealbreakers ?? '',
     cover_letter_sample: p.cover_letter_sample ?? '',
 });
@@ -725,15 +732,54 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                     </div>
                     <div class="grid content-start gap-2">
                         <Label for="seniority">Seniority</Label>
-                        <Input
-                            id="seniority"
-                            v-model="form.seniority"
-                            placeholder="senior"
-                        />
+                        <NativeSelect id="seniority" v-model="form.seniority">
+                            <option value="">Not set</option>
+                            <option
+                                v-for="s in seniorities"
+                                :key="s.value"
+                                :value="s.value"
+                            >
+                                {{ s.label }}
+                            </option>
+                        </NativeSelect>
                         <CvHint
                             :value="hint('seniority')"
                             @use="useSuggestion('seniority')"
                         />
+                        <InputError :message="err('seniority')" />
+                        <div
+                            class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm"
+                            data-test="seniority-reach"
+                        >
+                            <span>Take jobs up to</span>
+                            <Input
+                                v-model.number="form.seniority_reach_up"
+                                type="number"
+                                min="0"
+                                max="5"
+                                class="h-8 w-16"
+                                aria-label="Steps above your level"
+                            />
+                            <span>steps above and</span>
+                            <Input
+                                v-model.number="form.seniority_reach_down"
+                                type="number"
+                                min="0"
+                                max="5"
+                                class="h-8 w-16"
+                                aria-label="Steps below your level"
+                            />
+                            <span>below your level.</span>
+                        </div>
+                        <label class="flex items-center gap-2 text-sm">
+                            <Checkbox
+                                :model-value="form.takes_manager_roles"
+                                @update:model-value="
+                                    form.takes_manager_roles = $event === true
+                                "
+                            />
+                            I take people-manager roles
+                        </label>
                     </div>
                     <div class="grid content-start gap-2">
                         <Label for="min_salary"
