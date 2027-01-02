@@ -19,6 +19,8 @@ declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {
             name: string;
+            /** The public demo (DEMO_MODE): made-up data, AI by rules. */
+            demo: boolean;
             auth: Auth;
             sidebarOpen: boolean;
             repliesNeedingYou: number;

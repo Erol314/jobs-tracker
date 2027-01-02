@@ -17,6 +17,16 @@ async function login(browser, url) {
     const context = await browser.newContext({ baseURL: url });
     const page = await context.newPage();
     await page.goto('/login');
+    // DEMO_MODE signs every visitor in by itself: /login leads to the board
+    if (new URL(page.url()).pathname.startsWith('/login')) {
+        await signIn(page);
+    }
+    const state = await context.storageState();
+    await context.close();
+    return state;
+}
+
+async function signIn(page) {
     const usePassword = page.getByRole('button', {
         name: 'Use your password instead',
     });
@@ -25,9 +35,6 @@ async function login(browser, url) {
     await page.fill('input[name=password]', PASSWORD);
     await page.click('button[type=submit]');
     await page.waitForURL((u) => !u.pathname.startsWith('/login'));
-    const state = await context.storageState();
-    await context.close();
-    return state;
 }
 
 // A tall viewport instead of fullPage: the app scrolls inside its own panel, and embedded PDF viewers go blank in

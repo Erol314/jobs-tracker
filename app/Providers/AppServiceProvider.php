@@ -9,6 +9,8 @@ use App\Ai\LlmGateway;
 use App\Ai\MeteredGateway;
 use App\Ai\Providers\AnthropicGateway;
 use App\Assessment\ClaudeCodeCli;
+use App\Demo\Demo;
+use App\Demo\DemoGateway;
 use App\Models\AppSetting;
 use App\Support\LooseJson;
 use App\Support\PendingMigrations;
@@ -20,6 +22,7 @@ use CuyZ\Valinor\MapperBuilder;
 use Illuminate\Foundation\DevCommands;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -50,8 +53,8 @@ class AppServiceProvider extends ServiceProvider
         // Built per use, not once: a queue worker runs for hours, and the owner may change the key meanwhile.
         $this->app->bind(AnthropicGateway::class,
             fn (): AnthropicGateway => new AnthropicGateway((string) AppSetting::current()->claude_api_key));
-        $this->app->bind(LlmGateway::class,
-            fn (): LlmGateway => new MeteredGateway($this->app->make(AnthropicGateway::class)));
+        $this->app->bind(LlmGateway::class, fn (): LlmGateway => new MeteredGateway(
+            Demo::on() ? new DemoGateway : $this->app->make(AnthropicGateway::class)));
         $this->app->bind(AgentCli::class, ClaudeCodeCli::class);
     }
 
@@ -62,6 +65,11 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         PendingMigrations::guard();
+
+        // The public demo reaches nothing outside: a call that would is an error, not a fetch (App\Demo\Demo)
+        if (Demo::on()) {
+            Http::preventStrayRequests();
+        }
 
         // `composer dev` also runs the scheduler, which fetches the job boards every 6 hours.
         DevCommands::artisan('schedule:work', 'scheduler');

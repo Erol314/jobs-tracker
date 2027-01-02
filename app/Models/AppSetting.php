@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Demo\Demo;
 use App\Enums\AssessmentMode;
 use App\Enums\PauseReason;
 use Illuminate\Database\Eloquent\Model;
@@ -41,6 +42,14 @@ class AppSetting extends Model
 
     public static function current(): self
     {
-        return self::first() ?? tap(self::create([]))->refresh();
+        $settings = self::first() ?? tap(self::create([]))->refresh();
+        if (Demo::on()) {
+            // The demo's AI is DemoGateway, on the API path: API mode, a key the checks look for, no Batch API. Not
+            // saved, so the stored row stays as it was.
+            $settings->forceFill(['assessment_mode' => AssessmentMode::Api, 'claude_api_key' => 'demo',
+                'batch_checks' => false])->syncOriginal();
+        }
+
+        return $settings;
     }
 }

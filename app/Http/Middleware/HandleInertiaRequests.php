@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Activity\BackgroundActivity;
+use App\Demo\Demo;
 use App\Models\MailMessage;
 use App\Usage\AiSpend;
 use Illuminate\Http\Request;
@@ -47,6 +48,7 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'demo' => Demo::on(),
             'auth' => [
                 'user' => $request->user(),
             ],

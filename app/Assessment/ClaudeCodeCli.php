@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Assessment;
 
 use App\Ai\AgentCli;
+use App\Demo\Demo;
 use App\Models\AppSetting;
 use App\Usage\AiTask;
 use App\Usage\AiUsage;
@@ -25,6 +26,9 @@ class ClaudeCodeCli implements AgentCli
     #[\Override]
     public function binary(): ?string
     {
+        if (Demo::on()) {
+            return null; // the public demo starts no programs, and in the browser it cannot
+        }
         $configured = AppSetting::current()->claude_cli_path;
         if (filled($configured)) {
             return $this->runs($configured) ? $configured : null;

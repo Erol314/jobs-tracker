@@ -84,6 +84,20 @@ To look around the demo by hand: `php artisan demo:reset`, then
 `DB_CONNECTION=demo SESSION_COOKIE=jobs_tracker_demo_session php artisan serve --host=127.0.0.1 --port=8001 --no-reload`,
 and choose "Use your password instead": `demo@example.test` / `demo-password`.
 
+### The public demo (demo mode)
+
+The demo anyone can try runs with `DEMO_MODE=true` (see "The public demo" in
+[ARCHITECTURE.md](ARCHITECTURE.md)): visitors are signed in as the demo user, the AI answers by rules instead of
+Claude, and what would reach the internet, a key or the account is refused with a toast. Its data is the showcase:
+
+```bash
+php artisan demo:reset && php artisan demo:state showcase
+DEMO_MODE=true DB_CONNECTION=demo SESSION_COOKIE=jobs_tracker_demo_session php artisan serve --port=8001 --no-reload
+```
+
+`tests/Feature/DemoPagesTest.php` opens every page that way in CI. A route that needs the internet, a secret or the
+account goes in `App\Demo\Demo::REFUSED`.
+
 ### Writing a scenario
 
 A scenario is `scripts/demo/scenarios/<name>.mjs` exporting one async function. It receives:
