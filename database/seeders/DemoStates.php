@@ -76,6 +76,8 @@ final class DemoStates
         'language-note' => 'Northwind Payments asks for English C2, one step above the demo owner\'s C1: kept, '
             .'noted "English C2?"',
         'ask-them' => 'Contoso Logistics remote in Poland only, not saying how it hires: kept, marked "ask them"',
+        'showcase' => 'the public demo: replies, skipped jobs, learned companies, a letter, AI spend, and sixteen more '
+            .'jobs in every stage, checked by the demo\'s AI (DemoShowcase)',
     ];
 
     public static function apply(string $name): void
@@ -100,6 +102,7 @@ final class DemoStates
             'stretch-role' => self::stretchRole(),
             'language-note' => self::languageNote(),
             'ask-them' => self::askThem(),
+            'showcase' => DemoShowcase::apply(),
             default => throw new InvalidArgumentException(
                 "Unknown demo state \"{$name}\". Known: ".implode(', ', array_keys(self::STATES)),
             ),
