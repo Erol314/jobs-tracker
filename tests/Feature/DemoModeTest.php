@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use App\Demo\Demo;
+use App\Enums\AssessmentMode;
 use App\Models\AppSetting;
 use App\Models\JobPosting;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia;
 
@@ -60,4 +62,18 @@ it('names only routes that exist', function () {
     $names = array_merge(...array_values(Demo::REFUSED));
 
     expect(array_filter($names, fn (string $name): bool => ! Route::has($name)))->toBe([]);
+});
+
+it('answers checks on the API path in the demo, with a key and no batches, without saving them', function () {
+    AppSetting::current()->update(['assessment_mode' => 'claude_code', 'batch_checks' => true]);
+    config(['app.demo' => true]);
+
+    $settings = AppSetting::current();
+    $settings->update(['default_model' => 'claude-opus-5-5']);
+
+    expect($settings->assessment_mode)->toBe(AssessmentMode::Api)
+        ->and($settings->claude_api_key)->toBe('demo')
+        ->and($settings->batch_checks)->toBeFalse()
+        ->and(DB::table('app_settings')->value('assessment_mode'))->toBe('claude_code')
+        ->and(DB::table('app_settings')->value('default_model'))->toBe('claude-opus-5-5');
 });

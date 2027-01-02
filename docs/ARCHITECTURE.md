@@ -729,7 +729,8 @@ They run, store and show on the Sources page like the built-in ones. Without tha
 user and refuses the routes that would fetch from the internet, change a key or mail settings, or change the account,
 with a toast that says why; adding a job works with pasted text, not by fetching its link. Outbound HTTP is an error
 (`Http::preventStrayRequests()`), the scheduled work that fetches is skipped, Claude Code is never looked for, and
-the AI is [`DemoGateway`](../app/Demo/DemoGateway.php). Pages get a `demo` prop and show a banner.
+the AI is [`DemoGateway`](../app/Demo/DemoGateway.php): `AppSetting::current()` reads as API mode with a key and no
+batches, without saving that. Pages get a `demo` prop and show a banner.
 
 ### Which way dependencies point
 
