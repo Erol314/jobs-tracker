@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Assessment\EmploymentType;
 use App\Discovery\Countries;
 use App\Location\LocationRules;
 use App\Location\Regions;
@@ -25,6 +26,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property list<array{language: string, level: string|null}>|null $languages level: a LanguageLevel, or null
  * @property list<string>|null $must_have_keywords
  * @property list<string>|null $must_not_keywords
+ * @property list<string>|null $employment_types EmploymentType values the owner takes
  */
 class Profile extends Model
 {
@@ -34,7 +36,7 @@ class Profile extends Model
     /** Column defaults a new profile needs before it is read back. */
     #[\Override]
     protected $attributes = ['ask_when_route_unsaid' => true, 'seniority_reach_up' => 1, 'seniority_reach_down' => 1,
-        'takes_manager_roles' => false];
+        'takes_manager_roles' => false, 'employment_types' => '["full_time","fixed_term","freelance_project"]'];
 
     private const LISTS = ['citizenships', 'hiring_routes', 'relocation_countries', 'places',
         'target_regions', 'priority_countries', 'languages', 'must_have_keywords', 'must_not_keywords'];
@@ -60,6 +62,7 @@ class Profile extends Model
             'seniority_reach_up' => 'integer',
             'seniority_reach_down' => 'integer',
             'takes_manager_roles' => 'boolean',
+            'employment_types' => 'array',
             'needs_visa_sponsorship' => 'boolean',
             'min_salary' => 'integer',
             'tz_window_hours' => 'integer',
@@ -69,6 +72,12 @@ class Profile extends Model
     public static function current(): self
     {
         return self::first() ?? self::create(array_fill_keys(self::LISTS, []));
+    }
+
+    /** @return list<string> the EmploymentType values the owner takes */
+    public function employmentTypes(): array
+    {
+        return $this->employment_types ?? EmploymentType::DEFAULTS;
     }
 
     /** @return BelongsTo<CvVersion, $this> */

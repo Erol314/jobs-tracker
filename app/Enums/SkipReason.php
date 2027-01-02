@@ -37,10 +37,17 @@ enum SkipReason: string
     /** A required language the owner doesn't speak, or a level well above theirs (LanguageRule). */
     case Language = 'language';
 
+    /** The stated top of the pay range is below the owner's minimum, in their currency (SalaryRule). */
+    case Salary = 'salary';
+
+    /** A part-time, internship or other employment type the owner doesn't take (EmploymentTypeRule). */
+    case EmploymentType = 'employment_type';
+
     /** Reasons decided from a finished check, which a later check or a profile change may lift again. */
     public function fromCheck(): bool
     {
         return in_array($this, [self::NotEligible, self::WorkMode, self::Distance, self::Timezone,
-            self::HiringRoute, self::Seniority, self::Language], true);
+            self::HiringRoute, self::Seniority, self::Language,
+            self::Salary, self::EmploymentType], true);
     }
 }

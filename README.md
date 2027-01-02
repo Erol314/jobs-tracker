@@ -48,6 +48,10 @@ How the parts fit together, with diagrams of each flow: [docs/ARCHITECTURE.md](d
 - **Compares the languages a job requires with yours** (CEFR level or native). A required language you don't list,
   or a level two steps above yours, skips the job; one step above, or "fluent" when yours is below C1, keeps it with
   a note such as "German C1?". A language that is only a plus never skips a job.
+- **Checks pay and the kind of job.** A job whose stated top pay (per month, or per year divided by 12) is below your
+  minimum, in your currency, is skipped; other currencies and hourly rates are left alone. Part-time jobs and
+  internships are skipped unless you tick them. A required security clearance or citizens-only hiring you don't meet
+  counts as not eligible.
 - **Computes a fit score you can check.** Claude lists every requirement in the posting and matches each one against
   your CV. The score comes from fixed weights in [`FitScore`](app/Assessment/FitScore.php) (must, important,
   nice to have; strong, partial, none), so every job is scored by the same rule and the breakdown is shown line by

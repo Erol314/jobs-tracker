@@ -156,3 +156,13 @@ it('saves the level as a step of the ladder, with how far the owner reaches', fu
     expect(Profile::current()->fresh())->seniority->toBe('lead')->seniority_reach_up->toBe(0)
         ->seniority_reach_down->toBe(2)->takes_manager_roles->toBeTrue();
 });
+
+it('saves the employment types the owner takes, and rejects unknown ones', function () {
+    $this->actingAs(User::factory()->create())
+        ->put('/job-profile', validProfile(['employment_types' => ['full_time', 'internship']]))
+        ->assertSessionHasNoErrors();
+    expect(Profile::current()->employment_types)->toBe(['full_time', 'internship']);
+
+    $this->put('/job-profile', validProfile(['employment_types' => ['gig']]))
+        ->assertSessionHasErrors(['employment_types.0']);
+});

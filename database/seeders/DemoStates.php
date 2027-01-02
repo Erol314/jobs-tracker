@@ -61,7 +61,7 @@ final class DemoStates
         'new-cv' => 'a newer CV made active after the checks, so their verdicts are outdated',
         'cover-letter' => 'a cover letter Claude wrote for the job in To apply',
         'cv-read-error' => 'API mode, and a newer active CV that Claude could not read',
-        'skipped-jobs' => 'twelve more auto-skipped jobs, at least one for each common skip reason',
+        'skipped-jobs' => 'fourteen more auto-skipped jobs, at least one for each common skip reason',
         'ai-spend' => 'twelve days of Claude calls, from three boards, for the side panel and the Usage page',
         'blocked-companies' => '18 companies blocked, two with notes: enough for the search box',
         'apply-blocked' => 'Himalayas jobs labelled Spain only: Northwind Payments is also on its own Greenhouse board '
@@ -422,6 +422,9 @@ final class DemoStates
             ['Full-Stack Developer', 'Proseware', 'On-site, Munich', SkipReason::WorkMode, null],
             ['PHP Developer', 'Relecloud', 'Hybrid, Paris', SkipReason::WorkMode, null],
             ['Platform Engineer', 'Trey Research', 'Remote, Americas hours', SkipReason::Timezone, null],
+            ['PHP Developer', 'A. Datum Corporation', 'Remote, Europe', SkipReason::Salary, null],
+            ['Laravel Developer (part-time)', 'Blue Yonder Airlines', 'Remote, Europe',
+                SkipReason::EmploymentType, null],
             ['Senior Laravel Developer', 'Wide World Importers', 'Remote, Germany',
                 SkipReason::NotEligible, 'Remote only for people who live in Germany.'],
             ['Software Engineer', 'Wingtip Toys', 'Remote, EU',

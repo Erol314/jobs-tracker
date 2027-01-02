@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests;
 
+use App\Assessment\EmploymentType;
 use App\Assessment\LanguageLevel;
 use App\Assessment\Seniority;
 use App\Enums\HiringRoute;
@@ -106,6 +107,8 @@ class JobProfileRequest extends FormRequest
             'seniority_reach_up' => ['sometimes', 'integer', 'min:0', 'max:5'],
             'seniority_reach_down' => ['sometimes', 'integer', 'min:0', 'max:5'],
             'takes_manager_roles' => ['sometimes', 'boolean'],
+            'employment_types' => ['sometimes', 'array'],
+            'employment_types.*' => [Rule::enum(EmploymentType::class)],
             'dealbreakers' => ['nullable', 'string', 'max:2000'],
             'cover_letter_sample' => ['nullable', 'string', 'max:8000'],
         ];

@@ -107,6 +107,7 @@ type Profile = {
     seniority_reach_up: number;
     seniority_reach_down: number;
     takes_manager_roles: boolean;
+    employment_types: string[];
     dealbreakers: string | null;
     cover_letter_sample: string | null;
 };
@@ -116,6 +117,7 @@ const props = defineProps<{
     routes: string[];
     seniorities: { value: string; label: string }[];
     languageLevels: string[];
+    employmentTypes: { value: string; label: string }[];
     assessmentMode: 'api' | 'claude_code';
     blockedCompanies: BlockedCompany[];
 }>();
@@ -180,6 +182,7 @@ const form = useForm({
     seniority_reach_up: p.seniority_reach_up ?? 1,
     seniority_reach_down: p.seniority_reach_down ?? 1,
     takes_manager_roles: p.takes_manager_roles ?? false,
+    employment_types: [...(p.employment_types ?? [])],
     dealbreakers: p.dealbreakers ?? '',
     cover_letter_sample: p.cover_letter_sample ?? '',
 });
@@ -891,6 +894,41 @@ const err = (key: string) => (form.errors as Record<string, string>)[key];
                                 form.errors.salary_currency
                             "
                         />
+                        <p class="text-sm text-muted-foreground">
+                            A job whose stated top pay is below this, in this
+                            currency, is skipped.
+                        </p>
+                        <fieldset
+                            class="mt-2 grid gap-1 text-sm"
+                            data-test="employment-types"
+                        >
+                            <legend class="mb-1 font-medium">
+                                Kinds of job I take
+                            </legend>
+                            <label
+                                v-for="t in employmentTypes"
+                                :key="t.value"
+                                class="flex items-center gap-2"
+                            >
+                                <Checkbox
+                                    :model-value="
+                                        form.employment_types.includes(t.value)
+                                    "
+                                    @update:model-value="
+                                        form.employment_types =
+                                            $event === true
+                                                ? [
+                                                      ...form.employment_types,
+                                                      t.value,
+                                                  ]
+                                                : form.employment_types.filter(
+                                                      (v) => v !== t.value,
+                                                  )
+                                    "
+                                />
+                                {{ t.label }}
+                            </label>
+                        </fieldset>
                     </div>
                     <div class="grid content-start gap-2">
                         <Label for="target_roles">Target roles</Label>

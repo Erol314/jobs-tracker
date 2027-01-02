@@ -14,6 +14,8 @@ export const SKIP_REASONS: Record<string, { title: string; profile: boolean }> =
         hiring_route: { title: 'Hiring route', profile: true },
         seniority: { title: 'Seniority', profile: true },
         language: { title: 'Language', profile: true },
+        salary: { title: 'Salary', profile: true },
+        employment_type: { title: 'Employment type', profile: true },
         company_fact: { title: 'Company cannot hire you', profile: false },
         blocked_company: { title: 'Blocked company', profile: false },
     };

@@ -77,12 +77,18 @@ class PromptBuilder
           English").
         - domain_overlap: business domains or kinds of systems the job works on that the CV also shows (e.g.
           "multi-tenant B2B SaaS", "invoicing"), or [].
-        - red_flags: dealbreakers met, a much lower salary than the profile wants, or a role far from the target
-          roles. Not the seniority: the app compares it.
+        - red_flags: dealbreakers met, or a role far from the target roles. Not the seniority or the salary: the app
+          compares them.
         - seniority: the role's level, one of student (intern, working student), junior, mid, senior, lead (lead,
           staff) or principal (principal, architect), from the title and the years asked; null when neither says.
         - manages_people: true for a people-manager role (Engineering Manager, Head of Engineering) whose job is
           leading people rather than the work itself; false for technical leads.
+        - salary: the range the posting states, as numbers; currency: the ISO code; period: hour, month or year.
+          Nulls for what it does not say.
+        - employment_type: full_time, part_time, fixed_term (a contract for a set time), internship (also working
+          student) or freelance_project (a short freelance gig), when the posting says; null when it does not.
+        - A required security clearance, or hiring limited to citizens of a country, that the person does not meet
+          makes the job not_eligible.
         - fit_score 0-100: your overall estimate of the fit. The app computes the score from the requirements;
           yours is used only when the posting lists none.
         - company_name, job_title, location_text: as written in the posting, or null.

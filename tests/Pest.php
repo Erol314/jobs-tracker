@@ -112,6 +112,7 @@ function fullAnswer(): array
         'salary' => ['min' => 50000, 'max' => 70000, 'currency' => 'EUR', 'period' => 'year'],
         'seniority' => 'senior',
         'manages_people' => false,
+        'employment_type' => 'full_time',
         'requirements' => [
             [
                 'text' => 'Laravel', 'importance' => 'must', 'category' => 'skill', 'match' => 'strong',
