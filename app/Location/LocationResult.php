@@ -17,6 +17,7 @@ final readonly class LocationResult
      * @param  bool  $priority  tied to one of the owner's priority countries
      * @param  Eligibility|null  $eligibility  the hiring-route rule's verdict in place of Claude's ("unclear")
      * @param  bool  $askThem  remote from another country, and the posting doesn't say how it hires
+     * @param  list<string>  $notes  short notes for the card from the app's other rules ("stretch role")
      */
     public function __construct(
         public ?SkipReason $skip = null,
@@ -26,16 +27,17 @@ final readonly class LocationResult
         public bool $priority = false,
         public ?Eligibility $eligibility = null,
         public bool $askThem = false,
+        public array $notes = [],
     ) {}
 
     /**
      * @return array{skip: string|null, reason: string|null, distance_km: int|null, timezone_mismatch: bool,
-     *     priority: bool, eligibility: string|null, ask_them: bool}
+     *     priority: bool, eligibility: string|null, ask_them: bool, notes: list<string>}
      */
     public function toArray(): array
     {
         return ['skip' => $this->skip?->value, 'reason' => $this->reason, 'distance_km' => $this->distanceKm,
             'timezone_mismatch' => $this->timezoneMismatch, 'priority' => $this->priority,
-            'eligibility' => $this->eligibility?->value, 'ask_them' => $this->askThem];
+            'eligibility' => $this->eligibility?->value, 'ask_them' => $this->askThem, 'notes' => $this->notes];
     }
 }

@@ -33,7 +33,8 @@ class Profile extends Model
 
     /** Column defaults a new profile needs before it is read back. */
     #[\Override]
-    protected $attributes = ['ask_when_route_unsaid' => true];
+    protected $attributes = ['ask_when_route_unsaid' => true, 'seniority_reach_up' => 1, 'seniority_reach_down' => 1,
+        'takes_manager_roles' => false];
 
     private const LISTS = ['citizenships', 'hiring_routes', 'relocation_countries', 'places',
         'target_regions', 'priority_countries', 'languages', 'must_have_keywords', 'must_not_keywords'];
@@ -56,6 +57,9 @@ class Profile extends Model
             'must_not_keywords' => 'array',
             'has_eu_work_authorization' => 'boolean',
             'ask_when_route_unsaid' => 'boolean',
+            'seniority_reach_up' => 'integer',
+            'seniority_reach_down' => 'integer',
+            'takes_manager_roles' => 'boolean',
             'needs_visa_sponsorship' => 'boolean',
             'min_salary' => 'integer',
             'tz_window_hours' => 'integer',

@@ -262,6 +262,11 @@ flowchart TD
   when the owner unticks `profiles.ask_when_route_unsaid`. Claude's "not eligible" is lifted to `unclear` only when
   it flags the country limit as the only obstacle (`eligibility.only_country_limit`); its own verdict stays in the
   stored JSON, the rule's goes to `job_assessments.eligibility`.
+- The job's level (Claude's `seniority`, read onto the ladder by [`Seniority`](../app/Assessment/Seniority.php),
+  old free-text verdicts included) against the owner's: [`SeniorityRule`](../app/Assessment/SeniorityRule.php)
+  skips it (`seniority`) beyond `profiles.seniority_reach_up` / `seniority_reach_down`, notes "stretch role" above
+  within reach, and skips people-manager roles (`manages_people`) unless `takes_manager_roles`. It runs inside
+  `LocationCheck`, so it shares its stored result (`data.location`, with `notes` for the card) and its re-apply.
 
 ## 3. Two ways to ask Claude
 
@@ -564,6 +569,8 @@ erDiagram
         json citizenships
         json hiring_routes
         boolean ask_when_route_unsaid
+        string seniority "a Seniority step"
+        int seniority_reach_up
         json must_have_keywords
         json places
         string timezone
