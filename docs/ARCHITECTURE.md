@@ -728,7 +728,8 @@ They run, store and show on the Sources page like the built-in ones. Without tha
 [`DemoMode`](../app/Http/Middleware/DemoMode.php) (placed before the auth check) signs every visitor in as the one
 user and refuses the routes that would fetch from the internet, change a key or mail settings, or change the account,
 with a toast that says why; adding a job works with pasted text, not by fetching its link. Outbound HTTP is an error
-(`Http::preventStrayRequests()`), the scheduled work that fetches is skipped, Claude Code is never looked for, and
+(`Http::preventStrayRequests()`), CSRF checks are off (made-up data; the browser build's frame cannot read the
+XSRF cookie), the scheduled work that fetches is skipped, Claude Code is never looked for, and
 the AI is [`DemoGateway`](../app/Demo/DemoGateway.php): `AppSetting::current()` reads as API mode with a key and no
 batches, without saving that. Its data is `demo:reset` plus the `showcase` state
 ([`DemoShowcase`](../database/seeders/DemoShowcase.php)): the other pages' states and jobs in every stage, each
